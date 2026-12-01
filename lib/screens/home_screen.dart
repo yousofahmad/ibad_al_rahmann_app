@@ -12,6 +12,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import '../services/prayer_service.dart';
+import '../services/egyptian_hijri_calendar.dart';
 import '../services/notification_schedule_helpers.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import '../services/notification_service.dart';
@@ -280,6 +281,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// True when the Egyptian engine has no official date for today (neither
+  /// Dar Al-Ifta nor a Survey row): the header then shows the library
+  /// fallback, marked as unverified instead of silently presenting it.
+  bool _isHijriUnverified(DateTime now) {
+    if (!PrayerService.isEgyptianSystem) return false;
+    return EgyptianHijriCalendar.instance.lookup(
+          DateTime(now.year, now.month, now.day),
+        ) ==
+        null;
+  }
+
   Widget _buildHeader() {
     HijriCalendar.setLocal('ar');
     final now = DateTime.now();
@@ -293,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         "${twoDigits(_timeUntilNext.inHours)}:${twoDigits(_timeUntilNext.inMinutes.remainder(60))}:${twoDigits(_timeUntilNext.inSeconds.remainder(60))}";
 
     final dateText =
-        "${hijri.toFormat("dd MMMM yyyy")} | ${DateFormat("EEEE", 'ar').format(now)}";
+        "${hijri.toFormat("dd MMMM yyyy")}${_isHijriUnverified(now) ? " (غير موثّق)" : ""} | ${DateFormat("EEEE", 'ar').format(now)}";
 
     return Container(
       width: double.infinity,

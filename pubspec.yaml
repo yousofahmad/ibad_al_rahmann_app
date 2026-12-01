@@ -82,7 +82,6 @@ dependencies:
   path: ^1.9.1
   flutter_colorpicker: ^1.1.0
   firebase_core: ^4.7.0
-  firebase_remote_config: ^6.4.0
   firebase_messaging: ^16.2.0
   screenshot: ^3.0.0
   provider: ^6.1.5+1

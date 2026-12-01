@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -12,6 +14,27 @@ void main() {
   setUp(() async {
     // Clear all preferences to simulate fresh clean install
     SharedPreferences.setMockInitialValues({});
+    // The sync under test formats prayer times, which needs locale data
+    // the app normally loads at startup.
+    await initializeDateFormatting('ar');
+    // The sync under test reschedules notifications through the Android
+    // alarm plugin, which has no platform implementation in unit tests.
+    // Answer at the raw-message level (the plugin speaks JSONMethodCodec,
+    // and its call arguments do not survive the test messenger's
+    // method-call decoding).
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler(
+      'dev.fluttercommunity.plus/android_alarm_manager',
+      (ByteData? message) async =>
+          const JSONMethodCodec().encodeSuccessEnvelope(true),
+    );
+    // The sync under test also writes home-screen widget data, which has
+    // no platform implementation in unit tests.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('home_widget'),
+      (MethodCall call) async => null,
+    );
     await CacheHelper.init();
     await AppLogger.init();
   });

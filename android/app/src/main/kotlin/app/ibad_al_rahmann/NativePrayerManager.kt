@@ -125,7 +125,7 @@ object NativePrayerManager {
                 else -> 0
             }
             val libraryOffset = if (prefs.contains("flutter.hijri_offset_manual") || prefs.contains("flutter.hijri_local_delta")) {
-                integer("flutter.hijri_offset_manual") + integer("flutter.hijri_local_delta") + integer("flutter.global_hijri_offset")
+                integer("flutter.hijri_offset_manual") + integer("flutter.hijri_local_delta")
             } else integer("flutter.hijri_offset")
             val adjusted = Calendar.getInstance().apply {
                 time = nightDate
@@ -201,7 +201,9 @@ object HijriCalendarHelper {
             if (source != "survey_authority_annual_calendar" &&
                 source != "both_authorities" &&
                 source != "manual" &&
-                source != "user_confirmation"
+                source != "user_confirmation" &&
+                source != "dar_alifta" &&
+                source != "dar_alifta_correction"
             ) return null
             return parseEgyptianHijriSnapshot(
                 prefs.getString("flutter.notification_hijri_$civilDate", null),
@@ -247,7 +249,7 @@ object HijriCalendarHelper {
             prefs.contains("flutter.hijri_offset_manual") ||
             prefs.contains("flutter.hijri_local_delta")
         ) {
-            manualOffset + localDelta + parseOffset("flutter.global_hijri_offset")
+            manualOffset + localDelta
         } else {
             generalOffset
         }

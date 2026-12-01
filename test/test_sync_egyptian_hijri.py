@@ -28,6 +28,25 @@ class ParserTests(unittest.TestCase):
     def test_year_is_not_inferred(self):
         with self.assertRaises(ValueError): parse_month_html(FIXTURE, expected_month=1, expected_year=2025)
 
+    def test_jumada_spellings(self):
+        # The ESA site writes "جمادى الأولى" / "جمادى الآخرة" (and
+        # "جمادى الثانية"); the Dart month map knows them, the tool must too.
+        html = fixture(month=1).replace(
+            "جماد الثاني", "جمادى الأولى",
+        )
+        result = parse_month_html(html, expected_month=1)
+        self.assertEqual(result["2026-01-01"], {"day": 1, "month": 5, "year": 1447})
+        html = fixture(month=1).replace(
+            "جماد الثاني", "جمادى الآخرة",
+        )
+        result = parse_month_html(html, expected_month=1)
+        self.assertEqual(result["2026-01-01"], {"day": 1, "month": 6, "year": 1447})
+        html = fixture(month=1).replace(
+            "جماد الثاني", "جمادى الثانية",
+        )
+        result = parse_month_html(html, expected_month=1)
+        self.assertEqual(result["2026-01-01"], {"day": 1, "month": 6, "year": 1447})
+
     def test_missing_grid_rejected(self):
         with self.assertRaises(ValueError): parse_month_html("<html></html>")
 

@@ -23,19 +23,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:geocoding/geocoding.dart';
-
-import 'remote_config_service.dart';
-
 import 'package:ibad_al_rahmann/services/app_logger.dart';
-import 'package:firebase_core/firebase_core.dart';
-
-import '../firebase_options.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 
 import 'hijri_source_service.dart';
 import 'egyptian_hijri_calendar.dart';
+import 'hijri_date_resolver.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundWidgetUpdateCallback() async {
@@ -58,17 +53,8 @@ Future<void> backgroundWidgetUpdateCallback() async {
         'Official Egyptian Hijri calendar unavailable in background: $e',
       );
     }
-    // Firebase/Remote Config are optional; local notifications must continue.
-    try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
-      }
-      await RemoteConfigService.init();
-    } catch (e) {
-      debugPrint('Optional Firebase/Remote Config unavailable: $e');
-    }
+    // The old Firebase Remote Config Hijri offset is deleted entirely:
+    // there is no remote offset anymore (see hijri_date_resolver.dart).
     HijriCalendar.setLocal('ar');
     Intl.defaultLocale = 'ar';
 
@@ -114,20 +100,6 @@ Future<void> prayerLocationRefreshCallback() async {
       AppLogger.logEvent('PrayerLocationRefresh', 'calendar_init_failed', {
         'safe_failure_type': error.runtimeType.toString(),
       });
-    }
-    try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
-      }
-      await RemoteConfigService.init();
-    } catch (error) {
-      AppLogger.logEvent(
-        'PrayerLocationRefresh',
-        'optional_config_unavailable',
-        {'safe_failure_type': error.runtimeType.toString()},
-      );
     }
     HijriCalendar.setLocal('ar');
     Intl.defaultLocale = 'ar';
@@ -303,12 +275,8 @@ class PrayerService extends ChangeNotifier {
       'madhab',
       _activeCity?.madhab ?? _madhab.name.toUpperCase(),
     );
-    // Save total offset (manual + delta + firebase) for Native Android to use
+    // Save total offset (manual + delta) for Native Android to use
     await prefs.setInt('hijri_offset', hijriOffset);
-    await prefs.setInt(
-      'firebase_hijri_offset',
-      RemoteConfigService.globalHijriOffset,
-    );
   }
 
   Future<void> init() async {
@@ -325,7 +293,6 @@ class PrayerService extends ChangeNotifier {
     _lastInitTime = DateTime.now();
 
     try {
-      // Note: RemoteConfigService.init() is now handled in main() to avoid redundancy
       await _loadSettings();
       await Future.delayed(Duration.zero); // Yield
 
@@ -2033,14 +2000,20 @@ class PrayerService extends ChangeNotifier {
       return _hijriCalendarFromEgyptianDate(official, date);
     }
     return getHijriWithOffset(
-      RemoteConfigService.globalHijriOffset +
-          (CacheHelper.prefs.getInt(keyHijriOffset) ?? 0) +
+      (CacheHelper.prefs.getInt(keyHijriOffset) ?? 0) +
           (CacheHelper.prefs.getInt(keyLocalHijriDelta) ?? 0),
       date,
     );
   }
 
-  static HijriCalendar getHijriWithOffset(int remoteOffset, [DateTime? date]) {
+  /// The single funnel for displayed Hijri dates.
+  ///
+  /// Egyptian mode: the resolved official date (Dar Al-Ifta primary, Dar
+  /// correction, Survey backup — see [EgyptianHijriCalendar.lookup]). The
+  /// [baseOffset] is only used when no official row exists (unverified
+  /// fallback to the library conversion).
+  /// Umm al-Qura mode: library conversion + [baseOffset] + manual adjustment.
+  static HijriCalendar getHijriWithOffset(int baseOffset, [DateTime? date]) {
     HijriCalendar.setLocal('ar');
     final baseDate = date ?? DateTime.now();
     final isEgyptian = isEgyptianSystem;
@@ -2056,11 +2029,11 @@ class PrayerService extends ChangeNotifier {
         ? 0
         : (CacheHelper.prefs.getInt('manual_day_adjustment') ?? 0);
 
-    // عند غياب أي تاريخ مصري موثوق نرجع إلى الإزاحة المحلية أو البعيدة.
+    // عند غياب أي تاريخ مصري موثوق نرجع إلى الإزاحة المحلية أو الممررة.
     // أم القرى تستخدم التحويل الفلكي مع التعديل اليدوي.
     final offsetDays = (localOffset != null)
         ? localOffset
-        : (isEgyptian ? remoteOffset : remoteOffset + manualAdjustment);
+        : (isEgyptian ? baseOffset : baseOffset + manualAdjustment);
 
     final effectiveDate = egyptianDate == null
         ? NotificationScheduleHelpers.addCivilDays(baseDate, offsetDays)
@@ -2076,7 +2049,7 @@ class PrayerService extends ChangeNotifier {
     CacheHelper.prefs.setString('shared_hijri_date_$gDateStr', hijriStr);
     AppLogger.log(
       "PrayerService",
-      "getHijriWithOffset() [${isEgyptian ? 'Egyptian' : 'UmmAlQura'}] -> baseDate: ${baseDate.toIso8601String()}, localOffset: $localOffset, manual: $manualAdjustment, remote: $remoteOffset, effective: ${effectiveDate.toIso8601String()}, Hijri: $hijriStr",
+      "getHijriWithOffset() [${isEgyptian ? 'Egyptian' : 'UmmAlQura'}] -> baseDate: ${baseDate.toIso8601String()}, localOffset: $localOffset, manual: $manualAdjustment, base: $baseOffset, effective: ${effectiveDate.toIso8601String()}, Hijri: $hijriStr",
     );
     return h;
   }
@@ -2084,10 +2057,10 @@ class PrayerService extends ChangeNotifier {
   /// Uses an active user confirmation first, then the published Egyptian row;
   /// offset conversion remains the fallback when neither has a date.
   static HijriCalendar getDisplayHijriForDate(
-    int remoteOffset, [
+    int baseOffset, [
     DateTime? date,
   ]) {
-    return getHijriWithOffset(remoteOffset, date);
+    return getHijriWithOffset(baseOffset, date);
   }
 
   /// The Egyptian calendar on the result card is not a conversion fallback:
@@ -2107,8 +2080,7 @@ class PrayerService extends ChangeNotifier {
     return hijri;
   }
 
-  int get hijriOffset =>
-      RemoteConfigService.globalHijriOffset + _hijriOffset + _localHijriDelta;
+  int get hijriOffset => _hijriOffset + _localHijriDelta;
   int get manualHijriOffset => _hijriOffset;
   int get localHijriDelta => _localHijriDelta;
   bool get is24Hour => _is24Hour;
@@ -2145,6 +2117,62 @@ class PrayerService extends ChangeNotifier {
   static const String systemUmmAlQura = 'umm_alqura';
   static const String systemEgyptian = 'egyptian';
 
+  /// Country deciding the Hijri engine. 'EG' -> Dar Al-Ifta API + Survey
+  /// backup; anything else -> the ready-made `hijri` library (Umm al-Qura).
+  /// Stored as an ISO code; the settings dialog only offers "مصر" / "خارج مصر".
+  static const String keyCountry = 'country';
+  static const String countryEgypt = 'EG';
+  static const String countryOther = 'OTHER';
+
+  static String get country {
+    final stored = CacheHelper.prefs.getString(keyCountry);
+    if (stored != null) return stored;
+    if (CacheHelper.prefs.containsKey(keyHijriSystem)) {
+      return hijriSystem == systemEgyptian ? countryEgypt : countryOther;
+    }
+    return CacheHelper.prefs.getString('last_iso_country_code') ??
+        countryEgypt;
+  }
+
+  static Future<void> setCountry(String code) async {
+    final prefs = CacheHelper.prefs;
+    final normalized = code == countryEgypt ? countryEgypt : countryOther;
+    await prefs.setString(keyCountry, normalized);
+    // Keep the legacy system switch (mirrored to Kotlin) in sync.
+    await prefs.setString(
+      keyHijriSystem,
+      normalized == countryEgypt ? systemEgyptian : systemUmmAlQura,
+    );
+    if (normalized == countryEgypt) {
+      try {
+        await HijriSourceService.syncOffsetIfNeeded(
+          rescheduleNotifications: false,
+        );
+      } catch (_) {}
+    }
+    try {
+      await PrayerService().scheduleNotifications(isUserAction: true);
+    } catch (_) {}
+  }
+
+  /// One-time bootstrap, called from [HijriSourceService.syncOffsetIfNeeded]
+  /// (which every startup/background/system-change path goes through):
+  /// write explicit `country` + `hijri_system` keys so Dart and Kotlin
+  /// never disagree on a default. Existing explicit choices are preserved;
+  /// a fresh install defaults to Egypt.
+  static Future<void> ensureHijriCountryDefaults() async {
+    final prefs = CacheHelper.prefs;
+    if (prefs.containsKey(keyCountry) && prefs.containsKey(keyHijriSystem)) {
+      return;
+    }
+    final resolvedCountry = country;
+    await prefs.setString(keyCountry, resolvedCountry);
+    await prefs.setString(
+      keyHijriSystem,
+      resolvedCountry == countryEgypt ? systemEgyptian : systemUmmAlQura,
+    );
+  }
+
   static String get hijriSystem =>
       CacheHelper.prefs.getString(keyHijriSystem) ?? systemUmmAlQura;
 
@@ -2154,7 +2182,6 @@ class PrayerService extends ChangeNotifier {
   static int get effectiveHijriDayAdjustment {
     final prefs = CacheHelper.prefs;
     final generalOffset =
-        RemoteConfigService.globalHijriOffset +
         (prefs.getInt(keyHijriOffset) ?? 0) +
         (prefs.getInt(keyLocalHijriDelta) ?? 0);
     if (isEgyptianSystem) {
@@ -2183,6 +2210,28 @@ class PrayerService extends ChangeNotifier {
           }
         }
       }
+      // An active Dar correction covers civil dates the Survey table has
+      // not caught up with yet (including past the bundled table).
+      final correction = calendar.darCorrection;
+      if (correction != null) {
+        final anchor = EgyptianHijriCalendar.parseCivilKey(
+          correction.anchorCivil,
+        );
+        for (var offset = 0; offset <= 29; offset++) {
+          final civilDate = DateTime(
+            anchor.year,
+            anchor.month,
+            anchor.day + offset,
+          );
+          final value = correction.advanceTo(civilDate);
+          if (value == null) break;
+          if (value.year == year &&
+              value.month == month &&
+              value.day == day) {
+            return DateTime(civilDate.year, civilDate.month, civilDate.day);
+          }
+        }
+      }
       for (final entry in calendar.surveyDates.entries) {
         final civilDate = EgyptianHijriCalendar.parseCivilKey(entry.key);
         final hijri = calendar.lookup(civilDate);
@@ -2204,6 +2253,11 @@ class PrayerService extends ChangeNotifier {
   Future<void> setHijriSystem(String system) async {
     final prefs = CacheHelper.prefs;
     await prefs.setString(keyHijriSystem, system);
+    // Keep the country switch in sync: it is the user-facing selector.
+    await prefs.setString(
+      keyCountry,
+      system == systemEgyptian ? countryEgypt : countryOther,
+    );
     if (system == systemEgyptian) {
       try {
         await HijriSourceService.syncOffsetIfNeeded(
@@ -2263,14 +2317,18 @@ class PrayerService extends ChangeNotifier {
           '${hDate.hDay},${hDate.hMonth},${hDate.hYear}',
         );
         if (egyptianSystem) {
-          final isManual =
-              EgyptianHijriCalendar.instance.userConfirmation?.lookup(
-                targetDate,
-              ) !=
-              null;
+          // Real provenance, so the widget/notification layer can tell a
+          // Dar-verified date from a Survey backup row.
+          final source =
+              EgyptianHijriCalendar.instance.lookupSource(targetDate);
           await prefs.setString(
             sourceKey,
-            isManual ? 'user_confirmation' : 'survey_authority_annual_calendar',
+            switch (source) {
+              'dar_alifta' => 'dar_alifta',
+              'dar_alifta_correction' => 'dar_alifta_correction',
+              'user_confirmation' => 'user_confirmation',
+              _ => 'survey_authority_annual_calendar',
+            },
           );
         } else {
           await prefs.remove(sourceKey);

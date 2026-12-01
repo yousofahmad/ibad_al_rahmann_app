@@ -12,11 +12,71 @@ internal data class HijriDate(val day: Int, val month: Int, val year: Int) {
 internal object HijriSyncDatePolicy {
     internal data class Selection(val date: HijriDate, val source: String)
 
-    fun select(userConfirmed: HijriDate?, surveyAuthority: HijriDate?): Selection? = when {
+    /** Dar Al-Ifta is PRIMARY (Yousef, 2026-11-29): user confirmation >
+     * fresh Dar value for today > active Dar correction (advanced by civil
+     * days, capped at day 29) > Survey Authority row. */
+    fun select(
+        userConfirmed: HijriDate?,
+        dar: HijriDate?,
+        surveyAuthority: HijriDate?,
+    ): Selection? = when {
         userConfirmed != null -> Selection(userConfirmed, "user_confirmation")
-        surveyAuthority != null -> Selection(surveyAuthority, "survey_authority_annual_calendar")
+        dar != null -> Selection(dar, "dar_alifta")
+        surveyAuthority != null -> Selection(
+            surveyAuthority,
+            "survey_authority_annual_calendar",
+        )
         else -> null
     }
+
+    /** Backwards-compatible selection when no Dar value is available. */
+    fun select(userConfirmed: HijriDate?, surveyAuthority: HijriDate?): Selection? =
+        select(userConfirmed, null, surveyAuthority)
+
+    /** Today's fresh Dar value as recorded in the v2 state JSON
+     * (`darSuccessDay` / `lastDarValue`), or null when it is not for
+     * [civilDate] or its provenance is not a Dar Al-Ifta host. */
+    fun parseDarToday(stateJson: String?, civilDate: String): HijriDate? = runCatching {
+        val state = JSONObject(stateJson ?: return@runCatching null)
+        if (state.optString("darSuccessDay") != civilDate) {
+            return@runCatching null
+        }
+        val url = state.optString("lastDarSourceUrl")
+        val host = runCatching { java.net.URI(url).host }.getOrNull()
+        if (host != "dar-alifta.org" && (host == null || !host.endsWith(".dar-alifta.org"))) {
+            return@runCatching null
+        }
+        if (state.optString("lastDarVerifiedAt").isEmpty()) {
+            return@runCatching null
+        }
+        val row = state.optJSONObject("lastDarValue") ?: return@runCatching null
+        parseDate(row.optInt("day", -1), row.optInt("month", -1), row.optInt("year", -1))
+    }.getOrNull()
+
+    /** Parse the Dar correction Dart writes into the v2 state JSON
+     * (`darCorrection`: anchorCivil + day/month/year + appliedAt + delta)
+     * and advance it to [civilDate] by civil days. Never guesses past
+     * day 29: without the API we cannot know whether the month has 30
+     * days or the next month already started. */
+    fun parseDarCorrection(stateJson: String?, civilDate: String): HijriDate? = runCatching {
+        val state = JSONObject(stateJson ?: return@runCatching null)
+        val correction = state.optJSONObject("darCorrection")
+            ?: return@runCatching null
+        val anchor = LocalDate.parse(correction.getString("anchorCivil"))
+        val civil = LocalDate.parse(civilDate)
+        val offset = ChronoUnit.DAYS.between(anchor, civil).toInt()
+        if (offset < 0) return@runCatching null
+        val day = correction.getInt("day") + offset
+        if (day > 29) return@runCatching null
+        parseDate(day, correction.getInt("month"), correction.getInt("year"))
+    }.getOrNull()
+
+    /** The Hijri month key ("year-month") of the last completed day-29
+     * night check, or null when no check has been recorded. */
+    fun parseDay29CheckedMonth(stateJson: String?): String? = runCatching {
+        val state = JSONObject(stateJson ?: return@runCatching null)
+        state.optString("day29CheckedMonth").ifEmpty { null }
+    }.getOrNull()
 
     fun parseAnnualEsaDate(
         stateJson: String?,
@@ -33,7 +93,9 @@ internal object HijriSyncDatePolicy {
         }.getOrNull()
         if (fromAnnualState != null) return fromAnnualState
         if (notificationSnapshotSource != "survey_authority_annual_calendar" &&
-            notificationSnapshotSource != "both_authorities"
+            notificationSnapshotSource != "both_authorities" &&
+            notificationSnapshotSource != "dar_alifta" &&
+            notificationSnapshotSource != "dar_alifta_correction"
         ) return null
         return parseNotificationSnapshot(notificationSnapshot)
     }

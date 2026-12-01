@@ -56,23 +56,70 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val todayKey = cairoDate.toString()
         val today = Date.from(cairoDate.atStartOfDay(ZoneId.systemDefault()).toInstant())
         val online = hasValidatedInternet()
+        val isDay29Check = trigger == INPUT_DAY29_CHECK
+        val day29MonthKey = inputData.getString(INPUT_DAY29_MONTH)
+        val stateJson = prefs.getString(key(KEY_EGYPTIAN_SYNC_STATE), null)
         val manualDate = HijriSyncDatePolicy.parseUserConfirmation(
             prefs.getString(key(KEY_USER_CONFIRMATION), null),
             todayKey,
         )
         val esaDate = HijriSyncDatePolicy.parseAnnualEsaDate(
-            prefs.getString(key(KEY_EGYPTIAN_SYNC_STATE), null),
+            stateJson,
             todayKey,
             prefs.getString(key("notification_hijri_$todayKey"), null),
             prefs.getString(key("local_hijri_confirmed_source_$todayKey"), null),
         )
-        val selection = HijriSyncDatePolicy.select(manualDate, esaDate)
+        // Dar Al-Ifta is PRIMARY: today's cached Dar value (written by
+        // Dart), else the active Dar correction, else fetch it now when due
+        // (daily) or for the day-29 night check.
+        var darDate = HijriSyncDatePolicy.parseDarToday(stateJson, todayKey)
+        var darSource = if (darDate != null) "dar_alifta" else null
+        if (darDate == null) {
+            val correction = HijriSyncDatePolicy.parseDarCorrection(stateJson, todayKey)
+            if (correction != null) {
+                darDate = correction
+                darSource = "dar_alifta_correction"
+            }
+        }
+        var darFetchedNow = false
+        // A correction is only a stand-in: the daily Dar refresh still
+        // runs, and a fresh API value replaces the correction when it
+        // answers. (The correction is kept when the API stays silent.)
+        if ((darDate == null || darSource == "dar_alifta_correction") &&
+            online
+        ) {
+            val lastAttempt = runCatching {
+                JSONObject(stateJson ?: "{}").optString("darAttempt")
+            }.getOrDefault("")
+            val backoffMs = if (isDay29Check) 30L * 60L * 1000L else 60L * 60L * 1000L
+            val lastAttemptMs = runCatching {
+                java.time.Instant.parse(lastAttempt).toEpochMilli()
+            }.getOrDefault(0L)
+            if (lastAttempt.isEmpty() || System.currentTimeMillis() - lastAttemptMs >= backoffMs) {
+                val fetched = fetchDarAlIfta()
+                if (fetched != null) {
+                    darDate = fetched
+                    darSource = "dar_alifta"
+                    darFetchedNow = true
+                }
+            }
+        }
+        val baseSelection = HijriSyncDatePolicy.select(manualDate, darDate, esaDate)
+        val selection =
+            if (baseSelection?.source == "dar_alifta" &&
+                darSource == "dar_alifta_correction"
+            ) {
+                baseSelection.copy(source = "dar_alifta_correction")
+            } else {
+                baseSelection
+            }
         NativeLogger.log(
             applicationContext,
-            "HijriSyncWorker: SOURCE_LOOKUP civilDate=$todayKey manualAvailable=${manualDate != null} esaAnnualAvailable=${esaDate != null} selectedSource=${selection?.source ?: "unavailable"} selectedDate=${selection?.date?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"}",
+            "HijriSyncWorker: SOURCE_LOOKUP civilDate=$todayKey manualAvailable=${manualDate != null} darAvailable=${darDate != null} darSource=${darSource ?: "unavailable"} esaAnnualAvailable=${esaDate != null} selectedSource=${selection?.source ?: "unavailable"} selectedDate=${selection?.date?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"}",
         )
         if (selection == null) {
             if (!online) HijriSyncScheduler.enqueueConnectedRetry(applicationContext)
+            if (isDay29Check) HijriSyncScheduler.enqueueDay29Retry(applicationContext)
             outcome = "skipped"
             reason = if (online) "esa_annual_row_not_cached" else "offline_no_cached_esa_row"
             return@withContext Result.success()
@@ -95,9 +142,14 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             ?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
             ?: 0L
         val previousAttemptOnline = prefs.getBoolean(key(KEY_LAST_ATTEMPT_ONLINE), false)
+        // A fresh Dar value or a day-29 check must always be applied, even
+        // when an ESA date was already applied earlier today: Dar decides.
         if (runAttemptCount == 0 && lastAttemptKey == todayKey &&
             System.currentTimeMillis() - lastAttemptMillis < RETRY_THROTTLE_MS &&
-            (!online || previousAttemptOnline)) {
+            (!online || previousAttemptOnline) &&
+            !isDay29Check &&
+            selection?.source != "dar_alifta" &&
+            selection?.source != "dar_alifta_correction") {
             if (previousDate?.sameAs(selection.date) != true ||
                 selection.source != prefs.getString(key(KEY_DATE_SOURCE), null)
             ) {
@@ -114,17 +166,35 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             .putBoolean(key(KEY_LAST_ATTEMPT_ONLINE), online)
             .apply()
         if (!online) {
-            applySelectedDate(prefs, today, todayKey, selection)
+            applySelectedDate(prefs, today, todayKey, selection, stateJson)
             HijriSyncScheduler.enqueueConnectedRetry(applicationContext)
+            if (isDay29Check) HijriSyncScheduler.enqueueDay29Retry(applicationContext)
             outcome = "success"
             reason = "cached_${selection.source}_applied_offline"
             return@withContext Result.success()
         }
 
-        // Apply the official/manual date before any network comparison; Dar
-        // al-Ifta availability must never delay Egyptian notifications.
-        applySelectedDate(prefs, today, todayKey, selection)
-        val darDate = fetchDarAlIfta()
+        // Persist a freshly fetched Dar value (and any correction / day-29
+        // record) before applying, so the snapshot loop below can use it.
+        var currentStateJson = stateJson
+        if (darDate != null && (darFetchedNow || isDay29Check)) {
+            persistDarState(
+                prefs,
+                stateJson,
+                todayKey,
+                darDate,
+                esaDate,
+                isDay29Check,
+                day29MonthKey,
+            )
+            currentStateJson = prefs.getString(key(KEY_EGYPTIAN_SYNC_STATE), null)
+        } else if (isDay29Check) {
+            // Inconclusive (API unreachable): retry at 01:30.
+            HijriSyncScheduler.enqueueDay29Retry(applicationContext)
+        }
+        // Apply the selected date (Dar first when available); the API must
+        // never delay Egyptian notifications, but Dar now decides the date.
+        applySelectedDate(prefs, today, todayKey, selection, currentStateJson)
         val comparisonOutcome = when {
             darDate == null -> "unavailable"
             darDate.sameAs(selection.date) -> "matches_selected_egyptian_date"
@@ -132,10 +202,10 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
         NativeLogger.log(
             applicationContext,
-            "HijriSyncWorker: COMPARISON source=dar_alifta_daily_comparison_only civilDate=$todayKey outcome=$comparisonOutcome comparisonDate=${darDate?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"} selectedSource=${selection.source} selectedDate=${selection.date.day}/${selection.date.month}/${selection.date.year}",
+            "HijriSyncWorker: DAR_DECISION source=dar_alifta_primary civilDate=$todayKey outcome=$comparisonOutcome darDate=${darDate?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"} selectedSource=${selection.source} selectedDate=${selection.date.day}/${selection.date.month}/${selection.date.year}",
         )
         outcome = "success"
-        reason = "date_applied_source_${selection.source}_dar_comparison_$comparisonOutcome"
+        reason = "date_applied_source_${selection.source}_dar_$comparisonOutcome"
         Result.success()
             }
         } catch (error: Exception) {
@@ -166,6 +236,7 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         today: Date,
         todayKey: String,
         selection: HijriSyncDatePolicy.Selection,
+        stateJson: String? = null,
     ) {
         val chosen = selection.date
         val previousDate = readStoredDate(prefs)
@@ -209,11 +280,106 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 )
             }
         }
+        if (selection.source == "dar_alifta_correction") {
+            // Same 33-day snapshot the Dart cache writes: advance the Dar
+            // correction by civil days (capped at 29, like Dart).
+            val cairoToday = LocalDate.parse(todayKey)
+            for (daysAhead in 1..32) {
+                val targetKey = cairoToday.plusDays(daysAhead.toLong()).toString()
+                val advanced = HijriSyncDatePolicy.parseDarCorrection(stateJson, targetKey)
+                    ?: continue
+                edit.putString(
+                    key("notification_hijri_$targetKey"),
+                    "${advanced.day},${advanced.month},${advanced.year}",
+                )
+                edit.putString(
+                    key("local_hijri_confirmed_source_$targetKey"),
+                    "dar_alifta_correction",
+                )
+            }
+        }
         edit.apply()
 
         updateNativeDateAndWidgets()
         if (correctionNeeded || previousDate == null || previousTemporary) {
             showCorrectionNotification(prefs, chosen, todayKey, selection.source)
+        }
+    }
+
+    /** Day shift from [survey] to [dar] for the same civil date, when the
+     * two differ by one day (the only disagreement the policy corrects).
+     * Same month: plain day difference. Boundary 30 -> 1: +1. Boundary
+     * 1 -> 30: -1. Anything else: 0 (unexpected, still recorded). */
+    private fun dayDelta(survey: HijriDate, dar: HijriDate): Int {
+        if (survey.year == dar.year && survey.month == dar.month) {
+            return dar.day - survey.day
+        }
+        val nextMonth = if (survey.month == 12) 1 else survey.month + 1
+        val nextYear = if (survey.month == 12) survey.year + 1 else survey.year
+        if (dar.year == nextYear && dar.month == nextMonth && dar.day == 1 && survey.day == 30) {
+            return 1
+        }
+        val prevMonth = if (dar.month == 12) 1 else dar.month + 1
+        val prevYear = if (dar.month == 12) dar.year + 1 else dar.year
+        if (survey.year == prevYear && survey.month == prevMonth && survey.day == 1 && dar.day == 30) {
+            return -1
+        }
+        return 0
+    }
+
+    /** Write a Dar result back into the v2 state JSON with the same fields
+     * Dart writes, so both sides agree: today's Dar value, the active
+     * correction while the Survey table lags behind, and the day-29 record
+     * when this run decided a month boundary. */
+    private fun persistDarState(
+        prefs: android.content.SharedPreferences,
+        stateJson: String?,
+        todayKey: String,
+        darDate: HijriDate,
+        esaDate: HijriDate?,
+        isDay29Check: Boolean,
+        day29MonthKey: String?,
+    ) {
+        try {
+            val state = JSONObject(stateJson ?: "{}")
+            if (state.optInt("schemaVersion", -1) != 2) return
+            val nowIso = Date().toInstant().toString()
+            state.put("darSuccessDay", todayKey)
+            state.put("lastDarValue", JSONObject().apply {
+                put("day", darDate.day)
+                put("month", darDate.month)
+                put("year", darDate.year)
+            })
+            state.put("lastDarSourceUrl", DAR_ALIFTA_URL)
+            state.put("lastDarVerifiedAt", nowIso)
+            state.put("darAttempt", nowIso)
+            if (esaDate != null && !esaDate.sameAs(darDate)) {
+                state.put("darCorrection", JSONObject().apply {
+                    put("anchorCivil", todayKey)
+                    put("day", darDate.day)
+                    put("month", darDate.month)
+                    put("year", darDate.year)
+                    put("appliedAt", nowIso)
+                    put("delta", dayDelta(esaDate, darDate))
+                    put("source", "dar_alifta")
+                })
+            } else {
+                state.remove("darCorrection")
+            }
+            if (isDay29Check && day29MonthKey != null) {
+                state.put("day29CheckedMonth", day29MonthKey)
+                state.put("day29Check", JSONObject().apply {
+                    put("hijriMonth", day29MonthKey)
+                    put("civilDate", todayKey)
+                    put("resultDay", darDate.day)
+                    put("resultMonth", darDate.month)
+                    put("resultYear", darDate.year)
+                    put("source", "dar_alifta")
+                    put("at", nowIso)
+                })
+            }
+            prefs.edit().putString(key(KEY_EGYPTIAN_SYNC_STATE), state.toString()).apply()
+        } catch (_: Exception) {
         }
     }
 
@@ -422,6 +588,10 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (prefs.getString(preferenceKey, null) == correctionKey) return
         val body = if (source == "user_confirmation") {
             "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق التأكيد اليدوي المحفوظ."
+        } else if (source == "dar_alifta") {
+            "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق دار الإفتاء المصرية."
+        } else if (source == "dar_alifta_correction") {
+            "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق دار الإفتاء المصرية (تصحيح مؤقت حتى تحديث جدول هيئة المساحة)."
         } else {
             "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق جدول هيئة المساحة السنوي."
         }
@@ -511,6 +681,8 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     companion object {
         const val INPUT_REASON = "hijri_sync_reason"
+        const val INPUT_DAY29_CHECK = "day29_check"
+        const val INPUT_DAY29_MONTH = "hijri_day29_month"
         private const val PREFS_NAME = "FlutterSharedPreferences"
         private const val KEY_SYSTEM = "flutter.hijri_system"
         private const val KEY_LOCAL_OFFSET = "local_hijri_offset"
@@ -530,7 +702,7 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         private const val RETRY_THROTTLE_MS = 23L * 60L * 60L * 1000L
         private const val CORRECTION_NOTIFICATION_ID = 29131
         private const val CONTENT_INTENT_REQUEST = 29132
-        private const val DAR_ALIFTA_URL = "https://di107.dar-alifta.org/api/HijriDate?langID=2"
+        private const val DAR_ALIFTA_URL = "https://di107.dar-alifta.org/api/HijriDate?langID=1"
         private const val KEY_USER_CONFIRMATION = "egyptian_hijri_user_confirmation_v1"
         private const val KEY_EGYPTIAN_SYNC_STATE = "egyptian_hijri_sync_state_v2"
 

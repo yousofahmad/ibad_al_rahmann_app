@@ -51,12 +51,16 @@ class EgyptianHijriSources {
       'https://www.dar-alifta.org/ar/services/details/12/التاريخ-الهجري';
   static const surveyUrl = 'https://www.esa.gov.eg/monthlymwaket.aspx';
 
-  Future<http.Response> _get(String url, {required String source}) =>
-      _request(
-        () => client.get(Uri.parse(url), headers: _browserHeaders),
-        source: source,
-        method: 'GET',
-      );
+  Future<http.Response> _get(
+    String url, {
+    required String source,
+    Duration timeout = const Duration(seconds: 15),
+  }) => _request(
+    () => client.get(Uri.parse(url), headers: _browserHeaders),
+    source: source,
+    method: 'GET',
+    timeout: timeout,
+  );
 
   Future<http.Response> _post(
     String url,
@@ -82,6 +86,7 @@ class EgyptianHijriSources {
     Future<http.Response> Function() send, {
     required String source,
     required String method,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final startedAt = DateTime.now().toUtc();
     final stopwatch = Stopwatch()..start();
@@ -89,10 +94,10 @@ class EgyptianHijriSources {
       'source': source,
       'method': method,
       'startedAt': startedAt.toIso8601String(),
-      'timeoutSeconds': 15,
+      'timeoutSeconds': timeout.inSeconds,
     });
     try {
-      final response = await send().timeout(const Duration(seconds: 15));
+      final response = await send().timeout(timeout);
       AppLogger.logEvent('EgyptianHijriSources', 'network_attempt_finished', {
         'source': source,
         'method': method,
@@ -345,10 +350,19 @@ class EgyptianHijriSources {
     return (civil, OfficialHijriValue(hd, hm, hy));
   }
 
+  /// Dar Al-Ifta first (short attempts: the API frequently does not answer
+  /// at all — it hangs until timeout), then the official date page, which
+  /// is the path that actually works. Worst case is now ~31s, not ~45s.
+  /// A failure here never blocks the Survey-table backup.
   Future<DarIftaSnapshot> fetchDarIfta(DateTime cairoToday) async {
+    const apiTimeout = Duration(seconds: 8);
     for (final endpoint in [darIftaHttpsApiUrl, darIftaApiUrl]) {
       try {
-        final r = await _get(endpoint, source: 'dar_alifta_current_date_api');
+        final r = await _get(
+          endpoint,
+          source: 'dar_alifta_current_date_api',
+          timeout: apiTimeout,
+        );
         _check(r);
         final value = parseDarIftaApi(
           _body(r),

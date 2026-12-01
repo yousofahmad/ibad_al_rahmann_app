@@ -11,16 +11,14 @@ import '../../../../services/prayer_service.dart';
 import '../../data/models/prayer_times_model.dart';
 
 String _hijriDateTitle(PrayerTimesResponseModel prayers) {
-  if (PrayerService.isEgyptianSystem) {
-    final date = PrayerService.getDisplayHijriForDate(
-      PrayerService().hijriOffset,
-      DateTime.now(),
-    );
-    return '${date.hDay.toArabicNums} ${date.longMonthName} ${date.hYear.toArabicNums} هـ';
-  }
-
-  final date = prayers.hijriDate;
-  return '${date.day.toArabicNums} ${date.monthName} ${date.year.toArabicNums} هـ';
+  // One date everywhere: the funnel resolves Egypt (Dar Al-Ifta primary)
+  // and elsewhere (library) alike. The AlAdhan server value used to be a
+  // third source for non-Egypt users.
+  final date = PrayerService.getDisplayHijriForDate(
+    PrayerService().hijriOffset,
+    DateTime.now(),
+  );
+  return '${date.hDay.toArabicNums} ${date.longMonthName} ${date.hYear.toArabicNums} هـ';
 }
 
 class PrayerTimesDateWidget extends StatelessWidget {

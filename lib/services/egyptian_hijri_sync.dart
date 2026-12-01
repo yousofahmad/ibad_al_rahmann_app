@@ -6,10 +6,13 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'egyptian_hijri_calendar.dart';
 import 'egyptian_hijri_sources.dart';
+import 'hijri_date_resolver.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
-/// Compares observations; a disagreement is NOT proof that ESA is wrong.
-/// Only an explicit user confirmation can override the displayed ESA date.
+/// Dar Al-Ifta is PRIMARY for Egypt (daily refresh); the Survey Authority
+/// table is the BACKUP. When Dar disagrees with the table, Dar wins and the
+/// disagreement is recorded as a DarCorrection until the table catches up.
+/// A source disagreement never asks the user anymore — the API decides.
 class EgyptianHijriSync {
   static const stateKey = egyptianHijriStateKey;
   // An observation gap, not a claim about either site's update schedule.
@@ -51,9 +54,182 @@ class EgyptianHijriSync {
         }
       }
     } catch (_) {
-      /* Retain the bundle when persisted data is malformed. */
+      // Corrupt saved state: drop it so every sync stops re-reading (and
+      // re-failing on) the same broken JSON. The bundled table remains.
+      try {
+        prefs.remove(stateKey);
+      } catch (_) {}
     }
     return {'schemaVersion': 2, 'survey': <String, dynamic>{}};
+  }
+
+  static DateTime _cairoNow([DateTime? instant]) {
+    if (!_zonesReady) {
+      tzdata.initializeTimeZones();
+      _zonesReady = true;
+    }
+    return tz.TZDateTime.from(
+      (instant ?? DateTime.now()).toUtc(),
+      tz.getLocation('Africa/Cairo'),
+    );
+  }
+
+  /// Day shift from [survey] to [dar] for the same civil date, when the two
+  /// differ by one day (the only disagreement the policy auto-corrects).
+  /// Same month: plain day difference. Month boundary 30 -> 1: +1.
+  /// Boundary 1 -> 30: -1. Anything else: 0 (unexpected, still recorded).
+  static int _dayDelta(EgyptianHijriDate survey, EgyptianHijriDate dar) {
+    if (survey.hYear == dar.hYear && survey.hMonth == dar.hMonth) {
+      return dar.hDay - survey.hDay;
+    }
+    final nextMonth = survey.hMonth == 12 ? 1 : survey.hMonth + 1;
+    final nextYear = survey.hMonth == 12 ? survey.hYear + 1 : survey.hYear;
+    if (dar.hYear == nextYear && dar.hMonth == nextMonth && dar.hDay == 1) {
+      return survey.hDay == 30 ? 1 : 0;
+    }
+    final prevMonth = dar.hMonth == 12 ? 1 : dar.hMonth + 1;
+    final prevYear = dar.hMonth == 12 ? dar.hYear + 1 : dar.hYear;
+    if (survey.hYear == prevYear &&
+        survey.hMonth == prevMonth &&
+        survey.hDay == 1) {
+      return dar.hDay == 30 ? -1 : 0;
+    }
+    return 0;
+  }
+
+  /// Reconcile the active Dar correction against the freshest Survey
+  /// table: clear it when the table has caught up (either the table now
+  /// agrees with the anchored Dar value, or today's table row agrees with
+  /// today's Dar value); otherwise recompute its delta from the fresh
+  /// anchor row, so the displayed date keeps matching Dar when the table
+  /// is revised after the correction was recorded (e.g. 8 -> 9 while Dar
+  /// still says 7 must move the delta from -1 to -2, not keep showing 8).
+  static void _reconcileCorrection(
+    Map<String, dynamic> state,
+    Map<String, EgyptianHijriDate> survey,
+    EgyptianHijriDate? darToday,
+    String todayKey,
+  ) {
+    final correction = DarCorrection.parse(state['darCorrection']);
+    if (correction == null) return;
+    final anchorSurvey = survey[correction.anchorCivil];
+    final anchorAgrees =
+        anchorSurvey != null &&
+        HijriDay(
+              anchorSurvey.hDay,
+              anchorSurvey.hMonth,
+              anchorSurvey.hYear,
+            ) ==
+            correction.dar;
+    final todayAgrees =
+        darToday != null &&
+        survey[todayKey] != null &&
+        survey[todayKey] == darToday;
+    if (anchorAgrees || todayAgrees) {
+      state.remove('darCorrection');
+      EgyptianHijriCalendar.instance.clearDarCorrection();
+      AppLogger.logEvent('EgyptianHijriSync', 'dar_correction_lapsed', {
+        'civilDate': todayKey,
+        'reason': anchorAgrees
+            ? 'survey_agrees_with_anchor'
+            : 'survey_agrees_today',
+      });
+      return;
+    }
+    if (anchorSurvey == null) return;
+    final anchorDar = EgyptianHijriDate(
+      hDay: correction.dar.day,
+      hMonth: correction.dar.month,
+      hYear: correction.dar.year,
+    );
+    final newDelta = _dayDelta(anchorSurvey, anchorDar);
+    if (newDelta == correction.delta) return;
+    final updated = DarCorrection(
+      anchorCivil: correction.anchorCivil,
+      dar: correction.dar,
+      appliedAt: correction.appliedAt,
+      delta: newDelta,
+    );
+    state['darCorrection'] = updated.toJson();
+    EgyptianHijriCalendar.instance.applyDarCorrection(updated);
+    AppLogger.logEvent('EgyptianHijriSync', 'dar_correction_recomputed', {
+      'civilDate': todayKey,
+      'anchorCivil': correction.anchorCivil,
+      'oldDelta': correction.delta,
+      'newDelta': newDelta,
+    });
+  }
+
+  /// Cheap local check (no network): is the day-29 night check due right
+  /// now? Returns true only when yesterday's effective Hijri day was 29,
+  /// this Hijri month has not been checked yet, and it is past 00:30 Cairo
+  /// time. Used by the facade's day-29 entry point so a not-due call
+  /// returns immediately instead of doing network work.
+  static Future<bool> isDay29CheckDue({DateTime? now}) async {
+    final instant = now ?? DateTime.now();
+    final today = cairoToday(instant);
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final calendar = EgyptianHijriCalendar.instance;
+    if (!calendar.isInitialized) {
+      try {
+        await calendar.initialize();
+      } catch (_) {
+        return false;
+      }
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final state = _load(prefs);
+    final yesterdayKey = EgyptianHijriCalendar.civilKey(yesterday);
+    final yesterdaySurvey =
+        calendar.surveyDates[yesterdayKey] ??
+        EgyptianHijriCalendar.parseDates(state['survey'])[yesterdayKey];
+    final yesterdayDar = calendar.lookup(yesterday);
+    final yesterdayEffective = yesterdayDar ?? yesterdaySurvey;
+    final yesterdayDay = yesterdayEffective == null
+        ? null
+        : HijriDay(
+            yesterdayEffective.hDay,
+            yesterdayEffective.hMonth,
+            yesterdayEffective.hYear,
+          );
+    return Day29Check.isDue(
+      cairoNow: _cairoNow(instant),
+      yesterdayEffective: yesterdayDay,
+      alreadyCheckedMonthKey: state['day29CheckedMonth'] as String?,
+    );
+  }
+
+  /// Run the day-29 night check if it is due, otherwise return true
+  /// immediately (nothing to do). Returns false only when the check was due
+  /// and the month was not actually checked (API unreachable, no usable
+  /// date) — the 01:30 retry and the next app open try again.
+  static Future<bool> runDay29CheckIfDue({DateTime? now}) async {
+    final instant = now ?? DateTime.now();
+    final today = cairoToday(instant);
+    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final calendar = EgyptianHijriCalendar.instance;
+    if (!calendar.isInitialized) {
+      try {
+        await calendar.initialize();
+      } catch (_) {
+        return false;
+      }
+    }
+    final yesterdayEffective =
+        calendar.lookup(yesterday) ??
+        calendar.surveyDates[EgyptianHijriCalendar.civilKey(yesterday)];
+    if (yesterdayEffective == null || yesterdayEffective.hDay != 29) {
+      return true;
+    }
+    final monthKey =
+        '${yesterdayEffective.hYear}-${yesterdayEffective.hMonth}';
+    if (!await isDay29CheckDue(now: now)) return true;
+    await EgyptianHijriSync().refresh(trigger: 'day29_check');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final state = _load(prefs);
+    return state['day29CheckedMonth'] == monthKey;
   }
 
   static bool _due(dynamic stamp, DateTime now, Duration backoff) {
@@ -137,26 +313,6 @@ class EgyptianHijriSync {
     }
   }
 
-  static bool _confirmedDisagreement(
-    dynamic record,
-    String day,
-    EgyptianHijriDate? survey,
-    EgyptianHijriDate? dar,
-    DateTime now,
-  ) {
-    if (!_sameDisagreement(record, day, survey, dar) || record['checks'] != 2) {
-      return false;
-    }
-    final first = DateTime.tryParse(record['firstSeenAt']?.toString() ?? '');
-    final last = DateTime.tryParse(record['lastSeenAt']?.toString() ?? '');
-    return first != null &&
-        last != null &&
-        !last.isAfter(now) &&
-        last.difference(first) >= minConfirmationInterval &&
-        EgyptianHijriCalendar.civilKey(cairoToday(first)) == day &&
-        EgyptianHijriCalendar.civilKey(cairoToday(last)) == day;
-  }
-
   static void _observeDisagreement(
     Map<String, dynamic> state,
     String day,
@@ -236,6 +392,9 @@ class EgyptianHijriSync {
         }
       }
       final state = _load(prefs);
+      // Another isolate may have recorded a Dar correction while this
+      // instance was alive; pick it up before resolving anything.
+      calendar.restoreDarState(state);
       final survey = <String, EgyptianHijriDate>{
         ...calendar.surveyDates,
         ...EgyptianHijriCalendar.parseDates(state['survey']),
@@ -251,35 +410,29 @@ class EgyptianHijriSync {
       final errors = <String>[];
 
       PendingHijriConfirmation? pending() {
+        // A Dar-vs-Survey disagreement never prompts anymore: Dar Al-Ifta
+        // decides automatically (see the correction below). Only a manual
+        // user confirmation whose recheck is due can prompt.
         if (!canPrompt) return null;
         final user = calendar.userConfirmation;
         final manual = user?.lookup(today);
         final baseline = manual ?? survey[key] ?? dar;
         if (baseline == null) return null;
         final recheck = user?.recheckDue(today) ?? false;
-        if (manual != null && !recheck) return null;
-        if (!_confirmedDisagreement(
-          state['disagreement'],
-          key,
-          survey[key],
-          dar,
-          now,
-        )) {
-          return null;
-        }
+        if (manual == null || !recheck) return null;
         return PendingHijriConfirmation(
           civilDate: today,
           displayedDate: baseline,
           surveyDate: survey[key],
           darDate: dar,
-          reason: recheck ? 'manual_recheck' : 'sources_disagree',
+          reason: 'manual_recheck',
         );
       }
 
       String status() {
         final manual = calendar.userConfirmation?.lookup(today);
         if (pending() != null) {
-          return 'استمر اختلاف المصدرين بعد إعادة التحقق؛ نحتاج تأكيدك للتاريخ.';
+          return 'بلغ تأكيدك يوم ٢٩؛ نراجع المصدرين مجددًا دون طلب تعديل بسبب قراءة واحدة.';
         }
         if (manual != null) {
           return calendar.userConfirmation!.recheckDue(today)
@@ -287,12 +440,18 @@ class EgyptianHijriSync {
               : 'نعمل بتأكيدك للتاريخ حتى يوم ٢٩؛ اختلاف المصدرين لا يغيّره تلقائيًا.';
         }
         if (dar != null && survey[key] == dar) {
-          return 'تاريخ المساحة مطابق لآخر قراءة اليوم من دار الإفتاء.';
+          return 'تاريخ اليوم من دار الإفتاء ومطابق لجدول المساحة.';
         }
         if (dar != null && survey[key] != null && survey[key] != dar) {
-          return 'قد يكون أحد المصدرين متأخرًا؛ نحتفظ بجدول المساحة ونعيد التحقق في مزامنة لاحقة.';
+          return 'تاريخ اليوم من دار الإفتاء؛ جدول المساحة متأخر وسيُصحَّح عند تحديثه.';
         }
-        return 'جدول المساحة محفوظ؛ لم تكتمل مراجعة المصدر الآخر لهذا اليوم.';
+        if (dar != null) {
+          return 'تاريخ اليوم من دار الإفتاء؛ لا يوجد صف مساحة لهذا اليوم.';
+        }
+        if (survey[key] != null) {
+          return 'تعذّر الوصول لدار الإفتاء اليوم؛ نعرض جدول المساحة كاحتياطي.';
+        }
+        return 'لا يوجد تاريخ رسمي متاح لهذا اليوم؛ تحقق من الاتصال وحاول مجددًا.';
       }
 
       void publish() => calendar.replaceSnapshot(
@@ -321,11 +480,42 @@ class EgyptianHijriSync {
       }
 
       publish(); // Restore the user's decision / due review before any network wait.
-      if (force ||
-          (dar == null || conflict) &&
-              _due(state['darAttempt'], now, const Duration(hours: 1))) {
+      // Day-29 night check: yesterday was Hijri day 29, so the API now
+      // tells us whether today is day 30 or day 1 of the next month.
+      final yesterday = DateTime(today.year, today.month, today.day - 1);
+      final yesterdayKey = EgyptianHijriCalendar.civilKey(yesterday);
+      final yesterdayEffective =
+          calendar.lookup(yesterday) ?? survey[yesterdayKey];
+      final yesterdayDay = yesterdayEffective == null
+          ? null
+          : HijriDay(
+              yesterdayEffective.hDay,
+              yesterdayEffective.hMonth,
+              yesterdayEffective.hYear,
+            );
+      final isDay29Morning = Day29Check.isDue(
+        cairoNow: _cairoNow(_clock()),
+        yesterdayEffective: yesterdayDay,
+        alreadyCheckedMonthKey: state['day29CheckedMonth'] as String?,
+      );
+      // Daily Dar refresh: one attempt per civil day (retry after an hour
+      // within the day when it failed). The day-29 check bypasses the
+      // hourly backoff (at most once per 30 minutes) because the month
+      // boundary must be decided tonight.
+      final darDue =
+          force ||
+          (dar == null &&
+              _due(state['darAttempt'], now, const Duration(hours: 1))) ||
+          (isDay29Morning &&
+              _due(
+                state['day29CheckAttempt'],
+                now,
+                const Duration(minutes: 30),
+              ));
+      if (darDue) {
         attempted = true;
         state['darAttempt'] = stamp;
+        if (isDay29Morning) state['day29CheckAttempt'] = stamp;
         final sourceStartedAt = _clock().toUtc();
         final sourceStopwatch = Stopwatch()..start();
         AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_started', {
@@ -355,6 +545,47 @@ class EgyptianHijriSync {
           }
           freshDar = true;
           conflict = survey[key] != null && survey[key] != dar;
+          // Null was already rejected above; keep a non-null alias because
+          // `dar` is captured by the pending()/status() closures.
+          final darValue = dar;
+          calendar.setDarToday(today, darValue);
+          if (conflict) {
+            // Dar Al-Ifta decides: record the correction and show Dar's
+            // date. The Survey table stays the backup; the correction
+            // lapses when the table catches up (see _reconcileCorrection).
+            final correction = DarCorrection(
+              anchorCivil: key,
+              dar: HijriDay(darValue.hDay, darValue.hMonth, darValue.hYear),
+              appliedAt: stamp,
+              delta: _dayDelta(survey[key]!, darValue),
+            );
+            state['darCorrection'] = correction.toJson();
+            calendar.applyDarCorrection(correction);
+            AppLogger.logEvent('EgyptianHijriSync', 'dar_correction_applied', {
+              'civilDate': key,
+              'surveyDate': survey[key]!.toJson(),
+              'darDate': darValue.toJson(),
+              'delta': correction.delta,
+            });
+          } else {
+            _reconcileCorrection(state, survey, darValue, key);
+          }
+          if (isDay29Morning && yesterdayDay != null) {
+            state['day29CheckedMonth'] = Day29Check.monthKey(yesterdayDay);
+            state['day29Check'] = {
+              'hijriMonth': Day29Check.monthKey(yesterdayDay),
+              'civilDate': key,
+              'resultDay': darValue.hDay,
+              'resultMonth': darValue.hMonth,
+              'resultYear': darValue.hYear,
+              'source': 'dar_alifta',
+              'at': stamp,
+            };
+            // Home day-29 banner contract: the check for today is done.
+            try {
+              await prefs.setString('local_hijri_confirmed_date', key);
+            } catch (_) {}
+          }
           AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_finished', {
             'source': 'dar_alifta',
             'outcome': 'success',
@@ -413,6 +644,7 @@ class EgyptianHijriSync {
           downloadedToday = true;
           freshSurvey = true;
           if (dar != null) conflict = survey[key] != dar;
+          _reconcileCorrection(state, survey, dar, key);
           AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_finished', {
             'source': 'survey_authority_annual_calendar',
             'trigger': trigger,
@@ -437,8 +669,7 @@ class EgyptianHijriSync {
           });
         }
       }
-      final effective =
-          calendar.userConfirmation?.lookup(today) ?? survey[key] ?? dar;
+      final effective = calendar.lookup(today);
       final boundary =
           effective == null ||
           effective.hDay >= 29 ||
@@ -484,6 +715,7 @@ class EgyptianHijriSync {
           state['surveySuccessDay'] = key;
           freshSurvey = true;
           if (dar != null) conflict = survey[key] != dar;
+          _reconcileCorrection(state, survey, dar, key);
           AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_finished', {
             'source': 'survey_authority_month_calendar',
             'trigger': trigger,
@@ -517,21 +749,9 @@ class EgyptianHijriSync {
         now,
         freshPair: freshDar && freshSurvey,
       );
-      canPrompt =
-          freshDar && freshSurvey ||
-          !attempted &&
-              _confirmedDisagreement(
-                state['disagreement'],
-                key,
-                survey[key],
-                dar,
-                now,
-              ) &&
-              !_due(
-                (state['disagreement'] as Map)['lastSeenAt'],
-                now,
-                minConfirmationInterval,
-              );
+      // A disagreement is only a diagnostic record now: Dar decides, the
+      // user is never asked to arbitrate between the two sources.
+      canPrompt = calendar.userConfirmation?.recheckDue(today) ?? false;
       state['lastAttempt'] = attempted ? stamp : state['lastAttempt'];
       publish();
       await save();
@@ -541,26 +761,30 @@ class EgyptianHijriSync {
       completionReason = errors.isEmpty
           ? (attempted ? 'source_checks_completed' : 'no_source_due')
           : 'source_errors_${errors.length}';
+      final resolvedToday = calendar.lookup(today);
       AppLogger.logEvent('EgyptianHijriSync', 'sync_decision', {
         'civilDate': key,
         'outcome': outcome,
         'reason': completionReason,
-        'selectedSource': calendar.userConfirmation?.lookup(today) != null
-            ? 'user_confirmation'
-            : survey[key] != null
-            ? 'survey_authority_annual_calendar'
-            : dar != null
-            ? 'dar_alifta_daily_comparison_only'
-            : 'unavailable',
-        if (survey[key] != null) 'selectedDate': survey[key]!.toJson(),
+        'selectedSource': switch (calendar.lookupSource(today)) {
+          'user_confirmation' => 'user_confirmation',
+          'dar_alifta' => 'dar_alifta',
+          'dar_alifta_correction' => 'dar_alifta_correction',
+          'survey_authority' => 'survey_authority_annual_calendar',
+          _ => 'unavailable',
+        },
+        if (resolvedToday != null) 'selectedDate': resolvedToday.toJson(),
         'attemptedSources': attempted,
         'darAvailable': dar != null,
         'surveyAvailable': survey[key] != null,
         'sourcesDisagree': conflict,
+        'darCorrectionActive': calendar.darCorrection != null,
         'errorCount': errors.length,
         'confirmationPending': pending() != null,
       });
-      return errors.isEmpty && survey[key] != null && dar != null;
+      // Success means "the app has a usable date for today" — the Survey
+      // backup counts when the API is unreachable (its normal state).
+      return resolvedToday != null;
     } catch (error) {
       outcome = 'failed';
       completionReason = 'exception_${error.runtimeType}';

@@ -4,7 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// v2 deliberately does not load the former automatic Dar-Ifta overrides.
+import 'hijri_date_resolver.dart';
+
+// Policy (Yousef, 2026-11-29): Dar Al-Ifta is PRIMARY for Egypt, refreshed
+// daily; the Survey Authority table is the BACKUP. When Dar disagrees with
+// the table, Dar wins and the disagreement is recorded as a DarCorrection
+// (anchored on the civil date it was observed) until the next successful
+// Survey re-sync agrees with it. Never show a Survey date the API has
+// contradicted. Non-Egypt countries use the `hijri` library instead.
 const egyptianHijriStateKey = 'egyptian_hijri_sync_state_v2';
 const egyptianHijriConfirmationKey = 'egyptian_hijri_user_confirmation_v1';
 const egyptianHijriDeferredKey = 'egyptian_hijri_confirmation_deferred_v1';
@@ -138,6 +145,9 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   EgyptianHijriUserConfirmation? _confirmation;
   PendingHijriConfirmation? _pending;
   String? _deferredOn, _status, _error;
+  DarCorrection? _darCorrection;
+  EgyptianHijriDate? _darToday;
+  String? _darTodayCivilKey;
   bool _initialized = false;
   bool get isInitialized => _initialized;
   String? get verificationStatus => _status;
@@ -145,6 +155,14 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   Map<String, EgyptianHijriDate> get surveyDates => _survey;
   EgyptianHijriUserConfirmation? get userConfirmation => _confirmation;
   PendingHijriConfirmation? get pendingConfirmation => _pending;
+
+  /// Active Dar Al-Ifta correction, if the API has contradicted the Survey
+  /// table and the table has not caught up yet.
+  DarCorrection? get darCorrection => _darCorrection;
+
+  /// Fresh Dar Al-Ifta value for today (if fetched), with its civil date.
+  EgyptianHijriDate? get darToday => _darToday;
+  String? get darTodayCivilKey => _darTodayCivilKey;
   bool get shouldPromptConfirmation =>
       _pending != null && _deferredOn != civilKey(_pending!.civilDate);
 
@@ -165,6 +183,7 @@ class EgyptianHijriCalendar extends ChangeNotifier {
             ..._survey,
             ...parseDates(state['survey']),
           });
+          restoreDarState(state);
         }
       }
       restoreUserConfirmation(prefs);
@@ -238,11 +257,111 @@ class EgyptianHijriCalendar extends ChangeNotifier {
     return parseDates(x['dates']);
   }
 
-  EgyptianHijriDate? lookup(DateTime date) =>
-      _confirmation?.lookup(date) ?? _survey[civilKey(date)];
-  String dateSourceLabel(DateTime date) => _confirmation?.lookup(date) != null
-      ? 'بتأكيد المستخدم'
-      : (_survey.containsKey(civilKey(date)) ? sourceName : 'غير متاح');
+  /// One date for the whole app. Priority: explicit user confirmation >
+  /// fresh Dar Al-Ifta value for today > active Dar correction (advanced by
+  /// civil days, capped at day 29) > Survey Authority row. Null means no
+  /// source has a date — callers must show an "unverified" state.
+  EgyptianHijriDate? lookup(DateTime date) {
+    final resolved = HijriDateResolver.resolveEgyptian(
+      civilDate: date,
+      userConfirmed: _confirmation?.lookup(date)?._asDay(),
+      darToday: civilKey(date) == _darTodayCivilKey
+          ? _darToday?._asDay()
+          : null,
+      surveyToday: _survey[civilKey(date)]?._asDay(),
+      correction: _darCorrection,
+    );
+    final day = resolved?.date;
+    return day == null
+        ? null
+        : EgyptianHijriDate(hDay: day.day, hMonth: day.month, hYear: day.year);
+  }
+
+  /// Provenance of [lookup] for one civil date: 'user_confirmation' |
+  /// 'dar_alifta' | 'dar_alifta_correction' | 'survey_authority' | null.
+  String? lookupSource(DateTime date) {
+    final resolved = HijriDateResolver.resolveEgyptian(
+      civilDate: date,
+      userConfirmed: _confirmation?.lookup(date)?._asDay(),
+      darToday: civilKey(date) == _darTodayCivilKey
+          ? _darToday?._asDay()
+          : null,
+      surveyToday: _survey[civilKey(date)]?._asDay(),
+      correction: _darCorrection,
+    );
+    return resolved?.source;
+  }
+
+  /// 'verified' (fresh Dar reading or user confirmation) | 'survey_only'
+  /// (Survey table, API not reached today) | 'unverified' (no source).
+  String verificationState(DateTime date) {
+    switch (lookupSource(date)) {
+      case 'dar_alifta':
+      case 'user_confirmation':
+        return 'verified';
+      case 'dar_alifta_correction':
+      case 'survey_authority':
+        return 'survey_only';
+      default:
+        return 'unverified';
+    }
+  }
+
+  String dateSourceLabel(DateTime date) {
+    switch (lookupSource(date)) {
+      case 'user_confirmation':
+        return 'بتأكيد المستخدم';
+      case 'dar_alifta':
+        return 'دار الإفتاء المصرية';
+      case 'dar_alifta_correction':
+        return 'دار الإفتاء المصرية (تصحيح مؤقت)';
+      case 'survey_authority':
+        return sourceName;
+      default:
+        return 'غير متاح';
+    }
+  }
+
+  /// Record today's fresh Dar Al-Ifta value (cleared when the civil day
+  /// changes; [lookup] only uses it for its own civil date).
+  void setDarToday(DateTime civilDate, EgyptianHijriDate value) {
+    _darToday = value;
+    _darTodayCivilKey = civilKey(civilDate);
+    notifyListeners();
+  }
+
+  /// Record a Dar correction (API contradicted the Survey table).
+  void applyDarCorrection(DarCorrection correction) {
+    _darCorrection = correction;
+    notifyListeners();
+  }
+
+  /// Drop the correction — the Survey table has caught up with the API.
+  void clearDarCorrection() {
+    if (_darCorrection == null) return;
+    _darCorrection = null;
+    notifyListeners();
+  }
+
+  /// Restore Dar state (today's value + active correction) from a persisted
+  /// v2 sync-state map. Malformed entries are ignored, never crash.
+  void restoreDarState(Map<dynamic, dynamic> state) {
+    _darCorrection = DarCorrection.parse(state['darCorrection']);
+    try {
+      final key = state['darSuccessDay'];
+      final value = state['lastDarValue'];
+      if (key is String && value is Map) {
+        final parsed = parseDates({key: value})[key];
+        if (parsed != null) {
+          _darToday = parsed;
+          _darTodayCivilKey = key;
+        }
+      }
+    } catch (_) {
+      _darToday = null;
+      _darTodayCivilKey = null;
+    }
+  }
 
   EgyptianHijriDate? choiceForAdjustment(
     DateTime civil,
@@ -310,7 +429,14 @@ class EgyptianHijriCalendar extends ChangeNotifier {
     _deferredOn = null;
     _status = null;
     _error = null;
+    _darCorrection = null;
+    _darToday = null;
+    _darTodayCivilKey = null;
     _initialized = false;
     notifyListeners();
   }
+}
+
+extension _EgyptianHijriDateAsDay on EgyptianHijriDate {
+  HijriDay _asDay() => HijriDay(hDay, hMonth, hYear);
 }

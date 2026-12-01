@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/egyptian_hijri_calendar.dart';
-import 'package:ibad_al_rahmann/services/egyptian_hijri_sources.dart';
 import 'package:ibad_al_rahmann/services/egyptian_hijri_sync.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -129,142 +128,28 @@ class HijriSourceDate {
   }
 }
 
-class EgyptDarAlIftaProvider {
-  static const String apiUrl = EgyptianHijriSources.darIftaHttpsApiUrl;
-
-  Future<HijriSourceDate?> fetchDate({DateTime? civilDate}) async {
-    final startedAt = DateTime.now().toUtc();
-    final stopwatch = Stopwatch()..start();
-    final sources = EgyptianHijriSources();
-    var outcome = 'failed';
-    var reason = 'no_valid_response';
-    AppLogger.logEvent('HijriSync', 'source_sync_started', {
-      'source': 'dar_alifta_current_date_api',
-      'civilDate': EgyptianHijriCalendar.civilKey(
-        EgyptianHijriSync.cairoToday(civilDate),
-      ),
-      'startedAt': startedAt.toIso8601String(),
-      'url': apiUrl,
-    });
-    try {
-      final snapshot = await sources.fetchDarIfta(
-        EgyptianHijriSync.cairoToday(civilDate),
-      );
-      outcome = 'success';
-      reason = 'current_cairo_date_verified';
-      return HijriSourceDate(
-        day: snapshot.hijri.day,
-        month: snapshot.hijri.month,
-        year: snapshot.hijri.year,
-      );
-    } catch (error) {
-      reason = 'exception_${error.runtimeType}';
-      AppLogger.log(
-        'HijriSync',
-        'Dar Al-Ifta fetch error type: ${error.runtimeType}',
-      );
-      return null;
-    } finally {
-      sources.close();
-      AppLogger.logEvent('HijriSync', 'source_sync_finished', {
-        'source': 'dar_alifta_current_date_api',
-        'startedAt': startedAt.toIso8601String(),
-        'finishedAt': DateTime.now().toUtc().toIso8601String(),
-        'outcome': outcome,
-        'reason': reason,
-        'durationMs': stopwatch.elapsedMilliseconds,
-      });
-    }
-  }
-
-  Future<int?> fetchDay({DateTime? civilDate}) async =>
-      (await fetchDate(civilDate: civilDate))?.day;
-}
-
-class EgyptSurveyAuthorityProvider {
-  static const String pageUrl = EgyptianHijriCalendar.sourceUrl;
-
-  Future<HijriSourceDate?> fetchDate({DateTime? civilDate}) async {
-    final startedAt = DateTime.now().toUtc();
-    final stopwatch = Stopwatch()..start();
-    final sources = EgyptianHijriSources();
-    final day = EgyptianHijriSync.cairoToday(civilDate);
-    var outcome = 'failed';
-    var reason = 'official_esa_day_missing';
-    AppLogger.logEvent('HijriSync', 'source_sync_started', {
-      'source': 'survey_authority_annual_calendar',
-      'civilDate': EgyptianHijriCalendar.civilKey(day),
-      'startedAt': startedAt.toIso8601String(),
-      'url': pageUrl,
-    });
-    try {
-      final calendar = EgyptianHijriCalendar.instance;
-      if (!calendar.isInitialized) {
-        try {
-          await calendar.initialize();
-        } catch (_) {
-          // A full live year can still be fetched if the bundled asset is bad.
-        }
-      }
-      final key = EgyptianHijriCalendar.civilKey(day);
-      var official = calendar.surveyDates[key];
-      if (official == null) {
-        final year = EgyptianHijriCalendar.parseDates(
-          await sources.fetchSurveyYear(day.year),
-        );
-        official = year[key];
-      }
-      if (official == null) return null;
-      outcome = 'success';
-      reason = 'annual_esa_calendar';
-      return HijriSourceDate(
-        day: official.hDay,
-        month: official.hMonth,
-        year: official.hYear,
-      );
-    } catch (error) {
-      reason = 'exception_${error.runtimeType}';
-      AppLogger.log(
-        'HijriSync',
-        'ESA calendar fetch error type: ${error.runtimeType}',
-      );
-      return null;
-    } finally {
-      sources.close();
-      AppLogger.logEvent('HijriSync', 'source_sync_finished', {
-        'source': 'survey_authority_annual_calendar',
-        'civilDate': EgyptianHijriCalendar.civilKey(day),
-        'startedAt': startedAt.toIso8601String(),
-        'finishedAt': DateTime.now().toUtc().toIso8601String(),
-        'outcome': outcome,
-        'reason': reason,
-        'durationMs': stopwatch.elapsedMilliseconds,
-      });
-    }
-  }
-
-  Future<int?> fetchDay({DateTime? civilDate}) async =>
-      (await fetchDate(civilDate: civilDate))?.day;
-}
-
+/// Compatibility facade over the single source of truth,
+/// [EgyptianHijriSync] + [EgyptianHijriCalendar].
+///
+/// The old v1 dual-sync (its own Dar/ESA fetch, offset resolution and
+/// offline projection) is deleted: it selected the Survey table over Dar
+/// Al-Ifta, which is the opposite of the current policy, and it wrote the
+/// same `local_hijri_*` keys the Kotlin worker writes. Everything here now
+/// delegates to v2 and only publishes the resolved date to the native
+/// snapshot, widgets and notifications.
 class HijriSourceService {
   static const String _localOffsetKey = 'local_hijri_offset';
-  static const String _lastFetchDateKey = 'local_hijri_last_fetch';
-  static const String _lastAttemptAtKey = 'local_hijri_last_attempt_at';
   static const String _confirmedDateKey = 'local_hijri_confirmed_date';
   static const String _lockedMonthKey = 'local_hijri_locked_month';
   static const String _lockedYearKey = 'local_hijri_locked_year';
   static const String _temporarySourceKey = 'local_hijri_dar_alifta_temporary';
   static const String _lastNotifiedCorrectionKey =
       'local_hijri_last_notified_correction';
-  static const Duration _retryInterval = Duration(hours: 23);
-
-  static final EgyptDarAlIftaProvider _darAlIftaProvider =
-      EgyptDarAlIftaProvider();
-  static final EgyptSurveyAuthorityProvider _surveyAuthorityProvider =
-      EgyptSurveyAuthorityProvider();
   static bool _isSyncing = false;
 
+  /// Date the Kotlin worker last stored (official day/month/year keys).
+  /// Kept as a read-only view of the native contract; Dart no longer
+  /// writes these keys (v2 stores its state in `egyptian_hijri_sync_state_v2`).
   static HijriSourceDate? get storedHijriDate {
     final prefs = CacheHelper.prefs;
     final day = prefs.getInt('local_hijri_official_day');
@@ -277,29 +162,20 @@ class HijriSourceService {
 
   static bool get hasStoredDate => storedHijriDate != null;
 
-  static bool get hasTrustedStoredDate {
-    if (!hasStoredDate) return false;
-    final prefs = CacheHelper.prefs;
-    final source = prefs.getString('local_hijri_date_source');
-    if (source == 'survey_authority') return false;
-    final lastFetch = prefs.getString(_lastFetchDateKey);
-    final olderSource = lastFetch == null
-        ? null
-        : prefs.getString('local_hijri_confirmed_source_$lastFetch');
-    if (source == null && olderSource == 'survey_authority') return false;
-    return true;
-  }
+  /// Any stored official date is trusted now: the Survey table is a
+  /// legitimate backup source under the current policy (the old code
+  /// distrusted `survey_authority`-sourced dates from the Dar-temporary era).
+  static bool get hasTrustedStoredDate => hasStoredDate;
 
   static bool get needsInternetRefresh =>
-      PrayerService.isEgyptianSystem &&
-      ((CacheHelper.prefs.getBool(_temporarySourceKey) ?? false) ||
-          !hasTrustedStoredDate);
+      PrayerService.isEgyptianSystem && !hasTrustedStoredDate;
 
-  /// ESA's annual Cairo table is primary; Dar Al-Ifta is comparison-only.
+  /// Dar Al-Ifta is PRIMARY; the Survey table is only the backup when the
+  /// API cannot be reached.
   static HijriSourceDate? selectLiveDate({
     required HijriSourceDate? darAlIftaDate,
     required HijriSourceDate? surveyAuthorityDate,
-  }) => surveyAuthorityDate;
+  }) => darAlIftaDate ?? surveyAuthorityDate;
 
   static HijriSourceDate projectOfflineDate(
     HijriSourceDate savedDate,
@@ -325,21 +201,19 @@ class HijriSourceService {
     return projected;
   }
 
-  /// Applies the ESA annual table to the existing date-offset calculation;
-  /// Dar Al-Ifta remains a daily comparison source, not a replacement.
+  /// The single entry point used by main, background callbacks and the
+  /// system picker: run the v2 sync, then publish the resolved date to the
+  /// native snapshot, widgets and (only when the date changed) notifications.
   static Future<void> syncOffsetIfNeeded({
     DateTime? now,
     bool rescheduleNotifications = true,
   }) async {
+    await PrayerService.ensureHijriCountryDefaults();
     if (!PrayerService.isEgyptianSystem) {
       AppLogger.logEvent('HijriSync', 'sync_skipped', {
         'trigger': 'syncOffsetIfNeeded',
         'reason': 'non_egyptian_calendar',
       });
-      AppLogger.log(
-        'HijriSync',
-        'syncOffsetIfNeeded: Skipped because active system is Umm Al-Qura.',
-      );
       return;
     }
     if (_isSyncing) {
@@ -349,89 +223,54 @@ class HijriSourceService {
       });
       return;
     }
-
     final currentTime = now ?? DateTime.now();
+    final today = EgyptianHijriSync.cairoToday(currentTime);
     final todayStr = DateFormat('yyyy-MM-dd').format(currentTime);
-    final prefs = CacheHelper.prefs;
-    if (hasStoredDate && hasTrustedStoredDate) {
-      await _adoptStoredDate(currentTime, rescheduleNotifications);
-    } else if (hasStoredDate) {
-      final hadLocalOffset = prefs.containsKey(_localOffsetKey);
-      final nativeNeedsReschedule =
-          prefs.getBool('local_hijri_native_reschedule_required') ?? false;
-      final fallbackWasApplied =
-          prefs.getBool('local_hijri_library_fallback_applied') ?? false;
-      await prefs.remove(_localOffsetKey);
-      await prefs.setBool(_temporarySourceKey, true);
-      if (hadLocalOffset || nativeNeedsReschedule || !fallbackWasApplied) {
-        final libraryOffset = PrayerService().hijriOffset;
-        await PrayerService.cacheHijriDatesForNative(libraryOffset);
-        await _refreshHijriWidgets();
-        PrayerService().refreshUI();
-        if (rescheduleNotifications && hadLocalOffset) {
-          await PrayerService().scheduleNotifications(isUserAction: false);
-        }
-        await prefs.setBool('local_hijri_library_fallback_applied', true);
-        await prefs.setBool('local_hijri_native_reschedule_required', false);
-      }
-    }
-    final temporaryDarSource = prefs.getBool(_temporarySourceKey) ?? false;
-    final lastFetchDate = prefs.getString(_lastFetchDateKey);
-    if (lastFetchDate == todayStr &&
-        !temporaryDarSource &&
-        hasTrustedStoredDate) {
-      AppLogger.logEvent('HijriSync', 'sync_skipped', {
-        'trigger': 'syncOffsetIfNeeded',
-        'civilDate': todayStr,
-        'reason': 'already_verified_today',
-      });
-      return;
-    }
-
-    final lastAttemptRaw = prefs.getString(_lastAttemptAtKey);
-    if (lastAttemptRaw != null) {
-      final lastAttempt = DateTime.tryParse(lastAttemptRaw);
-      if (lastAttempt != null &&
-          DateFormat('yyyy-MM-dd').format(lastAttempt) == todayStr &&
-          currentTime.difference(lastAttempt) < _retryInterval) {
-        AppLogger.logEvent('HijriSync', 'sync_skipped', {
-          'trigger': 'syncOffsetIfNeeded',
-          'civilDate': todayStr,
-          'reason': 'retry_throttle_active',
-          'retryAfter': lastAttempt.add(_retryInterval).toIso8601String(),
-        });
-        await _applyOfflineProjection(currentTime);
-        return;
-      }
-    }
-
+    final before = EgyptianHijriCalendar.instance.lookup(today);
     _isSyncing = true;
     try {
-      final success = await _performDualSync(
-        todayStr,
-        currentTime,
-        rescheduleNotifications: rescheduleNotifications,
+      final hasDate = await EgyptianHijriSync.instance.refresh(
+        trigger: 'hijri_source_service',
       );
-      if (!success) {
-        await _applyOfflineProjection(currentTime);
+      await PrayerService.cacheHijriDatesForNative(
+        PrayerService().hijriOffset,
+      );
+      await _refreshHijriWidgets();
+      PrayerService().refreshUI();
+      final after = EgyptianHijriCalendar.instance.lookup(today);
+      if (!hasDate || after == null) {
         await _showSyncFailureNotification(todayStr);
+        return;
+      }
+      if (rescheduleNotifications && before != after) {
+        await PrayerService().scheduleNotifications(isUserAction: false);
       }
     } finally {
       _isSyncing = false;
     }
   }
 
-  /// Backwards-compatible entry point; the check is now civil-day based and
-  /// automatic execution belongs to HijriSyncScheduler, not the prayer alarm.
+  /// Day-29 night check: after midnight on the morning after Hijri day 29,
+  /// the API decides whether today is day 30 or day 1 of the next month.
+  /// Returns true when no check was due, or when it completed.
   static Future<bool> checkEveOf29CriticalSync({
     DateTime? now,
     bool rescheduleNotifications = true,
   }) async {
-    return true;
+    final completed = await EgyptianHijriSync.runDay29CheckIfDue(now: now);
+    if (completed && rescheduleNotifications) {
+      await PrayerService.cacheHijriDatesForNative(
+        PrayerService().hijriOffset,
+      );
+      await _refreshHijriWidgets();
+      PrayerService().refreshUI();
+    }
+    return completed;
   }
 
   /// Force fetch the full Hijri date from both Egyptian sources right now.
   static Future<bool> forceSync() async {
+    await PrayerService.ensureHijriCountryDefaults();
     if (!PrayerService.isEgyptianSystem || _isSyncing) {
       AppLogger.logEvent('HijriSync', 'sync_skipped', {
         'trigger': 'manual_force_sync',
@@ -444,16 +283,18 @@ class HijriSourceService {
     final now = DateTime.now();
     final todayStr = DateFormat('yyyy-MM-dd').format(now);
     AppLogger.log('HijriSync', 'Manual forceSync requested for $todayStr.');
-
     _isSyncing = true;
     try {
-      final success = await _performDualSync(
-        todayStr,
-        now,
-        rescheduleNotifications: true,
+      final success = await EgyptianHijriSync.instance.refresh(
+        force: true,
+        trigger: 'manual_force_sync',
       );
+      await PrayerService.cacheHijriDatesForNative(
+        PrayerService().hijriOffset,
+      );
+      await _refreshHijriWidgets();
+      PrayerService().refreshUI();
       if (!success) {
-        await _applyOfflineProjection(now);
         await _showSyncFailureNotification(todayStr);
         AppLogger.log(
           'HijriSync',
@@ -484,197 +325,6 @@ class HijriSourceService {
     return null;
   }
 
-  static Future<bool> _performDualSync(
-    String todayStr,
-    DateTime now, {
-    DateTime? effectiveDate,
-    bool rescheduleNotifications = true,
-  }) async {
-    final startedAt = DateTime.now();
-    final stopwatch = Stopwatch()..start();
-    AppLogger.logEvent('HijriSync', 'dual_sync_started', {
-      'trigger': 'official_sources',
-      'civilDate': todayStr,
-      'startedAt': startedAt.toIso8601String(),
-      'effectiveDate': (effectiveDate ?? now).toIso8601String(),
-    });
-    try {
-      final success = await _performDualSyncBody(
-        todayStr,
-        now,
-        effectiveDate: effectiveDate,
-        rescheduleNotifications: rescheduleNotifications,
-      );
-      AppLogger.logEvent('HijriSync', 'dual_sync_finished', {
-        'civilDate': todayStr,
-        'outcome': success ? 'success' : 'failed',
-        'reason': success ? 'official_date_applied' : 'no_safe_date_applied',
-        'durationMs': stopwatch.elapsedMilliseconds,
-      });
-      return success;
-    } catch (error) {
-      AppLogger.logEvent('HijriSync', 'dual_sync_finished', {
-        'civilDate': todayStr,
-        'outcome': 'exception',
-        'reason': 'exception_${error.runtimeType}',
-        'durationMs': stopwatch.elapsedMilliseconds,
-      });
-      rethrow;
-    }
-  }
-
-  static Future<bool> _performDualSyncBody(
-    String todayStr,
-    DateTime now, {
-    DateTime? effectiveDate,
-    bool rescheduleNotifications = true,
-  }) async {
-    final prefs = CacheHelper.prefs;
-    await prefs.setString(_lastAttemptAtKey, now.toIso8601String());
-
-    final comparisonDate = effectiveDate ?? now;
-    final results = await Future.wait([
-      _darAlIftaProvider.fetchDate(civilDate: comparisonDate),
-      _surveyAuthorityProvider.fetchDate(civilDate: comparisonDate),
-    ]);
-    final darAlIftaDate = results[0];
-    final esaDate = results[1];
-    final confirmed = EgyptianHijriCalendar.instance.userConfirmation?.lookup(
-      comparisonDate,
-    );
-    final manualDate = confirmed == null
-        ? null
-        : HijriSourceDate(
-            day: confirmed.hDay,
-            month: confirmed.hMonth,
-            year: confirmed.hYear,
-          );
-
-    AppLogger.log(
-      'HijriSync',
-      'Dual Sync Results -> Dar Al-Ifta: ${_formatDate(darAlIftaDate)}, Survey Authority: ${_formatDate(esaDate)}, Effective date: ${comparisonDate.toIso8601String()}',
-    );
-
-    if (darAlIftaDate != null && esaDate != null) {
-      if (darAlIftaDate.sameDate(esaDate)) {
-        AppLogger.log(
-          'HijriSync',
-          'Verification Success: Dar Al-Ifta and Survey Authority agree on $todayStr.',
-        );
-      } else {
-        AppLogger.log(
-          'HijriSync',
-          [
-            'Source discrepancy: Dar Al-Ifta ${_formatDate(darAlIftaDate)}; ',
-            'ESA annual table ${_formatDate(esaDate)}. Retaining the ESA date; ',
-            'daily confirmation is handled by EgyptianHijriSync.',
-          ].join(),
-        );
-      }
-    }
-
-    final chosenDate = manualDate ??
-        selectLiveDate(
-          darAlIftaDate: darAlIftaDate,
-          surveyAuthorityDate: esaDate,
-        );
-    if (chosenDate == null) {
-      AppLogger.logEvent('HijriSync', 'dual_sync_decision', {
-        'civilDate': todayStr,
-        'outcome': 'failed',
-        'reason': 'no_esa_annual_or_confirmed_date_available',
-      });
-      return false;
-    }
-
-    final offset = resolveOffsetForDate(chosenDate, comparisonDate);
-    if (offset == null) {
-      AppLogger.log(
-        'HijriSync',
-        [
-          'Rejected official Hijri date ${_formatDate(chosenDate)}: ',
-          'no safe offset within +/-3 days of the local calculation.',
-        ].join(),
-      );
-      AppLogger.logEvent('HijriSync', 'dual_sync_decision', {
-        'civilDate': todayStr,
-        'outcome': 'failed',
-        'reason': 'unsafe_offset_outside_plus_minus_3_days',
-      });
-      return false;
-    }
-
-    HijriCalendar.setLocal('ar');
-    final previousOffset = prefs.getInt(_localOffsetKey);
-    final previousDate = storedHijriDate;
-    final wasTemporary = prefs.getBool(_temporarySourceKey) ?? false;
-    final previousHijri = PrayerService.getHijriWithOffset(
-      PrayerService().hijriOffset,
-      comparisonDate,
-    );
-    final updatedHijri = HijriCalendar.fromDate(
-      DateTime(
-        comparisonDate.year,
-        comparisonDate.month,
-        comparisonDate.day,
-      ).add(Duration(days: offset)),
-    );
-    final dateChanged =
-        previousHijri.hDay != updatedHijri.hDay ||
-        previousHijri.hMonth != updatedHijri.hMonth ||
-        previousHijri.hYear != updatedHijri.hYear;
-    const temporaryDarSource = false;
-
-    await prefs.setInt(_localOffsetKey, offset);
-    await prefs.setInt(_lockedMonthKey, updatedHijri.hMonth);
-    await prefs.setInt(_lockedYearKey, updatedHijri.hYear);
-    await prefs.setString(_lastFetchDateKey, todayStr);
-    await prefs.setString(_confirmedDateKey, todayStr);
-    final authoritiesAgree =
-        darAlIftaDate != null &&
-        esaDate != null &&
-        darAlIftaDate.sameDate(esaDate);
-    final chosenSource = manualDate != null
-        ? 'manual'
-        : authoritiesAgree
-        ? 'both_authorities'
-        : 'survey_authority_annual_calendar';
-    await _saveStoredDate(chosenDate, comparisonDate, chosenSource);
-    await prefs.setString(
-      'local_hijri_confirmed_source_$todayStr',
-      chosenSource,
-    );
-    await prefs.setBool(_temporarySourceKey, temporaryDarSource);
-    await prefs.setBool('local_hijri_native_reschedule_required', false);
-    await prefs.setBool('local_hijri_library_fallback_applied', false);
-
-    await PrayerService.cacheHijriDatesForNative(offset);
-    await _refreshHijriWidgets();
-    PrayerService().refreshUI();
-
-    if (rescheduleNotifications && (dateChanged || previousOffset != offset)) {
-      await PrayerService().scheduleNotifications(isUserAction: false);
-    }
-
-    final newlyVerified = previousDate == null || wasTemporary;
-    if (dateChanged || newlyVerified) {
-      await _showDateCorrectionNotification(
-        updatedHijri,
-        todayStr,
-        temporaryDarSource: temporaryDarSource,
-      );
-    }
-
-    AppLogger.log(
-      'HijriSync',
-      'Hijri date updated to ${_formatDate(chosenDate)} from $chosenSource (offset: $offset).',
-    );
-    return true;
-  }
-
-  static String _formatDate(HijriSourceDate? date) =>
-      date == null ? 'unavailable' : '${date.day}/${date.month}/${date.year}';
-
   static Future<void> _saveStoredDate(
     HijriSourceDate date,
     DateTime civilDate,
@@ -689,123 +339,6 @@ class HijriSourceService {
       DateFormat('yyyy-MM-dd').format(civilDate),
     );
     await prefs.setString('local_hijri_date_source', source);
-  }
-
-  static Future<void> _adoptStoredDate(
-    DateTime now,
-    bool rescheduleNotifications,
-  ) async {
-    final prefs = CacheHelper.prefs;
-    final date = storedHijriDate;
-    if (date == null || !hasTrustedStoredDate) return;
-    final offset = resolveOffsetForDate(date, now);
-    if (offset == null) {
-      AppLogger.log(
-        'HijriSync',
-        'Stored Android date ${_formatDate(date)} could not be resolved by the Dart calendar.',
-      );
-      return;
-    }
-    final offsetChanged = prefs.getInt(_localOffsetKey) != offset;
-    final nativeRescheduleRequired =
-        prefs.getBool('local_hijri_native_reschedule_required') ?? false;
-    if (!offsetChanged && !nativeRescheduleRequired) return;
-
-    await prefs.setInt(_localOffsetKey, offset);
-    await prefs.setInt(_lockedMonthKey, date.month);
-    await prefs.setInt(_lockedYearKey, date.year);
-    await prefs.setBool('local_hijri_native_reschedule_required', false);
-    await PrayerService.cacheHijriDatesForNative(offset);
-    await _refreshHijriWidgets();
-    PrayerService().refreshUI();
-    if (rescheduleNotifications) {
-      try {
-        await PrayerService().scheduleNotifications(isUserAction: false);
-      } catch (e) {
-        AppLogger.log(
-          'HijriSync',
-          'Native date adoption reschedule failed type: ${e.runtimeType}',
-        );
-      }
-    }
-  }
-
-  static Future<bool> _applyOfflineProjection(DateTime now) async {
-    final prefs = CacheHelper.prefs;
-    final savedDate = storedHijriDate;
-    if (savedDate == null || !hasTrustedStoredDate) {
-      final hadLocalOffset = prefs.containsKey(_localOffsetKey);
-      final nativeNeedsReschedule =
-          prefs.getBool('local_hijri_native_reschedule_required') ?? false;
-      await prefs.remove(_localOffsetKey);
-      await prefs.setBool(_temporarySourceKey, true);
-      if (hadLocalOffset || nativeNeedsReschedule) {
-        final libraryOffset = PrayerService().hijriOffset;
-        await PrayerService.cacheHijriDatesForNative(libraryOffset);
-        await _refreshHijriWidgets();
-        PrayerService().refreshUI();
-        await prefs.setBool('local_hijri_native_reschedule_required', false);
-        await prefs.setBool('local_hijri_library_fallback_applied', true);
-        try {
-          await PrayerService().scheduleNotifications(isUserAction: false);
-        } catch (e) {
-          AppLogger.log(
-            'HijriSync',
-            'Library fallback reschedule error type: ${e.runtimeType}',
-          );
-        }
-      }
-      return false;
-    }
-
-    final anchorRaw = prefs.getString('local_hijri_anchor_civil_date');
-    final anchor = anchorRaw == null ? null : DateTime.tryParse(anchorRaw);
-    if (anchor == null) return false;
-    final today = DateTime.utc(now.year, now.month, now.day);
-    final anchorDay = DateTime.utc(anchor.year, anchor.month, anchor.day);
-    final elapsedDays = today.difference(anchorDay).inDays;
-    if (elapsedDays <= 0) return false;
-
-    // Offline projection is intentionally capped at Hijri day 29. The app
-    // must not guess whether the next day is day 30 or the new month's 1st.
-    final projectedDate = projectOfflineDate(savedDate, elapsedDays);
-    final offset = resolveOffsetForDate(projectedDate, today);
-    if (offset == null) return false;
-
-    final previousOffset = prefs.getInt(_localOffsetKey);
-    final previousHijri = PrayerService.getHijriWithOffset(0, today);
-    final updatedHijri = HijriCalendar.fromDate(
-      today.add(Duration(days: offset)),
-    );
-    final changed =
-        previousHijri.hDay != updatedHijri.hDay ||
-        previousHijri.hMonth != updatedHijri.hMonth ||
-        previousHijri.hYear != updatedHijri.hYear;
-
-    await prefs.setInt(_localOffsetKey, offset);
-    await prefs.setInt(_lockedMonthKey, projectedDate.month);
-    await prefs.setInt(_lockedYearKey, projectedDate.year);
-    await prefs.setString(
-      _confirmedDateKey,
-      DateFormat('yyyy-MM-dd').format(today),
-    );
-    await prefs.setBool(_temporarySourceKey, true);
-    await _saveStoredDate(projectedDate, today, 'offline_estimate');
-
-    if (changed || previousOffset != offset) {
-      await PrayerService.cacheHijriDatesForNative(offset);
-      await _refreshHijriWidgets();
-      PrayerService().refreshUI();
-      try {
-        await PrayerService().scheduleNotifications(isUserAction: false);
-      } catch (e) {
-        AppLogger.log(
-          'HijriSync',
-          'Offline notification reschedule error type: ${e.runtimeType}',
-        );
-      }
-    }
-    return true;
   }
 
   static Future<void> _showSyncFailureNotification(String todayStr) async {
@@ -828,6 +361,8 @@ class HijriSourceService {
   }
 
   /// Records an explicit sighting decision for the current Egyptian date.
+  /// Manual override path (kept for compatibility); the normal manual flow
+  /// is [EgyptianHijriSync.confirmDate] via the confirmation screen.
   static Future<bool> setManualHijriDate(HijriSourceDate date) async {
     if (!PrayerService.isEgyptianSystem) return false;
     final now = DateTime.now();
@@ -854,10 +389,16 @@ class HijriSourceService {
     await PrayerService.cacheHijriDatesForNative(offset);
     await _refreshHijriWidgets();
     PrayerService().refreshUI();
+    final manualHijri = HijriCalendar.fromDate(today)
+      ..hDate(date.year, date.month, date.day);
+    await _showDateCorrectionNotification(
+      manualHijri,
+      DateFormat('yyyy-MM-dd').format(today),
+      temporaryDarSource: false,
+    );
     if (previousOffset != offset) {
       await PrayerService().scheduleNotifications(isUserAction: false);
     }
-    await prefs.remove(_lastAttemptAtKey);
     return true;
   }
 

@@ -11,7 +11,6 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'services/remote_config_service.dart';
 import 'services/fcm_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
@@ -282,13 +281,6 @@ Future<void> _runBackgroundInits() async {
   AppLogger.log('BgInit', 'NotificationService.init start');
   await NotificationService.init();
   AppLogger.log('BgInit', 'NotificationService.init done');
-
-  await Future.delayed(const Duration(seconds: 2));
-  AppLogger.log('BgInit', 'RemoteConfigService.init start');
-  RemoteConfigService.init().catchError((e) {
-    AppLogger.log('BgInit', 'RemoteConfig error: $e');
-    debugPrint('RemoteConfig error: $e');
-  });
 
   await Future.delayed(const Duration(seconds: 2));
   AppLogger.log('BgInit', 'FCMService.init start');

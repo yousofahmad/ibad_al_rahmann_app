@@ -7,7 +7,6 @@ import 'package:ibad_al_rahmann/services/backup_service.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_notification_platform_channel.dart';
-import 'package:ibad_al_rahmann/services/remote_config_service.dart';
 import 'package:ibad_al_rahmann/screens/muezzin_selection_screen.dart';
 import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -55,6 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   int _customVolume = 100;
   String _audioStream = 'alarm';
   String _hijriSystem = PrayerService.systemUmmAlQura;
+  String _country = PrayerService.countryEgypt;
   bool _isSyncingToDrive = false;
   String? _googleEmail;
   String? _lastSyncTime;
@@ -76,6 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     if (context.mounted) {
       setState(() {
         _hijriSystem = PrayerService.hijriSystem;
+        _country = PrayerService.country;
         _persistentNotification =
             prefs.getBool('persistent_notification_enabled') ?? true;
         _autoSyncDrive = prefs.getBool('auto_sync_drive') ?? false;
@@ -141,66 +142,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ── Firebase offset (read-only) — مصر كمرجع ─────────────
-                  Builder(
-                    builder: (context) {
-                      final remoteVal = RemoteConfigService.globalHijriOffset;
-                      final remoteLabel = remoteVal > 0
-                          ? '+$remoteVal'
-                          : '$remoteVal';
-                      return Container(
-                        padding: EdgeInsets.symmetric(
-                          vertical: 10.h,
-                          horizontal: 14.w,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color: gold.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: Row(
-                          textDirection: TextDirection.rtl,
-                          children: [
-                            Icon(
-                              Icons.public,
-                              size: 16.sp,
-                              color: const Color(0xFFD0A871),
-                            ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: Text(
-                                'التاريخ حسب مصر (من السيرفر)',
-                                textDirection: TextDirection.rtl,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
-                                ),
-                              ),
-                            ),
-                            Text(
-                              remoteLabel,
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFFD0A871),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-
-                  SizedBox(height: 16.h),
-
                   // ── Manual correction (resets each month) ──────────────
                   Text(
                     "تعديل يدوي (يُصفَّر تلقائياً في بداية كل شهر)",
@@ -282,11 +223,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ),
 
                   SizedBox(height: 8.h),
-                  // Summary: remote + manual + local
+                  // Summary: manual + local
                   Builder(
                     builder: (context) {
-                      final remote = RemoteConfigService.globalHijriOffset;
-                      final total = remote + tempManual + tempLocal;
+                      final total = tempManual + tempLocal;
                       final totalLabel = total >= 0 ? '+$total' : '$total';
                       return Container(
                         padding: EdgeInsets.symmetric(
@@ -301,7 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           ),
                         ),
                         child: Text(
-                          'المجموع الكلي (مصر + يدوي + البلد): $totalLabel يوم',
+                          'المجموع الكلي (يدوي + البلد): $totalLabel يوم',
                           textDirection: TextDirection.rtl,
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -417,6 +357,98 @@ class _SettingsScreenState extends State<SettingsScreen>
           ],
         ),
       ),
+    );
+  }
+
+  /// Country decides the Hijri engine: Egypt -> Dar Al-Ifta API + Survey
+  /// backup; anywhere else -> the ready-made `hijri` library (Umm al-Qura).
+  Future<void> _showCountryDialog() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const gold = Color(0xFFD0A871);
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+        String selected = _country;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+              title: Text(
+                "البلد",
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  color: gold,
+                  fontFamily: AppConsts.cairo,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildHijriSystemOption(
+                    title: "مصر",
+                    subtitle: "دار الإفتاء المصرية وهيئة المساحة",
+                    value: PrayerService.countryEgypt,
+                    selectedValue: selected,
+                    isDark: isDark,
+                    gold: gold,
+                    onTap: () => setDialogState(
+                      () => selected = PrayerService.countryEgypt,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  _buildHijriSystemOption(
+                    title: "خارج مصر",
+                    subtitle: "حساب أم القرى بالمكتبة الجاهزة",
+                    value: PrayerService.countryOther,
+                    selectedValue: selected,
+                    isDark: isDark,
+                    gold: gold,
+                    onTap: () => setDialogState(
+                      () => selected = PrayerService.countryOther,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  child: Text(
+                    "إلغاء",
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 14.sp,
+                      fontFamily: AppConsts.cairo,
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(context),
+                ),
+                TextButton(
+                  child: Text(
+                    "حفظ",
+                    style: TextStyle(
+                      color: gold,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14.sp,
+                      fontFamily: AppConsts.cairo,
+                    ),
+                  ),
+                  onPressed: () async {
+                    final navigator = Navigator.of(context);
+                    await PrayerService.setCountry(selected);
+                    setState(() {
+                      _country = selected;
+                      _hijriSystem = PrayerService.hijriSystem;
+                    });
+                    if (mounted) navigator.pop();
+                  },
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -560,6 +592,14 @@ class _SettingsScreenState extends State<SettingsScreen>
                 : "عرض تاريخ أم القرى وضبطه يدويًا",
             FontAwesomeIcons.calendarDays,
             onTap: () => Navigator.pushNamed(context, '/hijri_confirmation'),
+          ),
+          _buildListTile(
+            "البلد",
+            _country == PrayerService.countryEgypt
+                ? "مصر (دار الإفتاء وهيئة المساحة)"
+                : "خارج مصر (حساب أم القرى بالمكتبة)",
+            Icons.public,
+            onTap: _showCountryDialog,
           ),
 
           // 2. Appearance

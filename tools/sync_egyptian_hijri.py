@@ -84,6 +84,14 @@ def _hijri_month_number(name: str) -> int:
     if normalized.startswith("ال"):
         normalized = normalized[2:]
     normalized = normalized.replace("الاخر", "الثانى")
+    # Explicit spellings the ESA site actually returns (the Dart month map
+    # already has them; the list below does not). After normalization:
+    # "جمادى الأولى" -> "جماديالاولي", "جمادى الآخرة"/"جمادى الثانية" ->
+    # "جماديالثانىة" (via the الاخر->الثانى replacement above).
+    if normalized in ("جماديالاولي", "جمادىالاولي"):
+        return 5
+    if normalized in ("جماديالثانىة", "جمادىالثانىة", "جماديالثانيه"):
+        return 6
     for i, n in enumerate(names, 1):
         candidate = n.replace("أ", "ا").replace(" ", "").replace("ى", "ي")
         candidate = candidate.replace("ثاني", "ثانى")
