@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/services/backup_service.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_notification_platform_channel.dart';
@@ -1071,6 +1072,61 @@ class _SettingsScreenState extends State<SettingsScreen>
                 }
               },
             ),
+          ),
+
+          _buildListTile(
+            "تشخيص المزامنة",
+            "عرض تقرير شامل عن حالة مزامنة Google Drive وآخر الأخطاء",
+            Icons.bug_report_outlined,
+            onTap: () async {
+              AppLoadingDialog.show(
+                context,
+                message: 'جاري تجهيز تقرير التشخيص...',
+              );
+              final report =
+                  await BackupService.buildSyncDiagnosticsReport();
+              if (!mounted) return;
+              // ignore: use_build_context_synchronously
+              AppLoadingDialog.hide(context);
+              // ignore: use_build_context_synchronously
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text(
+                    "تشخيص المزامنة",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                  content: SingleChildScrollView(
+                    child: SelectableText(
+                      report,
+                      style: const TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await AppLogger.shareLog();
+                      },
+                      child: const Text(
+                        "مشاركة اللوج",
+                        style: TextStyle(fontFamily: AppConsts.cairo),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text(
+                        "إغلاق",
+                        style: TextStyle(fontFamily: AppConsts.cairo),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
 
           // Prayer-accuracy diagnostics and contact remain in Settings.

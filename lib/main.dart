@@ -276,6 +276,8 @@ Future<void> _runBackgroundInits() async {
   final prefs = CacheHelper.prefs;
   if (prefs.getBool('auto_sync_drive') == true) {
     await BackupService.scheduleNextAutoSync();
+    // مزامنة معلّقة بعد فشل خلفي بسبب غياب الجلسة — تتنفذ لما التطبيق يتفتح.
+    unawaited(BackupService.maybeRunPendingAutoSync());
   }
 
   await Future.delayed(const Duration(milliseconds: 500));

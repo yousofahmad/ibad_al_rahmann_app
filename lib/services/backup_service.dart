@@ -23,6 +23,7 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/backup_payload_validator.dart';
 import 'package:ibad_al_rahmann/services/backup_sync_schedule.dart';
 import 'package:ibad_al_rahmann/services/drive_sync_diagnostics.dart';
+import 'package:ibad_al_rahmann/services/drive_sync_policy.dart';
 
 @pragma('vm:entry-point')
 Future<void> driveAutoSyncTask() async {
@@ -32,6 +33,7 @@ Future<void> driveAutoSyncTask() async {
   var stage = 'flutter_binding_init';
   var failureReason = 'not_started';
   String? scheduledFor;
+  SyncOutcome? syncOutcome;
   final startedAt = DateTime.now();
   final stopwatch = Stopwatch()..start();
   try {
@@ -102,13 +104,16 @@ Future<void> driveAutoSyncTask() async {
       syncStartedAt.toIso8601String(),
     );
 
-    // 1. مزامنة مع مهلة دقيقتين للنت الضعيف
+    // مزامنة ذكية: تنزيل لو السحابة أحدث، ورفع غير كده (مهلة دقيقتين للنت الضعيف)
     stage = 'sync_to_drive';
-    success = await BackupService.syncToDrive(allowUI: false);
+    syncOutcome = await BackupService.smartSync();
+    success = syncOutcome.isSuccess;
     failureReason = success
         ? 'none'
+        : syncOutcome.result == SyncResult.authUnavailableBackground
+        ? 'authentication_unavailable_background'
         : BackupService.lastAuthenticationFailureReason == null
-        ? 'sync_to_drive_returned_false'
+        ? 'smart_sync_${syncOutcome.result.name}'
         : 'authentication_${BackupService.lastAuthenticationFailureReason}';
 
     stage = 'persist_result';
@@ -162,6 +167,9 @@ Future<void> driveAutoSyncTask() async {
           'reason': 'exception_${error.runtimeType}',
         });
       }
+      // الإشعار دايمًا شغال (نفس الـ id ‏99999‏ فبيتبدّل مكانه، مش بيتكدّس)
+      // وصامت (القناة playSound: false + ‏silent: true‏) — كل محاولة فاشلة
+      // بتحدّث نفس الإشعار، والنجاح بيبدّله بإشعار نجاح مرة واحدة.
       await _showAutoSyncResult(
         success,
         failureReason: failureReason,
@@ -170,6 +178,14 @@ Future<void> driveAutoSyncTask() async {
       try {
         if (success) {
           await BackupService.scheduleAfterSuccessfulAutoSync();
+        } else if (syncOutcome?.result ==
+            SyncResult.authUnavailableBackground) {
+          // الجلسة مش هترجع لوحدها في الخلفية (google_sign_in 7.x بيمرر
+          // المصادقة الصامتة عبر Credential Manager، وده محتاج Activity —
+          // والـ background isolate مفيهوش)، بس بنفضل نحاول كل ساعة
+          // لحد الفجر زي أي فشل تاني: لو النت رجع أو الجلسة بقت متاحة
+          // المزامنة تنجح، والإشعار الصامت بيتحدّث مكانه كل مرة.
+          await BackupService.scheduleHourlyRetryForUnavailableAuth();
         } else {
           await BackupService.scheduleRetryAfterFailedAutoSync();
         }
@@ -227,7 +243,7 @@ Future<void> _showAutoSyncResult(
       body: success
           ? 'تمت مزامنة بياناتك مع جوجل درايف بنجاح.'
           : failureReason?.startsWith('authentication_') == true
-          ? 'افتح النسخ الاحتياطي في التطبيق وأكمل تسجيل الدخول إلى Google Drive؛ المزامنة التلقائية لا تستطيع طلب تسجيل الدخول من الخلفية.'
+          ? 'افتح النسخ الاحتياطي في التطبيق وأكمل تسجيل الدخول إلى Google Drive؛ المزامنة التلقائية لا تستطيع طلب تسجيل الدخول من الخلفية. وسنعيد المحاولة كل ساعة حتى الفجر.'
           : recoveryAttemptsRemaining == null
           ? 'تعذرت المزامنة؛ سنحاول مجددًا كل ساعة حتى الفجر.'
           : recoveryAttemptsRemaining > 0
@@ -258,6 +274,25 @@ class GoogleAuthClient extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) {
     return _client.send(request..headers.addAll(_headers));
   }
+
+  /// لازم يتقفل بعد كل مزامنة — وإلا بيتسرب client مع كل مرة.
+  @override
+  void close() {
+    try {
+      _client.close();
+    } catch (_) {}
+  }
+}
+
+/// جلسة Drive واحدة: الـ API + الـ client اللي لازم يتقفل بعد الاستخدام.
+class _DriveSession {
+  final drive.DriveApi api;
+  final GoogleAuthClient client;
+  final String email;
+
+  _DriveSession(this.api, this.client, this.email);
+
+  void close() => client.close();
 }
 
 enum BackupCategory { bookmarks, khatmas, prayers, tracker, settings }
@@ -275,11 +310,83 @@ class BackupService {
   static String? get lastAuthenticationFailureReason =>
       _lastAuthenticationFailureReason;
 
+  /// حماية من التهيئة المزدوجة: لو اتنين ندهوا في نفس اللحظة
+  /// (فتح الإعدادات + المزامنة التلقائية)، التاني يستنى الأول بدل ما يهيّئ مرتين.
+  static Future<void>? _initInFlight;
+
+  /// آخر إحصائيات تطبيق نسخة احتياطية (للتشخيص).
+  static Map<String, dynamic> _lastApplyStats = {};
+
+  /// سياق آخر محاولة مزامنة (لتشخيص التعارض).
+  static Map<String, String?> _lastSyncContext = {};
+
   static Future<void> _ensureInitialized() async {
-    if (!_isGoogleSignInInitialized) {
-      await GoogleSignIn.instance.initialize(serverClientId: _serverClientId);
-      _isGoogleSignInInitialized = true;
+    if (_isGoogleSignInInitialized) return;
+    if (_initInFlight != null) {
+      await _initInFlight;
+      return;
     }
+    _initInFlight = GoogleSignIn.instance.initialize(
+      serverClientId: _serverClientId,
+    );
+    try {
+      await _initInFlight;
+      _isGoogleSignInInitialized = true;
+    } finally {
+      _initInFlight = null;
+    }
+  }
+
+  /// يحفظ نتيجة آخر مزامنة كـ JSON في prefs عشان شاشة التشخيص تقراها.
+  static Future<void> _recordDiagnosis({
+    required String direction,
+    required SyncResult result,
+    String? step,
+    String? detail,
+    int? durationMs,
+    String? remoteModifiedTime,
+    String? localLastSyncTime,
+  }) async {
+    try {
+      final prefs = CacheHelper.prefs;
+      await prefs.setString(
+        'last_sync_diagnosis',
+        jsonEncode(<String, dynamic>{
+          'at': DateTime.now().toIso8601String(),
+          'direction': direction,
+          'result': result.name,
+          'step': step,
+          'detail': detail,
+          'durationMs': durationMs,
+          'remoteModifiedTime': remoteModifiedTime,
+          'localLastSyncTime': localLastSyncTime,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> getLastDiagnosis() async {
+    try {
+      final raw = CacheHelper.prefs.getString('last_sync_diagnosis');
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// يلاقي ملف النسخة على Drive مع وقت آخر تعديل (للمقارنة قبل الكتابة).
+  static Future<({String id, DateTime? modifiedTime})?> _findRemoteBackup(
+    _DriveSession session,
+  ) async {
+    final fileList = await session.api.files.list(
+      q: "name = '$_backupFileName' and 'appDataFolder' in parents",
+      spaces: 'appDataFolder',
+      $fields: 'files(id,modifiedTime)',
+    ).timeout(const Duration(minutes: 2));
+    if (fileList.files == null || fileList.files!.isEmpty) return null;
+    final f = fileList.files!.first;
+    return (id: f.id!, modifiedTime: f.modifiedTime);
   }
 
   /// Helper to get backup data as a Map (supports full or selective backup)
@@ -306,13 +413,29 @@ class BackupService {
     final includeSettings =
         includeAll || categories.contains(BackupCategory.settings);
 
+    // الأقسام اللي اتصدّرت فعلًا — الاستعادة بتعتمد عليها عشان ما تمسحش
+    // قسم ما اتصدّرش أصلًا (إصلاح: تصدير انتقائي كان بيمسح الـ bookmarks).
+    final includedCategories = <String>[
+      if (includeBookmarks) 'bookmarks',
+      if (includeKhatmas) 'khatmas',
+      if (includePrayers) 'prayers',
+      if (includeTracker) 'tracker',
+      if (includeSettings) 'settings',
+    ];
+    backupData['exported_categories'] = includedCategories;
+
     // 1. Gather SharedPreferences
     final prefs = CacheHelper.prefs;
     final allKeys = prefs.getKeys();
 
     // Blacklist transient or machine-specific keys
+    // ملحوظة: auto_sync_drive و app_version_code_migrated هوية مزامنة
+    // الجهاز ده — استعادتها على جهاز تاني بتستورد هوية غلط وبتعمل
+    // جلسة شبح، فممنوع تتحط في النسخة أصلًا.
     final blacklist = {
       'last_sync_time',
+      'auto_sync_drive',
+      'app_version_code_migrated',
       'cache_',
       'lib_cash',
       'firebase_token',
@@ -467,10 +590,10 @@ class BackupService {
       );
 
       if (outputPath != null) {
+        // إصلاح: لازم نكتب دايمًا — النسخة القديمة كانت بتسيب الملف القديم
+        // زي ما هو لو موجود ومش فاضي، وبترجع "نجح" على نسخة قديمة.
         final file = File(outputPath);
-        if (!await file.exists() || (await file.length()) == 0) {
-          await file.writeAsBytes(bytes);
-        }
+        await file.writeAsBytes(bytes, flush: true);
       }
 
       return outputPath != null;
@@ -482,6 +605,13 @@ class BackupService {
 
   /// Import settings and bookmarks from a JSON file.
   static Future<bool> importBackup({void Function(double)? onProgress}) async {
+    if (_isSyncing) {
+      AppLogger.logEvent('GoogleDrive', 'import_blocked', {
+        'reason': 'already_running',
+      });
+      return false;
+    }
+    _isSyncing = true;
     try {
       FilePickerResult? result;
       try {
@@ -506,14 +636,24 @@ class BackupService {
           await compute(jsonDecode, content) as Map<String, dynamic>;
       onProgress?.call(0.4);
       onProgress?.call(0.5);
-      return await _applyBackupData(
+      final ok = await _applyBackupData(
         decoded,
         onProgress: onProgress,
         startProgress: 0.4,
       );
+      AppLogger.logEvent('GoogleDrive', 'import_result', {
+        'success': ok,
+        ..._lastApplyStats,
+      });
+      return ok;
     } catch (e) {
       debugPrint('Import error: $e');
+      AppLogger.logEvent('GoogleDrive', 'import_error', {
+        'error': '$e',
+      });
       return false;
+    } finally {
+      _isSyncing = false;
     }
   }
 
@@ -540,6 +680,28 @@ class BackupService {
       final Map<String, dynamic> kMap = backupData['khatmas'] != null
           ? Map<String, dynamic>.from(backupData['khatmas'] as Map)
           : {};
+      // الأقسام اللي اتصدّرت فعلًا. ملفات قديمة مفيهاش الحقل ده → السلوك القديم
+      // (كل الأقسام)، ما عدا حالة التصدير الانتقائي اللي كانت بتمسح العلامات.
+      final restorePlan = DriveSyncPolicy.planRestore(
+        exportedCategories: backupData['exported_categories'] is List
+            ? (backupData['exported_categories'] as List)
+            : null,
+        bookmarksListEmpty: bMap.isEmpty,
+        preferencesEmpty: prefsMap.isEmpty,
+      );
+      final restorePrefs = restorePlan.restorePrefs;
+      final restoreBookmarks = restorePlan.restoreBookmarks;
+      final restoreKhatmas = restorePlan.restoreKhatmas;
+      final skipBookmarksClear = restorePlan.skipBookmarksClear;
+      _lastApplyStats = {
+        'restored': 0,
+        'skipped': 0,
+        'bookmarkFailures': 0,
+        'bookmarksRestored': 0,
+        'khatmasRestored': 0,
+      };
+      // لو قسم العلامات فشل قبل ما نمسح (init/box)، الاستعادة كلها فاشلة.
+      var bookmarksFatal = false;
       int totalItems = prefsMap.length + bMap.length + kMap.length;
       if (totalItems == 0) totalItems = 1;
       int currentItem = 0;
@@ -551,7 +713,9 @@ class BackupService {
       int restoredCount = 0;
       int skippedCount = 0;
 
-      for (final entry in preferences.entries) {
+      for (final entry in (restorePrefs
+          ? preferences.entries
+          : const <MapEntry<String, dynamic>>[])) {
         final key = entry.key;
         final value = entry.value;
         try {
@@ -624,11 +788,26 @@ class BackupService {
       );
 
       // 2. Restore Hive Bookmarks (Quran) ───────────────────────────────────
-      if (backupData['bookmarks'] != null) {
+      // بنمسح العلامات المحلية بس لو القسم ده اتصدّر فعلًا، ومش في حالة
+      // التصدير الانتقائي القديم اللي قايمته فاضية.
+      if (restoreBookmarks &&
+          !skipBookmarksClear &&
+          backupData['bookmarks'] != null) {
+        // لقطة قبل المسح — عشان نعرف كان فيه قد إيه قبل الاستعادة.
+        var prevBookmarkCount = -1;
+        try {
+          if (BookmarkService.box.isOpen) {
+            prevBookmarkCount = BookmarkService.box.length;
+          }
+        } catch (_) {}
+        _lastApplyStats['bookmarksBefore'] = prevBookmarkCount;
+        var cleared = false;
         try {
           if (!BookmarkService.box.isOpen) await BookmarkService.init();
           await BookmarkService.clearAllBookmarks();
+          cleared = true;
           final List<dynamic> bookmarksData = backupData['bookmarks'] as List;
+          var restoredBookmarks = 0;
           for (var bData in bookmarksData) {
             try {
               final verse = VerseModel(
@@ -640,6 +819,7 @@ class BackupService {
                 label: bData['label']?.toString(),
               );
               await BookmarkService.addBookmark(verse);
+              restoredBookmarks++;
               currentItem++;
               if (currentItem % 10 == 0 || currentItem == totalItems) {
                 final fraction = currentItem / totalItems;
@@ -647,17 +827,30 @@ class BackupService {
                 onProgress?.call(mapped);
               }
             } catch (e) {
+              _lastApplyStats['bookmarkFailures'] =
+                  (_lastApplyStats['bookmarkFailures'] as int) + 1;
               debugPrint('Restore: ❌ bookmark error: $e');
             }
           }
-          debugPrint('Restore: ✅ bookmarks — ${bookmarksData.length} restored');
+          _lastApplyStats['bookmarksRestored'] = restoredBookmarks;
+          debugPrint('Restore: ✅ bookmarks — $restoredBookmarks restored');
         } catch (e) {
+          // لو الفشل حصل قبل المسح (init أو clear)، دي مشكلة قاتلة:
+          // ما نرجّعش true على استعادة ناقصة.
+          if (!cleared) bookmarksFatal = true;
           debugPrint('Restore: ❌ bookmarks section error: $e');
         }
+      } else if (skipBookmarksClear) {
+        debugPrint(
+          'Restore: ⏭️ bookmarks preserved — selective export with empty list',
+        );
+        AppLogger.logEvent('GoogleDrive', 'apply_skip_bookmarks', {
+          'reason': 'selective_export_empty',
+        });
       }
 
       // 3. Restore Hive Khatmas (Wird progress) ─────────────────────────────
-      if (backupData['khatmas'] != null) {
+      if (restoreKhatmas && backupData['khatmas'] != null) {
         try {
           final appBox = Hive.box('appDataBox');
           final Map<String, dynamic> khatmasMap = Map<String, dynamic>.from(
@@ -679,6 +872,7 @@ class BackupService {
             }
           }
           debugPrint('Restore: ✅ khatmas — $kCount restored to appDataBox');
+          _lastApplyStats['khatmasRestored'] = kCount;
         } catch (e) {
           debugPrint('Restore: ❌ khatmas section error: $e');
         }
@@ -698,6 +892,20 @@ class BackupService {
       }
 
       debugPrint('Restore: ✅ complete');
+      _lastApplyStats['restored'] = restoredCount;
+      _lastApplyStats['skipped'] = skippedCount;
+      AppLogger.logEvent('GoogleDrive', 'apply_result', {
+        'restored': restoredCount,
+        'skipped': skippedCount,
+        ..._lastApplyStats,
+      });
+      if (bookmarksFatal) {
+        // قسم العلامات فشل قبل ما نمسح — ما نرجّعش true على استعادة ناقصة.
+        debugPrint(
+          'Restore: ❌ bookmarks section failed before clearing — reporting failure',
+        );
+        return false;
+      }
       return true;
     } catch (e) {
       debugPrint('Restore: ❌ fatal error: $e');
@@ -710,7 +918,18 @@ class BackupService {
 
   /// Restores the signed-in account silently for background work, then obtains
   /// a fresh token for the appData scope from that account's authorization client.
-  static Future<drive.DriveApi?> _getDriveApi({bool allowUI = true}) async {
+  /// Gets an authenticated Drive session. Returns null if auth fails.
+  ///
+  /// ملحوظة مهمة (مؤكدة من لوج حقيقي 2026-11-29): في google_sign_in 7.x
+  /// مفيش طريقة موثوقة لتجديد الجلسة من الـ background isolate بدون UI —
+  /// المصادقة الصامتة بتمر عبر Credential Manager اللي محتاج Activity،
+  /// والـ isolate بتاع المنبّه مفيهوش Activity، فـ
+  /// `attemptLightweightAuthentication` بيرجع null فورًا (17-55ms) قبل أي
+  /// شبكة. التوكنات عايشة في التخزين الآمن بتاع الـ plugin ومش متاحة
+  /// للتطبيق عشان يجدّدها بنفسه — الحل الوحيد إن المستخدم يفتح التطبيق
+  /// ويسجّل دخول Drive من الإعدادات، فالمزامنة التلقائية لازم تميّز
+  /// الحالة دي (auth_unavailable_background) وتوقف إعادة المحاولة كل ساعة.
+  static Future<_DriveSession?> _getDriveApi({bool allowUI = true}) async {
     _lastAuthenticationFailureReason = null;
     AppLogger.logEvent('GoogleDrive', 'authentication_resolution_started', {
       'allowUI': allowUI,
@@ -773,7 +992,8 @@ class BackupService {
             'authentication_resolution_finished',
             {'outcome': 'authorized', 'allowUI': allowUI},
           );
-          return drive.DriveApi(GoogleAuthClient(authHeaders));
+          final client = GoogleAuthClient(authHeaders);
+          return _DriveSession(drive.DriveApi(client), client, account.email);
         }
       }
 
@@ -796,7 +1016,8 @@ class BackupService {
             'authentication_resolution_finished',
             {'outcome': 'authorized_after_interaction', 'allowUI': true},
           );
-          return drive.DriveApi(GoogleAuthClient(authHeaders));
+          final client = GoogleAuthClient(authHeaders);
+          return _DriveSession(drive.DriveApi(client), client, account.email);
         }
       }
       _cachedAuthHeaders = null;
@@ -807,12 +1028,18 @@ class BackupService {
         'allowUI': allowUI,
         'requires_foreground_reauthentication': !allowUI,
       });
-      _lastAuthenticationFailureReason = account == null
+      _lastAuthenticationFailureReason = !allowUI
+          ? 'auth_unavailable_background'
+          : account == null
           ? 'no_account_available'
           : 'authorization_headers_unavailable';
       return null;
     } catch (e) {
-      _lastAuthenticationFailureReason = 'exception_${e.runtimeType}';
+      _lastAuthenticationFailureReason =
+          DriveSyncPolicy.classifySyncError(e) ==
+              SyncResult.authUnavailableBackground
+          ? 'auth_unavailable_background'
+          : 'exception_${e.runtimeType}';
       AppLogger.logEvent('GoogleDrive', 'authentication_resolution_failed', {
         'reason': 'exception_${e.runtimeType}',
         'allowUI': allowUI,
@@ -824,13 +1051,13 @@ class BackupService {
   }
 
   static Future<T> _driveRequest<T>({
-    required drive.DriveApi api,
+    required _DriveSession session,
     required Future<T> Function(drive.DriveApi api) request,
     required String operation,
     required bool allowUI,
   }) async {
     try {
-      return await request(api);
+      return await request(session.api);
     } on drive.DetailedApiRequestError catch (error) {
       if (!DriveSyncDiagnostics.requiresAuthorizationRefresh(error)) rethrow;
       final authorization = _cachedAuthHeaders?['Authorization'];
@@ -852,16 +1079,21 @@ class BackupService {
         'statusCode': error.status,
         'retryCount': 1,
       });
-      final refreshedApi = await _getDriveApi(allowUI: allowUI);
-      if (refreshedApi == null) rethrow;
-      return request(refreshedApi);
+      final refreshedSession = await _getDriveApi(allowUI: allowUI);
+      if (refreshedSession == null) rethrow;
+      try {
+        return await request(refreshedSession.api);
+      } finally {
+        refreshedSession.close();
+      }
     }
   }
 
   static Future<GoogleSignInAccount?> signIn() async {
     try {
-      final api = await _getDriveApi(allowUI: true);
-      if (api != null) {
+      final session = await _getDriveApi(allowUI: true);
+      if (session != null) {
+        session.close();
         return _cachedAccount;
       }
     } catch (_) {}
@@ -869,34 +1101,108 @@ class BackupService {
   }
 
   static Future<void> signOut() async {
-    await _ensureInitialized();
     try {
-      await GoogleSignIn.instance.signOut();
+      await _ensureInitialized();
     } catch (_) {}
+    // disconnect() بيمسح الجلسة المخزنة نهائيًا فتبديل الحساب يبقى ممكن —
+    // signOut() لوحده كان بيسيب الجلسة ترجع صامتة لنفس الحساب.
+    // (نداء dynamic عشان لو الـ API مش موجود في نسخة google_sign_in
+    // المثبتة، الكود يكمّل بـ signOut بدل ما يفشل في الترجمة.)
+    try {
+      await (GoogleSignIn.instance as dynamic).disconnect();
+    } catch (_) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
     _cachedAccount = null;
     _cachedAuthHeaders = null;
-    final prefs = CacheHelper.prefs;
-    await prefs.remove('last_sync_email');
-    await prefs.remove('last_sync_time');
+    _lastAuthenticationFailureReason = null;
+    try {
+      final prefs = CacheHelper.prefs;
+      await prefs.remove('last_sync_email');
+      await prefs.remove('last_sync_time');
+    } catch (_) {}
+    // تسجيل الخروج لازم يوقف المزامنة التلقائية — قبل كده المنبّه 888
+    // كان بيفضل يضرب كل يوم ويفشل بصمت بعد الخروج.
+    try {
+      await toggleAutoSync(false);
+    } catch (_) {}
+    _isGoogleSignInInitialized = false;
   }
 
+  /// غلاف متوافق مع الكود القديم — بيرجع bool بس.
   static Future<bool> syncToDrive({
     bool allowUI = true,
     void Function(double)? onProgress,
   }) async {
-    final startedAt = DateTime.now();
-    final stopwatch = Stopwatch()..start();
+    final outcome =
+        await syncToDriveDetailed(allowUI: allowUI, onProgress: onProgress);
+    return outcome.isSuccess;
+  }
+
+  /// رفع مفصّل: بيرجع سبب الفشل مش true/false بس.
+  static Future<SyncOutcome> syncToDriveDetailed({
+    bool allowUI = true,
+    void Function(double)? onProgress,
+  }) async {
     if (_isSyncing) {
-      AppLogger.logEvent('GoogleDrive', 'upload_skipped', {
-        'reason': 'another_drive_sync_in_progress',
-        'startedAt': startedAt.toIso8601String(),
-      });
-      debugPrint(
-        'Google Drive: Sync already in progress, ignoring duplicate call.',
+      await _recordDiagnosis(
+        direction: 'up',
+        result: SyncResult.alreadyRunning,
+        step: 'lock',
+        detail: 'مزامنة أخرى جارية بالفعل',
       );
-      return false;
+      AppLogger.logEvent('GoogleDrive', 'sync_blocked', {
+        'reason': 'already_running',
+        'direction': 'up',
+      });
+      return const SyncOutcome(
+        SyncResult.alreadyRunning,
+        'مزامنة أخرى جارية بالفعل',
+      );
     }
     _isSyncing = true;
+    final sw = Stopwatch()..start();
+    try {
+      var outcome = await _syncToDriveAttempt(
+        allowUI: allowUI,
+        onProgress: onProgress,
+        isRetry: false,
+      );
+      // محاولة واحدة بس على خطأ توكن — التوكن ممكن يكون خلص أثناء الرفع.
+      if (outcome.result == SyncResult.authFailed) {
+        AppLogger.logEvent('GoogleDrive', 'auth_retry', {
+          'direction': 'up',
+        });
+        outcome = await _syncToDriveAttempt(
+          allowUI: allowUI,
+          onProgress: onProgress,
+          isRetry: true,
+        );
+      }
+      await _recordDiagnosis(
+        direction: 'up',
+        result: outcome.result,
+        step: outcome.result == SyncResult.success ? 'done' : 'failed',
+        detail: outcome.message,
+        durationMs: sw.elapsedMilliseconds,
+        remoteModifiedTime: _lastSyncContext['remoteModifiedTime'],
+        localLastSyncTime: _lastSyncContext['localLastSyncTime'],
+      );
+      return outcome;
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  static Future<SyncOutcome> _syncToDriveAttempt({
+    required bool allowUI,
+    void Function(double)? onProgress,
+    required bool isRetry,
+  }) async {
+    final startedAt = DateTime.now();
+    final stopwatch = Stopwatch()..start();
     var outcome = 'failure';
     var reason = 'unclassified_failure';
     var operation = 'authenticate';
@@ -904,90 +1210,126 @@ class BackupService {
       AppLogger.logEvent('GoogleDrive', 'upload_started', {
         'startedAt': startedAt.toIso8601String(),
         'allowUI': allowUI,
+        'retry': isRetry,
       });
       debugPrint('Google Drive: Starting Sync to Drive...');
-      final driveApi = await _getDriveApi(allowUI: allowUI);
-      if (driveApi == null) {
+      final session = await _getDriveApi(allowUI: allowUI);
+      if (session == null) {
         reason =
             'authentication_${_lastAuthenticationFailureReason ?? 'unavailable'}';
         debugPrint('Google Drive: Auth failed or cancelled.');
-        return false;
-      }
-
-      onProgress?.call(0.1);
-      operation = 'generate_backup';
-      final backupData = await _generateBackupData();
-      onProgress?.call(0.3);
-      final content = jsonEncode(backupData);
-      onProgress?.call(0.5);
-      final bytes = utf8.encode(content);
-      onProgress?.call(0.7);
-
-      operation = 'list_backup_files';
-      final fileList = await _driveRequest(
-        api: driveApi,
-        operation: operation,
-        allowUI: allowUI,
-        request: (api) => api.files
-            .list(
-              q: "name = '$_backupFileName' and 'appDataFolder' in parents",
-              spaces: 'appDataFolder',
-              $fields: 'files(id)',
-            )
-            .timeout(const Duration(minutes: 2)),
-      );
-      onProgress?.call(1.0);
-
-      if (fileList.files != null && fileList.files!.isNotEmpty) {
-        final fileId = fileList.files!.first.id!;
-        final driveFile = drive.File()..name = _backupFileName;
-        operation = 'update_existing_backup';
-        await _driveRequest(
-          api: driveApi,
-          operation: operation,
-          allowUI: allowUI,
-          request: (api) => api.files
-              .update(
-                driveFile,
-                fileId,
-                uploadMedia: drive.Media(Stream.value(bytes), bytes.length),
-              )
-              .timeout(const Duration(minutes: 2)),
+        if (_lastAuthenticationFailureReason ==
+            'auth_unavailable_background') {
+          return const SyncOutcome(
+            SyncResult.authUnavailableBackground,
+            'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+          );
+        }
+        return const SyncOutcome(
+          SyncResult.authFailed,
+          'تعذر تسجيل الدخول إلى Google Drive',
         );
-        AppLogger.logEvent('GoogleDrive', 'upload_written', {
-          'operation': 'update_existing_backup',
-          'payloadBytes': bytes.length,
-        });
-        onProgress?.call(1.0);
-      } else {
-        final driveFile = drive.File()
-          ..name = _backupFileName
-          ..parents = ['appDataFolder'];
-        operation = 'create_backup';
-        await _driveRequest(
-          api: driveApi,
-          operation: operation,
-          allowUI: allowUI,
-          request: (api) => api.files
-              .create(
-                driveFile,
-                uploadMedia: drive.Media(Stream.value(bytes), bytes.length),
-              )
-              .timeout(const Duration(minutes: 2)),
-        );
-        AppLogger.logEvent('GoogleDrive', 'upload_written', {
-          'operation': 'create_backup',
-          'payloadBytes': bytes.length,
-        });
-        onProgress?.call(1.0);
       }
+      try {
+        onProgress?.call(0.1);
+        operation = 'generate_backup';
+        final backupData = await _generateBackupData();
+        onProgress?.call(0.3);
+        final content = jsonEncode(backupData);
+        onProgress?.call(0.5);
+        final bytes = utf8.encode(content);
+        onProgress?.call(0.7);
 
-      final prefs = CacheHelper.prefs;
-      await prefs.setString('last_sync_time', DateTime.now().toIso8601String());
-      outcome = 'success';
-      reason = 'backup_uploaded';
-      debugPrint('Google Drive: Sync Up Successful.');
-      return true;
+        operation = 'list_backup_files';
+        final remote = await _findRemoteBackup(session);
+        AppLogger.logEvent('GoogleDrive', 'list_result', {
+          'found': remote != null,
+          'remoteModifiedTime': remote?.modifiedTime?.toIso8601String(),
+        });
+        onProgress?.call(0.8);
+
+        // حارس التعارض: ما نكتبش فوق نسخة أحدث على جهاز تاني.
+        final prefs = CacheHelper.prefs;
+        final lastSyncStr = prefs.getString('last_sync_time');
+        final lastSync =
+            lastSyncStr == null ? null : DateTime.tryParse(lastSyncStr);
+        _lastSyncContext = {
+          'remoteModifiedTime': remote?.modifiedTime?.toIso8601String(),
+          'localLastSyncTime': lastSyncStr,
+        };
+        if (DriveSyncPolicy.isRemoteNewer(
+          remoteModifiedTime: remote?.modifiedTime,
+          lastSyncTime: lastSync,
+        )) {
+          AppLogger.logEvent('GoogleDrive', 'conflict_detected', {
+            'remoteModifiedTime': remote!.modifiedTime!.toIso8601String(),
+            'localLastSyncTime': lastSyncStr,
+          });
+          return const SyncOutcome(
+            SyncResult.conflictRemoteNewer,
+            'يوجد نسخة أحدث على Google Drive (من جهاز آخر) — استعد منها أولًا قبل الرفع',
+          );
+        }
+
+        final media = drive.Media(Stream.value(bytes), bytes.length);
+        if (remote != null) {
+          final driveFile = drive.File()..name = _backupFileName;
+          operation = 'update_existing_backup';
+          await _driveRequest(
+            session: session,
+            operation: operation,
+            allowUI: allowUI,
+            request: (api) => api.files
+                .update(
+                  driveFile,
+                  remote.id,
+                  uploadMedia: media,
+                )
+                .timeout(const Duration(minutes: 2)),
+          );
+          AppLogger.logEvent('GoogleDrive', 'upload_written', {
+            'operation': 'update_existing_backup',
+            'payloadBytes': bytes.length,
+          });
+          onProgress?.call(1.0);
+        } else {
+          final driveFile = drive.File()
+            ..name = _backupFileName
+            ..parents = ['appDataFolder'];
+          operation = 'create_backup';
+          await _driveRequest(
+            session: session,
+            operation: operation,
+            allowUI: allowUI,
+            request: (api) => api.files
+                .create(
+                  driveFile,
+                  uploadMedia: media,
+                )
+                .timeout(const Duration(minutes: 2)),
+          );
+          AppLogger.logEvent('GoogleDrive', 'upload_written', {
+            'operation': 'create_backup',
+            'payloadBytes': bytes.length,
+          });
+          onProgress?.call(1.0);
+        }
+
+        await prefs.setString(
+          'last_sync_time',
+          DateTime.now().toIso8601String(),
+        );
+        await prefs.setString('last_sync_email', session.email);
+        outcome = 'success';
+        reason = 'backup_uploaded';
+        debugPrint('Google Drive: Sync Up Successful.');
+        return const SyncOutcome(
+          SyncResult.success,
+          'تمت المزامنة مع Google Drive بنجاح',
+        );
+      } finally {
+        session.close();
+      }
     } catch (e) {
       final failure = DriveSyncDiagnostics.failureFields(
         e,
@@ -1000,10 +1342,22 @@ class BackupService {
           'allowUI': allowUI,
         });
       }
+      AppLogger.logEvent('GoogleDrive', 'upload_error', {
+        'error': '$e',
+      });
       debugPrint('Google Drive Sync Up error type: ${e.runtimeType}');
-      return false;
+      final result = DriveSyncPolicy.classifySyncError(e);
+      final message = switch (result) {
+        SyncResult.noNetwork =>
+          'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
+        SyncResult.cancelled => 'تم إلغاء العملية',
+        _ => 'خطأ غير معروف أثناء الرفع: $e',
+      };
+      return SyncOutcome(result, message);
     } finally {
-      _isSyncing = false;
       AppLogger.logEvent('GoogleDrive', 'upload_finished', {
         'outcome': outcome,
         'reason': reason,
@@ -1015,23 +1369,77 @@ class BackupService {
     }
   }
 
+  /// غلاف متوافق مع الكود القديم — بيرجع bool بس.
   static Future<bool> syncFromDrive({
     bool allowUI = true,
     void Function(double)? onProgress,
   }) async {
-    final startedAt = DateTime.now();
-    final stopwatch = Stopwatch()..start();
+    final outcome =
+        await syncFromDriveDetailed(allowUI: allowUI, onProgress: onProgress);
+    return outcome.isSuccess;
+  }
+
+  /// تنزيل مفصّل: بيرجع سبب الفشل مش true/false بس.
+  static Future<SyncOutcome> syncFromDriveDetailed({
+    bool allowUI = true,
+    void Function(double)? onProgress,
+  }) async {
     if (_isSyncing) {
-      AppLogger.logEvent('GoogleDrive', 'restore_skipped', {
-        'reason': 'another_drive_sync_in_progress',
-        'startedAt': startedAt.toIso8601String(),
-      });
-      debugPrint(
-        'Google Drive: Sync already in progress, ignoring duplicate call.',
+      await _recordDiagnosis(
+        direction: 'down',
+        result: SyncResult.alreadyRunning,
+        step: 'lock',
+        detail: 'مزامنة أخرى جارية بالفعل',
       );
-      return false;
+      AppLogger.logEvent('GoogleDrive', 'sync_blocked', {
+        'reason': 'already_running',
+        'direction': 'down',
+      });
+      return const SyncOutcome(
+        SyncResult.alreadyRunning,
+        'مزامنة أخرى جارية بالفعل',
+      );
     }
     _isSyncing = true;
+    final sw = Stopwatch()..start();
+    try {
+      var outcome = await _syncFromDriveAttempt(
+        allowUI: allowUI,
+        onProgress: onProgress,
+        isRetry: false,
+      );
+      if (outcome.result == SyncResult.authFailed) {
+        AppLogger.logEvent('GoogleDrive', 'auth_retry', {
+          'direction': 'down',
+        });
+        outcome = await _syncFromDriveAttempt(
+          allowUI: allowUI,
+          onProgress: onProgress,
+          isRetry: true,
+        );
+      }
+      await _recordDiagnosis(
+        direction: 'down',
+        result: outcome.result,
+        step: outcome.result == SyncResult.success ? 'done' : 'failed',
+        detail: outcome.message,
+        durationMs: sw.elapsedMilliseconds,
+        remoteModifiedTime: _lastSyncContext['remoteModifiedTime'],
+        localLastSyncTime: _lastSyncContext['localLastSyncTime'],
+      );
+      return outcome;
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  static Future<SyncOutcome> _syncFromDriveAttempt({
+    required bool allowUI,
+    void Function(double)? onProgress,
+    required bool isRetry,
+  }) async {
+    final startedAt = DateTime.now();
+    final stopwatch = Stopwatch()..start();
     var outcome = 'failure';
     var reason = 'unclassified_failure';
     var operation = 'authenticate';
@@ -1039,81 +1447,107 @@ class BackupService {
       AppLogger.logEvent('GoogleDrive', 'restore_started', {
         'startedAt': startedAt.toIso8601String(),
         'allowUI': allowUI,
+        'retry': isRetry,
       });
       debugPrint('Google Drive: Starting Sync from Drive...');
-      final driveApi = await _getDriveApi(allowUI: allowUI);
-      if (driveApi == null) {
+      final session = await _getDriveApi(allowUI: allowUI);
+      if (session == null) {
         reason = 'authentication_unavailable_or_cancelled';
-        return false;
-      }
-
-      operation = 'list_backup_files';
-      final fileList = await _driveRequest(
-        api: driveApi,
-        operation: operation,
-        allowUI: allowUI,
-        request: (api) => api.files
-            .list(
-              q: "name = '$_backupFileName' and 'appDataFolder' in parents",
-              spaces: 'appDataFolder',
-              $fields: 'files(id)',
-            )
-            .timeout(const Duration(minutes: 2)),
-      );
-      onProgress?.call(1.0);
-
-      if (fileList.files == null || fileList.files!.isEmpty) {
-        reason = 'no_backup_found';
-        debugPrint('Google Drive: No backup found.');
-        return false;
-      }
-
-      final fileId = fileList.files!.first.id!;
-      operation = 'download_backup';
-      final response =
-          (await _driveRequest(
-                api: driveApi,
-                operation: operation,
-                allowUI: allowUI,
-                request: (api) => api.files
-                    .get(
-                      fileId,
-                      downloadOptions: drive.DownloadOptions.fullMedia,
-                    )
-                    .timeout(const Duration(minutes: 3)),
-              ))
-              as drive.Media;
-
-      final List<int> dataBytes = [];
-      await for (var chunk in response.stream) {
-        dataBytes.addAll(chunk);
-      }
-      AppLogger.logEvent('GoogleDrive', 'restore_download_finished', {
-        'downloadBytes': dataBytes.length,
-        'durationMs': stopwatch.elapsedMilliseconds,
-      });
-
-      onProgress?.call(0.3);
-      final content = utf8.decode(dataBytes);
-      final decoded =
-          await compute(jsonDecode, content) as Map<String, dynamic>;
-      onProgress?.call(0.4);
-      onProgress?.call(0.5);
-      final result = await _applyBackupData(decoded, onProgress: onProgress);
-
-      if (result) {
-        final prefs = CacheHelper.prefs;
-        await prefs.setString(
-          'last_sync_time',
-          DateTime.now().toIso8601String(),
+        if (_lastAuthenticationFailureReason ==
+            'auth_unavailable_background') {
+          return const SyncOutcome(
+            SyncResult.authUnavailableBackground,
+            'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+          );
+        }
+        return const SyncOutcome(
+          SyncResult.authFailed,
+          'تعذر تسجيل الدخول إلى Google Drive',
         );
-        debugPrint('Google Drive: Sync Down Successful.');
-        outcome = 'success';
-        reason = 'backup_downloaded_and_applied';
-      } else {
-        reason = 'backup_validation_or_application_failed';
       }
-      return result;
+      try {
+        operation = 'list_backup_files';
+        final remote = await _findRemoteBackup(session);
+        AppLogger.logEvent('GoogleDrive', 'list_result', {
+          'found': remote != null,
+          'remoteModifiedTime': remote?.modifiedTime?.toIso8601String(),
+        });
+        onProgress?.call(0.3);
+        if (remote == null) {
+          reason = 'no_backup_found';
+          debugPrint('Google Drive: No backup found.');
+          return const SyncOutcome(
+            SyncResult.noBackupFound,
+            'لا توجد نسخة احتياطية على Google Drive بعد',
+          );
+        }
+        _lastSyncContext = {
+          'remoteModifiedTime': remote.modifiedTime?.toIso8601String(),
+          'localLastSyncTime': CacheHelper.prefs.getString('last_sync_time'),
+        };
+
+        operation = 'download_backup';
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: operation,
+                  allowUI: allowUI,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
+
+        final List<int> dataBytes = [];
+        await for (var chunk in response.stream) {
+          dataBytes.addAll(chunk);
+        }
+        AppLogger.logEvent('GoogleDrive', 'restore_download_finished', {
+          'downloadBytes': dataBytes.length,
+          'durationMs': stopwatch.elapsedMilliseconds,
+        });
+        AppLogger.logEvent('GoogleDrive', 'download_ok', {
+          'bytes': dataBytes.length,
+        });
+        onProgress?.call(0.5);
+
+        final content = utf8.decode(dataBytes);
+        final decoded =
+            await compute(jsonDecode, content) as Map<String, dynamic>;
+        onProgress?.call(0.7);
+        final result = await _applyBackupData(
+          decoded,
+          onProgress: onProgress,
+          startProgress: 0.7,
+        );
+
+        if (result) {
+          final prefs = CacheHelper.prefs;
+          await prefs.setString(
+            'last_sync_time',
+            DateTime.now().toIso8601String(),
+          );
+          await prefs.setString('last_sync_email', session.email);
+          onProgress?.call(1.0);
+          debugPrint('Google Drive: Sync Down Successful.');
+          outcome = 'success';
+          reason = 'backup_downloaded_and_applied';
+          return const SyncOutcome(
+            SyncResult.success,
+            'تمت استعادة البيانات من Google Drive بنجاح',
+          );
+        }
+        reason = 'backup_validation_or_application_failed';
+        return SyncOutcome(
+          SyncResult.unknownError,
+          'فشلت الاستعادة أثناء تطبيق النسخة (راجع التشخيص — restored: ${_lastApplyStats['restored']}, bookmarkFailures: ${_lastApplyStats['bookmarkFailures']})',
+        );
+      } finally {
+        session.close();
+      }
     } catch (e) {
       final failure = DriveSyncDiagnostics.failureFields(
         e,
@@ -1126,10 +1560,22 @@ class BackupService {
           'allowUI': allowUI,
         });
       }
+      AppLogger.logEvent('GoogleDrive', 'download_error', {
+        'error': '$e',
+      });
       debugPrint('Google Drive Sync Down error type: ${e.runtimeType}');
-      return false;
+      final result = DriveSyncPolicy.classifySyncError(e);
+      final message = switch (result) {
+        SyncResult.noNetwork =>
+          'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
+        SyncResult.cancelled => 'تم إلغاء العملية',
+        _ => 'خطأ غير معروف أثناء التنزيل: $e',
+      };
+      return SyncOutcome(result, message);
     } finally {
-      _isSyncing = false;
       AppLogger.logEvent('GoogleDrive', 'restore_finished', {
         'outcome': outcome,
         'reason': reason,
@@ -1141,9 +1587,219 @@ class BackupService {
     }
   }
 
+  /// مزامنة ذكية للخلفية: لو السحابة أحدث من آخر مزامنة محلية → تنزيل،
+  /// غير كده → رفع. بترجع cancelled لو المزامنة التلقائية متوقفة.
+  static Future<SyncOutcome> smartSync({bool allowUI = false}) async {
+    try {
+      final prefs = CacheHelper.prefs;
+      if (prefs.getBool('auto_sync_drive') != true) {
+        return const SyncOutcome(
+          SyncResult.cancelled,
+          'المزامنة التلقائية متوقفة',
+        );
+      }
+      final session = await _getDriveApi(allowUI: allowUI);
+      if (session == null) {
+        if (_lastAuthenticationFailureReason ==
+            'auth_unavailable_background') {
+          return const SyncOutcome(
+            SyncResult.authUnavailableBackground,
+            'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+          );
+        }
+        return const SyncOutcome(
+          SyncResult.authFailed,
+          'تعذر تسجيل الدخول إلى Google Drive',
+        );
+      }
+      try {
+        final remote = await _findRemoteBackup(session);
+        final lastSyncStr = prefs.getString('last_sync_time');
+        final lastSync =
+            lastSyncStr == null ? null : DateTime.tryParse(lastSyncStr);
+        final remoteNewer = DriveSyncPolicy.isRemoteNewer(
+          remoteModifiedTime: remote?.modifiedTime,
+          lastSyncTime: lastSync,
+        );
+        AppLogger.logEvent('GoogleDrive', 'smart_sync', {
+          'decision': remoteNewer ? 'download' : 'upload',
+          'remoteModifiedTime': remote?.modifiedTime?.toIso8601String(),
+          'localLastSyncTime': lastSyncStr,
+        });
+        if (remoteNewer) {
+          return await syncFromDriveDetailed(allowUI: allowUI);
+        }
+        return await syncToDriveDetailed(allowUI: allowUI);
+      } finally {
+        session.close();
+      }
+    } catch (e) {
+      final result = DriveSyncPolicy.classifySyncError(e);
+      return SyncOutcome(result, 'خطأ في المزامنة الذكية: $e');
+    }
+  }
+
+  /// بعد فشل المصادقة في الخلفية: علّم مزامنة معلّقة تتنفذ أول ما
+  /// التطبيق يتفتح، وكمّل إعادة المحاولة كل ساعة لحد الفجر زي أي فشل
+  /// تاني (الإشعار الصامت بنفس الـ id بيتحدّث مكانه كل محاولة).
+  /// ملحوظة: بنمسح محاولات الاستعادة بعد انقطاع الكهرباء المعلّقة،
+  /// عشان ما تجدولش محاولة بعد 5 ثواني — المحاولة الساعية والتشغيل
+  /// اليومي والمزامنة المعلّقة على الفتح بيغطّوا نفس الحالة.
+  static Future<void> scheduleHourlyRetryForUnavailableAuth() async {
+    final prefs = CacheHelper.prefs;
+    await prefs.remove(_autoSyncRecoveryAttemptsRemainingKey);
+    await prefs.remove(_autoSyncRecoveryPendingKey);
+    await prefs.remove('auto_sync_auth_notice_date');
+    await prefs.setBool('auto_sync_pending_on_foreground_open', true);
+    AppLogger.logEvent('DriveAutoSync', 'hourly_retry_kept', {
+      'reason': 'auth_unavailable_background',
+    });
+    await scheduleRetryAfterFailedAutoSync();
+  }
+
+  /// تنفّذ المزامنة المعلّقة لما التطبيق يتفتح (بعد فشل خلفي بسبب
+  /// غياب الجلسة). بتتنادى من main بعد التهيئة، مرة واحدة بس.
+  static Future<void> maybeRunPendingAutoSync() async {
+    try {
+      final prefs = CacheHelper.prefs;
+      if (prefs.getBool('auto_sync_pending_on_foreground_open') != true) {
+        return;
+      }
+      if (prefs.getBool('auto_sync_drive') != true) {
+        await prefs.remove('auto_sync_pending_on_foreground_open');
+        return;
+      }
+      await prefs.remove('auto_sync_pending_on_foreground_open');
+      AppLogger.logEvent('DriveAutoSync', 'pending_foreground_sync_started');
+      final outcome = await smartSync(allowUI: true);
+      AppLogger.logEvent('DriveAutoSync', 'pending_foreground_sync_finished', {
+        'result': outcome.result.name,
+      });
+    } catch (e) {
+      AppLogger.logEvent('DriveAutoSync', 'pending_foreground_sync_failed', {
+        'reason': 'exception_${e.runtimeType}',
+      });
+    }
+  }
+
+  /// تقرير تشخيص عربي شامل لحالة المزامنة (لشاشة التشخيص في الإعدادات).
+  static Future<String> buildSyncDiagnosticsReport() async {
+    final buf = StringBuffer();
+    buf.writeln('═══════════ تشخيص مزامنة Google Drive ═══════════');
+    buf.writeln('إصدار التطبيق: 1.2.0+14');
+    buf.writeln('الوقت: ${DateTime.now()}');
+    final email = await getSignedInEmail();
+    buf.writeln('الحساب: ${email ?? 'غير مسجّل'}');
+    final lastSync = await getLastSyncTime();
+    buf.writeln('آخر مزامنة ناجحة: ${lastSync ?? 'لا يوجد'}');
+    var autoSync = false;
+    try {
+      autoSync = CacheHelper.prefs.getBool('auto_sync_drive') ?? false;
+    } catch (_) {}
+    buf.writeln('المزامنة التلقائية: ${autoSync ? 'مفعّلة' : 'متوقفة'}');
+
+    buf.writeln('\n── آخر تشخيص ──');
+    final diagnosis = await getLastDiagnosis();
+    if (diagnosis == null) {
+      buf.writeln('لا يوجد تشخيص محفوظ بعد.');
+    } else {
+      diagnosis.forEach((k, v) => buf.writeln('$k: $v'));
+    }
+
+    final analysis = await AppLogger.analyzeLog(lines: 400);
+    buf.writeln('\n── تحليل السجل (آخر ${analysis['totalLines']} سطر) ──');
+    buf.writeln('الملخص: ${analysis['summary']}');
+    buf.writeln('عدد الأخطاء: ${analysis['errorCount']}');
+    buf.writeln(
+      'فجوات بطيئة: ${analysis['slowGaps']} (أطولها ${analysis['maxGapMs']}ms)',
+    );
+    buf.writeln('الوسوم: ${analysis['countsByTag']}');
+    if (analysis['lastError'] != null) {
+      buf.writeln('آخر خطأ: ${analysis['lastError']}');
+    }
+
+    buf.writeln('\n── آخر 30 سطر GoogleDrive ──');
+    try {
+      final tail = await AppLogger.tail(lines: 400);
+      final driveLines =
+          tail.split('\n').where((l) => l.contains('GoogleDrive')).toList();
+      final last30 = driveLines.length > 30
+          ? driveLines.sublist(driveLines.length - 30)
+          : driveLines;
+      buf.writeln(
+        last30.isEmpty
+            ? '(لا توجد سطور GoogleDrive في السجل)'
+            : last30.join('\n'),
+      );
+    } catch (e) {
+      buf.writeln('تعذر قراءة السجل: $e');
+    }
+
+    buf.writeln('\n── التشخيص ──');
+    buf.writeln(_diagnosisFor(diagnosis?['result']?.toString() ?? ''));
+    return buf.toString();
+  }
+
+  static String _diagnosisFor(String code) {
+    switch (code) {
+      case 'authFailed':
+        return 'السبب المرجح: فشل تسجيل الدخول أو انتهت صلاحية التوكن.\n'
+            'الحل المقترح: أعد تسجيل الدخول من "إدارة حساب المزامنة" ثم جرّب المزامنة مرة أخرى.';
+      case 'authUnavailableBackground':
+        return 'السبب المرجح: الجلسة غير متاحة في الخلفية — المزامنة التلقائية '
+            'حاولت تشتغل من غير ما التطبيق يكون مفتوح، وجوجل رفضت المصادقة الصامتة.\n'
+            'الحل المقترح: افتح التطبيق وسجّل دخول Drive من الإعدادات، '
+            'ثم نفّذ مزامنة يدوية مرة واحدة. المزامنة التلقائية هترجع تشتغل '
+            'بعد كده طالما الجلسة لسه صالحة.';
+      case 'noNetwork':
+        return 'السبب المرجح: لا يوجد اتصال بالإنترنت أو الاتصال ضعيف.\n'
+            'الحل المقترح: تحقق من الاتصال بالإنترنت ثم أعد المحاولة.';
+      case 'conflictRemoteNewer':
+        return 'السبب المرجح: يوجد نسخة أحدث على جهاز آخر.\n'
+            'الحل المقترح: استعد من Google Drive أولًا (استعادة من جوجل درايف) قبل الرفع، حتى لا تفقد التغييرات الأحدث.';
+      case 'noBackupFound':
+        return 'السبب المرجح: لا توجد نسخة على Drive بعد.\n'
+            'الحل المقترح: نفّذ مزامنة (رفع) مرة واحدة أولًا لإنشاء النسخة.';
+      case 'alreadyRunning':
+        return 'السبب المرجح: مزامنة أخرى جارية في نفس الوقت.\n'
+            'الحل المقترح: انتظر انتهاءها ثم أعد المحاولة.';
+      case 'cancelled':
+        return 'السبب المرجح: ألغيت العملية أو المزامنة التلقائية متوقفة.\n'
+            'الحل المقترح: أعد المحاولة، وتأكد من تفعيل المزامنة التلقائية إن أردتها.';
+      case 'success':
+        return 'آخر مزامنة نجحت — لا توجد مشكلة ظاهرة في آخر تشخيص.';
+      case 'unknownError':
+        return 'السبب غير واضح من السجل.\n'
+            'الحل المقترح: شارك اللوج (زر مشاركة اللوج) لفحص التفاصيل.';
+      default:
+        return 'لا يوجد تشخيص محفوظ بعد.\n'
+            'الحل المقترح: جرّب مزامنة مرة واحدة لتوليد تشخيص.';
+    }
+  }
+
+  /// فحص حقيقي للجلسة مش علم في prefs: مصادقة صامتة بمهلة 3 ثواني،
+  /// ولو الفحص نفسه غلط (مش مجرد "مفيش جلسة") بنرجع للإيميل المخزّن.
   static Future<bool> isGoogleSignedIn() async {
     final prefs = CacheHelper.prefs;
-    return prefs.getString('last_sync_email') != null;
+    try {
+      await _ensureInitialized();
+      GoogleSignInAccount? account;
+      final authFuture =
+          GoogleSignIn.instance.attemptLightweightAuthentication();
+      if (authFuture != null) {
+        account = await authFuture.timeout(const Duration(seconds: 3));
+      }
+      if (account != null) {
+        await prefs.setString('last_sync_email', account.email);
+        return true;
+      }
+      // مفيش جلسة صامتة — مش خطأ، دي إجابة: مش مسجّل.
+      return false;
+    } on TimeoutException {
+      return prefs.getString('last_sync_email') != null;
+    } catch (_) {
+      return prefs.getString('last_sync_email') != null;
+    }
   }
 
   static Future<String?> getSignedInEmail({bool forceCheck = false}) async {

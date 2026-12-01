@@ -122,6 +122,109 @@ class AppLogger {
     log(tag, 'event=$event${details.isEmpty ? '' : ' $details'}');
   }
 
+  /// تحليل شامل للسجل: عدّاد حسب الوسم، سطور الأخطاء، آخر خطأ،
+  /// الفجوات البطيئة (>2 ث)، وملخص عربي يسمّي أكثر فشل متكرر.
+  /// صيغة السطر المتوقعة: `[yyyy-MM-dd HH:mm:ss.SSS] [tag] message`
+  static Future<Map<String, dynamic>> analyzeLog({int lines = 400}) async {
+    await _flushBuffer();
+    final file = _logFile;
+    if (file == null || !await file.exists()) {
+      return {
+        'totalLines': 0,
+        'countsByTag': <String, int>{},
+        'errorCount': 0,
+        'errorLines': <String>[],
+        'lastError': null,
+        'slowGaps': 0,
+        'maxGapMs': 0,
+        'summary': 'لا يوجد سجل بعد — جرّب مزامنة مرة واحدة لتوليد سجل.',
+      };
+    }
+    final all = await file.readAsLines();
+    final recent = all.length > lines ? all.sublist(all.length - lines) : all;
+
+    final countsByTag = <String, int>{};
+    final errorTagCounts = <String, int>{};
+    final errorLines = <String>[];
+    String? lastError;
+    int slowGaps = 0;
+    int maxGapMs = 0;
+    DateTime? prevTime;
+
+    final lineRe = RegExp(r'^\[([^\]]+)\] \[([^\]]+)\] (.*)$');
+    final errorRe = RegExp(
+      r'error|exception|fail|❌|فشل|خطأ|timeout|تعذر|denied|unauthorized',
+      caseSensitive: false,
+    );
+
+    for (final line in recent) {
+      final m = lineRe.firstMatch(line);
+      String tag = 'unknown';
+      DateTime? t;
+      if (m != null) {
+        t = DateTime.tryParse(m.group(1)!);
+        tag = m.group(2)!;
+      }
+      countsByTag[tag] = (countsByTag[tag] ?? 0) + 1;
+      if (errorRe.hasMatch(line)) {
+        errorLines.add(line);
+        lastError = line;
+        errorTagCounts[tag] = (errorTagCounts[tag] ?? 0) + 1;
+      }
+      if (t != null && prevTime != null) {
+        final gap = t.difference(prevTime).inMilliseconds;
+        if (gap > 2000) {
+          slowGaps++;
+          if (gap > maxGapMs) maxGapMs = gap;
+        }
+      }
+      if (t != null) prevTime = t;
+    }
+
+    String summary;
+    if (recent.isEmpty) {
+      summary = 'السجل فارغ.';
+    } else if (errorLines.isEmpty && slowGaps == 0) {
+      summary =
+          'لا توجد أخطاء في آخر ${recent.length} سطر، ولا فجوات بطيئة — السجل نظيف.';
+    } else {
+      String topTag = '';
+      int topCount = 0;
+      errorTagCounts.forEach((k, v) {
+        if (v > topCount) {
+          topCount = v;
+          topTag = k;
+        }
+      });
+      final parts = <String>[];
+      if (errorLines.isNotEmpty) {
+        parts.add(
+          'عدد الأخطاء: ${errorLines.length}'
+          '${topTag.isNotEmpty ? '، وأكثرها تكرارًا في [$topTag] ($topCount مرة)' : ''}',
+        );
+      }
+      if (slowGaps > 0) {
+        parts.add(
+          'فجوات بطيئة (أكثر من ثانيتين): $slowGaps، أطولها ${maxGapMs}ms',
+        );
+      }
+      summary = '${parts.join(' — ')}.';
+    }
+
+    return {
+      'totalLines': recent.length,
+      'countsByTag': countsByTag,
+      'errorCount': errorLines.length,
+      'errorLines': errorLines.length > 10
+          ? errorLines.sublist(errorLines.length - 10)
+          : errorLines,
+      'lastError': lastError,
+      'slowGaps': slowGaps,
+      'maxGapMs': maxGapMs,
+      'summary': summary,
+    };
+  }
+
   static Future<void> _flushBuffer() async {
     if (_buffer.isEmpty) return;
     final content = _buffer.toString();
