@@ -6,6 +6,9 @@ internal data class ActiveNotificationGroupEntry(
     val group: String?,
 )
 
+/** How many active children each group summary currently has. */
+internal data class GroupChildCounts(val prayer: Int, val general: Int)
+
 internal object NotificationGroupCleanupPolicy {
     const val PRAYER_GROUP = "PRAYER_GROUP"
     const val GENERAL_GROUP = "GENERAL_GROUP"
@@ -39,44 +42,65 @@ internal object NotificationGroupCleanupPolicy {
     }.toSet()
 
     /**
-     * Returns summary IDs that should be cancelled. Explicit group membership wins;
-     * ID ranges are only used for notifications created before group metadata existed.
+     * Counts the active children of each group. Explicit group membership
+     * wins; ID ranges are only used for notifications created before group
+     * metadata existed. A notification with no group (or another group) that
+     * is NOT a legacy prayer ID is displayed outside any group, so it is a
+     * child of NEITHER summary — it must never keep a summary alive
+     * (previously every such notification counted as a general child, so an
+     * ungrouped Hijri correction notification, ID 29131, kept the general
+     * summary 667 posted with no real children underneath it).
+     * [dismissedNotificationIds] are IDs that were just cancelled by the
+     * caller: they are excluded even if they still show up in a stale
+     * active-notifications snapshot, so a cancel-then-read race cannot keep
+     * a summary alive.
      */
-    fun summariesToCancel(
+    fun countChildren(
         activeNotifications: Iterable<ActiveNotificationGroupEntry>,
-        dismissedNotificationId: Int = -1,
-    ): Set<Int> {
-        var hasPrayerChildren = false
-        var hasGeneralChildren = false
+        dismissedNotificationIds: Set<Int> = emptySet(),
+    ): GroupChildCounts {
+        var prayer = 0
+        var general = 0
 
         for (notification in activeNotifications) {
             if (notification.id == PRAYER_SUMMARY_ID ||
                 notification.id == GENERAL_SUMMARY_ID ||
                 notification.id == PERSISTENT_NOTIFICATION_ID ||
-                notification.id == dismissedNotificationId
+                notification.id in dismissedNotificationIds
             ) {
                 continue
             }
 
             when (notification.group) {
-                PRAYER_GROUP -> hasPrayerChildren = true
-                GENERAL_GROUP -> hasGeneralChildren = true
+                PRAYER_GROUP -> prayer++
+                GENERAL_GROUP -> general++
                 else -> if (isLegacyPrayerNotificationId(notification.id)) {
-                    hasPrayerChildren = true
-                } else {
-                    hasGeneralChildren = true
+                    prayer++
                 }
             }
         }
 
+        return GroupChildCounts(prayer, general)
+    }
+
+    /**
+     * Returns summary IDs that should be cancelled. A summary is cancelled
+     * only when its group has no active children.
+     */
+    fun summariesToCancel(
+        activeNotifications: Iterable<ActiveNotificationGroupEntry>,
+        dismissedNotificationIds: Set<Int> = emptySet(),
+    ): Set<Int> {
+        val counts = countChildren(activeNotifications, dismissedNotificationIds)
         val summariesToCancel = mutableSetOf<Int>()
-        if (!hasPrayerChildren) summariesToCancel.add(PRAYER_SUMMARY_ID)
-        if (!hasGeneralChildren) summariesToCancel.add(GENERAL_SUMMARY_ID)
+        if (counts.prayer == 0) summariesToCancel.add(PRAYER_SUMMARY_ID)
+        if (counts.general == 0) summariesToCancel.add(GENERAL_SUMMARY_ID)
         return summariesToCancel
     }
 
     private fun isLegacyPrayerNotificationId(id: Int): Boolean =
         id in 100..139 ||
+            id in 1000..1014 ||
             id in 3000..3099 ||
             id in 5000..5099 ||
             id in 730..739

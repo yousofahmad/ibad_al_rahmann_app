@@ -73,7 +73,16 @@ class NotificationDismissReceiver : BroadcastReceiver() {
             flipToMuteManager?.startListening()
         }
 
-        fun cleanupEmptyGroupSummaries(context: Context, dismissedAlarmId: Int = -1) {
+        /**
+         * Cancels any group summary whose group has no active children.
+         * [dismissedNotificationIds] are IDs the caller just cancelled: they
+         * are excluded even if they still show up in a stale
+         * active-notifications snapshot, so a cancel-then-read race cannot
+         * keep a summary alive. Logs one outcome line on every invocation
+         * (child counts + which summaries were cancelled) so the on-device
+         * log shows why a summary was kept or cancelled.
+         */
+        fun cleanupEmptyGroupSummaries(context: Context, dismissedNotificationIds: Set<Int> = emptySet()) {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) return
 
             try {
@@ -81,11 +90,19 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                 val activeEntries = notificationManager.activeNotifications
                     ?.map { sbn -> ActiveNotificationGroupEntry(sbn.id, sbn.notification.group) }
                     .orEmpty()
+                val counts = NotificationGroupCleanupPolicy.countChildren(
+                    activeEntries,
+                    dismissedNotificationIds = dismissedNotificationIds,
+                )
                 val summariesToCancel = NotificationGroupCleanupPolicy.summariesToCancel(
                     activeEntries,
-                    dismissedNotificationId = dismissedAlarmId,
+                    dismissedNotificationIds = dismissedNotificationIds,
                 )
 
+                NativeLogger.log(
+                    context,
+                    "NotificationDismissReceiver: group cleanup: prayerChildren=${counts.prayer} generalChildren=${counts.general} dismissed=${dismissedNotificationIds.size} cancellingSummaries=$summariesToCancel",
+                )
                 for (summaryId in summariesToCancel) {
                     val groupName = if (summaryId == NotificationGroupCleanupPolicy.PRAYER_SUMMARY_ID) {
                         NotificationGroupCleanupPolicy.PRAYER_GROUP
@@ -116,6 +133,9 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                 e.printStackTrace()
             }
         }
-        cleanupEmptyGroupSummaries(context, alarmId)
+        cleanupEmptyGroupSummaries(
+            context,
+            dismissedNotificationIds = if (alarmId != -1) setOf(alarmId) else emptySet(),
+        )
     }
 }

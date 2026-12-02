@@ -372,7 +372,7 @@ class MainActivity: AudioServiceFragmentActivity() {
             } catch (e: Exception) {
                 NativeLogger.log(this, "MainActivity: tapped notification cancellation failed; errorType=${e.javaClass.simpleName}")
             }
-            NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, alarmId)
+            NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, dismissedNotificationIds = setOf(alarmId))
         } else {
             NotificationDismissReceiver.cleanupEmptyGroupSummaries(this)
         }

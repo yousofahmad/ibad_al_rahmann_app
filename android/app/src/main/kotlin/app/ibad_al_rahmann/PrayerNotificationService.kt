@@ -484,7 +484,7 @@ class PrayerNotificationService : Service() {
 
         val channelId = if (isSilentNotif) "prayer_silent_channel_v1" else "prayer_sound_channel_v14"
 
-        val isPrayerGroup = alarmId in 100..139 || alarmId in 3000..3099 || alarmId in 5000..5099 || alarmId == 110 || alarmId in 730..739
+        val isPrayerGroup = alarmId in 100..139 || alarmId in 1000..1014 || alarmId in 3000..3099 || alarmId in 5000..5099 || alarmId == 110 || alarmId in 730..739
         val notifGroup    = if (isPrayerGroup) "PRAYER_GROUP" else "GENERAL_GROUP"
         val summaryTitle  = if (isPrayerGroup) "مواقيت الصلاة" else "تنبيهات عامة"
         val summaryId     = if (isPrayerGroup) 666 else 667
@@ -547,10 +547,18 @@ class PrayerNotificationService : Service() {
             // Keep persistent (777) and summaries (666,667). If > 20 others, cancel oldest.
             val dismissable = active.filter { it.id != 777 && it.id != 666 && it.id != 667 }
             if (dismissable.size >= 20) {
-                // Cancel the oldest notifications (sorted by post time)
-                dismissable.sortedBy { it.postTime }.take(dismissable.size - 15).forEach {
-                    notificationManager.cancel(it.id)
-                }
+                // Cancel the oldest notifications (sorted by post time).
+                // The cancelled IDs are passed as dismissed IDs so the
+                // cleanup below cannot see them as still-active children
+                // even if the system snapshot lags behind the cancels —
+                // without this, cancelling the last child of a group left
+                // its summary posted with nothing underneath it (empty
+                // prayer/general group stuck in the shade).
+                val toCancel = dismissable.sortedBy { it.postTime }.take(dismissable.size - 15)
+                val cancelledIds = toCancel.map { it.id }.toSet()
+                toCancel.forEach { notificationManager.cancel(it.id) }
+                NativeLogger.log(this, "PrayerNotificationService: limit guard cancelled ${cancelledIds.size} oldest notifications: $cancelledIds")
+                NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, cancelledIds)
             }
         }
         notificationManager.notify(alarmId, builder.build())
