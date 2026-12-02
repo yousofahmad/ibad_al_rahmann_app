@@ -169,9 +169,11 @@ class AlarmReceiver : BroadcastReceiver() {
             // CPU may sleep again before the overlay view is built (the
             // device just woke from Doze for this alarm). Hold the CPU awake
             // while show() builds the view; the 60s timeout is a safety net
-            // and the lock is released explicitly right after show() returns
-            // (show() adds the view synchronously; its window flags
-            // TURN_SCREEN_ON + KEEP_SCREEN_ON keep the screen on after).
+            // and the lock is released explicitly right after show() returns.
+            // The view is added with FLAG_SHOW_WHEN_LOCKED and never wakes
+            // the screen: if the screen is off it waits, armed, until the
+            // user turns the screen on himself (see the pending overlay in
+            // PrayerFocusOverlay).
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
             val wakeLock = powerManager?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "IbadAlRahmann:SnoozeOverlay")
             try {

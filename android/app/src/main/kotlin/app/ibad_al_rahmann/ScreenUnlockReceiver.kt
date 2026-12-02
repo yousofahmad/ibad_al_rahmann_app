@@ -66,6 +66,27 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         val action = intent.action ?: return
         if (action != Intent.ACTION_USER_PRESENT && action != Intent.ACTION_SCREEN_ON) return
 
+        // Pending prayer-focus overlay (a snooze / adhan fired while the
+        // screen was off): the overlay never wakes the screen itself, so
+        // show it now that the user has turned the screen on. This runs
+        // before the salawat logic below and is not gated by it (no
+        // quiet-hours / ringer checks — it is a visual overlay the user
+        // already asked for, not a sound). takePendingOverlay consumes the
+        // record, so SCREEN_ON and USER_PRESENT cannot show it twice.
+        try {
+            val pending = PrayerFocusOverlay.takePendingOverlay(context)
+            if (pending != null) {
+                NativeLogger.log(context, "ScreenUnlockReceiver: showing armed overlay on screen-on (kind=${pending.kind} prayer=${pending.prayerName} id=${pending.alarmId})")
+                if (pending.kind == "pre_adhan") {
+                    PrayerFocusOverlay.showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore)
+                } else {
+                    PrayerFocusOverlay.show(context, pending.prayerName, pending.alarmId)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing pending overlay: ${e.message}", e)
+        }
+
         // For ACTION_SCREEN_ON or ACTION_USER_PRESENT, proceed to play.
         // The 10-second debounce will prevent duplicate plays if both actions fire.
 

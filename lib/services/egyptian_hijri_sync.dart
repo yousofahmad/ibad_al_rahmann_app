@@ -10,6 +10,34 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 /// Compares observations; a disagreement is NOT proof that ESA is wrong.
 /// Only an explicit user confirmation can override the displayed ESA date.
+///
+/// Result of one fixed night-update run (00:30, retry 01:30): whether the
+/// 01:30 retry is still needed. [needsRetry] is true when no fresh Dar
+/// Al-Ifta value exists for the new civil day or no Survey Authority row
+/// exists for it.
+class NightUpdateOutcome {
+  const NightUpdateOutcome({
+    required this.civilDate,
+    required this.darFresh,
+    required this.surveyAvailable,
+    required this.refreshOk,
+  });
+
+  /// Civil day (yyyy-MM-dd, Cairo) the run refreshed.
+  final String civilDate;
+
+  /// A Dar Al-Ifta value verified for [civilDate] is stored.
+  final bool darFresh;
+
+  /// A Survey Authority row exists for [civilDate].
+  final bool surveyAvailable;
+
+  /// The underlying refresh reported no source errors.
+  final bool refreshOk;
+
+  bool get needsRetry => !darFresh || !surveyAvailable;
+}
+
 class EgyptianHijriSync {
   static const stateKey = egyptianHijriStateKey;
   // An observation gap, not a claim about either site's update schedule.
@@ -198,8 +226,14 @@ class EgyptianHijriSync {
     }
   }
 
+  /// Refreshes both sources for the current Cairo day. [force] re-runs
+  /// every fetch unconditionally; [nightUpdate] is the fixed 00:30/01:30
+  /// run: it bypasses only the 1h/1d backoffs (so a 23:45 app open cannot
+  /// suppress the new-day fetch) while the annual fetch still only runs
+  /// when the year is actually incomplete.
   Future<bool> refresh({
     bool force = false,
+    bool nightUpdate = false,
     String trigger = 'unspecified',
   }) async {
     if (_busy) {
@@ -322,6 +356,7 @@ class EgyptianHijriSync {
 
       publish(); // Restore the user's decision / due review before any network wait.
       if (force ||
+          nightUpdate ||
           (dar == null || conflict) &&
               _due(state['darAttempt'], now, const Duration(hours: 1))) {
         attempted = true;
@@ -389,6 +424,7 @@ class EgyptianHijriSync {
       var downloadedToday = false;
       if (annualDue &&
           (force ||
+              nightUpdate ||
               _due(state['annualAttempt'], now, const Duration(days: 1)))) {
         attempted = true;
         state['annualAttempt'] = stamp;
@@ -447,8 +483,9 @@ class EgyptianHijriSync {
           (survey[key]?.hDay ?? 0) <= 3 ||
           (calendar.userConfirmation?.recheckDue(today) ?? false);
       if (!downloadedToday &&
-          (force || conflict || boundary) &&
+          (force || nightUpdate || conflict || boundary) &&
           (force ||
+              nightUpdate ||
               (conflict || state['surveySuccessDay'] != key) &&
                   _due(
                     state['surveyAttempt'],
@@ -587,6 +624,84 @@ class EgyptianHijriSync {
         'durationMs': stopwatch.elapsedMilliseconds,
       });
     }
+  }
+
+  /// The fixed night update (00:30, retry 01:30): refreshes BOTH sources —
+  /// Dar Al-Ifta and the Survey Authority — for the new civil day, so the
+  /// midnight notification scheduling sees fresh values. Runs [refresh]
+  /// with [nightUpdate] so the 1h/1d backoffs cannot suppress the new-day
+  /// fetch (the app may have been opened at 23:45 and the backoff would
+  /// otherwise block the 00:30 fetch), while the annual fetch still only
+  /// runs when the year is actually incomplete. The fetched Dar value for
+  /// the new day decides day 30 vs the new month (no 30-day assumption —
+  /// see the bridge rules in PrayerService.getNotificationHijriForDate).
+  Future<NightUpdateOutcome> runNightUpdate({
+    required String trigger,
+  }) async {
+    final today = cairoToday(_clock());
+    final key = EgyptianHijriCalendar.civilKey(today);
+    AppLogger.logEvent('EgyptianHijriSync', 'night_update_started', {
+      'trigger': trigger,
+      'civilDate': key,
+    });
+    final ok = await refresh(nightUpdate: true, trigger: trigger);
+    final prefs = await _prefsFactory();
+    await prefs.reload();
+    final state = _load(prefs);
+    final darFresh = _cachedDar(state, key) != null;
+    final survey = <String, EgyptianHijriDate>{
+      ...EgyptianHijriCalendar.instance.surveyDates,
+      ...EgyptianHijriCalendar.parseDates(state['survey']),
+    };
+    final surveyAvailable = survey[key] != null;
+    final outcome = NightUpdateOutcome(
+      civilDate: key,
+      darFresh: darFresh,
+      surveyAvailable: surveyAvailable,
+      refreshOk: ok,
+    );
+    AppLogger.logEvent('EgyptianHijriSync', 'night_update_finished', {
+      'trigger': trigger,
+      'civilDate': key,
+      'outcome': outcome.needsRetry ? 'needs_retry' : 'complete',
+      'darFresh': darFresh,
+      'surveyAvailable': surveyAvailable,
+      'refreshOk': ok,
+    });
+    return outcome;
+  }
+
+  /// Cheap state check (no network): is the night update already complete
+  /// for the current Cairo day — a fresh Dar value AND a Survey row exist?
+  /// Used by the 01:30 retry so a Dar value fetched by another path (e.g.
+  /// an app open at 01:00) skips the retry.
+  Future<bool> isNightUpdateCompleteForToday() async {
+    final key = EgyptianHijriCalendar.civilKey(cairoToday(_clock()));
+    final prefs = await _prefsFactory();
+    await prefs.reload();
+    final state = _load(prefs);
+    if (_cachedDar(state, key) == null) return false;
+    final calendar = EgyptianHijriCalendar.instance;
+    if (!calendar.isInitialized) {
+      try {
+        await calendar.initialize();
+      } catch (_) {
+        return false;
+      }
+    }
+    final survey = <String, EgyptianHijriDate>{
+      ...calendar.surveyDates,
+      ...EgyptianHijriCalendar.parseDates(state['survey']),
+    };
+    return survey[key] != null;
+  }
+
+  /// 01:30 retry: runs the night update only when it is still needed.
+  /// Returns null when a fresh Dar value and a Survey row already exist
+  /// for today (the caller logs the skip).
+  Future<NightUpdateOutcome?> runNightUpdateRetryIfNeeded() async {
+    if (await isNightUpdateCompleteForToday()) return null;
+    return runNightUpdate(trigger: 'night_update_0130_retry');
   }
 
   /// Independent storage avoids a background observation overwriting a choice

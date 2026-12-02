@@ -4,12 +4,96 @@ import 'dart:ui';
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'egyptian_hijri_sync.dart';
 import 'app_logger.dart';
 
 /// Calendar-only task, deliberately separate from prayer alarms and their IDs.
 const int egyptianHijriSyncAlarmId = 874321;
+
+/// Fixed night update (00:30 Cairo, retry 01:30): refreshes BOTH Dar
+/// Al-Ifta and the Survey Authority for the new civil day, so the midnight
+/// notification scheduling sees fresh values. Distinct from the 6h periodic
+/// best-effort alarm (874321): these are exact wakeup one-shots, re-armed
+/// after every run.
+const int egyptianHijriNightUpdateAlarmId = 874330;
+const int egyptianHijriNightUpdateRetryAlarmId = 874331;
+
+@pragma('vm:entry-point')
+Future<void> egyptianHijriNightUpdateCallback() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  await AppLogger.init();
+  final stopwatch = Stopwatch()..start();
+  AppLogger.logEvent('HijriSyncScheduler', 'night_update_started', {
+    'scheduledFor': '00:30',
+    'startedAt': DateTime.now().toIso8601String(),
+  });
+  try {
+    final outcome = await EgyptianHijriSync.instance.runNightUpdate(
+      trigger: 'night_update_0030',
+    );
+    AppLogger.logEvent('HijriSyncScheduler', 'night_update_finished', {
+      'scheduledFor': '00:30',
+      'outcome': outcome.needsRetry ? 'needs_retry_0130' : 'complete',
+      'civilDate': outcome.civilDate,
+      'darFresh': outcome.darFresh,
+      'surveyAvailable': outcome.surveyAvailable,
+      'durationMs': stopwatch.elapsedMilliseconds,
+    });
+  } catch (error) {
+    AppLogger.logEvent('HijriSyncScheduler', 'night_update_failed', {
+      'scheduledFor': '00:30',
+      'reason': 'exception_${error.runtimeType}',
+      'durationMs': stopwatch.elapsedMilliseconds,
+    });
+  } finally {
+    await EgyptianHijriSyncRunner.armNightUpdate();
+  }
+}
+
+@pragma('vm:entry-point')
+Future<void> egyptianHijriNightUpdateRetryCallback() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  await AppLogger.init();
+  final stopwatch = Stopwatch()..start();
+  AppLogger.logEvent('HijriSyncScheduler', 'night_update_started', {
+    'scheduledFor': '01:30',
+    'startedAt': DateTime.now().toIso8601String(),
+  });
+  try {
+    final outcome = await EgyptianHijriSync.instance
+        .runNightUpdateRetryIfNeeded();
+    if (outcome == null) {
+      AppLogger.logEvent('HijriSyncScheduler', 'night_update_finished', {
+        'scheduledFor': '01:30',
+        'outcome': 'skipped',
+        'reason': 'fresh_dar_and_survey_present',
+        'durationMs': stopwatch.elapsedMilliseconds,
+      });
+    } else {
+      AppLogger.logEvent('HijriSyncScheduler', 'night_update_finished', {
+        'scheduledFor': '01:30',
+        'outcome': outcome.needsRetry ? 'still_incomplete' : 'complete',
+        'civilDate': outcome.civilDate,
+        'darFresh': outcome.darFresh,
+        'surveyAvailable': outcome.surveyAvailable,
+        'durationMs': stopwatch.elapsedMilliseconds,
+      });
+    }
+  } catch (error) {
+    AppLogger.logEvent('HijriSyncScheduler', 'night_update_failed', {
+      'scheduledFor': '01:30',
+      'reason': 'exception_${error.runtimeType}',
+      'durationMs': stopwatch.elapsedMilliseconds,
+    });
+  } finally {
+    await EgyptianHijriSyncRunner.armNightUpdate();
+  }
+}
 
 @pragma('vm:entry-point')
 Future<void> egyptianHijriSyncBackgroundCallback() async {
@@ -108,6 +192,81 @@ class EgyptianHijriSyncRunner with WidgetsBindingObserver {
           'Egyptian calendar background scheduling error: ${error.runtimeType}',
         );
       }
+
+      // Fixed night update (00:30, retry 01:30): refreshes BOTH Dar
+      // Al-Ifta and the Survey Authority for the new civil day. The night
+      // callbacks re-arm themselves daily, and the midnight refresh
+      // re-arms too, so the one-shots survive days without an app open.
+      await armNightUpdate();
+    }
+  }
+
+  static bool _nightZonesReady = false;
+
+  /// Next 00:30 / 01:30 Cairo occurrences after [now] (absolute instants).
+  /// Pure computation (no plugin) so it is unit-testable.
+  @visibleForTesting
+  static ({DateTime at0030, DateTime at0130}) nextNightUpdateTimes({
+    DateTime? now,
+  }) {
+    if (!_nightZonesReady) {
+      tzdata.initializeTimeZones();
+      _nightZonesReady = true;
+    }
+    final location = tz.getLocation('Africa/Cairo');
+    final cairoNow = tz.TZDateTime.from(now ?? DateTime.now(), location);
+    tz.TZDateTime at(int hour, int minute) {
+      var target = tz.TZDateTime(
+        location,
+        cairoNow.year,
+        cairoNow.month,
+        cairoNow.day,
+        hour,
+        minute,
+      );
+      if (!target.isAfter(cairoNow)) {
+        target = target.add(const Duration(days: 1));
+      }
+      return target;
+    }
+    return (at0030: at(0, 30), at0130: at(1, 30));
+  }
+
+  /// Arms both night-update one-shots (00:30 + 01:30 Cairo) for their next
+  /// occurrences. Idempotent: re-scheduling the same alarm IDs replaces the
+  /// pending alarms, so the app start, the midnight refresh, and the night
+  /// callbacks can all arm it safely. Never throws: a scheduling failure is
+  /// logged and the next arming path retries it.
+  static Future<void> armNightUpdate({DateTime? now}) async {
+    try {
+      final times = nextNightUpdateTimes(now: now);
+      await AndroidAlarmManager.initialize();
+      final ok0030 = await AndroidAlarmManager.oneShotAt(
+        times.at0030,
+        egyptianHijriNightUpdateAlarmId,
+        egyptianHijriNightUpdateCallback,
+        exact: true,
+        wakeup: true,
+        rescheduleOnReboot: true,
+      );
+      final ok0130 = await AndroidAlarmManager.oneShotAt(
+        times.at0130,
+        egyptianHijriNightUpdateRetryAlarmId,
+        egyptianHijriNightUpdateRetryCallback,
+        exact: true,
+        wakeup: true,
+        rescheduleOnReboot: true,
+      );
+      AppLogger.logEvent('HijriSyncScheduler', 'night_update_armed', {
+        'at0030': times.at0030.toIso8601String(),
+        'at0130': times.at0130.toIso8601String(),
+        'scheduled0030': ok0030,
+        'scheduled0130': ok0130,
+      });
+    } catch (error) {
+      AppLogger.logEvent('HijriSyncScheduler', 'night_update_schedule_failed', {
+        'reason': 'exception_${error.runtimeType}',
+      });
     }
   }
 

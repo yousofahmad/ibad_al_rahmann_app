@@ -183,12 +183,19 @@ class EgyptianHijriCalendar extends ChangeNotifier {
       if (raw != null) {
         final state = jsonDecode(raw);
         if (state is Map && state['schemaVersion'] == 2) {
-          _survey = Map.unmodifiable({
-            ..._survey,
-            ...parseDates(state['survey']),
-          });
+          try {
+            _survey = Map.unmodifiable({
+              ..._survey,
+              ...parseDates(state['survey']),
+            });
+          } catch (_) {
+            /* Keep the bundled table when the cached survey is malformed. */
+          }
         }
       }
+      // Restoring the user's confirmation must not depend on the cached
+      // survey parsing: a malformed survey cache used to silently drop the
+      // confirmation too (it shares this try block).
       restoreUserConfirmation(prefs);
     } catch (_) {
       /* Keep the bundled table when the cache is unavailable. */

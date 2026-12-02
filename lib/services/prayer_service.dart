@@ -36,6 +36,7 @@ import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 
 import 'hijri_source_service.dart';
 import 'egyptian_hijri_calendar.dart';
+import 'egyptian_hijri_sync_runner.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundWidgetUpdateCallback() async {
@@ -59,6 +60,10 @@ Future<void> backgroundWidgetUpdateCallback() async {
     await CacheHelper.init();
     await AppLogger.init();
     AppLogger.logEvent('PrayerService', 'background_refresh_started');
+    // Re-arm the fixed night update (00:30 + 01:30): the midnight run is
+    // the most reliable nightly anchor, so it re-arms the one-shots even
+    // if the app has not been opened for days.
+    await EgyptianHijriSyncRunner.armNightUpdate();
     // Official data must be ready before background scheduling decisions.
     try {
       await EgyptianHijriCalendar.instance.initialize();
@@ -2038,18 +2043,21 @@ class PrayerService extends ChangeNotifier {
     return current != null && current.hMonth == 9 && current.hDay < 29;
   }
 
-  /// Set when a [getNotificationHijriForDate] lookup found no official
-  /// Egyptian row and fell back to an approximate date, so Hijri-gated
-  /// notifications keep firing instead of silently dying (e.g. past the
-  /// bundled table's last year, before the next annual Survey fetch lands).
-  /// The UI can read this to warn that notification dates are approximate,
-  /// not official. Stays set until an official row is found again for the
-  /// same civil date; the AppLogger event is the durable per-date record.
+  /// Set when a [getNotificationHijriForDate] lookup did not use the Survey
+  /// Authority row for the civil date — Dar Al-Ifta was primary for the
+  /// day, the month was bridged from a Dar observation, or the conversion
+  /// library was the last resort — so the UI/log can show which source the
+  /// notification date came from. 'dar_al_ifta' is authoritative (a real
+  /// observation); 'dar_bridge' and 'hijri_library' are approximate. Stays
+  /// set until a Survey row is used again for the same civil date; the
+  /// AppLogger event is the durable per-date record.
   static bool notificationHijriFallbackActive = false;
 
-  /// Where the fallback value came from: 'dar_al_ifta' (Dar Al-Ifta's cached
-  /// value for the requested civil day) or 'hijri_library' (conversion
-  /// library with the active day adjustment). Null when no fallback is active.
+  /// Where the non-Survey value came from: 'dar_al_ifta' (Dar Al-Ifta's
+  /// cached value for the requested civil day — primary), 'dar_bridge'
+  /// (days continued from the latest Dar observation past the end of the
+  /// loaded table), or 'hijri_library' (conversion library with the active
+  /// day adjustment). Null when no fallback is active.
   static String? notificationHijriFallbackSource;
 
   /// The civil date that last fell back, or null when no fallback is active.
@@ -2066,54 +2074,71 @@ class PrayerService extends ChangeNotifier {
   }
 
   /// Strict source used by notification/Ramadan decisions.
-  /// Egyptian dates come from the official civil-date snapshot when a row
-  /// exists. When no row exists *past the end of the loaded table* (e.g.
-  /// 2027 with only the 2026 bundle), the lookup falls back to an
-  /// approximate date — Dar Al-Ifta's cached value for that civil day when
-  /// available, otherwise the Hijri conversion library — and flags it, so
-  /// notifications keep firing instead of silently skipping. A missing row
-  /// *inside* the table's coverage stays null: the night-boundary inference
-  /// in [isRamadanNightForDate] depends on it, and the codebase never
-  /// guesses a 29/30-day month boundary. Display/result paths stay strict:
-  /// see [getEgyptianResultHijriForDate], which still returns null here.
+  /// Precedence for Egypt (Dar Al-Ifta is PRIMARY when online, the Survey
+  /// Authority table is the backup):
+  /// 1. An active user confirmation — the user's own explicit choice.
+  /// 2. A fresh Dar Al-Ifta value for the exact civil day (fetched that day
+  ///    by the sync engine): it overrides the Survey row, so a Survey table
+  ///    that is wrong at month start cannot shift notifications.
+  /// 3. The Survey Authority row for the day.
+  /// 4. Past the end of the loaded table only: the days of the current
+  ///    month are continued from the latest verified Dar observation (the
+  ///    bridge until the new Survey table is published). A lunar month is
+  ///    never assumed to have 30 days: when the count reaches day 29 the
+  ///    next day stays unknown (null), so the night-boundary inference in
+  ///    [isRamadanNightForDate] keeps working. With no Dar observation at
+  ///    all, the Hijri conversion library is the last resort.
+  /// A missing row *inside* the table's coverage stays null: the
+  /// night-boundary inference depends on it, and the codebase never guesses
+  /// a 29/30-day month boundary (see choiceForAdjustment). Display/result
+  /// paths stay strict: see [getEgyptianResultHijriForDate], which still
+  /// returns null here.
   static HijriCalendar? getNotificationHijriForDate(DateTime date) {
     HijriCalendar.setLocal('ar');
     if (isEgyptianSystem) {
-      final official = EgyptianHijriCalendar.instance.lookup(date);
-      if (official != null) {
-        if (notificationHijriFallbackDate != null &&
-            EgyptianHijriCalendar.civilKey(date) ==
-                EgyptianHijriCalendar.civilKey(
-                  notificationHijriFallbackDate!,
-                )) {
-          notificationHijriFallbackActive = false;
-          notificationHijriFallbackSource = null;
-          notificationHijriFallbackDate = null;
-        }
-        return _hijriCalendarFromEgyptianDate(official, date);
+      final calendar = EgyptianHijriCalendar.instance;
+      // 1. The user's own explicit confirmation outranks both sources.
+      final confirmed = calendar.userConfirmation?.lookup(date);
+      if (confirmed != null) {
+        _clearNotificationHijriFallbackFor(date);
+        return _hijriCalendarFromEgyptianDate(confirmed, date);
       }
-      // Fall back ONLY past the end of the loaded table. A missing row
-      // inside the table's coverage means "unknown — don't fabricate":
-      // isRamadanNightForDate infers the night from a null tomorrow, and
-      // the codebase never guesses a 29/30-day month boundary (see
-      // choiceForAdjustment). Past the table's end there is no official
-      // data at all, so use the best available value and flag it.
+      // 2. Dar Al-Ifta is primary for the exact civil day it was fetched
+      // for: a real observation, not a table row or a conversion.
+      final dar = _cachedDarAlIftaForDate(date);
+      if (dar != null) {
+        final hijri = _hijriCalendarFromEgyptianDate(dar, date);
+        _recordNotificationHijriSource(date, 'dar_al_ifta', hijri);
+        return hijri;
+      }
+      // 3. The Survey Authority table is the backup.
+      final surveyRow =
+          calendar.surveyDates[EgyptianHijriCalendar.civilKey(date)];
+      if (surveyRow != null) {
+        _clearNotificationHijriFallbackFor(date);
+        return _hijriCalendarFromEgyptianDate(surveyRow, date);
+      }
+      // 4. No Survey row. Inside the table's coverage that means
+      // "unknown — don't fabricate". Past the table's end the official
+      // data is exhausted, so bridge the month from the latest Dar
+      // observation; with no Dar observation at all, the conversion
+      // library is the offline last resort.
       if (!_isBeyondSurveyTableEnd(date)) return null;
+      final bridged = _bridgeFromDarAnchor(date);
+      if (bridged != null) {
+        final hijri = _hijriCalendarFromEgyptianDate(bridged, date);
+        _recordNotificationHijriSource(date, 'dar_bridge', hijri);
+        return hijri;
+      }
+      if (_cachedDarAnchor() != null) {
+        // A Dar observation exists but the month boundary past it is
+        // unknown (the count reached day 29): stay strict null instead of
+        // guessing day 30 or a new month through the conversion library.
+        return null;
+      }
       final fallback = _notificationHijriFallback(date);
       if (fallback == null) return null;
-      notificationHijriFallbackActive = true;
-      notificationHijriFallbackSource = fallback.$2;
-      notificationHijriFallbackDate = date;
-      final civilKey = EgyptianHijriCalendar.civilKey(date);
-      if (_lastFallbackLoggedCivilKey != civilKey) {
-        _lastFallbackLoggedCivilKey = civilKey;
-        AppLogger.logEvent('PrayerService', 'notification_hijri_fallback', {
-          'civilDate': civilKey,
-          'source': fallback.$2,
-          'hijriDate':
-              '${fallback.$1.hDay}/${fallback.$1.hMonth}/${fallback.$1.hYear}',
-        });
-      }
+      _recordNotificationHijriSource(date, fallback.$2, fallback.$1);
       return fallback.$1;
     }
     return getHijriWithOffset(
@@ -2122,6 +2147,40 @@ class PrayerService extends ChangeNotifier {
           (CacheHelper.prefs.getInt(keyLocalHijriDelta) ?? 0),
       date,
     );
+  }
+
+  /// Records that the notification date for [date] did not come from the
+  /// Survey row, and logs the `notification_hijri_fallback` event once per
+  /// civil date (the durable per-date record of which source was used).
+  static void _recordNotificationHijriSource(
+    DateTime date,
+    String source,
+    HijriCalendar value,
+  ) {
+    notificationHijriFallbackActive = true;
+    notificationHijriFallbackSource = source;
+    notificationHijriFallbackDate = date;
+    final civilKey = EgyptianHijriCalendar.civilKey(date);
+    if (_lastFallbackLoggedCivilKey != civilKey) {
+      _lastFallbackLoggedCivilKey = civilKey;
+      AppLogger.logEvent('PrayerService', 'notification_hijri_fallback', {
+        'civilDate': civilKey,
+        'source': source,
+        'hijriDate': '${value.hDay}/${value.hMonth}/${value.hYear}',
+      });
+    }
+  }
+
+  /// Clears the non-Survey flag once a Survey row is used again for the
+  /// same civil date (e.g. after the annual Survey fetch lands).
+  static void _clearNotificationHijriFallbackFor(DateTime date) {
+    if (notificationHijriFallbackDate != null &&
+        EgyptianHijriCalendar.civilKey(date) ==
+            EgyptianHijriCalendar.civilKey(notificationHijriFallbackDate!)) {
+      notificationHijriFallbackActive = false;
+      notificationHijriFallbackSource = null;
+      notificationHijriFallbackDate = null;
+    }
   }
 
   /// True when [date] is past every row in the loaded survey table and the
@@ -2160,18 +2219,21 @@ class PrayerService extends ChangeNotifier {
     }
   }
 
-  /// Reads the last verified Dar Al-Ifta observation out of the sync state
-  /// (same provenance checks as the sync engine: only for the requested
-  /// civil day, only from a dar-alifta.org URL, only with a valid
-  /// verification timestamp). The Dar value covers one civil day only, so
-  /// any other date falls through to the conversion library.
-  static EgyptianHijriDate? _cachedDarAlIftaForDate(DateTime date) {
+  /// The latest verified Dar Al-Ifta observation, whatever civil day it was
+  /// fetched for: (civil date, Hijri value). The sync engine stores a single
+  /// observation — the day it was fetched — so this is the anchor the 2027
+  /// bridge counts forward from. Same provenance checks as the sync engine:
+  /// only from a dar-alifta.org URL, only with a valid verification
+  /// timestamp. Null when Dar has never been fetched successfully.
+  static (DateTime, EgyptianHijriDate)? _cachedDarAnchor() {
     try {
-      final key = EgyptianHijriCalendar.civilKey(date);
       final raw = CacheHelper.prefs.getString(egyptianHijriStateKey);
       if (raw == null) return null;
       final state = jsonDecode(raw);
-      if (state is! Map || state['darSuccessDay'] != key) return null;
+      if (state is! Map) return null;
+      final dayKey = state['darSuccessDay'];
+      if (dayKey is! String) return null;
+      final day = EgyptianHijriCalendar.parseCivilKey(dayKey);
       final uri = Uri.parse(state['lastDarSourceUrl'] as String);
       if (!['http', 'https'].contains(uri.scheme) ||
           !(uri.host == 'dar-alifta.org' ||
@@ -2179,12 +2241,70 @@ class PrayerService extends ChangeNotifier {
           DateTime.tryParse(state['lastDarVerifiedAt'] as String) == null) {
         return null;
       }
-      return EgyptianHijriCalendar.parseDates({
-        key: state['lastDarValue'],
-      })[key];
+      final value =
+          EgyptianHijriCalendar.parseDates({
+            dayKey: state['lastDarValue'],
+          })[dayKey];
+      if (value == null) return null;
+      return (day, value);
     } catch (_) {
       return null;
     }
+  }
+
+  /// Reads the last verified Dar Al-Ifta observation out of the sync state
+  /// (same provenance checks as the sync engine). The Dar value covers one
+  /// civil day only, so it is returned only for the exact day it was
+  /// fetched for; any other date falls through to the Survey row (or the
+  /// bridge, past the table's end).
+  static EgyptianHijriDate? _cachedDarAlIftaForDate(DateTime date) {
+    final anchor = _cachedDarAnchor();
+    if (anchor == null) return null;
+    if (EgyptianHijriCalendar.civilKey(anchor.$1) !=
+        EgyptianHijriCalendar.civilKey(date)) {
+      return null;
+    }
+    return anchor.$2;
+  }
+
+  /// Continues the days of the current Hijri month from the latest verified
+  /// Dar Al-Ifta observation, bridging the gap until the new Survey table
+  /// is published (e.g. January 2027 with only the 2026 bundle). Counts
+  /// forward one civil day at a time from the anchor; a lunar month is
+  /// never assumed to have 30 days — when the count reaches day 29 the
+  /// next day is unknown (day 30 or new-month day 1) and this returns null,
+  /// so the night-boundary inference in [isRamadanNightForDate] keeps
+  /// working. A day-30 anchor is certain (the month has 30 days), so the
+  /// next day is new-month day 1. Returns null when there is no Dar
+  /// observation at all, or when [date] is before the anchor.
+  static EgyptianHijriDate? _bridgeFromDarAnchor(DateTime date) {
+    final anchor = _cachedDarAnchor();
+    if (anchor == null) return null;
+    final anchorCivil = DateTime(
+      anchor.$1.year,
+      anchor.$1.month,
+      anchor.$1.day,
+    );
+    final target = DateTime(date.year, date.month, date.day);
+    final offset = target.difference(anchorCivil).inDays;
+    if (offset < 0) return null;
+    var day = anchor.$2.hDay;
+    var month = anchor.$2.hMonth;
+    var year = anchor.$2.hYear;
+    for (var i = 0; i < offset; i++) {
+      if (day == 29) return null;
+      if (day == 30) {
+        day = 1;
+        month += 1;
+        if (month > 12) {
+          month = 1;
+          year += 1;
+        }
+      } else {
+        day += 1;
+      }
+    }
+    return EgyptianHijriDate(hDay: day, hMonth: month, hYear: year);
   }
 
   static HijriCalendar getHijriWithOffset(int remoteOffset, [DateTime? date]) {

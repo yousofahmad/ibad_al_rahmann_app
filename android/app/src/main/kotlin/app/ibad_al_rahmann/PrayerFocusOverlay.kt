@@ -86,6 +86,101 @@ object PrayerFocusOverlay {
         return null
     }
 
+    // ─── Pending overlay (screen-off arming) ──────────────────────────────────
+    // The overlay NEVER turns the screen on: the phone may be in a pocket and
+    // a screen waking itself there causes accidental touches. When an overlay
+    // is requested while the screen is off, the window is still added with
+    // FLAG_SHOW_WHEN_LOCKED (path A) so it is waiting the moment the user
+    // turns the screen on himself. Some OEMs drop overlay windows added while
+    // the display is off, so the request is ALSO recorded here (path B):
+    // ScreenUnlockReceiver consumes it on ACTION_SCREEN_ON / ACTION_USER_PRESENT
+    // and shows the overlay then. The record is cleared as soon as the window
+    // is successfully added, and expires after 60 minutes so a stale overlay
+    // never pops up hours later. Stored in FlutterSharedPreferences only —
+    // that is the file both show() and ScreenUnlockReceiver already read.
+    private const val PENDING_OVERLAY_KEY = "pending_overlay_armed"
+    private const val PENDING_OVERLAY_PRAYER_KEY = "pending_overlay_prayer_name"
+    private const val PENDING_OVERLAY_ALARM_ID_KEY = "pending_overlay_alarm_id"
+    private const val PENDING_OVERLAY_KIND_KEY = "pending_overlay_kind"
+    private const val PENDING_OVERLAY_MINUTES_KEY = "pending_overlay_minutes_before"
+    private const val PENDING_OVERLAY_ARMED_MS_KEY = "pending_overlay_armed_ms"
+    private const val PENDING_OVERLAY_MAX_AGE_MS = 60 * 60 * 1000L
+
+    data class PendingOverlay(
+        val kind: String, // "prayer_focus" or "pre_adhan"
+        val prayerName: String,
+        val alarmId: Int,
+        val minutesBefore: Int,
+    )
+
+    private fun isScreenInteractive(context: Context): Boolean {
+        return try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            pm?.isInteractive ?: true
+        } catch (_: Exception) { true }
+    }
+
+    /**
+     * Arms a pending overlay. Returns the armed timestamp, or 0 when nothing
+     * was armed (screen already on, so the window shows immediately). The
+     * armed timestamp is preserved across re-arms so the 60-minute expiry
+     * always counts from the original fire, never restarts.
+     */
+    private fun armPendingOverlay(
+        context: Context,
+        kind: String,
+        prayerName: String,
+        alarmId: Int,
+        minutesBefore: Int = 0,
+        armedMs: Long = System.currentTimeMillis(),
+    ): Long {
+        if (isScreenInteractive(context)) return 0L
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).edit()
+            .putBoolean(PENDING_OVERLAY_KEY, true)
+            .putString(PENDING_OVERLAY_PRAYER_KEY, prayerName)
+            .putInt(PENDING_OVERLAY_ALARM_ID_KEY, alarmId)
+            .putString(PENDING_OVERLAY_KIND_KEY, kind)
+            .putInt(PENDING_OVERLAY_MINUTES_KEY, minutesBefore)
+            .putLong(PENDING_OVERLAY_ARMED_MS_KEY, armedMs)
+            .apply()
+        NativeLogger.log(context, "PrayerFocus: overlay armed while screen off (kind=$kind prayer=$prayerName id=$alarmId) — will show when the user turns the screen on")
+        return armedMs
+    }
+
+    private fun clearPendingOverlay(context: Context) {
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).edit()
+            .remove(PENDING_OVERLAY_KEY)
+            .remove(PENDING_OVERLAY_PRAYER_KEY)
+            .remove(PENDING_OVERLAY_ALARM_ID_KEY)
+            .remove(PENDING_OVERLAY_KIND_KEY)
+            .remove(PENDING_OVERLAY_MINUTES_KEY)
+            .remove(PENDING_OVERLAY_ARMED_MS_KEY)
+            .apply()
+    }
+
+    /**
+     * Consumes the armed pending overlay (if any) and returns it, or null.
+     * An expired record (older than PENDING_OVERLAY_MAX_AGE_MS) is cleared
+     * and never shown — a stale overlay must not pop up hours later.
+     */
+    fun takePendingOverlay(context: Context): PendingOverlay? {
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PENDING_OVERLAY_KEY, false)) return null
+        val armedMs = prefs.getLong(PENDING_OVERLAY_ARMED_MS_KEY, 0L)
+        val ageMs = System.currentTimeMillis() - armedMs
+        val prayerName = prefs.getString(PENDING_OVERLAY_PRAYER_KEY, null)
+        val alarmId = prefs.getInt(PENDING_OVERLAY_ALARM_ID_KEY, 100)
+        val kind = prefs.getString(PENDING_OVERLAY_KIND_KEY, "prayer_focus") ?: "prayer_focus"
+        val minutesBefore = prefs.getInt(PENDING_OVERLAY_MINUTES_KEY, 0)
+        clearPendingOverlay(context)
+        if (armedMs == 0L || ageMs > PENDING_OVERLAY_MAX_AGE_MS) {
+            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName) — dropping")
+            return null
+        }
+        if (prayerName.isNullOrEmpty()) return null
+        return PendingOverlay(kind, prayerName, alarmId, minutesBefore)
+    }
+
     // ─── Dismiss ──────────────────────────────────────────────────────────────
 
     fun dismiss(context: Context) {
@@ -156,6 +251,10 @@ object PrayerFocusOverlay {
             )
             return
         }
+        // Arm the pending overlay if the screen is off (never wake it): the
+        // window is still added below; this record is the safety net that
+        // ScreenUnlockReceiver consumes when the user turns the screen on.
+        val preAdhanArmedAt = armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore)
         Handler(Looper.getMainLooper()).post {
             try {
                 dismiss(context)
@@ -250,15 +349,16 @@ object PrayerFocusOverlay {
 
                 val lType = overlayLayerType()
 
-                // FLAG_TURN_SCREEN_ON (+ KEEP_SCREEN_ON): a pre-adhan overlay
-                // firing while the screen is off must wake the screen so the
-                // user actually sees it.
+                // NO screen wake: the overlay must never turn the screen on
+                // (the phone may be in a pocket). With FLAG_SHOW_WHEN_LOCKED
+                // the window is added while the screen is off and waits until
+                // the user turns the screen on himself; the pending-overlay
+                // record (see armPendingOverlay) is the safety net if this
+                // window is dropped.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
 
                 val visParams = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -286,6 +386,9 @@ object PrayerFocusOverlay {
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
 
+                // The window is up: the safety-net record is no longer needed.
+                clearPendingOverlay(context)
+
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
                 val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
                 NativeLogger.log(
@@ -299,6 +402,12 @@ object PrayerFocusOverlay {
             } catch (e: Exception) {
                 e.printStackTrace()
                 NativeLogger.log(context, "PreAdhan overlay ERROR: ${e.message}")
+                // The window never appeared: keep the safety net armed (with
+                // the original timestamp, so the 60-minute expiry still
+                // applies) if the screen is still off.
+                if (preAdhanArmedAt != 0L && !isScreenInteractive(context)) {
+                    armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, preAdhanArmedAt)
+                }
             }
         }
     }
@@ -354,6 +463,12 @@ object PrayerFocusOverlay {
                 } catch (_: Exception) {}
             }
         }
+
+        // Arm the pending overlay if the screen is off (never wake it): the
+        // window is still added below; this record is the safety net that
+        // ScreenUnlockReceiver consumes when the user turns the screen on.
+        // Previews are never armed — the user is looking at the screen.
+        val showArmedAt = if (isPreview) 0L else armPendingOverlay(context, "prayer_focus", prayerName, alarmId)
 
         Handler(Looper.getMainLooper()).post {
             try {
@@ -625,15 +740,16 @@ object PrayerFocusOverlay {
 
                 val lType = overlayLayerType()
 
-                // FLAG_TURN_SCREEN_ON (+ KEEP_SCREEN_ON): the overlay firing
-                // (including a snooze re-show) while the screen is off must
-                // wake the screen so the user actually sees it.
+                // NO screen wake: the overlay must never turn the screen on
+                // (the phone may be in a pocket). With FLAG_SHOW_WHEN_LOCKED
+                // the window is added while the screen is off and waits until
+                // the user turns the screen on himself; the pending-overlay
+                // record (see armPendingOverlay) is the safety net if this
+                // window is dropped.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
-                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
 
                 val visParams = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -661,6 +777,10 @@ object PrayerFocusOverlay {
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
 
+                // The window is up: the safety-net record is no longer needed.
+                // (Previews never armed one, so clearing here is a no-op for them.)
+                if (!isPreview) clearPendingOverlay(context)
+
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
                 val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
                 NativeLogger.log(
@@ -674,6 +794,12 @@ object PrayerFocusOverlay {
             } catch (e: Exception) {
                 e.printStackTrace()
                 NativeLogger.log(context, "PrayerFocusOverlay ERROR: ${e.message}")
+                // The window never appeared: keep the safety net armed (with
+                // the original timestamp, so the 60-minute expiry still
+                // applies) if the screen is still off.
+                if (showArmedAt != 0L && !isScreenInteractive(context)) {
+                    armPendingOverlay(context, "prayer_focus", prayerName, alarmId, 0, showArmedAt)
+                }
             }
         }
     }
@@ -1017,10 +1143,12 @@ object PrayerFocusOverlay {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     // setAlarmClock (not setExactAndAllowWhileIdle): an
-                    // alarm-clock alarm wakes the device out of Doze AND
-                    // turns the screen on, so the overlay is actually
-                    // visible when it fires. Same PendingIntent/action as
-                    // before — AlarmReceiver already handles the snooze.
+                    // alarm-clock alarm wakes the device out of Doze reliably
+                    // so the overlay is armed when it fires. It does NOT
+                    // turn the screen on — the overlay waits (FLAG_SHOW_WHEN_
+                    // LOCKED + the pending-overlay record) until the user
+                    // turns the screen on himself. Same PendingIntent/action
+                    // as before — AlarmReceiver already handles the snooze.
                     val clockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, null)
                     alarmManager.setAlarmClock(clockInfo, pendingIntent)
                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
