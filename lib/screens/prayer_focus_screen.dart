@@ -52,6 +52,11 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   bool _isEnabled = false;
   bool _hasOverlayPermission = false;
 
+  // Set when the user taps enable without overlay permission: after they
+  // grant it in Settings and come back, the feature enables itself instead
+  // of staying OFF because of the old fixed 2-second wait.
+  bool _pendingEnableAfterPermission = false;
+
   // Streak موحد لجميع الصلوات
   int _unifiedStreak = 0;
   // تاريخ بدء التتبع الفعلي (لا نحسب الأيام قبله كفائتة أو متأخرة)
@@ -69,6 +74,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // إعدادات شاشة التركيز
   int _preAdhanMinutes = 0; // 0 = معطّل
   int _snoozeDuration = 5; // دقائق التأجيل الافتراضية
+
+  // منبّهات أذان مفقودة عند فتح الشاشة (من checkAdhanAlarms) — يظهر
+  // تنبيه مرئي إذا كان أذان الفجر (100) أو أي أذان مفعّل غير مجدول.
+  List<int> _missingAdhanAlarms = [];
 
   @override
   void initState() {
@@ -93,7 +102,22 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       // Reload data when the app comes back from the background
       // This ensures that if the user pressed "Prayed" on the native overlay,
       // the Flutter UI updates immediately.
-      _loadData();
+      _onResumed();
+    }
+  }
+
+  /// After returning to the app (e.g. from the overlay-permission Settings
+  /// screen): reload, then finish enabling صلاتي if the user just granted
+  /// the permission. This replaces the old fixed 2-second wait, which raced
+  /// the user and left the switch OFF even after granting.
+  Future<void> _onResumed() async {
+    await _loadData();
+    if (!mounted) return;
+    if (_pendingEnableAfterPermission) {
+      _pendingEnableAfterPermission = false;
+      if (_hasOverlayPermission && !_isEnabled) {
+        await _toggleFeature(true);
+      }
     }
   }
 
@@ -133,6 +157,20 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // تحميل إعدادات شاشة التركيز
     final preAdhanMinutes = prefs.getInt('pre_adhan_reminder_minutes') ?? 0;
     final snoozeDuration = prefs.getInt('focus_snooze_duration') ?? 5;
+
+    // فحص منبّهات الأذان: تحذير مرئي إذا كان أذان الفجر (100) أو أي أذان
+    // مفعّل غير مجدول عند فتح الشاشة (قد يحدث إذا رُفض إذن المنبهات
+    // الدقيقة أو فشلت الجدولة). يُعاد الفحص عند كل استئناف للتطبيق.
+    List<int> missingAdhanAlarms = [];
+    try {
+      final missing = await _channel.invokeMethod('checkAdhanAlarms');
+      if (missing is List) {
+        missingAdhanAlarms = missing
+            .map((e) => e is int ? e : int.tryParse(e.toString()) ?? -1)
+            .where((id) => id >= 0)
+            .toList();
+      }
+    } catch (_) {}
 
     final realStreak = await _recalculateTrueStreak(prefs);
 
@@ -195,6 +233,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
         _trackingStartDate = trackingStart;
         _preAdhanMinutes = preAdhanMinutes;
         _snoozeDuration = snoozeDuration;
+        _missingAdhanAlarms = missingAdhanAlarms;
       });
     }
   }
@@ -332,14 +371,33 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   }
 
   Future<void> _requestOverlayPermission() async {
+    // Remember the user was enabling: when they come back from Settings,
+    // _onResumed() enables the feature if permission was granted — no fixed
+    // wait, however long they take in Settings.
+    _pendingEnableAfterPermission = true;
     try {
       await _channel.invokeMethod('requestOverlayPermission');
+    } catch (_) {
+      _pendingEnableAfterPermission = false;
+      return;
+    }
+    // Fallback for devices where Settings opens without pausing the app:
+    // poll the permission for up to ~30s so the switch still turns on.
+    // _onResumed() clears the flag on return, so this stops by itself.
+    for (var i = 0; i < 15; i++) {
       await Future.delayed(const Duration(seconds: 2));
-      final hasPerm =
-          await _channel.invokeMethod('checkOverlayPermission') ?? false;
-      setState(() => _hasOverlayPermission = hasPerm);
-      if (hasPerm && mounted) _toggleFeature(true);
-    } catch (_) {}
+      if (!mounted || !_pendingEnableAfterPermission) return;
+      bool hasPerm = false;
+      try {
+        hasPerm = await _channel.invokeMethod('checkOverlayPermission') ?? false;
+      } catch (_) {}
+      if (hasPerm) {
+        _pendingEnableAfterPermission = false;
+        setState(() => _hasOverlayPermission = true);
+        if (mounted) await _toggleFeature(true);
+        return;
+      }
+    }
   }
 
   /// تسجيل صلاة يدوياً → يُظهر dialog "في وقتها / متأخراً"
@@ -502,6 +560,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             padding: EdgeInsets.all(16.w),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
+                // ── 0. تحذير منبّه أذان مفقود ─────────────────────────────
+                if (_missingAdhanAlarms.isNotEmpty) ...[
+                  _buildMissingAdhanWarning(isDark),
+                  SizedBox(height: 16.h),
+                ],
+
                 // ── 1. بطاقة التفعيل ──────────────────────────────────────
                 _buildFeatureCard(isDark, cardBg, gold, textColor),
                 SizedBox(height: 16.h),
@@ -530,6 +594,46 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 _buildStatsCard(isDark, cardBg, gold, textColor),
                 SizedBox(height: 32.h),
               ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Missing Adhan Warning ──────────────────────────────────────────────
+
+  /// تحذير مرئي عند غياب منبّه أذان مفعّل (خاصة الفجر 100) عند فتح الشاشة.
+  Widget _buildMissingAdhanWarning(bool isDark) {
+    final missingFajr = _missingAdhanAlarms.contains(100);
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF3E2723) : const Color(0xFFFFF3E0),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(
+          color: const Color(0xFFE65100).withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            color: const Color(0xFFE65100),
+            size: 24.sp,
+          ),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Text(
+              missingFajr
+                  ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. أغلق التطبيق وأعد فتحه لإعادة الجدولة، وتأكد من منح إذن المنبهات الدقيقة.'
+                  : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}). أغلق التطبيق وأعد فتحه لإعادة الجدولة.',
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 13.sp,
+                color: isDark ? Colors.white : const Color(0xFF4E342E),
+              ),
             ),
           ),
         ],

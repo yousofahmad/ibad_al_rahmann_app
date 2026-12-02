@@ -138,8 +138,29 @@ class PrayerNotificationService : Service() {
         val useCustomVolume = flutterPrefs.getBoolean("flutter.custom_notif_volume", false)
         val volumePercent = (flutterPrefs.all["flutter.custom_notif_volume_level"] as? Number)?.toInt() ?: 100
 
+        // Adhan / pre-adhan reminder / iqama sounds (100-114, 3000s, 5000s)
+        // are carved out of the silence gate: Prayer Silence sets the phone
+        // ringer SILENT from 5 min before to 30 min after each prayer, which
+        // covers the adhan itself. These sounds force the silent override
+        // regardless of the user's override_silent_mode setting, so the
+        // adhan is never silenced by its own prayer window.
+        val isPrayerAdhanSound = alarmId in 100..114 || alarmId in 3000..3099 || alarmId in 5000..5099
+        val effectiveOverrideSilent = overrideSilent || isPrayerAdhanSound
+
         // 1. Evaluate State FIRST before initializing MediaPlayer
-        if (!AudioVibrationManager.evaluateAudioVibrationState(this, soundName, overrideSilent)) {
+        if (!AudioVibrationManager.evaluateAudioVibrationState(this, soundName, effectiveOverrideSilent)) {
+            // Log WHY audio was suppressed: the prayer-silence gate (phone
+            // ringer SILENT/VIBRATE with no override) vs. an app-level
+            // silent sound choice ("silent"/"silent_notif"/"ruqyah").
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val ringerMode = audioManager.ringerMode
+            val suppressedBySilenceGate = !effectiveOverrideSilent &&
+                (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE)
+            if (suppressedBySilenceGate) {
+                NativeLogger.log(this, "Audio suppressed by silence gate: alarmId=$alarmId sound=$cleanSoundName ringerMode=$ringerMode overrideSilent=$overrideSilent isAdhan=$isPrayerAdhanSound")
+            } else {
+                NativeLogger.log(this, "Audio suppressed (app silent sound): alarmId=$alarmId sound=$cleanSoundName")
+            }
             showSoundNotification(intent, alarmId, isSilent = true) // Visual only
             if (isQueuedAudio) {
                 NotificationQueueManager.onAudioFinished(this)
@@ -152,8 +173,8 @@ class PrayerNotificationService : Service() {
         acquireWakeLock()
         audioVolumeManager.captureState()
         val forceSpeaker = flutterPrefs.getBoolean("flutter.force_speaker", false)
-        if (useCustomVolume || overrideSilent || forceSpeaker) {
-            audioVolumeManager.applySettings(volumePercent, overrideSilent, forceSpeaker)
+        if (useCustomVolume || effectiveOverrideSilent || forceSpeaker) {
+            audioVolumeManager.applySettings(volumePercent, effectiveOverrideSilent, forceSpeaker)
         }
 
         requestAudioFocus()

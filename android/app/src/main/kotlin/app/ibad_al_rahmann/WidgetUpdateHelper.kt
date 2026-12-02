@@ -173,12 +173,22 @@ object WidgetUpdateHelper {
                 set(java.util.Calendar.SECOND, 0)
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            // setAlarmClock (not setExactAndAllowWhileIdle): the midnight
+            // refresh is what rebuilds tomorrow's Fajr adhan — if Doze
+            // defers it, Fajr never gets scheduled. Same approach as
+            // NativeEventScheduler. A SecurityException (exact-alarm access
+            // revoked) must not silently lose the refresh: retry in 5 min.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(cal.timeInMillis, pendingIntent), pendingIntent)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pendingIntent)
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pendingIntent)
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Midnight refresh scheduling failed (${e.javaClass.simpleName}): ${e.message} — retrying in 5 min")
+            retryMidnightRefresh(context)
+        }
     }
 
     fun retryMidnightRefresh(context: Context) {
@@ -192,11 +202,15 @@ object WidgetUpdateHelper {
             )
             // Retry in 5 minutes
             val triggerTime = System.currentTimeMillis() + (5 * 60 * 1000)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerTime, pendingIntent), pendingIntent)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Midnight refresh retry failed: ${e.message}")
+        }
     }
 }

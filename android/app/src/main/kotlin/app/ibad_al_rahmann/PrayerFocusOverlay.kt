@@ -38,6 +38,54 @@ object PrayerFocusOverlay {
     private var lastShowTimestamp: Long = 0L
     private var lastShownPrayer: String = ""
 
+    // ─── Pending-snooze persistence ──────────────────────────────────────────
+    // The snooze alarm is re-created after a reboot by AlarmReceiver
+    // .rescheduleAllAlarms, which reads these EXACT keys. They are written to
+    // both native prefs files the app uses (AzkarNativePrefs — the file
+    // rescheduleAllAlarms already opens — and FlutterSharedPreferences, where
+    // this overlay keeps all other state) so the restore finds them whichever
+    // file it reads; both copies are always written and cleared together.
+    private const val SNOOZE_PENDING_KEY = "snooze_pending"
+    private const val SNOOZE_PRAYER_NAME_KEY = "snooze_prayer_name"
+    private const val SNOOZE_ALARM_ID_KEY = "snooze_alarm_id"
+    private const val SNOOZE_TRIGGER_MS_KEY = "snooze_trigger_ms"
+
+    private fun snoozePrefsFiles(context: Context): List<android.content.SharedPreferences> = listOf(
+        context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE),
+        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE),
+    )
+
+    private fun persistSnooze(context: Context, prayerName: String, alarmId: Int, triggerAtMillis: Long) {
+        for (prefs in snoozePrefsFiles(context)) {
+            prefs.edit()
+                .putBoolean(SNOOZE_PENDING_KEY, true)
+                .putString(SNOOZE_PRAYER_NAME_KEY, prayerName)
+                .putInt(SNOOZE_ALARM_ID_KEY, alarmId)
+                .putLong(SNOOZE_TRIGGER_MS_KEY, triggerAtMillis)
+                .apply()
+        }
+    }
+
+    private fun clearPersistedSnooze(context: Context) {
+        for (prefs in snoozePrefsFiles(context)) {
+            prefs.edit()
+                .remove(SNOOZE_PENDING_KEY)
+                .remove(SNOOZE_PRAYER_NAME_KEY)
+                .remove(SNOOZE_ALARM_ID_KEY)
+                .remove(SNOOZE_TRIGGER_MS_KEY)
+                .apply()
+        }
+    }
+
+    private fun getPersistedSnoozePrayerName(context: Context): String? {
+        for (prefs in snoozePrefsFiles(context)) {
+            if (prefs.getBoolean(SNOOZE_PENDING_KEY, false)) {
+                return prefs.getString(SNOOZE_PRAYER_NAME_KEY, null)
+            }
+        }
+        return null
+    }
+
     // ─── Dismiss ──────────────────────────────────────────────────────────────
 
     fun dismiss(context: Context) {
@@ -76,6 +124,23 @@ object PrayerFocusOverlay {
                 pendingIntent.cancel()
             }
         } catch (_: Exception) {}
+        // A cancelled snooze must never come back after a reboot either.
+        clearPersistedSnooze(context)
+    }
+
+    /**
+     * Cancels the pending snooze only when it belongs to the prayer being
+     * shown. A different prayer's overlay must never kill a pending snooze:
+     * when the snooze fires, AlarmReceiver calls show() for that same
+     * prayer, which clears it here — that is the "fired" case.
+     */
+    private fun cancelSnoozeIfSamePrayer(context: Context, prayerName: String) {
+        val snoozedPrayer = getPersistedSnoozePrayerName(context)
+        if (snoozedPrayer != null && snoozedPrayer != prayerName) {
+            NativeLogger.log(context, "PrayerFocus: keeping pending snooze for $snoozedPrayer while showing $prayerName")
+            return
+        }
+        cancelSnooze(context)
     }
 
     // ─── Pre-Adhan Reminder Overlay ───────────────────────────────────────────
@@ -185,10 +250,15 @@ object PrayerFocusOverlay {
 
                 val lType = overlayLayerType()
 
+                // FLAG_TURN_SCREEN_ON (+ KEEP_SCREEN_ON): a pre-adhan overlay
+                // firing while the screen is off must wake the screen so the
+                // user actually sees it.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
+                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
                 val visParams = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -265,7 +335,9 @@ object PrayerFocusOverlay {
         lastShowTimestamp = now
         lastShownPrayer = prayerName
 
-        cancelSnooze(context)
+        // Only a snooze for THIS prayer is cleared by showing it; a pending
+        // snooze for a different prayer must survive this overlay.
+        cancelSnoozeIfSamePrayer(context, prayerName)
 
         if (!isPreview) {
             val todayCivilStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
@@ -553,10 +625,15 @@ object PrayerFocusOverlay {
 
                 val lType = overlayLayerType()
 
+                // FLAG_TURN_SCREEN_ON (+ KEEP_SCREEN_ON): the overlay firing
+                // (including a snooze re-show) while the screen is off must
+                // wake the screen so the user actually sees it.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
+                        WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS or
+                        WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                        WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 
                 val visParams = WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -930,27 +1007,46 @@ object PrayerFocusOverlay {
         )
 
         val triggerAtMillis = System.currentTimeMillis() + (snoozeMins * 60 * 1000L)
+        // Persist BEFORE scheduling so a reboot (or a process kill) inside
+        // the window can still bring the overlay back: AlarmReceiver
+        // .rescheduleAllAlarms rebuilds the alarm from these keys.
+        persistSnooze(context, prayerName, alarmId, triggerAtMillis)
+
         var alarmScheduled = false
         if (alarmManager != null) {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    // setAlarmClock (not setExactAndAllowWhileIdle): an
+                    // alarm-clock alarm wakes the device out of Doze AND
+                    // turns the screen on, so the overlay is actually
+                    // visible when it fires. Same PendingIntent/action as
+                    // before — AlarmReceiver already handles the snooze.
+                    val clockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, null)
+                    alarmManager.setAlarmClock(clockInfo, pendingIntent)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
                 } else {
                     alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
                 }
                 alarmScheduled = true
+                NativeLogger.log(context, "PrayerFocus: snooze scheduled via AlarmManager.setAlarmClock for $prayerName at $triggerAtMillis")
+            } catch (e: SecurityException) {
+                NativeLogger.log(context, "PrayerFocus: setAlarmClock denied for snooze (SecurityException: ${e.message}); falling back to in-memory Handler")
             } catch (e: Exception) {
-                NativeLogger.log(context, "PrayerFocus: Failed to schedule exact snooze AlarmManager: ${e.message}")
+                NativeLogger.log(context, "PrayerFocus: Failed to schedule snooze AlarmManager: ${e.message}; falling back to in-memory Handler")
             }
         }
 
-        // Active in-memory handler fallback only if AlarmManager was not scheduled
+        // In-memory Handler fallback only if AlarmManager was not scheduled.
+        // NOTE: this cannot wake a sleeping phone and dies with the process —
+        // the persisted snooze above is what restores it after a reboot.
         if (!alarmScheduled) {
             val h = Handler(Looper.getMainLooper())
             val r = Runnable { show(context, prayerName, alarmId) }
             snoozeHandler = h
             snoozeRunnable = r
             h.postDelayed(r, snoozeMins * 60 * 1000L)
+            NativeLogger.log(context, "PrayerFocus: snooze using Handler.postDelayed fallback for $prayerName (${snoozeMins} min) — will not survive sleep/process death")
         }
     }
 

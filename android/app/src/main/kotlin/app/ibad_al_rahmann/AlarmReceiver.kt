@@ -165,10 +165,26 @@ class AlarmReceiver : BroadcastReceiver() {
             val prayerName = intent.getStringExtra("snooze_prayer_name") ?: "الصلاة"
             val snoozeAlarmId = intent.getIntExtra("snooze_alarm_id", 100)
             NativeLogger.log(context, "AlarmReceiver: Snooze fired for $prayerName (alarmId: $snoozeAlarmId)")
+            // PARTIAL_WAKE_LOCK: onReceive runs on the main thread but the
+            // CPU may sleep again before the overlay view is built (the
+            // device just woke from Doze for this alarm). Hold the CPU awake
+            // while show() builds the view; the 60s timeout is a safety net
+            // and the lock is released explicitly right after show() returns
+            // (show() adds the view synchronously; its window flags
+            // TURN_SCREEN_ON + KEEP_SCREEN_ON keep the screen on after).
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val wakeLock = powerManager?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "IbadAlRahmann:SnoozeOverlay")
             try {
-                PrayerFocusOverlay.show(context, prayerName, snoozeAlarmId)
-            } catch (e: Exception) {
-                NativeLogger.log(context, "PrayerFocusOverlay Snooze ERROR: $e")
+                try { wakeLock?.acquire(60_000L) } catch (e: Exception) {
+                    NativeLogger.log(context, "AlarmReceiver: snooze wake-lock acquire failed: ${e.message}")
+                }
+                try {
+                    PrayerFocusOverlay.show(context, prayerName, snoozeAlarmId)
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "PrayerFocusOverlay Snooze ERROR: $e")
+                }
+            } finally {
+                try { if (wakeLock?.isHeld == true) wakeLock.release() } catch (_: Exception) {}
             }
             return
         }
@@ -191,7 +207,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // ── Prayer Focus Overlay (شاشة التركيز) ──────────────────────────
             // PRAYER_IDS fixed: 100=Fajr, 101=Dhuhr, 102=Asr, 103=Maghrib, 104=Isha
             val focusPrayerName = when (alarmId) {
-                100 -> "الفجر"
+                100, 110 -> "الفجر"
                 101 -> if (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) "الجمعة" else "الظهر"
                 102 -> "العصر"
                 103 -> "المغرب"
@@ -423,32 +439,22 @@ class AlarmReceiver : BroadcastReceiver() {
             )
         ) return true
 
+        // NOTE (Fajr adhan P0): the prayer-owned IDs below are intentionally
+        // NOT gated on the legacy notif_* bools here. NativePrayerScheduler
+        // is the single source of truth for the adhan/pre/sunrise/duha
+        // enable (adhan_mode_<Name> / pre_mode_<Name> / sunrise_mode /
+        // duha_mode_notif, with the legacy bool only as a fallback when no
+        // mode was ever saved): when the mode is "none" the scheduler
+        // cancels the alarm, so an alarm that fires was enabled. A stale
+        // legacy bool (e.g. notif_prayer_fajr == false left over from an
+        // older settings screen) used to drop the firing adhan here even
+        // though the scheduler had scheduled it. Only alarms owned by other
+        // schedulers (azkar, qiyam) keep their legacy-bool gate below.
         when (alarmId) {
-            100, 110 -> if (fp.contains("flutter.notif_prayer_fajr") && !fp.getBoolean("flutter.notif_prayer_fajr", true)) return true
-            101, 111 -> {
-                val isFriday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
-                if (isFriday) {
-                    if (fp.contains("flutter.notif_jumua") && !fp.getBoolean("flutter.notif_jumua", true)) return true
-                } else {
-                    if (fp.contains("flutter.notif_prayer_dhuhr") && !fp.getBoolean("flutter.notif_prayer_dhuhr", true)) return true
-                }
-            }
-            102, 112 -> if (fp.contains("flutter.notif_prayer_asr") && !fp.getBoolean("flutter.notif_prayer_asr", true)) return true
-            103, 113 -> if (fp.contains("flutter.notif_prayer_maghrib") && !fp.getBoolean("flutter.notif_prayer_maghrib", true)) return true
-            104, 114 -> if (fp.contains("flutter.notif_prayer_isha") && !fp.getBoolean("flutter.notif_prayer_isha", true)) return true
-
             1 -> if (fp.contains("flutter.notif_azkar_morning") && !fp.getBoolean("flutter.notif_azkar_morning", true)) return true
             3 -> if (fp.contains("flutter.notif_azkar_evening") && !fp.getBoolean("flutter.notif_azkar_evening", true)) return true
 
             2000, 2001, 2002 -> if (fp.contains("flutter.notif_qiyam") && !fp.getBoolean("flutter.notif_qiyam", false)) return true
-            732 -> if (fp.contains("flutter.notif_duha") && !fp.getBoolean("flutter.notif_duha", false)) return true
-            736 -> if (fp.contains("flutter.notif_sunrise") && !fp.getBoolean("flutter.notif_sunrise", true)) return true
-
-            3000 -> if (fp.contains("flutter.notif_pre_Fajr") && !fp.getBoolean("flutter.notif_pre_Fajr", false)) return true
-            3001 -> if (fp.contains("flutter.notif_pre_Dhuhr") && !fp.getBoolean("flutter.notif_pre_Dhuhr", false)) return true
-            3002 -> if (fp.contains("flutter.notif_pre_Asr") && !fp.getBoolean("flutter.notif_pre_Asr", false)) return true
-            3003 -> if (fp.contains("flutter.notif_pre_Maghrib") && !fp.getBoolean("flutter.notif_pre_Maghrib", false)) return true
-            3004 -> if (fp.contains("flutter.notif_pre_Isha") && !fp.getBoolean("flutter.notif_pre_Isha", false)) return true
         }
         return false
     }
@@ -546,6 +552,84 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
             }
         }
+
+        // Restore a pending Prayer Focus snooze (reboot / package-replace /
+        // midnight path) — see restorePendingSnooze below.
+        restorePendingSnooze(context)
+    }
+
+    /**
+     * Restores a pending Prayer Focus snooze after boot / package-replace.
+     * PrayerFocusOverlay persists the snooze under these EXACT keys in BOTH
+     * AzkarNativePrefs and FlutterSharedPreferences (always together);
+     * AzkarNativePrefs is read first since this path already opens it.
+     * Rebuilds the identical PendingIntent the overlay scheduled
+     * (requestCode 8888, same extras) with setAlarmClock when the trigger
+     * time is still in the future; clears the keys when it has passed so a
+     * stale snooze can never fire late.
+     */
+    private fun restorePendingSnooze(context: Context) {
+        try {
+            val prefsFiles = listOf(
+                context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE),
+                context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE),
+            )
+            var triggerMs = 0L
+            var prayerName: String? = null
+            var alarmId = 100
+            var found = false
+            for (prefs in prefsFiles) {
+                if (prefs.getBoolean("snooze_pending", false)) {
+                    triggerMs = prefs.getLong("snooze_trigger_ms", 0L)
+                    prayerName = prefs.getString("snooze_prayer_name", null)
+                    alarmId = try {
+                        prefs.getInt("snooze_alarm_id", 100)
+                    } catch (e: Exception) {
+                        (prefs.all["snooze_alarm_id"] as? Number)?.toInt() ?: 100
+                    }
+                    found = true
+                    break
+                }
+            }
+            if (!found) return
+
+            val now = System.currentTimeMillis()
+            if (triggerMs <= now) {
+                // Trigger already passed (phone was off past the snooze):
+                // drop it so it never fires late.
+                for (prefs in prefsFiles) {
+                    prefs.edit()
+                        .remove("snooze_pending")
+                        .remove("snooze_prayer_name")
+                        .remove("snooze_alarm_id")
+                        .remove("snooze_trigger_ms")
+                        .apply()
+                }
+                NativeLogger.log(context, "AlarmReceiver: cleared expired pending snooze (trigger $triggerMs <= now $now)")
+                return
+            }
+
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val intent = Intent(context, AlarmReceiver::class.java).apply {
+                putExtra("is_snooze_overlay", true)
+                putExtra("payload", "snooze_focus_overlay")
+                putExtra("snooze_prayer_name", prayerName)
+                putExtra("snooze_alarm_id", alarmId)
+                putExtra("alarm_id", 8888)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context, 8888, intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMs, pendingIntent), pendingIntent)
+            } else {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
+            }
+            NativeLogger.log(context, "AlarmReceiver: restored pending snooze for $prayerName (alarmId $alarmId) at $triggerMs")
+        } catch (e: Exception) {
+            NativeLogger.log(context, "AlarmReceiver: restorePendingSnooze failed: ${e.message}")
+        }
     }
 
     private fun rescheduleAzkar(context: Context) {
@@ -634,6 +718,33 @@ class AlarmReceiver : BroadcastReceiver() {
                 val now = Calendar.getInstance()
                 while (cal.before(now)) {
                     cal.add(Calendar.MINUTE, interval)
+                }
+
+                // SALAWAT WEEKDAYS (Defect 2): allowed_days is a comma list
+                // of Dart weekdays (Mon=1..Sun=7, DateTime.weekday) passed
+                // through from scheduleSalawatReminders. The chain used to
+                // reschedule every interval unconditionally, so salawat
+                // fired daily even when the user picked e.g. Friday only.
+                // Advance whole days (same clock time) until the next
+                // allowed weekday instead of firing on a disallowed day.
+                // Takbeerat (9000-9199) carries no allowed_days and skips this.
+                val allowedDaysRaw = intent.getStringExtra("allowed_days")
+                if (!allowedDaysRaw.isNullOrBlank()) {
+                    val allowed = allowedDaysRaw.split(",")
+                        .mapNotNull { it.trim().toIntOrNull() }.toSet()
+                    if (allowed.isNotEmpty()) {
+                        var daysAdvanced = 0
+                        while (daysAdvanced < 7) {
+                            // Calendar.SUNDAY=1..SATURDAY=7 -> Dart Mon=1..Sun=7
+                            val dartWeekday = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
+                            if (dartWeekday in allowed) break
+                            cal.add(Calendar.DAY_OF_YEAR, 1)
+                            daysAdvanced++
+                        }
+                        if (daysAdvanced > 0) {
+                            NativeLogger.log(context, "AlarmReceiver: salawat $alarmId advanced $daysAdvanced day(s) to an allowed weekday (allowed_days=$allowedDaysRaw)")
+                        }
+                    }
                 }
 
                 MainActivity.scheduleAlarm(

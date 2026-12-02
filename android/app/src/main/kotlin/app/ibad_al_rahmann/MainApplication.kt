@@ -8,6 +8,17 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 
 class MainApplication : Application() {
+    // NOTE — background isolates and the native_notifications channel:
+    // android_alarm_manager_plus runs Dart callbacks in its own FlutterEngine,
+    // created internally by FlutterBackgroundExecutor with no registration
+    // hook, and this app-local plugin is not part of GeneratedPluginRegistrant,
+    // so it cannot be registered for background isolates from here (or from
+    // MainActivity, which only covers the main isolate). Pub plugins are
+    // registered by DartPluginRegistrant.ensureInitialized() inside each Dart
+    // callback instead. Dart-owned scheduling from background isolates must
+    // therefore treat the channel as unavailable: NotificationService logs the
+    // failure and persists the batch for replay on the next foreground
+    // rebuild instead of dropping it.
     private var screenUnlockReceiver: ScreenUnlockReceiver? = null
 
     override fun onCreate() {

@@ -72,6 +72,67 @@ class NotificationService {
   static String? currentLogFilter;
   static final _scheduleRunner = NotificationScheduleRunner();
 
+  /// Batch a background-isolate flush could not deliver (the native channel
+  /// has no handler there). Persisted so the next foreground rebuild replays
+  /// it instead of silently dropping the alarms.
+  static const _pendingBatchKey = 'pending_native_alarm_batch_v1';
+
+  /// Invokes a native_notifications method. Returns false — and records an
+  /// AppLogger event — when the channel has no native handler, which is the
+  /// normal state inside a background isolate. Callers must not treat a
+  /// false result as success and must not clear state that was never applied.
+  static Future<bool> _invokeNative(String method, [dynamic arguments]) async {
+    try {
+      await _platform.invokeMethod(method, arguments);
+      return true;
+    } on MissingPluginException catch (e) {
+      AppLogger.logEvent('NotificationService', 'native_channel_unavailable', {
+        'method': method,
+        'error_type': e.runtimeType.toString(),
+      });
+      return false;
+    } catch (e) {
+      AppLogger.logEvent('NotificationService', 'native_call_failed', {
+        'method': method,
+        'error_type': e.runtimeType.toString(),
+      });
+      return false;
+    }
+  }
+
+  static Future<void> _persistPendingBatch() async {
+    if (_batchAlarms.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
+    } catch (e) {
+      AppLogger.logEvent(
+        'NotificationService',
+        'pending_batch_persist_failed',
+        {'error_type': e.runtimeType.toString()},
+      );
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> _loadPendingBatch() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_pendingBatchKey);
+      if (raw == null || raw.isEmpty) return [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map>()
+          .map((alarm) => Map<String, dynamic>.from(alarm))
+          .toList();
+    } catch (e) {
+      AppLogger.logEvent('NotificationService', 'pending_batch_load_failed', {
+        'error_type': e.runtimeType.toString(),
+      });
+      return [];
+    }
+  }
+
   static Future<void> updateWidgetData(Map<String, dynamic> data) async {
     for (String key in data.keys) {
       await HomeWidget.saveWidgetData(key, data[key]);
@@ -225,9 +286,7 @@ class NotificationService {
   }
 
   static Future<void> generateThirtyDayCache() async {
-    try {
-      await _platform.invokeMethod('generateThirtyDayCache');
-    } catch (_) {}
+    await _invokeNative('generateThirtyDayCache');
   }
 
   static Future<void> scheduleAll(
@@ -292,6 +351,17 @@ class NotificationService {
       await cancelAll(includeWird: true, excludeIntervalAlarms: !isUserAction);
 
       await Future.delayed(const Duration(milliseconds: 300));
+
+      // Replay a batch a previous background-isolate flush could not deliver
+      // (no native channel there): it was persisted instead of dropped.
+      // Fresh alarms scheduled below replace replayed entries with the same
+      // id via _scheduleNative's dedupe.
+      for (final alarm in await _loadPendingBatch()) {
+        _batchAlarms.removeWhere((queued) => queued['id'] == alarm['id']);
+        _batchAlarms.add(alarm);
+        final id = alarm['id'];
+        if (id is int) await _addActiveAlarmId(id);
+      }
 
       debugPrint(
         "Native: Preparing Batch Schedule... (isUserAction: $isUserAction)",
@@ -853,20 +923,43 @@ class NotificationService {
       // --- Core Prayers: delegated entirely to Native Prayer Engine ---
       // NativePrayerScheduler owns IDs 100-114 (Adhan), 3000-3014 (Pre-Adhan), 5000-5014 (Iqama).
       // Flutter only acts as a configuration bridge — settings are already in FlutterSharedPreferences.
-      try {
-        await _platform.invokeMethod('startNativePrayerEngine');
-      } catch (_) {}
+      await _invokeNative('startNativePrayerEngine');
 
       if (_batchAlarms.isNotEmpty) {
-        await _platform.invokeMethod('scheduleAlarms', {
+        final count = _batchAlarms.length;
+        final flushed = await _invokeNative('scheduleAlarms', {
           'alarms': _batchAlarms,
         });
-        _batchAlarms.clear();
+        if (flushed) {
+          _batchAlarms.clear();
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove(_pendingBatchKey);
+          } catch (_) {}
+          AppLogger.logEvent(
+            'NotificationService',
+            'native_batch_flush_succeeded',
+            {'alarm_count': count},
+          );
+        } else {
+          // Do NOT clear the batch: the isolate may die here and the alarms
+          // were never scheduled. Persist them for the next foreground
+          // rebuild, which replays them (see _loadPendingBatch above).
+          await _persistPendingBatch();
+          AppLogger.logEvent(
+            'NotificationService',
+            'native_batch_flush_failed',
+            {'alarm_count': count, 'pending_batch_persisted': true},
+          );
+        }
       }
 
       // Start/Sync the native foreground service to ensure persistent notification & widgets are updated
-      await _platform.invokeMethod('updatePrayerNotification', {});
+      await _invokeNative('updatePrayerNotification', {});
     } catch (e) {
+      AppLogger.logEvent('NotificationService', 'schedule_all_failed', {
+        'error_type': e.runtimeType.toString(),
+      });
       debugPrint("Error in scheduleAll: $e");
     } finally {
       _isBatching = false;
@@ -912,10 +1005,15 @@ class NotificationService {
     }
 
     if (idsToCancel.isNotEmpty) {
-      try {
-        await _platform.invokeMethod('cancelAlarms', {'ids': idsToCancel});
+      // Only drop the ids from the active list when native actually
+      // cancelled them: on a background isolate the channel is absent and
+      // the old alarms are still live, so they must stay listed for retry.
+      final cancelled = await _invokeNative('cancelAlarms', {
+        'ids': idsToCancel,
+      });
+      if (cancelled) {
         await _removeActiveAlarmIds(idsToCancel);
-      } catch (_) {}
+      }
     }
   }
 
@@ -933,8 +1031,10 @@ class NotificationService {
       List.generate(80, (i) => (100000 + (id.hashCode.abs() % 40000) * 10) + i),
     ); // Legacy cancel
     try {
-      await _platform.invokeMethod('cancelAlarms', {'ids': ids});
-      await _removeActiveAlarmIds(ids);
+      final cancelled = await _invokeNative('cancelAlarms', {'ids': ids});
+      if (cancelled) {
+        await _removeActiveAlarmIds(ids);
+      }
     } catch (_) {}
   }
 
@@ -997,9 +1097,7 @@ class NotificationService {
       }
     }
 
-    try {
-      await _platform.invokeMethod('rescheduleToday');
-    } catch (_) {}
+    await _invokeNative('rescheduleToday');
   }
 
   static int _javaStringHashCode(String s) {
@@ -1021,7 +1119,9 @@ class NotificationService {
     int idBase = 100000 + (_javaStringHashCode(cleanId) % 40000) * 10;
     final now = DateTime.now();
 
-    // Cancel existing khatma alarms first to avoid duplicates when rescheduleWird is called multiple times
+    // Cancel existing khatma alarms first to avoid duplicates when rescheduleWird is called multiple times.
+    // A failed cancel (no channel in a background isolate) is logged, not
+    // fatal: scheduling below replaces same-id native alarms.
     final cancelIds = <int>[];
     cancelIds.addAll(List.generate(80, (i) => idBase + i));
     cancelIds.addAll(
@@ -1030,9 +1130,7 @@ class NotificationService {
         (i) => (100000 + (khatma.id.hashCode.abs() % 40000) * 10) + i,
       ),
     );
-    try {
-      await _platform.invokeMethod('cancelAlarms', {'ids': cancelIds});
-    } catch (_) {}
+    await _invokeNative('cancelAlarms', {'ids': cancelIds});
 
     // حساب ما إذا كان المستخدم متأخراً عن الورد
     final startDay = DateTime(
@@ -1103,7 +1201,7 @@ class NotificationService {
         final t = DateTime(now.year, now.month, now.day + i, hour, minute);
         if (t.isAfter(now)) {
           final scheduledId = idBase + i;
-          await _scheduleNative(
+          final queuedOrScheduled = await _scheduleNative(
             scheduledId,
             "ورد ${khatma.name}",
             "$bodyPrefixحان وقت وردك اليومي$pageInfo",
@@ -1116,9 +1214,11 @@ class NotificationService {
             payload: payload,
             customSoundName: "ibad_al_rahmann_tone",
           );
-          AppLogger.log(
-            "NotificationService",
-            "Scheduled wird alarm $scheduledId for '${khatma.name}' at ${t.toIso8601String()} (daily)",
+          _logWirdAlarm(
+            scheduledId,
+            khatma.name,
+            'at ${t.toIso8601String()} (daily)',
+            queuedOrScheduled,
           );
         }
       }
@@ -1147,7 +1247,7 @@ class NotificationService {
           );
           if (t.isAfter(now)) {
             final scheduledId = idBase + (i * 10) + prayerIdx;
-            await _scheduleNative(
+            final queuedOrScheduled = await _scheduleNative(
               scheduledId,
               "ورد ${khatma.name}",
               "$bodyPrefixحان وقت وردك بعد صلاة $name$pageInfo",
@@ -1160,9 +1260,11 @@ class NotificationService {
               payload: payload,
               customSoundName: "ibad_al_rahmann_tone",
             );
-            AppLogger.log(
-              "NotificationService",
-              "Scheduled wird alarm $scheduledId for '${khatma.name}' after $name at ${t.toIso8601String()}",
+            _logWirdAlarm(
+              scheduledId,
+              khatma.name,
+              'after $name at ${t.toIso8601String()}',
+              queuedOrScheduled,
             );
           }
           prayerIdx++;
@@ -1172,10 +1274,15 @@ class NotificationService {
   }
 
   static Future<void> _cancelSeasonalChain(int id) async {
-    await _platform.invokeMethod('cancelAlarms', {
+    // Never let a failed cancel abort the whole rebuild: in a background
+    // isolate the channel is absent, and the chain simply stays as-is until
+    // a foreground rebuild can cancel it.
+    final cancelled = await _invokeNative('cancelAlarms', {
       'ids': [id],
     });
-    await _removeActiveAlarmIds([id]);
+    if (cancelled) {
+      await _removeActiveAlarmIds([id]);
+    }
   }
 
   static Future<void> scheduleTakbeerat(
@@ -1292,7 +1399,17 @@ class NotificationService {
     List<int> days,
   ) async {
     final List<int> cancelIds = [950, ...List.generate(500, (i) => 8000 + i)];
-    await _platform.invokeMethod('cancelAlarms', {'ids': cancelIds});
+    // A failed cancel must not abort the rebuild (background isolates have
+    // no channel). Scheduling below is still safe: the native side replaces
+    // an existing alarm with the same id instead of duplicating it.
+    final salawatCancelled = await _invokeNative('cancelAlarms', {
+      'ids': cancelIds,
+    });
+    if (!salawatCancelled) {
+      AppLogger.logEvent('NotificationService', 'salawat_cancel_failed', {
+        'alarm_count': cancelIds.length,
+      });
+    }
     days = days.where((day) => day >= 1 && day <= 7).toSet().toList();
     if (intervalMinutes <= 0 || days.isEmpty) return;
 
@@ -1406,7 +1523,41 @@ class NotificationService {
     await scheduleArafahForDate(times, DateTime.now(), 0);
   }
 
-  static Future<void> _scheduleNative(
+  /// 'Scheduled' is only claimed once the alarm really reached native code.
+  /// While batching, the alarm is only queued for the end-of-rebuild flush,
+  /// so the log says so; the flush itself logs success/failure with the
+  /// count. A failed immediate schedule logs an error event instead.
+  static void _logWirdAlarm(
+    int id,
+    String name,
+    String when,
+    bool queuedOrScheduled,
+  ) {
+    if (!queuedOrScheduled) {
+      AppLogger.logEvent('NotificationService', 'wird_alarm_schedule_failed', {
+        'alarm_id': id,
+        'khatma': name,
+      });
+      return;
+    }
+    if (_isBatching) {
+      AppLogger.log(
+        "NotificationService",
+        "Queued wird alarm $id for '$name' $when (pending batch flush)",
+      );
+      return;
+    }
+    AppLogger.log(
+      "NotificationService",
+      "Scheduled wird alarm $id for '$name' $when",
+    );
+  }
+
+  /// Returns true when the alarm was queued (batching) or really scheduled
+  /// (immediate mode), false when the native call failed. Never throws for a
+  /// missing channel: background isolates have none, and the caller — not a
+  /// swallowed exception — decides what the log may claim.
+  static Future<bool> _scheduleNative(
     int id,
     String title,
     String body,
@@ -1451,11 +1602,20 @@ class NotificationService {
         _batchAlarms.removeWhere((alarm) => alarm['id'] == id);
         _batchAlarms.add(alarmData);
         await _addActiveAlarmId(id);
-      } else {
-        await _platform.invokeMethod('scheduleAlarm', alarmData);
+        return true;
+      }
+      final scheduled = await _invokeNative('scheduleAlarm', alarmData);
+      if (scheduled) {
         await _addActiveAlarmId(id);
       }
-    } catch (_) {}
+      return scheduled;
+    } catch (e) {
+      AppLogger.logEvent('NotificationService', 'native_schedule_failed', {
+        'alarm_id': id,
+        'error_type': e.runtimeType.toString(),
+      });
+      return false;
+    }
   }
 
   static Future<void> schedulePrayerNotifications(

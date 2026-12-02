@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, TargetPlatform;
+    show defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:adhan/adhan.dart';
 import 'package:geolocator/geolocator.dart';
 import 'prayer_location_resolver.dart';
@@ -40,6 +40,13 @@ import 'egyptian_hijri_calendar.dart';
 @pragma('vm:entry-point')
 Future<void> backgroundWidgetUpdateCallback() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The alarm-manager background isolate is a fresh engine: no plugin is
+  // registered until this runs. Without it even SharedPreferences and the
+  // path provider throw MissingPluginException here. (The app-local
+  // native_notifications plugin is NOT in GeneratedPluginRegistrant, so this
+  // cannot register that channel — NotificationService treats its absence as
+  // a logged, recoverable failure and persists the batch for replay.)
+  DartPluginRegistrant.ensureInitialized();
   await initializeDateFormatting('ar', null);
   await initializeDateFormatting('en', null);
   await AndroidAlarmManager.initialize().catchError((e) {
@@ -50,6 +57,8 @@ Future<void> backgroundWidgetUpdateCallback() async {
   try {
     debugPrint("Background Task: Running Midnight Refresh...");
     await CacheHelper.init();
+    await AppLogger.init();
+    AppLogger.logEvent('PrayerService', 'background_refresh_started');
     // Official data must be ready before background scheduling decisions.
     try {
       await EgyptianHijriCalendar.instance.initialize();
@@ -75,9 +84,16 @@ Future<void> backgroundWidgetUpdateCallback() async {
     final service = PrayerService();
     await service.init();
     await HijriSourceService.syncOffsetIfNeeded(rescheduleNotifications: false);
-    await service.scheduleNotifications(isUserAction: true);
+    // Background refresh, not a user action: native Azkar rescheduling is
+    // delegated to the native schedulers (see NotificationService), and the
+    // channel this would need is not registered in this isolate.
+    await service.scheduleNotifications(isUserAction: false);
+    AppLogger.logEvent('PrayerService', 'background_refresh_finished');
     debugPrint("Background Task: Refresh Complete.");
   } catch (e) {
+    AppLogger.logEvent('PrayerService', 'background_refresh_failed', {
+      'error_type': e.runtimeType.toString(),
+    });
     debugPrint("Background Widget Callback Error: $e");
     try {
       final now = DateTime.now();
@@ -2022,15 +2038,83 @@ class PrayerService extends ChangeNotifier {
     return current != null && current.hMonth == 9 && current.hDay < 29;
   }
 
+  /// Set when a [getNotificationHijriForDate] lookup found no official
+  /// Egyptian row and fell back to an approximate date, so Hijri-gated
+  /// notifications keep firing instead of silently dying (e.g. past the
+  /// bundled table's last year, before the next annual Survey fetch lands).
+  /// The UI can read this to warn that notification dates are approximate,
+  /// not official. Stays set until an official row is found again for the
+  /// same civil date; the AppLogger event is the durable per-date record.
+  static bool notificationHijriFallbackActive = false;
+
+  /// Where the fallback value came from: 'dar_al_ifta' (Dar Al-Ifta's cached
+  /// value for the requested civil day) or 'hijri_library' (conversion
+  /// library with the active day adjustment). Null when no fallback is active.
+  static String? notificationHijriFallbackSource;
+
+  /// The civil date that last fell back, or null when no fallback is active.
+  static DateTime? notificationHijriFallbackDate;
+
+  static String? _lastFallbackLoggedCivilKey;
+
+  @visibleForTesting
+  static void resetNotificationHijriFallbackForTesting() {
+    notificationHijriFallbackActive = false;
+    notificationHijriFallbackSource = null;
+    notificationHijriFallbackDate = null;
+    _lastFallbackLoggedCivilKey = null;
+  }
+
   /// Strict source used by notification/Ramadan decisions.
-  /// Egyptian dates come only from the official civil-date snapshot; missing
-  /// rows stay null rather than being fabricated by a conversion library.
+  /// Egyptian dates come from the official civil-date snapshot when a row
+  /// exists. When no row exists *past the end of the loaded table* (e.g.
+  /// 2027 with only the 2026 bundle), the lookup falls back to an
+  /// approximate date — Dar Al-Ifta's cached value for that civil day when
+  /// available, otherwise the Hijri conversion library — and flags it, so
+  /// notifications keep firing instead of silently skipping. A missing row
+  /// *inside* the table's coverage stays null: the night-boundary inference
+  /// in [isRamadanNightForDate] depends on it, and the codebase never
+  /// guesses a 29/30-day month boundary. Display/result paths stay strict:
+  /// see [getEgyptianResultHijriForDate], which still returns null here.
   static HijriCalendar? getNotificationHijriForDate(DateTime date) {
     HijriCalendar.setLocal('ar');
     if (isEgyptianSystem) {
       final official = EgyptianHijriCalendar.instance.lookup(date);
-      if (official == null) return null;
-      return _hijriCalendarFromEgyptianDate(official, date);
+      if (official != null) {
+        if (notificationHijriFallbackDate != null &&
+            EgyptianHijriCalendar.civilKey(date) ==
+                EgyptianHijriCalendar.civilKey(
+                  notificationHijriFallbackDate!,
+                )) {
+          notificationHijriFallbackActive = false;
+          notificationHijriFallbackSource = null;
+          notificationHijriFallbackDate = null;
+        }
+        return _hijriCalendarFromEgyptianDate(official, date);
+      }
+      // Fall back ONLY past the end of the loaded table. A missing row
+      // inside the table's coverage means "unknown — don't fabricate":
+      // isRamadanNightForDate infers the night from a null tomorrow, and
+      // the codebase never guesses a 29/30-day month boundary (see
+      // choiceForAdjustment). Past the table's end there is no official
+      // data at all, so use the best available value and flag it.
+      if (!_isBeyondSurveyTableEnd(date)) return null;
+      final fallback = _notificationHijriFallback(date);
+      if (fallback == null) return null;
+      notificationHijriFallbackActive = true;
+      notificationHijriFallbackSource = fallback.$2;
+      notificationHijriFallbackDate = date;
+      final civilKey = EgyptianHijriCalendar.civilKey(date);
+      if (_lastFallbackLoggedCivilKey != civilKey) {
+        _lastFallbackLoggedCivilKey = civilKey;
+        AppLogger.logEvent('PrayerService', 'notification_hijri_fallback', {
+          'civilDate': civilKey,
+          'source': fallback.$2,
+          'hijriDate':
+              '${fallback.$1.hDay}/${fallback.$1.hMonth}/${fallback.$1.hYear}',
+        });
+      }
+      return fallback.$1;
     }
     return getHijriWithOffset(
       RemoteConfigService.globalHijriOffset +
@@ -2038,6 +2122,69 @@ class PrayerService extends ChangeNotifier {
           (CacheHelper.prefs.getInt(keyLocalHijriDelta) ?? 0),
       date,
     );
+  }
+
+  /// True when [date] is past every row in the loaded survey table and the
+  /// table reaches at least the end of the bundled asset — i.e. the official
+  /// table is genuinely exhausted, not merely missing a row. A snapshot that
+  /// never loaded a bundle (or ends before the bundle does) never qualifies.
+  static bool _isBeyondSurveyTableEnd(DateTime date) {
+    final calendar = EgyptianHijriCalendar.instance;
+    final bundleLast = calendar.bundleLastDate;
+    final surveyLast = calendar.surveyLastDate;
+    if (bundleLast == null || surveyLast == null) return false;
+    if (surveyLast.isBefore(bundleLast)) return false;
+    return EgyptianHijriCalendar.civilKey(date).compareTo(
+          EgyptianHijriCalendar.civilKey(surveyLast),
+        ) >
+        0;
+  }
+
+  /// Approximate Hijri date for a civil day with no official Egyptian row.
+  /// Prefers Dar Al-Ifta's cached value for that exact civil day (it is a
+  /// real observation, not a conversion); otherwise converts with the active
+  /// day adjustment. Returns null only if even the conversion fails.
+  static (HijriCalendar, String)? _notificationHijriFallback(DateTime date) {
+    final dar = _cachedDarAlIftaForDate(date);
+    if (dar != null) {
+      return (_hijriCalendarFromEgyptianDate(dar, date), 'dar_al_ifta');
+    }
+    try {
+      final adjusted = NotificationScheduleHelpers.addCivilDays(
+        date,
+        effectiveHijriDayAdjustment,
+      );
+      return (HijriCalendar.fromDate(adjusted), 'hijri_library');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the last verified Dar Al-Ifta observation out of the sync state
+  /// (same provenance checks as the sync engine: only for the requested
+  /// civil day, only from a dar-alifta.org URL, only with a valid
+  /// verification timestamp). The Dar value covers one civil day only, so
+  /// any other date falls through to the conversion library.
+  static EgyptianHijriDate? _cachedDarAlIftaForDate(DateTime date) {
+    try {
+      final key = EgyptianHijriCalendar.civilKey(date);
+      final raw = CacheHelper.prefs.getString(egyptianHijriStateKey);
+      if (raw == null) return null;
+      final state = jsonDecode(raw);
+      if (state is! Map || state['darSuccessDay'] != key) return null;
+      final uri = Uri.parse(state['lastDarSourceUrl'] as String);
+      if (!['http', 'https'].contains(uri.scheme) ||
+          !(uri.host == 'dar-alifta.org' ||
+              uri.host.endsWith('.dar-alifta.org')) ||
+          DateTime.tryParse(state['lastDarVerifiedAt'] as String) == null) {
+        return null;
+      }
+      return EgyptianHijriCalendar.parseDates({
+        key: state['lastDarValue'],
+      })[key];
+    } catch (_) {
+      return null;
+    }
   }
 
   static HijriCalendar getHijriWithOffset(int remoteOffset, [DateTime? date]) {

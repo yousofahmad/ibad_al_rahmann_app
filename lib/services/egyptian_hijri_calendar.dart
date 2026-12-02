@@ -139,6 +139,25 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   PendingHijriConfirmation? _pending;
   String? _deferredOn, _status, _error;
   bool _initialized = false;
+
+  /// Latest civil date in the bundled asset as loaded by [initialize]
+  /// (null when no bundle was loaded). The bundle is the fixed 2026 table;
+  /// fetched annual data merges into [_survey] but never changes this.
+  DateTime? _bundleLastDate;
+  DateTime? get bundleLastDate => _bundleLastDate;
+
+  /// Latest civil date in the loaded survey table (bundle + fetched annual
+  /// years), or null when the table is empty.
+  DateTime? get surveyLastDate => _maxCivilDate(_survey);
+
+  static DateTime? _maxCivilDate(Map<String, EgyptianHijriDate> dates) {
+    DateTime? last;
+    for (final key in dates.keys) {
+      final date = parseCivilKey(key);
+      if (last == null || date.isAfter(last)) last = date;
+    }
+    return last;
+  }
   bool get isInitialized => _initialized;
   String? get verificationStatus => _status;
   String? get lastError => _error;
@@ -149,7 +168,10 @@ class EgyptianHijriCalendar extends ChangeNotifier {
       _pending != null && _deferredOn != civilKey(_pending!.civilDate);
 
   Future<void> initialize({AssetBundle? bundle}) async {
-    _survey = parseJson(await (bundle ?? rootBundle).loadString(assetPath));
+    final bundled =
+        parseJson(await (bundle ?? rootBundle).loadString(assetPath));
+    _survey = bundled;
+    _bundleLastDate = _maxCivilDate(bundled);
     _initialized = true;
     _pending = null;
     _status = 'جدول المساحة المحفوظ؛ جارٍ مراجعة تحديث المصدرين.';
@@ -305,6 +327,7 @@ class EgyptianHijriCalendar extends ChangeNotifier {
 
   void resetForTesting() {
     _survey = const {};
+    _bundleLastDate = null;
     _confirmation = null;
     _pending = null;
     _deferredOn = null;

@@ -90,42 +90,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   debugPrint("Handling a background message: ${message.messageId}");
 }
 
-@pragma('vm:entry-point')
-void callbackDispatcher() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // CRITICAL: Initialize AlarmManager for the background isolate
-  // so it can schedule the next periodic/one-shot alarms.
-  await AndroidAlarmManager.initialize().catchError((e) {
-    debugPrint('AlarmManager background init error: $e');
-    return false;
-  });
-
-  await initializeDateFormatting('ar', null);
-
-  // 1. Initialize Firebase for background (if needed by services)
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  }
-
-  // 2. Initialize Core Services
-  await serviceLocatorInit();
-  await NotificationService.init();
-
-  // 3. Perform Refresh
-  final prayerService = PrayerService();
-  await prayerService.init();
-  await HijriSourceService.syncOffsetIfNeeded(
-    rescheduleNotifications: false,
-  );
-  final times = prayerService.getPrayerTimes();
-  if (times != null) {
-    await NotificationService.scheduleAll(times);
-    debugPrint("✅ Background Refresh: All notifications rescheduled.");
-  }
-}
+// NOTE: there is deliberately no hourly callbackDispatcher refresh here.
+// The live background refresh is the midnight one-shot chain
+// (backgroundWidgetUpdateCallback, alarm ids 999/9999, re-registered by
+// PrayerService.updatePersistentElements on every schedule). A second hourly
+// dispatcher would duplicate that work and re-run Dart-owned scheduling from
+// an isolate whose native_notifications channel is never registered; a
+// previous callbackDispatcher doing exactly that sat here dead (never
+// scheduled) and was removed 2026-12-01. Background flush failures are
+// logged and persisted for replay on the next foreground rebuild instead
+// (see NotificationService._persistPendingBatch).
 
 @pragma('vm:entry-point')
 void overlayMain() {

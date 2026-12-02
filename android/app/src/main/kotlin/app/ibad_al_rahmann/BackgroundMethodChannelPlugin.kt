@@ -178,6 +178,20 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     NativeLogger.log(context, sb.toString())
                     result.success(sb.toString())
                 }
+                // ── Adhan diagnostics (Fajr P0) ─────────────────────────────
+                // Returns the adhan IDs (100-104) that should be scheduled
+                // (mode != "none") but have no PendingIntent in AlarmManager.
+                // Empty list = all enabled adhan alarms present. Used by the
+                // صلاتي screen to warn when the Fajr adhan (100) is missing.
+                "checkAdhanAlarms" -> {
+                    val missing = NativePrayerScheduler.verifyAdhanAlarms(context)
+                    if (missing.isEmpty()) {
+                        NativeLogger.log(context, "checkAdhanAlarms: all enabled adhan alarms present.")
+                    } else {
+                        NativeLogger.log(context, "checkAdhanAlarms: MISSING adhan alarms: $missing")
+                    }
+                    result.success(missing)
+                }
                 "rescheduleNativeAlarms" -> {
                     NativeAzkarScheduler.scheduleAzkar(context)
                     result.success("Rescheduled")
@@ -364,6 +378,29 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                         .edit().putBoolean("flutter.prayer_focus_enabled", enabled).apply()
+                    result.success(null)
+                }
+                "setPreAdhanReminderMinutes" -> {
+                    // صلاتي calls this when the user changes "تذكير قبل الأذان".
+                    // It was never implemented, so Dart got MissingPluginException
+                    // (swallowed by catch) and the UI showed the new value while
+                    // the alarms kept the old one. Persist here under the same
+                    // key the scheduler reads, then rebuild today's prayer
+                    // engine so the 6000+i pre-adhan alarms use the new value
+                    // (or are cancelled when minutes == 0). scheduleToday is
+                    // safe to call repeatedly: FLAG_UPDATE_CURRENT replaces
+                    // existing alarms instead of duplicating them.
+                    val minutes = (call.argument<Any>("minutes") as? Number)?.toInt() ?: 0
+                    context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                        .edit().putInt("flutter.pre_adhan_reminder_minutes", minutes).apply()
+                    NativeLogger.log(context, "setPreAdhanReminderMinutes: $minutes — rescheduling prayer engine")
+                    Thread {
+                        try {
+                            NativePrayerScheduler.scheduleToday(context)
+                        } catch (e: Exception) {
+                            NativeLogger.log(context, "setPreAdhanReminderMinutes reschedule failed: ${e.message}")
+                        }
+                    }.start()
                     result.success(null)
                 }
                 "showFocusOverlayPreview" -> {
