@@ -139,13 +139,22 @@ class PrayerNotificationService : Service() {
         val volumePercent = (flutterPrefs.all["flutter.custom_notif_volume_level"] as? Number)?.toInt() ?: 100
 
         // Adhan / pre-adhan reminder / iqama sounds (100-114, 3000s, 5000s)
-        // are carved out of the silence gate: Prayer Silence sets the phone
+        // are carved out of the silence gate — but ONLY for silence that
+        // Prayer Silence itself applied. Prayer Silence sets the phone
         // ringer SILENT from 5 min before to 30 min after each prayer, which
-        // covers the adhan itself. These sounds force the silent override
-        // regardless of the user's override_silent_mode setting, so the
-        // adhan is never silenced by its own prayer window.
+        // covers the adhan itself, so the adhan must never be silenced by
+        // its own prayer window. D2 (user decision 2026-12-02, Rule 13
+        // stands): a MANUAL silent/vibrate — set on the phone or via
+        // override_silent_mode=false — is honoured, NO sound. The two
+        // silences are distinguished by the flag PrayerSilenceScheduler
+        // persists while its own window is active
+        // (AzkarNativePrefs:prayer_silence_managed_ringer_mode); it is
+        // cleared when the user changes the ringer by hand or the window
+        // ends, so a stale "managed" state cannot leak into a later adhan.
         val isPrayerAdhanSound = alarmId in 100..114 || alarmId in 3000..3099 || alarmId in 5000..5099
-        val effectiveOverrideSilent = overrideSilent || isPrayerAdhanSound
+        val prayerSilenceManaged = getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+            .getBoolean("prayer_silence_managed_ringer_mode", false)
+        val effectiveOverrideSilent = overrideSilent || (isPrayerAdhanSound && prayerSilenceManaged)
 
         // 1. Evaluate State FIRST before initializing MediaPlayer
         if (!AudioVibrationManager.evaluateAudioVibrationState(this, soundName, effectiveOverrideSilent)) {
@@ -157,7 +166,7 @@ class PrayerNotificationService : Service() {
             val suppressedBySilenceGate = !effectiveOverrideSilent &&
                 (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE)
             if (suppressedBySilenceGate) {
-                NativeLogger.log(this, "Audio suppressed by silence gate: alarmId=$alarmId sound=$cleanSoundName ringerMode=$ringerMode overrideSilent=$overrideSilent isAdhan=$isPrayerAdhanSound")
+                NativeLogger.log(this, "Audio suppressed by silence gate: alarmId=$alarmId sound=$cleanSoundName ringerMode=$ringerMode overrideSilent=$overrideSilent isAdhan=$isPrayerAdhanSound prayerSilenceManaged=$prayerSilenceManaged")
             } else {
                 NativeLogger.log(this, "Audio suppressed (app silent sound): alarmId=$alarmId sound=$cleanSoundName")
             }

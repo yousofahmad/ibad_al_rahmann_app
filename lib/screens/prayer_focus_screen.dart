@@ -10,13 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/prayer_service.dart';
 
-import 'package:adhan/adhan.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../core/helpers/prayer_day_helper.dart';
+import '../core/helpers/prayer_focus_helpers.dart';
+import '../core/helpers/prayer_streak.dart';
 
 /// شاشة "صلاتي" — التركيز للصلاة
-/// • Streak مستقل لكل صلاة (5 سلاسل)
+/// • Streak موحد لجميع الصلوات (سلسلة واحدة)
 /// • تقويم شهري بنقاط ملونة
 /// • إحصائيات: في وقتها / متأخراً / فائتة
 class PrayerFocusScreen extends StatefulWidget {
@@ -78,6 +79,21 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // منبّهات أذان مفقودة عند فتح الشاشة (من checkAdhanAlarms) — يظهر
   // تنبيه مرئي إذا كان أذان الفجر (100) أو أي أذان مفعّل غير مجدول.
   List<int> _missingAdhanAlarms = [];
+  // Proposal #17: متى عمل تحديث منتصف الليل آخر مرة (يكتبها Native عند
+  // تشغيل التحديث 9999 في `flutter.last_midnight_refresh_ms`)، وهل فشل
+  // فحص المنبهات نفسه (قناة غير متوفرة) فتكون حالة التسلح غير معروفة.
+  int? _lastMidnightRefreshMs;
+  bool _adhanCheckFailed = false;
+  // Proposal #8: زر "أعد الجدولة الآن" قيد التنفيذ.
+  bool _isReschedulingAdhan = false;
+  // Proposal #9: حالة تأكيد جدولة التذكير قبل الأذان — 'idle' / 'pending' /
+  // 'done'. الجدولة الأصلية مؤجلة 12 ثانية داخل Kotlin، فلا يُعرض "تمت
+  // الجدولة" إلا بعد تأكيدها من الطابع الزمني الذي يكتبه Native.
+  String _preAdhanScheduleState = 'idle';
+  int _preAdhanChangeMs = 0;
+  // Proposal #10: الصلاة المختارة لمعاينة نافذة التنبيه (الافتراضي العصر،
+  // كما كان قبل إضافة الاختيار).
+  int _previewPrayerIndex = 2;
 
   @override
   void initState() {
@@ -131,7 +147,18 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     bool hasPerm = true;
     try {
       hasPerm = await _channel.invokeMethod('checkOverlayPermission') ?? true;
-    } catch (_) {}
+    } on MissingPluginException catch (e) {
+      // P2-12 (Rule 28): a missing channel must leave Dart-side evidence.
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'checkOverlayPermission FAILED MissingPluginException: $e',
+      );
+    } catch (e) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'checkOverlayPermission FAILED ${e.runtimeType}: $e',
+      );
+    }
 
     // تشغيل الميزة
     final enabled = prefs.getBool('prayer_focus_enabled') ?? false;
@@ -158,19 +185,17 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     final preAdhanMinutes = prefs.getInt('pre_adhan_reminder_minutes') ?? 0;
     final snoozeDuration = prefs.getInt('focus_snooze_duration') ?? 5;
 
-    // فحص منبّهات الأذان: تحذير مرئي إذا كان أذان الفجر (100) أو أي أذان
+    // فحص منبّهات الأذان (Proposal #8 يعيد استخدام الفحص نفسه من زر
+    // "أعد الجدولة الآن"). تحذير مرئي إذا كان أذان الفجر (100) أو أي أذان
     // مفعّل غير مجدول عند فتح الشاشة (قد يحدث إذا رُفض إذن المنبهات
     // الدقيقة أو فشلت الجدولة). يُعاد الفحص عند كل استئناف للتطبيق.
-    List<int> missingAdhanAlarms = [];
-    try {
-      final missing = await _channel.invokeMethod('checkAdhanAlarms');
-      if (missing is List) {
-        missingAdhanAlarms = missing
-            .map((e) => e is int ? e : int.tryParse(e.toString()) ?? -1)
-            .where((id) => id >= 0)
-            .toList();
-      }
-    } catch (_) {}
+    final adhanCheck = await _checkAdhanAlarms();
+    final missingAdhanAlarms = adhanCheck.missing;
+    final adhanCheckFailed = adhanCheck.failed;
+
+    // Proposal #17: آخر تحديث لمنتصف الليل (يكتبه Native عند تشغيل
+    // التحديث 9999؛ غائب = لم يعمل بعد على هذا الجهاز).
+    final lastMidnightRefreshMs = prefs.getInt('last_midnight_refresh_ms');
 
     final realStreak = await _recalculateTrueStreak(prefs);
 
@@ -234,7 +259,173 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
         _preAdhanMinutes = preAdhanMinutes;
         _snoozeDuration = snoozeDuration;
         _missingAdhanAlarms = missingAdhanAlarms;
+        _adhanCheckFailed = adhanCheckFailed;
+        _lastMidnightRefreshMs = lastMidnightRefreshMs;
       });
+    }
+  }
+
+  /// Shared adhan check used by [_loadData] and by the banner's
+  /// "أعد الجدولة الآن" button (Proposal #8). The native side re-drives
+  /// `scheduleToday` itself when anything is missing before answering,
+  /// so a re-check right after a reschedule settles the banner.
+  /// Returns the missing adhan ids and whether the check itself failed
+  /// (channel unavailable — the armed state is then unknown, not "armed").
+  Future<({List<int> missing, bool failed})> _checkAdhanAlarms() async {
+    List<int> missingAdhanAlarms = [];
+    var failed = false;
+    try {
+      final missing = await _channel.invokeMethod('checkAdhanAlarms');
+      if (missing is List) {
+        missingAdhanAlarms = missing
+            .map((e) => e is int ? e : int.tryParse(e.toString()) ?? -1)
+            .where((id) => id >= 0)
+            .toList();
+      }
+      // P2-12 (Rule 28): the missing-adhans result is the Dart-side
+      // evidence when an adhan (and its overlay) never fires.
+      if (missingAdhanAlarms.isNotEmpty) {
+        AppLogger.log(
+          'PrayerFocusOverlay',
+          'checkAdhanAlarms missing=$missingAdhanAlarms',
+        );
+      }
+    } on MissingPluginException catch (e) {
+      failed = true;
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'checkAdhanAlarms FAILED MissingPluginException: $e',
+      );
+    } catch (e) {
+      failed = true;
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'checkAdhanAlarms FAILED ${e.runtimeType}: $e',
+      );
+    }
+    return (missing: missingAdhanAlarms, failed: failed);
+  }
+
+  /// Proposal #8: the banner's "أعد الجدولة الآن" — calls the reschedule
+  /// directly (native `checkAdhanAlarms` re-drives `scheduleToday` when
+  /// anything is missing) instead of telling the user to close and
+  /// reopen the app.
+  Future<void> _rescheduleAdhanNow() async {
+    if (_isReschedulingAdhan) return;
+    setState(() => _isReschedulingAdhan = true);
+    final check = await _checkAdhanAlarms();
+    if (!mounted) return;
+    // The check may have run while a newer load finished; reload the
+    // midnight-refresh timestamp too so the #17 status stays in sync.
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final lastRefresh = prefs.getInt('last_midnight_refresh_ms');
+    if (!mounted) return;
+    setState(() {
+      _missingAdhanAlarms = check.missing;
+      _adhanCheckFailed = check.failed;
+      _lastMidnightRefreshMs = lastRefresh;
+      _isReschedulingAdhan = false;
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          check.failed
+              ? 'تعذّر فحص المنبهات — تحقق من السجل'
+              : check.missing.isEmpty
+                  ? 'تمت إعادة جدولة منبهات الأذان ✓'
+                  : 'ما زالت بعض المنبهات مفقودة (${check.missing.join('، ')}) — تحقق من إذن المنبهات الدقيقة',
+        ),
+      ),
+    );
+  }
+
+  /// Proposal #10: preview the overlay for the prayer picked in the
+  /// dropdown (alarm ids 100–104), not the hardcoded Asr/102.
+  Future<void> _previewSelectedPrayer() async {
+    final prayerName =
+        (_prayers[_previewPrayerIndex] == 'الظهر' &&
+            DateTime.now().weekday == DateTime.friday)
+        ? 'الجمعة'
+        : _prayers[_previewPrayerIndex];
+    final alarmId = 100 + _previewPrayerIndex;
+    // P2-12 (Rule 28): log the preview trigger and its outcome
+    // (prayer + alarm id + streak + next prayer where the prayer
+    // service can compute it) so a missing overlay has
+    // Dart-side evidence; distinguish a missing channel.
+    AppLogger.log(
+      'PrayerFocusOverlay',
+      'preview triggered prayer=$prayerName alarmId=$alarmId streak=$_unifiedStreak ${_nextPrayerSummary()}',
+    );
+    try {
+      await _channel.invokeMethod('showFocusOverlayPreview', {
+        'prayerName': prayerName,
+        'alarmId': alarmId,
+        'streak': _unifiedStreak,
+      });
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'preview shown prayer=$prayerName alarmId=$alarmId',
+      );
+    } on MissingPluginException catch (e) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'preview FAILED MissingPluginException: $e',
+      );
+    } catch (e) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'preview FAILED ${e.runtimeType}: $e',
+      );
+    }
+  }
+
+  /// Proposal #9 — confirm the pre-adhan reschedule actually landed.
+  /// JUDGMENT CALL (D7): the native `scheduleToday` is debounced 12s
+  /// inside Kotlin, so awaiting the method-channel call does NOT confirm
+  /// the reschedule. Instead of showing a blind timed "تمت الجدولة",
+  /// this waits for the debounce to land and checks the timestamp Kotlin
+  /// persists when a `scheduleToday` run actually completes
+  /// (`flutter.last_schedule_today_ms`): only a run newer than the change
+  /// counts as confirmed. If no run lands within ~20s the pending state
+  /// just clears silently — the missing-adhan banner covers the failure
+  /// on the next screen load.
+  Future<void> _confirmPreAdhanScheduled(int changeMs) async {
+    // 13s covers the 12s debounce + scheduling; one retry at ~20s.
+    for (final wait in [13, 7]) {
+      await Future.delayed(Duration(seconds: wait));
+      if (!mounted ||
+          _preAdhanScheduleState != 'pending' ||
+          _preAdhanChangeMs != changeMs) {
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      final lastScheduleMs = prefs.getInt('last_schedule_today_ms') ?? 0;
+      if (PrayerFocusHelpers.isRescheduleConfirmed(
+        lastScheduleMs,
+        changeMs,
+      )) {
+        if (!mounted) return;
+        setState(() => _preAdhanScheduleState = 'done');
+        AppLogger.log(
+          'PrayerFocusOverlay',
+          'pre-adhan reschedule confirmed last_schedule_today_ms=$lastScheduleMs changeMs=$changeMs',
+        );
+        await Future.delayed(const Duration(seconds: 4));
+        if (mounted &&
+            _preAdhanScheduleState == 'done' &&
+            _preAdhanChangeMs == changeMs) {
+          setState(() => _preAdhanScheduleState = 'idle');
+        }
+        return;
+      }
+    }
+    if (mounted &&
+        _preAdhanScheduleState == 'pending' &&
+        _preAdhanChangeMs == changeMs) {
+      setState(() => _preAdhanScheduleState = 'idle');
     }
   }
 
@@ -274,85 +465,53 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     }
   }
 
+  /// Unified streak (Rule 21). The counting itself lives in the pure,
+  /// tested `PrayerStreak.calculate` (single source of truth with the
+  /// Kotlin twin); this only loads the logs and persists the result.
+  /// The `prayer_streak_unified` pref is written for parity with the
+  /// overlay but read by nobody (dead pref, harmless).
   Future<int> _recalculateTrueStreak(SharedPreferences prefs) async {
-    int streak = 0;
-    bool shouldContinue = true;
-    final now = DateTime.now();
-
-    for (int dayOffset = 0; dayOffset < 730; dayOffset++) {
-      if (!shouldContinue) break;
-      final d = now.subtract(Duration(days: dayOffset));
-      final dNext = d.add(const Duration(days: 1));
-
-      final logDay = _parseLog(prefs, DateFormat('yyyy-MM-dd').format(d));
-      final logNext = _parseLog(prefs, DateFormat('yyyy-MM-dd').format(dNext));
-
-      final isFriday = d.weekday == DateTime.friday;
-      final prayersInReverse = [
-        'العشاء',
-        'المغرب',
-        'العصر',
-        if (isFriday) 'الجمعة' else 'الظهر',
-        'الفجر',
-      ];
-
-      if (dayOffset == 0) {
-        try {
-          final prayersToday = await PrayerService().getExtendedPrayers(
-            date: d,
-          );
-          final prayerMap = {
-            'الفجر': prayersToday.firstWhere((p) => p.id == 'fajr').time,
-            if (isFriday)
-              'الجمعة': prayersToday.firstWhere((p) => p.id == 'dhuhr').time
-            else
-              'الظهر': prayersToday.firstWhere((p) => p.id == 'dhuhr').time,
-            'العصر': prayersToday.firstWhere((p) => p.id == 'asr').time,
-            'المغرب': prayersToday.firstWhere((p) => p.id == 'maghrib').time,
-            'العشاء': prayersToday.firstWhere((p) => p.id == 'isha').time,
-          };
-
-          for (final p in prayersInReverse) {
-            final pTime = prayerMap[p];
-            final isPassed = pTime != null && now.isAfter(pTime);
-            final isLogged = logDay[p] != null || logNext[p] != null;
-
-            if (isLogged) {
-              streak++;
-            } else if (isPassed) {
-              shouldContinue = false;
-              streak = 0;
-              break;
-            }
-          }
-        } catch (_) {
-          bool foundLatest = false;
-          for (final p in prayersInReverse) {
-            final isLogged = logDay[p] != null || logNext[p] != null;
-            if (isLogged) {
-              foundLatest = true;
-              streak++;
-            } else if (foundLatest) {
-              shouldContinue = false;
-              break;
-            }
-          }
-        }
-      } else {
-        for (final p in prayersInReverse) {
-          final isLogged = logDay[p] != null || logNext[p] != null;
-          if (isLogged) {
-            streak++;
-          } else {
-            shouldContinue = false;
-            break;
-          }
-        }
-      }
-    }
-
+    final streak = PrayerStreak.calculate(
+      now: DateTime.now(),
+      logForDay: (dateKey) => _parseLog(prefs, dateKey),
+      timesForDay: (day) => PrayerService().getPrayerTimesForDate(day),
+    );
     await prefs.setInt('prayer_streak_unified', streak);
     return streak;
+  }
+
+  /// The active prayer-cycle day and how many of its five prayers have
+  /// already passed (Rule 9 + Rule 26, D1). Before Fajr the active day is
+  /// yesterday and all five of its prayers have passed; the civil "today"
+  /// contributes 0 until its Fajr. Used by the weekly cards and the monthly
+  /// stats card so the night's prayers are counted under the cycle day
+  /// instead of vanishing (P1-4).
+  ({String activeKey, int passedCount}) _activeCycleDay() {
+    final now = DateTime.now();
+    final activeKey = PrayerDayHelper.getActivePrayerCycleDate();
+    final cycleTimes = PrayerDayHelper.getActiveCyclePrayerTimes();
+    return (
+      activeKey: activeKey,
+      passedCount: PrayerDayHelper.passedCountFor(now, cycleTimes),
+    );
+  }
+
+  /// Next-prayer summary for overlay diagnostics (P2-12, Rule 28):
+  /// "next=<name> at=<HH:mm>" — or "" when prayer times are unavailable.
+  /// Prayer name + time only, no prayer content beyond what the native log
+  /// already records.
+  String _nextPrayerSummary() {
+    try {
+      final times = PrayerService().getPrayerTimes();
+      if (times == null) return '';
+      final next = times.nextPrayer();
+      if (next.name == 'none') return '';
+      final at = times.timeForPrayer(next);
+      if (at == null) return '';
+      return 'next=${next.name} at=${DateFormat('HH:mm').format(at)}';
+    } catch (_) {
+      return '';
+    }
   }
 
   // ─── Actions ────────────────────────────────────────────────────────────────
@@ -366,7 +525,22 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     await prefs.setBool('prayer_focus_enabled', value);
     try {
       await _channel.invokeMethod('setPrayerFocusEnabled', {'enabled': value});
-    } catch (_) {}
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'setPrayerFocusEnabled ok enabled=$value',
+      );
+    } on MissingPluginException catch (e) {
+      // P2-12 (Rule 28): log the channel failure with its type.
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'setPrayerFocusEnabled FAILED MissingPluginException enabled=$value: $e',
+      );
+    } catch (e) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'setPrayerFocusEnabled FAILED ${e.runtimeType} enabled=$value: $e',
+      );
+    }
     setState(() => _isEnabled = value);
   }
 
@@ -377,7 +551,23 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     _pendingEnableAfterPermission = true;
     try {
       await _channel.invokeMethod('requestOverlayPermission');
-    } catch (_) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'requestOverlayPermission ok (waiting for user in Settings)',
+      );
+    } on MissingPluginException catch (e) {
+      // P2-12 (Rule 28): log the channel failure with its type.
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'requestOverlayPermission FAILED MissingPluginException: $e',
+      );
+      _pendingEnableAfterPermission = false;
+      return;
+    } catch (e) {
+      AppLogger.log(
+        'PrayerFocusOverlay',
+        'requestOverlayPermission FAILED ${e.runtimeType}: $e',
+      );
       _pendingEnableAfterPermission = false;
       return;
     }
@@ -406,6 +596,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // لو مصلية → يلغيها
     if (current != null) {
       await _savePrayerStatus(prayer, null);
+      return;
+    }
+    // D4 (hard block): a prayer whose time has not arrived in the active
+    // cycle cannot be marked — refuse and record nothing.
+    if (!PrayerDayHelper.hasPrayerTimeArrived(prayer)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لم يحن وقتها بعد')),
+      );
       return;
     }
     // يسأل: في وقتها أم متأخراً؟
@@ -566,11 +765,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   SizedBox(height: 16.h),
                 ],
 
+                // ── 0b. حالة تحديث منتصف الليل (Proposal #17) ──────────────
+                _buildMidnightRefreshStatus(isDark, cardBg, gold, textColor),
+                SizedBox(height: 16.h),
+
                 // ── 1. بطاقة التفعيل ──────────────────────────────────────
                 _buildFeatureCard(isDark, cardBg, gold, textColor),
                 SizedBox(height: 16.h),
 
-                // ── 2. صلوات اليوم + Streak لكل صلاة ──────────────────────
+                // ── 2. صلوات اليوم + السلسلة الموحدة ──────────────────────
                 _buildTodayCard(isDark, cardBg, gold, textColor),
                 SizedBox(height: 16.h),
 
@@ -604,6 +807,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // ─── Missing Adhan Warning ──────────────────────────────────────────────
 
   /// تحذير مرئي عند غياب منبّه أذان مفعّل (خاصة الفجر 100) عند فتح الشاشة.
+  /// Proposal #8: زر "أعد الجدولة الآن" يستدعي إعادة الجدولة مباشرة
+  /// بدلاً من مطالبة المستخدم بإغلاق التطبيق وإعادة فتحه.
   Widget _buildMissingAdhanWarning(bool isDark) {
     final missingFajr = _missingAdhanAlarms.contains(100);
     return Container(
@@ -615,25 +820,130 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           color: const Color(0xFFE65100).withValues(alpha: 0.5),
         ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            color: const Color(0xFFE65100),
-            size: 24.sp,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.warning_amber_rounded,
+                color: const Color(0xFFE65100),
+                size: 24.sp,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  missingFajr
+                      ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. تأكد من منح إذن المنبهات الدقيقة.'
+                      : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).',
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 13.sp,
+                    color: isDark ? Colors.white : const Color(0xFF4E342E),
+                  ),
+                ),
+              ),
+            ],
           ),
-          SizedBox(width: 10.w),
+          SizedBox(height: 10.h),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ElevatedButton.icon(
+              onPressed: _isReschedulingAdhan ? null : _rescheduleAdhanNow,
+              icon: _isReschedulingAdhan
+                  ? SizedBox(
+                      width: 14.w,
+                      height: 14.w,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(Icons.refresh_rounded, size: 16.sp),
+              label: Text(
+                _isReschedulingAdhan ? 'جارٍ إعادة الجدولة…' : 'أعد الجدولة الآن',
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE65100),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: const Color(
+                  0xFFE65100,
+                ).withValues(alpha: 0.5),
+                disabledForegroundColor: Colors.white70,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 14.w,
+                  vertical: 8.h,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Midnight Refresh Status (Proposal #17) ─────────────────────────────
+
+  /// Shows the healthy state too, not just the missing case the banner
+  /// covers: when the last midnight refresh ran, and whether Fajr (100)
+  /// is currently armed (from `checkAdhanAlarms`).
+  Widget _buildMidnightRefreshStatus(
+    bool isDark,
+    Color cardBg,
+    Color gold,
+    Color textColor,
+  ) {
+    final lastRefresh = _lastMidnightRefreshMs;
+    final fajrArmed = !_missingAdhanAlarms.contains(100);
+    final refreshLabel = PrayerFocusHelpers.lastRefreshLabel(
+      lastRefresh ?? 0,
+    );
+    final Color fajrColor;
+    final String fajrText;
+    if (_adhanCheckFailed) {
+      fajrColor = textColor.withValues(alpha: 0.6);
+      fajrText = 'تعذّر فحص المنبهات';
+    } else if (fajrArmed) {
+      fajrColor = gold;
+      fajrText = 'أذان الفجر مجدول ✓';
+    } else {
+      fajrColor = const Color(0xFFE65100);
+      fajrText = 'أذان الفجر غير مجدول ⚠';
+    }
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: gold.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.alarm_rounded, color: gold, size: 18.sp),
+          SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              missingFajr
-                  ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. أغلق التطبيق وأعد فتحه لإعادة الجدولة، وتأكد من منح إذن المنبهات الدقيقة.'
-                  : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}). أغلق التطبيق وأعد فتحه لإعادة الجدولة.',
+              'آخر تحديث لمنتصف الليل: $refreshLabel',
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                fontSize: 13.sp,
-                color: isDark ? Colors.white : const Color(0xFF4E342E),
+                fontSize: 12.sp,
+                color: textColor.withValues(alpha: 0.75),
               ),
+            ),
+          ),
+          Text(
+            fajrText,
+            style: TextStyle(
+              fontFamily: AppConsts.expoArabic,
+              fontSize: 12.sp,
+              fontWeight: FontWeight.bold,
+              color: fajrColor,
             ),
           ),
         ],
@@ -774,17 +1084,73 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 ],
                 onChanged: (v) async {
                   if (v == null) return;
+                  // Proposal #9: the reschedule is silent and debounced
+                  // 12s inside Kotlin — show a pending state now and
+                  // confirm it from the native timestamp (see
+                  // _confirmPreAdhanScheduled), never from the channel
+                  // return alone.
+                  final changeMs = DateTime.now().millisecondsSinceEpoch;
+                  setState(() {
+                    _preAdhanMinutes = v;
+                    _preAdhanScheduleState = 'pending';
+                    _preAdhanChangeMs = changeMs;
+                  });
                   final prefs = await SharedPreferences.getInstance();
                   await prefs.setInt('pre_adhan_reminder_minutes', v);
                   try {
                     await _channel.invokeMethod('setPreAdhanReminderMinutes', {
                       'minutes': v,
                     });
-                  } catch (_) {}
-                  setState(() => _preAdhanMinutes = v);
+                    // P2-12 (Rule 28): this reschedules the 6000+i
+                    // pre-adhan overlay alarms; log the outcome with the
+                    // failure type so a stale reminder has Dart-side evidence.
+                    AppLogger.log(
+                      'PrayerFocusOverlay',
+                      'setPreAdhanReminderMinutes ok minutes=$v (pre-adhan alarms 6000+i)',
+                    );
+                  } on MissingPluginException catch (e) {
+                    AppLogger.log(
+                      'PrayerFocusOverlay',
+                      'setPreAdhanReminderMinutes FAILED MissingPluginException minutes=$v: $e',
+                    );
+                    if (mounted) {
+                      setState(() => _preAdhanScheduleState = 'idle');
+                    }
+                    return;
+                  } catch (e) {
+                    AppLogger.log(
+                      'PrayerFocusOverlay',
+                      'setPreAdhanReminderMinutes FAILED ${e.runtimeType} minutes=$v: $e',
+                    );
+                    if (mounted) {
+                      setState(() => _preAdhanScheduleState = 'idle');
+                    }
+                    return;
+                  }
+                  _confirmPreAdhanScheduled(changeMs);
                 },
               ),
             ),
+            // Proposal #9: subtle scheduling state under the pre-adhan
+            // row — pending while the native 12s debounce is in flight,
+            // "تمت الجدولة" once confirmed (auto-hides after a few seconds).
+            if (_preAdhanScheduleState != 'idle')
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.fromLTRB(46.w, 0, 14.w, 8.h),
+                child: Text(
+                  _preAdhanScheduleState == 'done'
+                      ? 'تمت الجدولة ✓'
+                      : 'جارٍ جدولة التذكير…',
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 11.sp,
+                    color: _preAdhanScheduleState == 'done'
+                        ? gold
+                        : textColor.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
             // إعداد: وقت التأجيل
             _buildSettingRow(
               icon: Icons.snooze_rounded,
@@ -815,51 +1181,71 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 },
               ),
             ),
-            // زر معاينة نافذة التنبيه الحديثة
-            InkWell(
-              onTap: () async {
-                try {
-                  await _channel.invokeMethod('showFocusOverlayPreview', {
-                    'prayerName': 'العصر',
-                    'alarmId': 102,
-                    'streak': _unifiedStreak,
-                  });
-                } catch (e) {
-                  debugPrint('Failed to show overlay preview: $e');
-                }
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: gold.withValues(alpha: 0.12)),
-                  ),
+            // زر معاينة نافذة التنبيه الحديثة — Proposal #10: اختيار
+            // الصلاة المراد معاينتها بدلاً من العصر الثابتة (102).
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: gold.withValues(alpha: 0.12)),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.remove_red_eye_outlined,
-                      size: 16.sp,
-                      color: gold,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'معاينة نافذة التنبيه',
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontSize: 13.sp,
-                        color: gold,
-                        fontWeight: FontWeight.bold,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      onTap: _previewSelectedPrayer,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.remove_red_eye_outlined,
+                            size: 16.sp,
+                            color: gold,
+                          ),
+                          SizedBox(width: 8.w),
+                          Text(
+                            'معاينة نافذة التنبيه',
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              fontSize: 13.sp,
+                              color: gold,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 12.sp,
+                            color: gold,
+                          ),
+                        ],
                       ),
                     ),
-                    const Spacer(),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12.sp,
+                  ),
+                  SizedBox(width: 8.w),
+                  DropdownButton<int>(
+                    value: _previewPrayerIndex,
+                    underline: const SizedBox(),
+                    dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 13.sp,
                       color: gold,
                     ),
-                  ],
-                ),
+                    items: List.generate(_prayers.length, (i) {
+                      final name =
+                          (_prayers[i] == 'الظهر' &&
+                              DateTime.now().weekday == DateTime.friday)
+                          ? 'الجمعة'
+                          : _prayers[i];
+                      return DropdownMenuItem(value: i, child: Text(name));
+                    }),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() => _previewPrayerIndex = v);
+                    },
+                  ),
+                ],
               ),
             ),
           ],
@@ -954,7 +1340,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             ),
           ),
 
-          // 5 صلوات مع streak فردي
+          // 5 صلوات — السلسلة موحدة لجميع الصلوات (Proposal #12: لم يعد
+          // لكل صلاة streak مستقل)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 8.w),
             child: Row(
@@ -1089,6 +1476,29 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     color: textColor.withValues(alpha: 0.45),
                   ),
                   textAlign: TextAlign.center,
+                ),
+                // Proposal #2/#6: one streak, labelled — the same number
+                // the overlay/modal show, displayed on the screen too
+                // instead of only `doneCount / 5`.
+                SizedBox(height: 10.h),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    PrayerFocusHelpers.streakLabel(_unifiedStreak),
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.bold,
+                      color: gold,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1465,7 +1875,6 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     Color textColor,
   ) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final displayMonth = DateTime(
       now.year,
       now.month + _calendarMonthOffset,
@@ -1476,22 +1885,26 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       displayMonth.month,
     );
 
-    final todayTimes = PrayerService().getPrayerTimes();
-    int passedToday = 0;
-    if (todayTimes != null) {
-      if (now.isAfter(todayTimes.fajr)) passedToday++;
-      if (now.isAfter(todayTimes.dhuhr)) passedToday++;
-      if (now.isAfter(todayTimes.asr)) passedToday++;
-      if (now.isAfter(todayTimes.maghrib)) passedToday++;
-      if (now.isAfter(todayTimes.isha)) passedToday++;
-    }
+    // P1-4: expected counts come from the active prayer cycle, not the
+    // civil day. Before Fajr the active day is yesterday, so last night's
+    // prayers count under yesterday and the civil "today" is still ahead.
+    final cycleDay = _activeCycleDay();
+    final activeDay = DateTime.parse(cycleDay.activeKey);
+
+    // Proposal #13: weeks are Saturday–Friday, not calendar slices
+    // (days 1–7, 8–14…) — shared helper, tested in
+    // prayer_focus_helpers_test.dart.
+    final buckets = PrayerFocusHelpers.weekBucketsForMonth(
+      displayMonth.year,
+      displayMonth.month,
+    );
 
     final List<double> weeklyRates = [];
 
     for (int w = 0; w < 5; w++) {
-      final startDay = w * 7 + 1;
-      final endDay = (w == 4) ? daysInMonth : (w + 1) * 7;
-      if (startDay > daysInMonth) {
+      final startDay = buckets[w].startDay;
+      final endDay = buckets[w].endDay;
+      if (startDay <= 0 || startDay > daysInMonth) {
         weeklyRates.add(0.0);
         continue;
       }
@@ -1501,17 +1914,17 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
 
       for (int d = startDay; d <= endDay; d++) {
         final date = DateTime(displayMonth.year, displayMonth.month, d);
-        if (date.isAfter(today) || date.isBefore(_trackingStartDate)) continue;
+        if (date.isBefore(_trackingStartDate)) continue;
+        // In cycle terms the days after the active cycle day have not
+        // happened yet — including the civil "today" before Fajr.
+        if (date.isAfter(activeDay)) continue;
 
-        final bool isToday =
-            date.year == today.year &&
-            date.month == today.month &&
-            date.day == today.day;
-        final int dayExpected = isToday ? passedToday : 5;
+        final key = DateFormat('yyyy-MM-dd').format(date);
+        final bool isCycleDay = key == cycleDay.activeKey;
+        final int dayExpected = isCycleDay ? cycleDay.passedCount : 5;
         if (dayExpected <= 0) continue;
 
         expected += dayExpected;
-        final key = DateFormat('yyyy-MM-dd').format(date);
         final log = _monthLog[key];
         if (log != null) {
           completed += log.values.where((v) => v != null).length;
@@ -1585,7 +1998,6 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     Color textColor,
   ) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final displayMonth = DateTime(
       now.year,
       now.month + _calendarMonthOffset,
@@ -1596,24 +2008,28 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       displayMonth.month,
     );
 
-    final todayTimes = PrayerService().getPrayerTimes();
-    int passedToday = 0;
-    if (todayTimes != null) {
-      if (now.isAfter(todayTimes.fajr)) passedToday++;
-      if (now.isAfter(todayTimes.dhuhr)) passedToday++;
-      if (now.isAfter(todayTimes.asr)) passedToday++;
-      if (now.isAfter(todayTimes.maghrib)) passedToday++;
-      if (now.isAfter(todayTimes.isha)) passedToday++;
-    }
+    // P1-4: expected counts come from the active prayer cycle, not the
+    // civil day. Before Fajr the active day is yesterday, so last night's
+    // prayers count under yesterday and the civil "today" is still ahead.
+    final cycleDay = _activeCycleDay();
+    final activeDay = DateTime.parse(cycleDay.activeKey);
+
+    // Proposal #13: weeks are Saturday–Friday, not calendar slices
+    // (days 1–7, 8–14…) — shared helper, tested in
+    // prayer_focus_helpers_test.dart.
+    final buckets = PrayerFocusHelpers.weekBucketsForMonth(
+      displayMonth.year,
+      displayMonth.month,
+    );
 
     final List<int> onTimeList = [];
     final List<int> lateList = [];
     final List<int> missedList = [];
 
     for (int w = 0; w < 5; w++) {
-      final startDay = w * 7 + 1;
-      final endDay = (w == 4) ? daysInMonth : (w + 1) * 7;
-      if (startDay > daysInMonth) {
+      final startDay = buckets[w].startDay;
+      final endDay = buckets[w].endDay;
+      if (startDay <= 0 || startDay > daysInMonth) {
         onTimeList.add(0);
         lateList.add(0);
         missedList.add(0);
@@ -1626,17 +2042,17 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
 
       for (int d = startDay; d <= endDay; d++) {
         final date = DateTime(displayMonth.year, displayMonth.month, d);
-        if (date.isAfter(today) || date.isBefore(_trackingStartDate)) continue;
+        if (date.isBefore(_trackingStartDate)) continue;
+        // In cycle terms the days after the active cycle day have not
+        // happened yet — including the civil "today" before Fajr.
+        if (date.isAfter(activeDay)) continue;
 
-        final bool isToday =
-            date.year == today.year &&
-            date.month == today.month &&
-            date.day == today.day;
-        final int dayExpected = isToday ? passedToday : 5;
+        final key = DateFormat('yyyy-MM-dd').format(date);
+        final bool isCycleDay = key == cycleDay.activeKey;
+        final int dayExpected = isCycleDay ? cycleDay.passedCount : 5;
         if (dayExpected <= 0) continue;
 
         expected += dayExpected;
-        final key = DateFormat('yyyy-MM-dd').format(date);
         final log = _monthLog[key];
         if (log != null) {
           for (var v in log.values) {
@@ -2124,18 +2540,19 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           ).difference(effectiveStart).inDays).clamp(0, 31);
           expectedPrayers += daysBeforeToday * 5;
 
-          final cp =
-              PrayerService().getPrayerTimes()?.currentPrayer() ?? Prayer.none;
-          if (cp == Prayer.fajr) {
-            expectedPrayers += 1;
-          } else if (cp == Prayer.dhuhr) {
-            expectedPrayers += 2;
-          } else if (cp == Prayer.asr) {
-            expectedPrayers += 3;
-          } else if (cp == Prayer.maghrib) {
-            expectedPrayers += 4;
-          } else if (cp == Prayer.isha) {
-            expectedPrayers += 5;
+          // P1-4: today's expected count comes from the active prayer
+          // cycle — the number of the cycle day's prayers whose time has
+          // actually passed — not from civil `currentPrayer()`, which
+          // reports Isha at 03:00 (adding 5 phantom "missed") and only
+          // Fajr at 06:00. Before Fajr the active day is yesterday and
+          // yesterday is already counted in `daysBeforeToday * 5`, so
+          // today contributes 0.
+          final cycleDay = _activeCycleDay();
+          final todayCivilKey = DateFormat(
+            'yyyy-MM-dd',
+          ).format(now);
+          if (cycleDay.activeKey == todayCivilKey) {
+            expectedPrayers += cycleDay.passedCount;
           }
         } else {
           final totalDays = (effectiveEnd.difference(effectiveStart).inDays + 1)

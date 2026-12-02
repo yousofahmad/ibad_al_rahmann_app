@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/islamic_day.dart';
+import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
 import 'package:ibad_al_rahmann/features/accountability/accountability_sync_service.dart';
 
 void main() {
@@ -16,7 +17,7 @@ void main() {
   test(
     'Prayer Focus marks immediately reflect in temp_prayers and stats_date',
     () async {
-      final todayKey = await IslamicDay.todayKey();
+      final todayKey = PrayerDayHelper.getActivePrayerCycleDate();
       final prefs = CacheHelper.prefs;
 
       // Simulate Fajr and Dhuhr logged in Prayer Focus
@@ -57,7 +58,7 @@ void main() {
   );
 
   test('Only prayers present in today focus log remain checked', () async {
-    final todayKey = await IslamicDay.todayKey();
+    final todayKey = PrayerDayHelper.getActivePrayerCycleDate();
     final prefs = CacheHelper.prefs;
     await prefs.setString(
       'temp_prayers',
@@ -91,7 +92,7 @@ void main() {
   test(
     'Friday (الجمعة) prayer in Prayer Focus maps to Dhuhr (الظهر) in accountability',
     () async {
-      final todayKey = await IslamicDay.todayKey();
+      final todayKey = PrayerDayHelper.getActivePrayerCycleDate();
       final prefs = CacheHelper.prefs;
 
       final focusLog = {
@@ -111,6 +112,35 @@ void main() {
       expect(tempPrayersRaw, isNotNull);
       final Map<String, dynamic> tempPrayers = json.decode(tempPrayersRaw!);
       expect(tempPrayers['الظهر'], isTrue);
+    },
+  );
+
+  test(
+    'Pre-fix Maghrib-key focus log is still read via fallback, stats land under the active key',
+    () async {
+      // A focus log written before the Fajr-based key (Rule 26, D1) used the
+      // Maghrib key. The sync must still merge it, and stats must be written
+      // under the active (Fajr) key only.
+      final activeKey = PrayerDayHelper.getActivePrayerCycleDate();
+      final maghribKey = await IslamicDay.todayKey();
+      final prefs = CacheHelper.prefs;
+      await prefs.setString(
+        'prayer_focus_log_$maghribKey',
+        json.encode({
+          'الفجر': {'status': 'ontime'},
+        }),
+      );
+
+      await AccountabilitySyncService.syncAndSaveTodayStats();
+
+      final tempPrayers = json.decode(prefs.getString('temp_prayers')!)
+          as Map<String, dynamic>;
+      expect(tempPrayers['الفجر'], isTrue);
+
+      final statsRaw = prefs.getString('stats_$activeKey');
+      expect(statsRaw, isNotNull);
+      final Map<String, dynamic> stats = json.decode(statsRaw!);
+      expect(stats['date'], equals(activeKey));
     },
   );
 }

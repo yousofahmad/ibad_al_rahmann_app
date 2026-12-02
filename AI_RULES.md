@@ -58,7 +58,7 @@
 
 ## 9. Salati (Prayer Focus) Stats, Colors & 10s Confirmation Timer
 - **Stats Accuracy**: NEVER count future days of the week or unarrived prayers today as "missed" ("فائتة"). Only count prayers whose time has actually passed.
-- **Theme Standard**: Remove all arbitrary green/teal colors; strictly use the app's gold theme palette (`AppColors.gold` / `#D0A871`).
+- **Theme Standard**: Remove all arbitrary green/teal colors; strictly use the app's gold theme palette (`AppColors.gold` / `#D0A871`). Gold-only applies to theme elements (buttons, titles, accents); the orange/yellow/red late/missed status colours are status semantics and stay as they are (user decision 2026-12-02, D5).
 - **10-Second Countdown Timer**: In both Native Kotlin overlay (`PrayerFocusOverlay.kt`) and Flutter modal (`prayer_alert_modal.dart`), the "صليتُ والله ✓" button MUST enforce a 10-second countdown timer `(10)...(1)` before becoming enabled/clickable to prevent accidental taps.
 - **Home Screen Grid Title**: Title texts with ShaderMask (e.g. "صلاتي") must use `BlendMode.srcIn` with extra vertical bounds to ensure letters with descenders (e.g. dots of `ي`) are 100% golden.
 
@@ -70,7 +70,7 @@
 - **Single Notification Guarantee**: Khatma daily wird alarms must have unique, deterministic IDs and cancel prior alarms before scheduling to prevent duplicate notifications firing at the same minute.
 - **Friday Notifications**: Surat Al-Kahf and Friday Salawat reminders scheduled on Thursday night (after Isha) and Friday daytime (1 hour after Fajr).
 - **Sound Clashes & Queuing**: Multiple simultaneous audible notifications are queued and spaced out sequentially via `NotificationQueueManager` (except for paired morning/evening azkar with ruqyah).
-- **Wird Button State**: When opening a Wird for the first time, update state so the action button immediately reads "أكمل قراءة الورد".
+- **Wird Button State**: Before a Wird is opened for the first time the action button reads "اقرأ الورد"; once it has been opened it reads "أكمل القراءة", even if the reader is still on the first page. The state is a persisted per-Wird opened flag (`wird_opened_<khatmaId>_<wirdIndex>`, set when the Wird screen opens), not the saved page — the saved page (`> 0`) is only a fallback for Wirds already in progress.
 - **Safe Image Export**: When capturing/exporting Wird pages, ensure route navigation does not pop the underlying view, and if the user is in Min view, switch to Full view for high-quality capture.
 
 ## 12. Share Card Layout & Natural Typography
@@ -115,7 +115,7 @@
 
 ## 22. Accountability Auto-Track
 - Completing a Wird (Khatma) in `isolated_wird_screen.dart` MUST call `DailyTrackerService.markWirdDone(wirdTitle)` automatically — the user should not need to manually tick a checkbox.
-- Completing Surah Al-Kahf on Friday MUST call `DailyTrackerService.markKahfDone()`. The Kahf checkbox in "حاسب نفسك" appears ONLY on Fridays.
+- Completing Surah Al-Kahf during the Islamic Friday window (Thursday Maghrib → Friday Maghrib) MUST call `DailyTrackerService.markKahfDone()`. The Kahf checkbox in "حاسب نفسك" appears for the whole Islamic Friday window — from Maghrib on Thursday until Maghrib on Friday — not civil-Friday-only (user decision 2026-12-02, proposal #4).
 - A Salawat Al-Nabi counter (numeric, not just a checkbox) MUST be present in the Quran section of "حاسب نفسك", saved per-day and persisted across app restarts.
 
 ## 23. Flip to Silence (قلب الهاتف للصمت)
@@ -137,10 +137,10 @@
 - Never leave an empty group header or collapsed empty container in the system notification shade.
 
 ## 26. Isha Validity Window & Post-Midnight Date Resolution (دورة صلاة العشاء بعد منتصف الليل وحتى الفجر)
-- The validity window for Isha prayer extends from evening (after Maghrib) throughout the night until Fajr adhan / alert.
-- If a user records, toggles, or confirms Isha between 00:00:00 (midnight) and today's Fajr: the prayer MUST be recorded under the active night's date key (yesterday's date / active prayer cycle), NEVER under the upcoming unarrived Isha of the new civil day.
-- In "صلاتي", "حاسب نفسك", and Native Kotlin overlay (`PrayerFocusOverlay.kt`), date resolution for Isha past midnight must target yesterday's log (`prayer_focus_log_$yesterdayKey`), preserving streak, stats, and today's upcoming Isha.
-- Daily accountability reset in `DailyTrackerService.initStatsForToday()` transitions at Fajr rather than wiping at 00:00 midnight.
+- One prayer-cycle date key, shared identically by Dart and Kotlin: the civil date, except Isha between 00:00 and Fajr → yesterday's civil key (user decision 2026-12-02, D1 option b — post-midnight Isha belongs to the previous night).
+- All three writers (صلاتي screen, native overlay, حاسب نفسك write-back) and the streak/stats readers use that one key.
+- If a user records, toggles, or confirms Isha between 00:00:00 (midnight) and today's Fajr: the prayer MUST be recorded under yesterday's log (`prayer_focus_log_$yesterdayKey`), NEVER under the upcoming unarrived Isha of the new civil day — preserving streak, stats, and today's upcoming Isha.
+- The daily accountability reset transitions at Fajr, never at midnight and never at Maghrib.
 
 ## 27. **التاريخ المصري في النتيجة وصفحة المواقيت — تأكيد المستخدم**:
     - لهذا النطاق تحديدًا، جدول الهيئة المصرية العامة للمساحة هو الأساس الوطني الموحد، ولا يوجد اختيار محافظة ولا جلب مواقيت من المصدر.
@@ -148,6 +148,7 @@
     - الاختلاف الأول لا يغير التاريخ ولا يحفظ تصحيحًا ولا يطلب تأكيدًا؛ تعاد مقارنة المصدرين لاحقًا. لا يُطلب التأكيد إلا بعد نجاح مقارنتين مستقلتين لنفس اليوم وزوج القيم بفاصل ساعة على الأقل؛ الذاكرة والضغط المتكرر وفشل الشبكة لا تثبت الاستمرار، وزوال الاختلاف يمسح الاشتباه.
     - عند استمرار الاختلاف فقط يُطلب تأكيد المعروض أو أقل/أكثر بيوم بالقيم الصريحة. يُحفظ الاختيار مستقلاً ويُتبع حتى يوم 29، وعنده يعاد التحقق؛ التأكيد الجديد مشروط باستمرار الاختلاف لا بمجرد بلوغ 29. لا يُمدد التصحيح عبر حد شهر مفترض ولا تستعمل مكتبة هجري لهذا النطاق.
     - هذه القاعدة تعلو قواعد ICU والإزاحات العامة للشاشتين فقط؛ لا تتغير حسابات الصلاة والإشعارات وودجت أندرويد.
+    - هذه القاعدة تخص نطاق عرض النتيجة وصفحة المواقيت فقط. أما تواريخ الإشعارات الهجرية فدار الإفتاء هي الأساس عند الاتصال بالإنترنت — انظر القاعدة 31.
 
 ## 28. Background Diagnostics, Privacy & Worktree Preservation (تأكيد المستخدم)
 - Any important scheduled, background, asynchronous, network, download, sync, image-export, widget, notification, or recovery operation that can be delayed, interrupted, retried, or fail MUST write useful diagnostic events to the app log. At minimum, record the operation/source and trigger, the requested/expected schedule time when one exists, actual start and finish times, elapsed duration, outcome, a safe failure reason, and retry/backoff information when applicable. Distinguish a requested schedule from the platform's actual delivery time; never imply an exact run time where Android only provides best-effort scheduling.
@@ -160,3 +161,17 @@
 ## 29. Application Version Consistency
 - Whenever the application version or build number changes, update every authoritative version/build declaration and every intentional display, release-note, diagnostic, or platform registration that duplicates it; keep runtime diagnostic/version displays sourced from installed package metadata rather than literals.
 - Search the repository for the previous version/build values and verify no stale application-version references remain. Do not change backup, database, asset, or other schema versions unless that schema itself is intentionally migrated.
+
+## 30. Snooze / Overlay Must Never Wake the Screen
+- The Prayer Focus overlay (adhan, pre-adhan, and snooze re-show) must NEVER turn the screen on. `FLAG_TURN_SCREEN_ON` and `FLAG_KEEP_SCREEN_ON` are forbidden anywhere in the overlay path.
+- If the screen is off when an overlay fires, the overlay is armed (window added with `FLAG_SHOW_WHEN_LOCKED`, retained by WindowManager) and appears when the user turns the screen on; a pending-overlay record (60-minute expiry) is consumed by `ScreenUnlockReceiver` on screen-on as a safety net.
+- The phone may be in a pocket — a self-waking screen is a defect, not a feature.
+
+## 31. Dar Al-Ifta Primary for NOTIFICATION Hijri Dates Only
+- For notification Hijri dates only, Dar Al-Ifta is primary when online: a fresh Dar value for the exact civil day overrides the Survey Authority row. The Survey table is the backup.
+- Past the end of the loaded table only, continue the month's days from the latest verified Dar observation (`dar_bridge`), never assuming a 30-day month — a day-29 anchor leaves the next day unknown (strict null). Interior gaps stay strict null.
+- This does NOT change the calendar / prayer-times display scope (Rule 27: the Survey table remains authoritative there).
+
+## 32. Fixed Night Update from BOTH Sources, 00:30 + 01:30 Retry
+- A fixed night update runs at 00:30 with a 01:30 retry, refreshing from BOTH Dar Al-Ifta (daily date) and the Survey Authority (annual/monthly table) and writing both into the Dart sync state, so the midnight notification-scheduling run sees fresh values.
+- The 00:30 fetch decides day 30 vs the new month (day-29 check); the 01:30 retry covers a late Dar update or a failed first fetch.

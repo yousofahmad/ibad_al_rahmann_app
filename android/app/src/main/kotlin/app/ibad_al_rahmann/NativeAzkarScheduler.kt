@@ -149,10 +149,22 @@ object NativeAzkarScheduler {
                 val json = org.json.JSONObject(value)
                 val khatmaId   = json.optString("id", khatmaKey)
                 val cleanId    = if (khatmaId.startsWith("khatma_")) khatmaId.removePrefix("khatma_") else khatmaId
-                val idBase     = 100000 + (cleanId.hashCode().let { if (it < 0) -it else it } % 40000) * 10
+                // P3-9: prefer the persistent per-khatma slot allocated by
+                // Dart (NotificationService.khatmaIdBaseFor, stored as
+                // flutter.khatma_alarm_slot_<cleanId>); fall back to the
+                // legacy hash base for khatmas with no slot yet (created
+                // before the slot change, or Dart has not run
+                // rescheduleWird since). Same 80-wide spacing as Dart.
+                val slotNumber = spFlutter.all["flutter.khatma_alarm_slot_$cleanId"] as? Number
+                val idBase = if (slotNumber != null) {
+                    100000 + (slotNumber.toInt() % 6250) * 80
+                } else {
+                    100000 + (cleanId.hashCode().let { if (it < 0) -it else it } % 40000) * 10
+                }
 
-                // Cancel previous alarms for this khatma first to avoid duplicate notifications
-                for (c in 0..30) {
+                // Cancel previous alarms for this khatma first to avoid duplicate notifications.
+                // Sweep the full 80-id slot span (Dart cancels 80 too).
+                for (c in 0..79) {
                     cancelAlarm(context, editor, idBase + c)
                 }
 

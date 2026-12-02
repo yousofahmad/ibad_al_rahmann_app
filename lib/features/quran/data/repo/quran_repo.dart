@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
@@ -50,15 +52,38 @@ class QuranRepo {
     );
   }
 
-  // Guards to avoid feedback loops when syncing controllers
+  // Guards to avoid feedback loops when syncing controllers.
+  // They are only ever held inside queued operations (see [_enqueue]),
+  // so overlapping calls can no longer interleave and clear each
+  // other's guard, and an event arriving while a guard is set is
+  // queued behind the running sync instead of being dropped.
   bool _suppressQuranChanged = false;
   bool _suppressPagesChanged = false;
   bool _suppressSurahsChanged = false;
 
+  // Serial queue for all sync operations. Every public sync entry point
+  // runs through this chain, in call order, so two overlapping syncs
+  // (fast swiping, overlapping navigations) execute one after the other
+  // instead of interleaving across awaits.
+  Future<void> _syncQueue = Future.value();
+
+  Future<T> _enqueue<T>(Future<T> Function() op) {
+    final run = _syncQueue.then((_) => op());
+    _syncQueue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  /// Surah currently tracked as the sync anchor (test hook).
+  @visibleForTesting
+  int get currentSurah => _currentSurah;
+
   // Track current surah to detect changes
   int _currentSurah = 1;
 
-  Future<void> jumpToPage(int pageIndex) async {
+  Future<void> jumpToPage(int pageIndex) =>
+      _enqueue(() => _jumpToPage(pageIndex));
+
+  Future<void> _jumpToPage(int pageIndex) async {
     _suppressQuranChanged = true;
     try {
       if (minQuranController.hasClients) {
@@ -77,7 +102,10 @@ class QuranRepo {
   }
 
   // Navigation and sync logic
-  Future<void> navigateToPage(int pageIndex) async {
+  Future<void> navigateToPage(int pageIndex) =>
+      _enqueue(() => _navigateToPage(pageIndex));
+
+  Future<void> _navigateToPage(int pageIndex) async {
     _suppressQuranChanged = true;
     try {
       final List<Future<void>> anims = [];
@@ -107,7 +135,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> navigateToVerse(int surahNumber, int verseNumber) async {
+  Future<void> navigateToVerse(int surahNumber, int verseNumber) =>
+      _enqueue(() => _navigateToVerse(surahNumber, verseNumber));
+
+  Future<void> _navigateToVerse(int surahNumber, int verseNumber) async {
     // Compute target 0-based page for the verse
     final int page = MushafPagination.pageForAyah(surahNumber, verseNumber) - 1;
 
@@ -137,7 +168,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> navigateToSurah(int surahNumber) async {
+  Future<void> navigateToSurah(int surahNumber) =>
+      _enqueue(() => _navigateToSurah(surahNumber));
+
+  Future<void> _navigateToSurah(int surahNumber) async {
     final List<int> surahPages = [MushafPagination.pageForAyah(surahNumber, 1)];
     final int page = surahPages.first - 1;
 
@@ -167,7 +201,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> onQuranPageChanged(int pageIndex) async {
+  Future<void> onQuranPageChanged(int pageIndex) =>
+      _enqueue(() => _onQuranPageChanged(pageIndex));
+
+  Future<void> _onQuranPageChanged(int pageIndex) async {
     if (_suppressQuranChanged) return;
 
     final int target = pageIndex;
@@ -218,7 +255,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> onPagesListChanged(int pageIndex) async {
+  Future<void> onPagesListChanged(int pageIndex) =>
+      _enqueue(() => _onPagesListChanged(pageIndex));
+
+  Future<void> _onPagesListChanged(int pageIndex) async {
     if (_suppressPagesChanged) return;
 
     _suppressQuranChanged = true;
@@ -243,9 +283,12 @@ class QuranRepo {
     }
   }
 
-  Future<void> onSurahListChanged(int surahIndex) async {
+  Future<void> onSurahListChanged(int surahIndex) =>
+      _enqueue(() => _onSurahListChanged(surahIndex));
+
+  Future<void> _onSurahListChanged(int surahIndex) async {
     if (_suppressSurahsChanged) return;
-    await navigateToSurah(surahIndex + 1);
+    await _navigateToSurah(surahIndex + 1);
   }
 
   int _getSurahNumByPage(int pageNumber) {
@@ -275,7 +318,11 @@ class QuranRepo {
 
   //! Used to initialize all controllers after switching from full to mini layout
   //! Also used to initialize with cached page on app start
-  void initControllers(int pageNumber) async {
+  void initControllers(int pageNumber) {
+    unawaited(_enqueue(() => _initControllers(pageNumber)));
+  }
+
+  Future<void> _initControllers(int pageNumber) async {
     final int surahNumber = _getSurahNumByPage(pageNumber + 1);
     _suppressQuranChanged = true;
     _suppressPagesChanged = true;

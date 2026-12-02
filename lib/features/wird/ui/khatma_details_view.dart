@@ -21,6 +21,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:ibad_al_rahmann/core/helpers/fonts_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 import '../bloc/khatma_cubit.dart';
+import '../services/wird_opened.dart';
 import '../../quran/bloc/quran/quran_cubit.dart';
 import '../../quran/bloc/verse_player/verse_player_cubit.dart';
 import '../../quran/data/repo/quran_repo.dart';
@@ -80,7 +81,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           'wird_${khatma.id}_${currentWirdIndex}_current_page',
         ) ??
         0;
-    final hasStartedReading = savedPage > 0;
+    // D3 (Rule 11): the button reads "أكمل القراءة" once the Wird has been
+    // opened, even on page 1 — the opened flag, not the saved page, decides.
+    // savedPage > 0 stays as a fallback for Wirds already in progress.
+    final hasStartedReading =
+        isWirdOpened(khatma.id, currentWirdIndex) || savedPage > 0;
 
     return Stack(
       children: [
@@ -285,7 +290,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                             ),
                             label: Text(
                               hasStartedReading
-                                  ? "تابع قراءة الورد"
+                                  ? "أكمل القراءة"
                                   : "اقرأ الورد",
                               style: const TextStyle(
                                 color: Color(0xFFB58B54),
@@ -355,6 +360,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               CacheHelper.prefs.setInt(
                                 'wird_${khatma.id}_${currentWirdIndex}_current_page',
                                 0,
+                              );
+                              // D3 (Rule 11): the completed Wird is done, not
+                              // "to continue" — clear its opened flag too.
+                              unawaited(
+                                clearWirdOpened(khatma.id, currentWirdIndex),
                               );
                               if (!context.mounted) return;
                               if (isFinished) {
@@ -1698,7 +1708,6 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                   startAyah: widget.startAyah,
                   endSuraNumber: widget.endSuraNumber,
                   endAyah: widget.endAyah,
-                  collapseOutOfRange: true,
                   isZoomEnabled: false,
                   paperColorOverride: savedColor,
                   textColorOverride: textColor,

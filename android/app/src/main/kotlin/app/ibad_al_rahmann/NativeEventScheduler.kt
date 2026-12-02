@@ -4,16 +4,24 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import java.util.Calendar
 
 /**
  * Native event scheduling boundary. Seasonal/night/fasting notifications are
  * owned by Flutter notification_service; keeping a second native owner caused
- * duplicate notifications. Native owns only the midnight refresh wake-up.
+ * duplicate notifications.
+ *
+ * P3-1: this object no longer arms the midnight refresh. It used to schedule
+ * its own 9999 alarm (00:00:01, payload "sync_only") while
+ * WidgetUpdateHelper.scheduleMidnightRefresh armed a second 9999 (00:01,
+ * full refresh) — PendingIntent identity ignores extras, so
+ * FLAG_UPDATE_CURRENT let whichever ran last silently replace the other.
+ * WidgetUpdateHelper is now the single owner of 9999 (armed from every
+ * scheduleToday run and re-armed by the 9999 branch itself); the
+ * "sync_only" branch in AlarmReceiver is kept only for stale intents
+ * from older app versions. This function keeps only the legacy
+ * 2000-2007 cleanup.
  */
 object NativeEventScheduler {
-    private const val ID_MIDNIGHT_REFRESH = 9999
     private val LEGACY_EVENT_IDS = 2000..2007
 
     fun scheduleEvents(context: Context, todayEpochs: LongArray, tomorrowFajrEpoch: Long) {
@@ -45,35 +53,6 @@ object NativeEventScheduler {
                     legacyPendingIntent.cancel()
                 }
             } catch (_: Exception) { }
-        }
-
-        val now = System.currentTimeMillis()
-        val midnight = Calendar.getInstance().apply {
-            timeInMillis = now
-            add(Calendar.DAY_OF_YEAR, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 1)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (midnight.timeInMillis <= now) return
-
-        val intent = Intent(context, AlarmReceiver::class.java).apply {
-            putExtra("payload", "sync_only")
-            putExtra("alarm_id", ID_MIDNIGHT_REFRESH)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            context, ID_MIDNIGHT_REFRESH, intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            alarmManager.setAlarmClock(
-                AlarmManager.AlarmClockInfo(midnight.timeInMillis, pendingIntent), pendingIntent
-            )
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP, midnight.timeInMillis, pendingIntent
-            )
         }
     }
 }

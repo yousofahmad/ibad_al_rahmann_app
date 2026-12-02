@@ -1025,8 +1025,20 @@ class NotificationService {
     final cleanId = id.startsWith('khatma_')
         ? id.replaceFirst('khatma_', '')
         : id;
-    int idBase = 100000 + (_javaStringHashCode(cleanId) % 40000) * 10;
-    List<int> ids = List.generate(80, (i) => idBase + i);
+    final prefs = await SharedPreferences.getInstance();
+    final ids = <int>[];
+    // P3-9: cancel the slot-derived alarms (no allocation on cancel — a
+    // khatma being deleted must not burn a fresh slot).
+    final slot = prefs.getInt('khatma_alarm_slot_$cleanId');
+    if (slot != null && slot >= 0 && slot < _khatmaSlotMax) {
+      ids.addAll(List.generate(80, (i) => khatmaIdBaseForSlot(slot) + i));
+    }
+    ids.addAll(
+      List.generate(
+        80,
+        (i) => (100000 + (_javaStringHashCode(cleanId) % 40000) * 10) + i,
+      ),
+    );
     ids.addAll(
       List.generate(80, (i) => (100000 + (id.hashCode.abs() % 40000) * 10) + i),
     ); // Legacy cancel
@@ -1109,6 +1121,52 @@ class NotificationService {
     return h.abs();
   }
 
+  // ─── Khatma alarm slots (P3-9) ─────────────────────────────────────────
+  //
+  // Alarm IDs for one khatma used to be derived purely from a hash of its
+  // id (hash % 40000) — two khatmas hashing to the same value shared alarm
+  // IDs and cross-cancelled each other, and hashes less than 8 apart
+  // overlapped too (the live span is 25 ids, the cancel sweep 80, while
+  // hash slots were only 10 apart). Each khatma now owns a persistent
+  // slot, allocated once and stored in SharedPreferences
+  // (khatma_alarm_slot_<cleanId>, counter khatma_alarm_slot_next).
+  // Slots are 80 wide so neither the live span (0..24) nor the 80-id
+  // cancel sweep can overlap the next slot; the wird range 100000..600000
+  // holds 6250 slots — a user will never create that many khatmas.
+  // NativeAzkarScheduler.scheduleWird reads the same slot from
+  // FlutterSharedPreferences on boot and falls back to the legacy hash
+  // base for khatmas that have no slot yet, so Dart and Kotlin agree.
+  // Slots are never freed on delete (no reuse bookkeeping needed).
+  static const int _khatmaSlotSpan = 80;
+  static const int _khatmaSlotMax = 6250;
+
+  static int khatmaIdBaseForSlot(int slot) => 100000 + slot * _khatmaSlotSpan;
+
+  /// Returns the alarm-ID base for [cleanId], allocating a persistent slot
+  /// on first use. If the slot space is ever exhausted (6250 khatmas —
+  /// practically unreachable), falls back to the legacy hash-derived base
+  /// so scheduling still works, self-consistently.
+  static Future<int> khatmaIdBaseFor(
+    String cleanId,
+    SharedPreferences prefs,
+  ) async {
+    final slotKey = 'khatma_alarm_slot_$cleanId';
+    var slot = prefs.getInt(slotKey);
+    if (slot == null || slot < 0 || slot >= _khatmaSlotMax) {
+      slot = prefs.getInt('khatma_alarm_slot_next') ?? 0;
+      if (slot >= _khatmaSlotMax) {
+        AppLogger.log(
+          'NotificationService',
+          'Khatma alarm slot space exhausted — falling back to hash base for $cleanId',
+        );
+        return 100000 + (_javaStringHashCode(cleanId) % 40000) * 10;
+      }
+      await prefs.setInt(slotKey, slot);
+      await prefs.setInt('khatma_alarm_slot_next', slot + 1);
+    }
+    return khatmaIdBaseForSlot(slot);
+  }
+
   static Future<void> _scheduleKhatmaNotifications(
     KhatmaModel khatma,
     SharedPreferences prefs,
@@ -1116,7 +1174,8 @@ class NotificationService {
     final cleanId = khatma.id.startsWith('khatma_')
         ? khatma.id.replaceFirst('khatma_', '')
         : khatma.id;
-    int idBase = 100000 + (_javaStringHashCode(cleanId) % 40000) * 10;
+    // P3-9: persistent per-khatma slot instead of a pure hash base.
+    int idBase = await khatmaIdBaseFor(cleanId, prefs);
     final now = DateTime.now();
 
     // Cancel existing khatma alarms first to avoid duplicates when rescheduleWird is called multiple times.

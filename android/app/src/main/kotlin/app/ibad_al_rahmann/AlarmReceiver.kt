@@ -157,6 +157,53 @@ class AlarmReceiver : BroadcastReceiver() {
             refreshFromStoredEpochs(context)
             WidgetUpdateHelper.scheduleMidnightRefresh(context)
             WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
+            // P3-7 (Rule 28): night-before check that Fajr is armed for the
+            // new day. Strict (no fired-grace): the refresh just ran, so a
+            // missing 100 here is a real gap, not a rebuild in flight.
+            val missingAfterMidnight = NativePrayerScheduler.verifyAdhanAlarms(context, applyFiredGrace = false)
+            if (missingAfterMidnight.contains(100)) {
+                NativeLogger.log(context, "Night-before check: Fajr adhan (100) NOT armed after midnight refresh — missing: $missingAfterMidnight")
+            } else {
+                NativeLogger.log(context, "Night-before check: Fajr adhan armed for the new day.")
+            }
+            // Proposal #17: persist when this midnight refresh ran so the
+            // صلاتي screen can show the healthy state (not just the
+            // missing-adhan banner). Written after the refresh work above,
+            // so only a completed refresh counts.
+            try {
+                context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                    .edit().putLong("flutter.last_midnight_refresh_ms", System.currentTimeMillis()).apply()
+            } catch (e: Exception) {
+                NativeLogger.log(context, "Midnight refresh timestamp write failed: ${e.message}")
+            }
+            return
+        }
+
+        // ── Pre-Fajr self-check (Proposal #15) ──────────────────────────
+        // ~30 min before Fajr: if alarm 100 is missing (e.g. the midnight
+        // refresh was lost), re-run scheduleToday now so Fajr still fires.
+        // No notification — this alarm is purely a verification. Checked
+        // against 100 specifically (not verifyAdhanAlarms' 110-covering):
+        // at Fajr-30min, a surviving 110 is tomorrow's Fajr, not today's.
+        // The check time is persisted for the صلاتي diagnostics.
+        if (alarmId == NativePrayerScheduler.PRE_FAJR_SELF_CHECK_ALARM_ID) {
+            try {
+                val fajrArmed = NativePrayerScheduler.isAdhanAlarmScheduled(context, 100)
+                context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                    .edit().putLong("flutter.last_prefajr_check_ms", System.currentTimeMillis()).apply()
+                if (!fajrArmed) {
+                    NativeLogger.log(context, "Pre-Fajr self-check: Fajr adhan (100) MISSING — re-running scheduleToday")
+                    try {
+                        NativePrayerScheduler.scheduleToday(context)
+                    } catch (e: Exception) {
+                        NativeLogger.log(context, "Pre-Fajr self-check reschedule failed: ${e.javaClass.simpleName}: ${e.message}")
+                    }
+                } else {
+                    NativeLogger.log(context, "Pre-Fajr self-check: Fajr adhan (100) armed.")
+                }
+            } catch (e: Exception) {
+                NativeLogger.log(context, "Pre-Fajr self-check failed: ${e.javaClass.simpleName}: ${e.message}")
+            }
             return
         }
         
@@ -205,6 +252,21 @@ class AlarmReceiver : BroadcastReceiver() {
         // If it's a prayer alarm (100-104), update widget and notification autonomously
         if (alarmId in 100..104 || alarmId == 110) {
             WidgetUpdateHelper.onPrayerAlarmFired(context, alarmId)
+
+            // P3-7 (Rule 28): log the scheduled trigger vs the actual fire
+            // time, so a late/early adhan is distinguishable in
+            // native_prayer_log.txt. Also remember the fire so
+            // verifyAdhanAlarms can tell a just-fired alarm (replacement
+            // in flight) from a genuinely missing one (P3-5).
+            val firedAtMs = System.currentTimeMillis()
+            val scheduledEpoch = readScheduledEpoch(context, alarmId)
+            if (scheduledEpoch != null) {
+                NativeLogger.log(context, "Adhan fired: alarmId=$alarmId scheduledEpoch=$scheduledEpoch firedAt=$firedAtMs driftMs=${firedAtMs - scheduledEpoch}")
+            } else {
+                NativeLogger.log(context, "Adhan fired: alarmId=$alarmId firedAt=$firedAtMs (no scheduled epoch recorded)")
+            }
+            context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
+                .putLong("alarm_${alarmId}_last_fired_ms", firedAtMs).apply()
 
             // ── Prayer Focus Overlay (شاشة التركيز) ──────────────────────────
             // PRAYER_IDS fixed: 100=Fajr, 101=Dhuhr, 102=Asr, 103=Maghrib, 104=Isha
@@ -390,8 +452,13 @@ class AlarmReceiver : BroadcastReceiver() {
             var skipNotif = isNotificationExplicitlyDisabled(context, alarmId, soundName)
             if (!skipNotif) {
                 if (alarmId == 950 || alarmId in 8000..8999) {
-                    // Salawat range (8000+) uses general quiet_hours (ignore toggle, always enforce)
-                    if (isInQuietHours(context, "quiet_hours", true)) {
+                    // Salawat range (8000+) uses general quiet_hours — Rule 19:
+                    // only when the quiet-hours toggle is ON. No toggle
+                    // exists in settings (only the hours are exposed), so
+                    // an absent pref defaults to ON — preserving the
+                    // pre-P2-4 behaviour. An explicitly-set false is
+                    // still honoured.
+                    if (isInQuietHours(context, "quiet_hours", defaultEnabled = true)) {
                         skipNotif = true
                     }
                 } else if (alarmId in 9000..9199) {
@@ -461,9 +528,19 @@ class AlarmReceiver : BroadcastReceiver() {
         return false
     }
 
-    private fun isInQuietHours(context: Context, prefix: String, ignoreEnabledFlag: Boolean = false): Boolean {
+    private fun isInQuietHours(context: Context, prefix: String, ignoreEnabledFlag: Boolean = false, defaultEnabled: Boolean = false): Boolean {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val isEnabled = prefs.getBoolean("flutter.${prefix}_enabled", false) || prefs.getBoolean("${prefix}_enabled", false)
+        // The toggle pref is only honoured when it actually exists: a plain
+        // getBoolean(default) would let an absent twin key override an
+        // explicitly-set false. When neither key exists, fall back to
+        // defaultEnabled (true for Salawat — no switch in settings, so the
+        // hours imply ON; false for Takbeerat, its pre-existing default).
+        val hasToggle = prefs.contains("flutter.${prefix}_enabled") || prefs.contains("${prefix}_enabled")
+        val isEnabled = if (hasToggle) {
+            prefs.getBoolean("flutter.${prefix}_enabled", false) || prefs.getBoolean("${prefix}_enabled", false)
+        } else {
+            defaultEnabled
+        }
         if (!isEnabled && !ignoreEnabledFlag) return false
         
         // Flutter's shared_preferences stores ints as Longs on Android.
@@ -768,6 +845,31 @@ class AlarmReceiver : BroadcastReceiver() {
             if (bits != -1L) bits.toInt() else prefs.getInt(key, defValue)
         } catch (e: Exception) {
             try { prefs.getInt(key, defValue) } catch (e2: Exception) { defValue }
+        }
+    }
+
+    /**
+     * Scheduled trigger for [alarmId] as persisted by scheduleSingleAlarm /
+     * MainActivity.scheduleAlarmInternal (AzkarNativePrefs alarm_<id>_year /
+     * month / day / hour / minute), or null when nothing was recorded.
+     * Used by the P3-7 scheduled-vs-actual fire log.
+     */
+    private fun readScheduledEpoch(context: Context, alarmId: Int): Long? {
+        return try {
+            val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+            if (!prefs.contains("alarm_${alarmId}_year")) return null
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, prefs.getInt("alarm_${alarmId}_year", 1970))
+                set(Calendar.MONTH, prefs.getInt("alarm_${alarmId}_month", 1) - 1)
+                set(Calendar.DAY_OF_MONTH, prefs.getInt("alarm_${alarmId}_day", 1))
+                set(Calendar.HOUR_OF_DAY, prefs.getInt("alarm_${alarmId}_hour", 0))
+                set(Calendar.MINUTE, prefs.getInt("alarm_${alarmId}_minute", 0))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            cal.timeInMillis
+        } catch (_: Exception) {
+            null
         }
     }
 

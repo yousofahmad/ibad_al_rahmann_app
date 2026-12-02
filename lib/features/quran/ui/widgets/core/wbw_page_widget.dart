@@ -36,10 +36,6 @@ class WbwPageWidget extends StatefulWidget {
   final Color? paperColorOverride;
   final bool isSeamlessScroll;
 
-  /// When true, lines that have no visible content (outside the rub' range)
-  /// are fully collapsed to zero height, showing only the portion of the page
-  /// that belongs to the current Rub' (quarter).
-  final bool collapseOutOfRange;
   final VoidCallback? onPageLoaded;
 
   const WbwPageWidget({
@@ -55,7 +51,6 @@ class WbwPageWidget extends StatefulWidget {
     this.textColorOverride,
     this.paperColorOverride,
     this.isSeamlessScroll = false,
-    this.collapseOutOfRange = false,
     this.isLandscape = false,
     this.onPageLoaded,
   });
@@ -426,7 +421,7 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
             width: double.infinity,
             color: Colors.transparent,
             padding: EdgeInsets.only(
-              right: isTablet ? 24 : 16,
+              right: isTablet ? 32 : 22,
               left: isTablet ? 24 : 16,
               top: 4,
               bottom: 4,
@@ -453,7 +448,7 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                               fontFamily: AppConsts.quranCommon,
                               color: headerTextColor,
                               fontSize: hizbText.isNotEmpty
-                                  ? (isTablet ? 24 : 16)
+                                  ? (isTablet ? 24 : 18)
                                   : (isTablet ? 28 : 20),
                               height: 1.0,
                             ),
@@ -750,7 +745,9 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                             isPlayingThisAyah && !isWbwMode;
 
                         final bool isMarkerHighlighted =
-                            (isVerseHighlighted || isSelectedOrNav);
+                            (isVerseHighlighted ||
+                            isSelectedOrNav ||
+                            isWordActive);
 
                         Color textColor =
                             widget.textColorOverride ??

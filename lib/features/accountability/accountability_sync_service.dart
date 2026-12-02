@@ -1,10 +1,8 @@
-import 'package:adhan/adhan.dart';
 import 'dart:convert';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/islamic_day.dart';
 import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
-import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'accountability_prayer_status.dart';
 
 class AccountabilitySyncService {
@@ -75,12 +73,17 @@ class AccountabilitySyncService {
   }
 
   static bool _isPrayerPast(String prayerName) {
-    final times = PrayerService().getPrayerTimes();
+    // Due times are the active cycle day's (before Fajr: yesterday's), so
+    // at 03:00 last night's Isha still counts as due (P2-3).
+    final times = PrayerDayHelper.getActiveCyclePrayerTimes();
     return AccountabilityPrayerStatus.isPast(prayerName, times);
   }
 
   static Future<void> syncAndSaveTodayStats() async {
     final prefs = CacheHelper.prefs;
+    // todayKey is the pre-fix Maghrib key, kept ONLY as a fallback read for
+    // focus logs written before the Fajr-based key (Rule 26, D1). Stats are
+    // written under the active (Fajr) key only.
     final todayKey = await IslamicDay.todayKey();
     final activeKey = PrayerDayHelper.getActivePrayerCycleDate();
 
@@ -158,10 +161,5 @@ class AccountabilitySyncService {
       'total': totalScore,
     };
     await prefs.setString('stats_$activeKey', json.encode(dailyData));
-    if (activeKey != todayKey) {
-      final todayData = Map<String, dynamic>.from(dailyData)
-        ..['date'] = todayKey;
-      await prefs.setString('stats_$todayKey', json.encode(todayData));
-    }
   }
 }

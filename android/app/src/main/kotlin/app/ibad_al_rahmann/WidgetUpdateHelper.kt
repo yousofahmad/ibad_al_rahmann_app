@@ -176,22 +176,61 @@ object WidgetUpdateHelper {
             // setAlarmClock (not setExactAndAllowWhileIdle): the midnight
             // refresh is what rebuilds tomorrow's Fajr adhan — if Doze
             // defers it, Fajr never gets scheduled. Same approach as
-            // NativeEventScheduler. A SecurityException (exact-alarm access
-            // revoked) must not silently lose the refresh: retry in 5 min.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(cal.timeInMillis, pendingIntent), pendingIntent)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pendingIntent)
-            }
+            // NativePrayerScheduler.scheduleSingleAlarm. A SecurityException
+            // (exact-alarm access revoked) must not silently lose the
+            // refresh: scheduleExactOrInexact falls back to inexact, and
+            // only a failure of both arms the chained retry below.
+            scheduleExactOrInexact(context, alarmManager, cal.timeInMillis, pendingIntent)
         } catch (e: Exception) {
             NativeLogger.log(context, "Midnight refresh scheduling failed (${e.javaClass.simpleName}): ${e.message} — retrying in 5 min")
             retryMidnightRefresh(context)
         }
     }
 
-    fun retryMidnightRefresh(context: Context) {
+    /**
+     * P2-6 (Rule 28): try setAlarmClock, fall back to setAndAllowWhileIdle
+     * when exact-alarm access is unavailable/revoked — mirroring
+     * MainActivity.scheduleAlarmInternal. Throws only when both fail.
+     */
+    private fun scheduleExactOrInexact(context: Context, alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
+        try {
+            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                alarmManager.canScheduleExactAlarms()
+            if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, pendingIntent), pendingIntent)
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                }
+                NativeLogger.log(context, "Midnight refresh scheduled inexactly because exact-alarm access is unavailable")
+            }
+        } catch (e: SecurityException) {
+            NativeLogger.log(context, "Midnight refresh exact scheduling denied (${e.message}); trying inexact fallback")
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                }
+            } catch (fallback: Exception) {
+                throw fallback
+            }
+        }
+    }
+
+    fun retryMidnightRefresh(context: Context, attempt: Int = 1) {
+        // P2-6 (Rule 28): the old retry was single-shot — if the +5 min
+        // retry also threw, the midnight refresh was lost with no further
+        // attempt. Chain bounded backoff: 5, 15, then 30 min. After the
+        // last attempt the log says so plainly; the next scheduleToday
+        // (app open / boot / alarm fire) re-arms the refresh.
+        val delaysMin = intArrayOf(5, 15, 30)
+        if (attempt > delaysMin.size) {
+            NativeLogger.log(context, "Midnight refresh retry exhausted after ${delaysMin.size} attempts — waiting for the next scheduleToday to re-arm it")
+            return
+        }
         try {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, AlarmReceiver::class.java).apply {
@@ -200,17 +239,13 @@ object WidgetUpdateHelper {
             val pendingIntent = PendingIntent.getBroadcast(
                 context, 9999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // Retry in 5 minutes
-            val triggerTime = System.currentTimeMillis() + (5 * 60 * 1000)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerTime, pendingIntent), pendingIntent)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
-            }
+            val delayMin = delaysMin[attempt - 1]
+            val triggerTime = System.currentTimeMillis() + (delayMin * 60 * 1000)
+            scheduleExactOrInexact(context, alarmManager, triggerTime, pendingIntent)
+            NativeLogger.log(context, "Midnight refresh retry $attempt scheduled in $delayMin min")
         } catch (e: Exception) {
-            NativeLogger.log(context, "Midnight refresh retry failed: ${e.message}")
+            NativeLogger.log(context, "Midnight refresh retry $attempt failed (${e.javaClass.simpleName}): ${e.message} — chaining attempt ${attempt + 1}")
+            retryMidnightRefresh(context, attempt + 1)
         }
     }
 }

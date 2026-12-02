@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
@@ -17,7 +18,19 @@ class WirdCompletionService {
       "complete() -> isKahf: $isKahfMode, isWird: $isWirdMode, khatmaId: $khatmaId, wirdIndex: $wirdIndex",
     );
     if (isKahfMode) {
-      await DailyTrackerService.markKahfDone();
+      // P3-8 (Rule 22): same gate as QuranCubit — a Kahf completion only
+      // counts inside the Thu-Maghrib → Fri-Maghrib window; outside it
+      // (e.g. a stale Friday notification tapped late) the coming Friday's
+      // checkbox must not arrive pre-checked. Unknown window (no prayer
+      // times) keeps the old behaviour.
+      if (PrayerService().isKahfTimeOrNull() != false) {
+        await DailyTrackerService.markKahfDone();
+      } else {
+        AppLogger.log(
+          'WirdCompletion',
+          'Kahf completed outside the Kahf window — not marking done',
+        );
+      }
       return false;
     } else if (isWirdMode) {
       // ignore: use_build_context_synchronously

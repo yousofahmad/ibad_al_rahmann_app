@@ -80,7 +80,11 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 if (pending.kind == "pre_adhan") {
                     PrayerFocusOverlay.showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore)
                 } else {
-                    PrayerFocusOverlay.show(context, pending.prayerName, pending.alarmId)
+                    // P1-5: the safety-net consume already took the pending
+                    // record — bypass the 1.5s duplicate-show debounce, or
+                    // a screen-on within 1.5s of the adhan would lose the
+                    // overlay with no re-arm.
+                    PrayerFocusOverlay.show(context, pending.prayerName, pending.alarmId, bypassDebounce = true)
                 }
             }
         } catch (e: Exception) {
@@ -106,14 +110,16 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         if (audioManager != null) {
             val ringerMode = audioManager.ringerMode
             if (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-                Log.d(TAG, "Skipping screen unlock salawat because device is in Silent/Vibrate mode")
+                // P3-7 (Rule 28): skip reasons belong in native_prayer_log.txt,
+                // not Log.d only, so a missing salawat is diagnosable.
+                NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat because device is in Silent/Vibrate mode (ringerMode=$ringerMode)")
                 return
             }
         }
 
-        // Always respect quiet hours for Salawat unlock since the dialog has no ON/OFF switch
+        // Quiet hours for Salawat unlock — Rule 19: only when the toggle is ON.
         if (isInQuietHours(prefs)) {
-            Log.d(TAG, "Skipping screen unlock salawat due to active quiet hours")
+            NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat due to active quiet hours")
             return
         }
 
@@ -122,6 +128,22 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
     }
 
     private fun isInQuietHours(prefs: SharedPreferences): Boolean {
+        // P2-4 (Rule 19): quiet hours apply only when the toggle is ON.
+        // (Same keys AlarmReceiver.isInQuietHours checks: flutter-prefixed
+        // or plain.) No toggle exists in settings (only the hours are
+        // exposed), so an absent pref defaults to ON — preserving the
+        // pre-P2-4 behaviour (salawat silenced at night). An
+        // explicitly-set false is still honoured.
+        val hasToggle = prefs.contains("flutter.quiet_hours_enabled") ||
+            prefs.contains("quiet_hours_enabled")
+        val enabled = if (hasToggle) {
+            prefs.getBoolean("flutter.quiet_hours_enabled", false) ||
+                prefs.getBoolean("quiet_hours_enabled", false)
+        } else {
+            true
+        }
+        if (!enabled) return false
+
         fun getSafeInt(key: String, def: Int): Int {
             return try {
                 if (prefs.contains(key)) prefs.getInt(key, def) else def

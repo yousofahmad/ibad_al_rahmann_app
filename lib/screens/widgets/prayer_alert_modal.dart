@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:adhan/adhan.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 
 /// Modernized Prayer Alert Modal / Overlay Widget
@@ -94,12 +95,20 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
   bool _isAchievementStep = false;
   int _prayedCountdown = 10;
   int _snoozeCountdown = 5;
+  bool _prayedReadyLogged = false;
   Timer? _countdownTimer;
   Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    // P2-12 (Rule 28): the modal's lifecycle (show / mark / dismiss) had
+    // no Dart-side log, so a "the overlay never appeared" report had no
+    // Flutter-side evidence. Prayer name + timestamp only.
+    AppLogger.log(
+      'PrayerFocusOverlay',
+      'modal shown prayer=${widget.prayerName} streak=${widget.streak} snoozeMinutes=${widget.snoozeMinutes} nextPrayer=${widget.nextPrayerName ?? '-'}',
+    );
     _startCountdowns();
     _refreshTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -128,6 +137,15 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           t.cancel();
         }
       });
+      // P2-12 (Rule 28): the 10s countdown completing enables the prayed
+      // button — log the lifecycle event once.
+      if (_prayedCountdown == 0 && !_prayedReadyLogged) {
+        _prayedReadyLogged = true;
+        AppLogger.log(
+          'PrayerFocusOverlay',
+          'modal 10s countdown elapsed prayer=${widget.prayerName} — prayed button enabled',
+        );
+      }
     });
   }
 
@@ -369,6 +387,11 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           child: ElevatedButton(
             onPressed: _prayedCountdown == 0
                 ? () {
+                    // P2-12 (Rule 28): mark-from-modal starts here.
+                    AppLogger.log(
+                      'PrayerFocusOverlay',
+                      'modal mark pressed prayer=${widget.prayerName} -> confirm step',
+                    );
                     setState(() => _isConfirmStep = true);
                   }
                 : null,
@@ -407,8 +430,10 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                     final targetSnoozeTime = now.add(
                       Duration(minutes: widget.snoozeMinutes),
                     );
-                    debugPrint(
-                      'Snoozed at $now, next alert target: $targetSnoozeTime',
+                    // P2-12 (Rule 28): snooze press (was debugPrint only).
+                    AppLogger.log(
+                      'PrayerFocusOverlay',
+                      'modal snooze pressed prayer=${widget.prayerName} snoozeMinutes=${widget.snoozeMinutes} nextAlert=$targetSnoozeTime',
                     );
                     widget.onSnooze();
                   }
@@ -486,15 +511,24 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E7D32),
+              backgroundColor: goldDark,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.r),
               ),
             ),
             onPressed: () {
+              // P2-12 (Rule 28): mark-from-modal + mark-success dialog.
+              AppLogger.log(
+                'PrayerFocusOverlay',
+                'modal mark-from-modal prayer=${widget.prayerName} status=ontime',
+              );
               widget.onPrayedOnTime();
               setState(() => _isAchievementStep = true);
+              AppLogger.log(
+                'PrayerFocusOverlay',
+                'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
+              );
             },
           ),
         ),
@@ -521,8 +555,17 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               ),
             ),
             onPressed: () {
+              // P2-12 (Rule 28): mark-from-modal + mark-success dialog.
+              AppLogger.log(
+                'PrayerFocusOverlay',
+                'modal mark-from-modal prayer=${widget.prayerName} status=late',
+              );
               widget.onPrayedLate();
               setState(() => _isAchievementStep = true);
+              AppLogger.log(
+                'PrayerFocusOverlay',
+                'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
+              );
             },
           ),
         ),
@@ -597,6 +640,11 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           height: 48.h,
           child: ElevatedButton(
             onPressed: () {
+              // P2-12 (Rule 28): dismiss press on the mark-success dialog.
+              AppLogger.log(
+                'PrayerFocusOverlay',
+                'modal dismiss pressed prayer=${widget.prayerName}',
+              );
               widget.onDismiss();
             },
             style: ElevatedButton.styleFrom(

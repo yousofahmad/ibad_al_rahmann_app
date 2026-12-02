@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -645,17 +646,63 @@ class TafsirHelper {
   }) {
     final targetId = bookId ?? getSelectedBookId();
     if (targetId == 'muyassar') {
-      return _muyassarCache['${surahNumber}_$verseNumber'] ?? '';
+      return _resolvePointerText(
+        targetId,
+        _muyassarCache['${surahNumber}_$verseNumber'] ?? '',
+      );
     }
 
     final cacheKey = '${targetId}_$surahNumber';
     final surahMap = _cache[cacheKey];
     if (surahMap != null && surahMap.containsKey(verseNumber)) {
-      final text = surahMap[verseNumber] ?? '';
-      return RegExp(r'^\d+:\d+$').hasMatch(text.trim()) ? '' : text;
+      return _resolvePointerText(targetId, surahMap[verseNumber] ?? '');
     }
 
     return '';
+  }
+
+  /// Follows a `surah:ayah` pointer through the in-memory caches (Rule 18).
+  ///
+  /// A cached entry can still be a raw pointer when import-time resolution
+  /// could not follow it (e.g. a pointer to a group object whose own text
+  /// is another pointer). Instead of returning the raw `s:a` string (which
+  /// renders as empty text), follow the chain in the already-loaded caches.
+  /// When the target surah is not in memory yet, kick off its load so a
+  /// later read resolves, and return '' for this read. Cycle-safe: a
+  /// pointer loop resolves to '' instead of spinning forever.
+  static String _resolvePointerText(String bookId, String text) {
+    var current = text.trim();
+    final seen = <String>{};
+    while (RegExp(r'^\d+:\d+$').hasMatch(current)) {
+      if (!seen.add(current)) return '';
+      final parts = current.split(':');
+      final surah = int.tryParse(parts[0]) ?? 0;
+      final ayah = int.tryParse(parts[1]) ?? 0;
+      String? target;
+      if (bookId == 'muyassar') {
+        target = _muyassarCache['${surah}_$ayah'];
+      } else {
+        target = _cache['${bookId}_$surah']?[ayah];
+      }
+      if (target == null) {
+        if (bookId != 'muyassar') {
+          unawaited(loadSurahTafsir(bookId, surah));
+        }
+        return '';
+      }
+      current = target.trim();
+    }
+    return current;
+  }
+
+  /// Test-only hook to seed the in-memory per-surah cache directly.
+  @visibleForTesting
+  static void seedCacheForTest(
+    String bookId,
+    int surahNumber,
+    Map<int, String> ayahs,
+  ) {
+    _cache['${bookId}_$surahNumber'] = Map<int, String>.from(ayahs);
   }
 
   /// Imports all per-surah files before marking a downloaded book complete.

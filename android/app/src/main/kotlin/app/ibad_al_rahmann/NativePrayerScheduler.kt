@@ -31,6 +31,15 @@ object NativePrayerScheduler {
     private val PRAYER_NAMES_AR = arrayOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
     private val PRAYER_NAMES_EN = arrayOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
+    // Proposal #15 (pre-Fajr self-check): a verification ~30 min before the
+    // next Fajr that re-runs scheduleToday if alarm 100 is missing.
+    // ID 874332 sits next to the Hijri night-update alarms (874330/874331)
+    // and collides with nothing: 100-105, 110, 3000-3004, 5000-5004,
+    // 6000+i, 732, 736, 999, 9999, 8888, 99999, Salawat 950/8000-8999,
+    // Takbeerat 9000-9199, Wird 600-700/100000-600000.
+    const val PRE_FAJR_SELF_CHECK_ALARM_ID = 874332
+    private const val PRE_FAJR_CHECK_BEFORE_MS = 30 * 60 * 1000L
+
     // Coalescing debounce: never discard a settings change. The delayed call reads
     // SharedPreferences at execution time, so it always schedules the latest config.
     @Volatile private var lastScheduleMs = 0L
@@ -38,6 +47,16 @@ object NativePrayerScheduler {
     private val scheduleLock = Any()
     private val debounceHandler = Handler(Looper.getMainLooper())
     private var pendingRefresh: Runnable? = null
+
+    // P3-2: a coalesced retry lives only as an in-memory Handler post — if
+    // the process dies before it fires, the settings change is persisted
+    // but the alarms are never rebuilt. Persist the pending state so a
+    // restart still rebuilds (see scheduleToday).
+    private const val RESCHEDULE_PENDING_KEY = "flutter.native_reschedule_pending"
+
+    // P3-5: how long a just-fired adhan counts as "covered" while its
+    // replacement is being rebuilt (110-fire path + 12s debounce window).
+    private const val FIRED_GRACE_MS = 5 * 60 * 1000L
 
     /**
      * Main entry point. Reads user settings from FlutterSharedPreferences,
@@ -52,21 +71,37 @@ object NativePrayerScheduler {
     fun scheduleToday(context: Context) {
         val now = System.currentTimeMillis()
         synchronized(scheduleLock) {
-            if (now - lastScheduleMs < DEBOUNCE_MS) {
+            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            // P3-2: if a coalesced retry was persisted but no retry is
+            // queued, the retry was lost (e.g. process died before the
+            // Handler post fired) — run now instead of coalescing again.
+            // (In a fresh process lastScheduleMs is 0, so the debounce
+            // would not block anyway; the flag makes the recovery explicit
+            // and observable in the log.)
+            val lostRetry = prefs.getBoolean(RESCHEDULE_PENDING_KEY, false) && pendingRefresh == null
+            if (!lostRetry && now - lastScheduleMs < DEBOUNCE_MS) {
                 val delay = (DEBOUNCE_MS - (now - lastScheduleMs)).coerceAtLeast(1L)
                 pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
                 val retry = Runnable {
                     synchronized(scheduleLock) { pendingRefresh = null }
+                    prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
                     scheduleToday(context)
                 }
                 pendingRefresh = retry
+                // Persist BEFORE posting: commit() is synchronous, so the
+                // flag survives even if the process dies right after.
+                prefs.edit().putBoolean(RESCHEDULE_PENDING_KEY, true).commit()
                 debounceHandler.postDelayed(retry, delay)
-                NativeLogger.log(context, "scheduleToday: coalesced latest request (${delay}ms delay)")
+                NativeLogger.log(context, "scheduleToday: coalesced latest request (${delay}ms delay) — reschedule pending persisted")
                 return
+            }
+            if (lostRetry) {
+                NativeLogger.log(context, "scheduleToday: recovering a coalesced reschedule lost to a restart — running now")
             }
             lastScheduleMs = now
             pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
             pendingRefresh = null
+            prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
         }
         _scheduleTodayInternal(context)
     }
@@ -145,6 +180,18 @@ object NativePrayerScheduler {
         if (todayEpochs == null) {
             NativeLogger.log(context, "CRITICAL ERROR: Both Native and Cache failed. Aborting scheduling.")
             return // Complete failure, no data available
+        }
+
+        // Rule 26 (D1, P0-4): keep flutter.fajr_epoch_today fresh natively, so
+        // the overlay's post-midnight Isha resolution never depends on Dart
+        // having run after midnight. todayEpochs[0] is today's Fajr epoch.
+        todayEpochs?.getOrNull(0)?.let { fajrEpoch ->
+            try {
+                flutterPrefs.edit().putLong("flutter.fajr_epoch_today", fajrEpoch).apply()
+                NativeLogger.log(context, "fajr_epoch_today updated natively: $fajrEpoch")
+            } catch (e: Exception) {
+                NativeLogger.log(context, "fajr_epoch_today native write FAILED: ${e.message}")
+            }
         }
 
         val globalDefault = flutterPrefs.getString("flutter.adhan_muezzin_id", "nafis") ?: "nafis"
@@ -247,6 +294,12 @@ object NativePrayerScheduler {
                                     audioPath       = null
                                 )
                                 scheduledCount++
+                            } else {
+                                // P3-4: the new trigger is already past — the
+                                // old 6000+i alarm must not survive: it would
+                                // fire later showing a wrong "باقي X دقيقة"
+                                // (the receiver reads the *new* minutes).
+                                safeCancel(context, alarmManager, 6000 + i)
                             }
                         } else {
                             safeCancel(context, alarmManager, 6000 + i)
@@ -345,6 +398,35 @@ object NativePrayerScheduler {
                 }
             } else {
                 safeCancel(context, alarmManager, 110)
+            }
+        }
+
+        // ── PRE-FAJR SELF-CHECK (Proposal #15) ───────────────────────────
+        // A verification ~30 min before the next Fajr that re-runs
+        // scheduleToday if alarm 100 is missing, so a lost midnight
+        // refresh is healed before Fajr instead of only being noticed
+        // afterwards (banner). Armed on every engine run — FLAG_UPDATE_CURRENT
+        // replaces the previous day's check — and handled in AlarmReceiver
+        // (no notification, just the check). Skipped when the Fajr adhan
+        // is disabled (mode "none"): there is nothing to heal. A stale
+        // boot-restore is harmless: MainActivity.scheduleAlarmInternal
+        // drops specific-date alarms more than 1 min past, and the boot
+        // path runs scheduleToday, which re-arms a fresh check.
+        if (tomorrowFajrEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
+            val checkEpoch = (tomorrowFajrEpoch / 60_000L) * 60_000L - PRE_FAJR_CHECK_BEFORE_MS
+            if (checkEpoch > now) {
+                safeSchedule(
+                    context, alarmManager,
+                    id              = PRE_FAJR_SELF_CHECK_ALARM_ID,
+                    epochMs         = checkEpoch,
+                    title           = "فحص أذان الفجر",
+                    body            = "تحقق ذاتي من جدولة أذان الفجر قبل موعده",
+                    soundName       = "silent_notif",
+                    customSoundName = null,
+                    payload         = "prefajr_self_check",
+                    audioPath       = null
+                )
+                NativeLogger.log(context, "Pre-Fajr self-check armed for $checkEpoch (next Fajr $tomorrowFajrEpoch)")
             }
         }
 
@@ -479,14 +561,36 @@ object NativePrayerScheduler {
         // Verify the 5 adhan PendingIntents actually exist after scheduling.
         // A SecurityException swallowed by safeSchedule (e.g. exact-alarm
         // access revoked) would otherwise leave a prayer silently unscheduled.
-        val missingAdhan = verifyAdhanAlarms(context)
+        // Strict here (no fired-grace): scheduling was just attempted, so a
+        // still-missing alarm is a real failure, not a rebuild in flight.
+        val missingAdhan = verifyAdhanAlarms(context, applyFiredGrace = false)
         if (missingAdhan.isEmpty()) {
             NativeLogger.log(context, "Adhan self-check: all enabled adhan alarms present (100-104).")
         } else {
             NativeLogger.log(context, "Adhan self-check: MISSING adhan alarms: $missingAdhan — adhan will NOT fire for these prayers!")
         }
 
+        // P3-1: WidgetUpdateHelper is the single owner of the midnight
+        // refresh (9999). Arming it here — on every engine run — also
+        // re-arms it after a force-stop + app open, when no boot broadcast
+        // will come to restore it.
+        try {
+            WidgetUpdateHelper.scheduleMidnightRefresh(context)
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Midnight refresh arming failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+
         NativeLogger.log(context, "Completed scheduleToday. Successfully scheduled $scheduledCount alarms.")
+
+        // Proposal #9: persist when this scheduleToday run completed so
+        // Dart can confirm a (debounced) pre-adhan reschedule actually
+        // landed. Only written on the success path — the early CRITICAL
+        // ERROR return above skips it, so a failed run never confirms.
+        try {
+            flutterPrefs.edit().putLong("flutter.last_schedule_today_ms", System.currentTimeMillis()).apply()
+        } catch (e: Exception) {
+            NativeLogger.log(context, "last_schedule_today_ms write failed: ${e.message}")
+        }
     }
 
     /**
@@ -553,10 +657,18 @@ object NativePrayerScheduler {
      * "none") but have no PendingIntent in AlarmManager. Fajr counts as
      * covered when either 100 or tomorrow's Fajr (110) exists, because the
      * 100-vs-110 dedupe intentionally keeps only one of them.
+     *
+     * P3-5 (time-blindness): a one-shot that fired minutes ago is not
+     * "missing" — its replacement is still being rebuilt (the 110-fire
+     * path, or a scheduleToday coalesced into the 12s debounce). With
+     * [applyFiredGrace] (the default, for checkAdhanAlarms) an alarm that
+     * fired within the last 5 minutes counts as covered; the scheduleToday
+     * self-check passes false, because scheduling was just attempted there
+     * and a still-missing alarm is a real failure.
      * Used by the scheduleToday self-check and the checkAdhanAlarms
      * diagnostics channel.
      */
-    fun verifyAdhanAlarms(context: Context): List<Int> {
+    fun verifyAdhanAlarms(context: Context, applyFiredGrace: Boolean = true): List<Int> {
         val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val missing = mutableListOf<Int>()
         for (i in 0..4) {
@@ -565,9 +677,30 @@ object NativePrayerScheduler {
             if (isAdhanAlarmScheduled(context, PRAYER_IDS[i])) continue
             // Fajr is also covered by tomorrow's Fajr alarm (110).
             if (i == 0 && isAdhanAlarmScheduled(context, 110)) continue
+            if (applyFiredGrace && firedWithinGraceMs(context, PRAYER_IDS[i], i == 0)) {
+                NativeLogger.log(context, "verifyAdhanAlarms: ${PRAYER_IDS[i]} treated as covered — fired within the last 5 min, replacement in flight")
+                continue
+            }
             missing.add(PRAYER_IDS[i])
         }
         return missing
+    }
+
+    /** True when [alarmId] (or, for Fajr, tomorrow's Fajr 110) fired recently. */
+    private fun firedWithinGraceMs(context: Context, alarmId: Int, alsoCheck110: Boolean): Boolean {
+        return try {
+            val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val lastFired = prefs.getLong("alarm_${alarmId}_last_fired_ms", 0L)
+            if (lastFired > 0L && now - lastFired < FIRED_GRACE_MS) return true
+            if (alsoCheck110) {
+                val lastFired110 = prefs.getLong("alarm_110_last_fired_ms", 0L)
+                if (lastFired110 > 0L && now - lastFired110 < FIRED_GRACE_MS) return true
+            }
+            false
+        } catch (_: Exception) {
+            false
+        }
     }
 
         /**
@@ -607,11 +740,38 @@ object NativePrayerScheduler {
         )
 
         // setAlarmClock is the most reliable trigger on Android — shows clock icon in status bar
-        // and is exempt from Doze mode restrictions
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(epochMs, pi), pi)
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMs, pi)
+        // and is exempt from Doze mode restrictions.
+        // P2-6 (Rule 28): if exact-alarm access is unavailable/revoked,
+        // fall back to an inexact alarm instead of leaving the prayer
+        // silently unscheduled until the user opens the app — mirroring
+        // MainActivity.scheduleAlarmInternal. safeSchedule logs the failure
+        // and the self-check reports anything still missing.
+        try {
+            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                alarmManager.canScheduleExactAlarms()
+            if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(epochMs, pi), pi)
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMs, pi)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pi)
+                }
+                NativeLogger.log(context, "Alarm $id scheduled inexactly because exact-alarm access is unavailable")
+            }
+        } catch (e: SecurityException) {
+            // Permission can change between the check and setAlarmClock call.
+            NativeLogger.log(context, "Alarm $id exact scheduling denied (${e.message}); trying inexact fallback")
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMs, pi)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pi)
+                }
+            } catch (fallback: Exception) {
+                NativeLogger.log(context, "Alarm $id scheduling failed after inexact fallback: ${fallback.javaClass.simpleName}: ${fallback.message}")
+                throw fallback
+            }
         }
 
         // Cancel any legacy flutter_local_notifications alarms with the same ID

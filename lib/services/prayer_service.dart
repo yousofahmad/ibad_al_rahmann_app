@@ -275,27 +275,48 @@ class PrayerService extends ChangeNotifier {
   /// On a new month the offset is auto-reset to 0.
   static const String keyHijriOffsetMonth = 'hijri_offset_month';
 
-  /// Returns true if it is currently the window for Surah Al-Kahf
-  /// (From Thursday Maghrib to Friday Maghrib).
-  bool isKahfTime() {
-    final now = DateTime.now();
-    final times = getPrayerTimes();
-    if (times == null) return false;
-
-    final maghrib = times.timeForPrayer(Prayer.maghrib);
-    if (maghrib == null) return false;
-
+  /// Pure Kahf-window check, unit-testable: [now] against today's Maghrib.
+  /// The window is Thursday-after-Maghrib → Friday-before-Maghrib.
+  static bool isKahfTimeFor(DateTime now, DateTime maghribToday) {
     // Friday: Before Maghrib
     if (now.weekday == DateTime.friday) {
-      return now.isBefore(maghrib);
+      return now.isBefore(maghribToday);
     }
 
     // Thursday: After Maghrib
     if (now.weekday == DateTime.thursday) {
-      return now.isAfter(maghrib);
+      return now.isAfter(maghribToday);
     }
 
     return false;
+  }
+
+  /// Display gate for the Kahf checkbox in "حاسب نفسك" (proposal #4):
+  /// the Kahf window when it is known, civil Friday as the fallback when
+  /// prayer times are unavailable (P3-8: an unknown window keeps the old
+  /// behaviour instead of hiding the row).
+  static bool showKahfCheckbox({required bool? kahfTime, required DateTime now}) {
+    return kahfTime ?? now.weekday == DateTime.friday;
+  }
+
+  /// Returns true if it is currently the window for Surah Al-Kahf
+  /// (From Thursday Maghrib to Friday Maghrib).
+  bool isKahfTime() {
+    return isKahfTimeOrNull() ?? false;
+  }
+
+  /// Like [isKahfTime], but null when prayer times are unavailable, so the
+  /// caller can tell "unknown" from "outside the window" (P3-8: a Kahf
+  /// completion is only blocked when the window is KNOWN to be closed).
+  bool? isKahfTimeOrNull() {
+    final now = DateTime.now();
+    final times = getPrayerTimes();
+    if (times == null) return null;
+
+    final maghrib = times.timeForPrayer(Prayer.maghrib);
+    if (maghrib == null) return null;
+
+    return isKahfTimeFor(now, maghrib);
   }
 
   static const String keyIs24Hour = 'is_24_hour';

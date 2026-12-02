@@ -241,6 +241,34 @@ object PrayerFocusOverlay {
     // ─── Pre-Adhan Reminder Overlay ───────────────────────────────────────────
 
     fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int) {
+        // P3-6: re-check the feature flag on every show, including the
+        // safety-net consume path (ScreenUnlockReceiver): the user may have
+        // disabled صلاتي or set pre-adhan minutes to 0 between arming and
+        // unlocking, and a stale overlay must not pop up anyway.
+        val featurePrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        if (!featurePrefs.getBoolean("flutter.prayer_focus_enabled", false)) {
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.showSkipped(
+                    "pre_adhan", "feature_disabled", prayerName, alarmId, false,
+                ),
+            )
+            return
+        }
+        val currentMinutes = when (val v = featurePrefs.all["flutter.pre_adhan_reminder_minutes"]) {
+            is Long -> v.toInt()
+            is Int -> v
+            else -> 0
+        }
+        if (currentMinutes <= 0) {
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.showSkipped(
+                    "pre_adhan", "pre_adhan_reminder_disabled", prayerName, alarmId, false,
+                ),
+            )
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
             !android.provider.Settings.canDrawOverlays(context)) {
             NativeLogger.log(
@@ -401,7 +429,11 @@ object PrayerFocusOverlay {
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
-                NativeLogger.log(context, "PreAdhan overlay ERROR: ${e.message}")
+                NativeLogger.log(context, "PreAdhan overlay ERROR: ${e.javaClass.simpleName}: ${e.message}")
+                // P3-3: a partial addView (visuals up, controls failed) must
+                // not leave the dark backdrop stuck with no buttons and no
+                // auto-dismiss — tear the window down first, then re-arm.
+                dismiss(context)
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
@@ -414,7 +446,7 @@ object PrayerFocusOverlay {
 
     // ─── Show Main Overlay ────────────────────────────────────────────────────
 
-    fun show(context: Context, prayerName: String, alarmId: Int, isPreview: Boolean = false) {
+    fun show(context: Context, prayerName: String, alarmId: Int, isPreview: Boolean = false, bypassDebounce: Boolean = false) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         if (!isPreview && !prefs.getBoolean("flutter.prayer_focus_enabled", false)) {
             NativeLogger.log(
@@ -437,7 +469,11 @@ object PrayerFocusOverlay {
         }
 
         val now = System.currentTimeMillis()
-        if (!isPreview && prayerName == lastShownPrayer && (now - lastShowTimestamp) < 1500L) {
+        // P1-5: the safety-net consume (ScreenUnlockReceiver) must never be
+        // eaten by this debounce — it already consumed the pending record,
+        // so a debounced return here would lose the overlay with no re-arm.
+        // Normal alarm/preview paths keep the 1.5s duplicate guard.
+        if (!bypassDebounce && !isPreview && prayerName == lastShownPrayer && (now - lastShowTimestamp) < 1500L) {
             NativeLogger.log(context, "PrayerFocusOverlay duplicate show debounced for $prayerName")
             return
         }
@@ -449,8 +485,9 @@ object PrayerFocusOverlay {
         cancelSnoozeIfSamePrayer(context, prayerName)
 
         if (!isPreview) {
-            val todayCivilStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
-            val dayStr = if (prayerName == "الفجر" || alarmId == 100) todayCivilStr else resolveIslamicDay(prefs)
+            // Rule 26 (D1): one shared prayer-cycle key — civil date, except
+            // Isha between 00:00 and Fajr, which belongs to yesterday.
+            val dayStr = resolvePrayerDate(prefs, prayerName)
             val logKey = "flutter.prayer_focus_log_$dayStr"
             val logStr = prefs.getString(logKey, null) ?: prefs.getString("prayer_focus_log_$dayStr", null)
             if (logStr != null) {
@@ -793,7 +830,11 @@ object PrayerFocusOverlay {
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
-                NativeLogger.log(context, "PrayerFocusOverlay ERROR: ${e.message}")
+                NativeLogger.log(context, "PrayerFocusOverlay ERROR: ${e.javaClass.simpleName}: ${e.message}")
+                // P3-3: a partial addView (visuals up, controls failed) must
+                // not leave the dark backdrop stuck with no buttons and no
+                // auto-dismiss — tear the window down first, then re-arm.
+                dismiss(context)
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
@@ -896,7 +937,7 @@ object PrayerFocusOverlay {
             setPadding(0, 0, 0, 0)
         }
 
-        val onTimeBtn = buildHalfButton(context, "في وقتها ✓", 0xFF2E7D32.toInt(), Color.WHITE, 15f)
+        val onTimeBtn = buildHalfButton(context, "في وقتها ✓", goldDark, Color.WHITE, 15f)
         val lateBtn   = buildHalfButton(context, "متأخراً  ⏳", 0xFFD84315.toInt(), Color.WHITE, 15f)
 
         val halfP1 = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -1180,7 +1221,8 @@ object PrayerFocusOverlay {
 
     private fun markPrayerInAccountability(context: Context, prayerName: String) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val prayerDayStr = resolveIslamicDay(prefs)
+        // Rule 26 (D1): the per-prayer key, not the Isha rule for every prayer.
+        val prayerDayStr = resolvePrayerDate(prefs, prayerName)
 
         val existingJson1 = prefs.getString("flutter.temp_prayers", null)
         val map1 = try {
@@ -1218,10 +1260,6 @@ object PrayerFocusOverlay {
             }
         }
         return todayStr
-    }
-
-    private fun resolveIslamicDay(prefs: android.content.SharedPreferences): String {
-        return resolvePrayerDate(prefs, "العشاء")
     }
 
     private fun savePrayerLog(context: Context, prayerName: String, status: String) {
@@ -1329,15 +1367,50 @@ object PrayerFocusOverlay {
             val prayersInReverse = listOf("العشاء", "المغرب", "العصر", if (isFriday) "الجمعة" else "الظهر", "الفجر")
 
             if (dayOffset == 0) {
-                var foundLatest = false
-                for (k in prayersInReverse) {
-                    val isLogged = isPrayerLogged(map, k)
-                    if (isLogged) {
-                        foundLatest = true
-                        streak++
-                    } else if (foundLatest) {
-                        shouldContinue = false
-                        break
+                // Single source of truth with Dart's PrayerStreak.calculate
+                // (Rule 21): only a prayer whose time has passed can break
+                // the streak, and the walk breaks WITHOUT zeroing, so the
+                // count restarts from the prayers logged after the break
+                // (miss Dhuhr, pray Asr -> 1). The day's own log only —
+                // no neighbouring-day masking (P1-1/P1-3).
+                val now = System.currentTimeMillis()
+                val ptToday = try {
+                    NativePrayerManager.calculatePrayerTimes(context, Date(now))
+                } catch (_: Exception) {
+                    null
+                }
+                if (ptToday != null) {
+                    val prayerMap = mapOf(
+                        "الفجر" to ptToday.fajr.time,
+                        (if (isFriday) "الجمعة" else "الظهر") to ptToday.dhuhr.time,
+                        "العصر" to ptToday.asr.time,
+                        "المغرب" to ptToday.maghrib.time,
+                        "العشاء" to ptToday.isha.time
+                    )
+                    for (k in prayersInReverse) {
+                        val pTime = prayerMap[k]
+                        val isPassed = pTime != null && now > pTime
+                        val isLogged = isPrayerLogged(map, k)
+                        if (isLogged) {
+                            streak++
+                        } else if (isPassed) {
+                            shouldContinue = false
+                            break
+                        }
+                    }
+                } else {
+                    // No prayer times available: count back to the latest
+                    // logged prayer, as before.
+                    var foundLatest = false
+                    for (k in prayersInReverse) {
+                        val isLogged = isPrayerLogged(map, k)
+                        if (isLogged) {
+                            foundLatest = true
+                            streak++
+                        } else if (foundLatest) {
+                            shouldContinue = false
+                            break
+                        }
                     }
                 }
             } else {

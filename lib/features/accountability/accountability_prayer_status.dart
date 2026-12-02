@@ -1,9 +1,40 @@
 import 'package:adhan/adhan.dart';
 
-/// Determines whether an accountability prayer should count as due.
+/// Determines whether an accountability prayer should count as due, and
+/// derives the ontime/late status of a tick from its prayer time.
 /// Non-obligatory custom items retain the existing behavior and are counted.
 class AccountabilityPrayerStatus {
   const AccountabilityPrayerStatus._();
+
+  /// The five obligatory prayers. Non-obligatory items (الضحى/القيام/السنن)
+  /// never go into the صلاتي focus log.
+  static const obligatoryPrayers = [
+    'الفجر',
+    'الظهر',
+    'العصر',
+    'المغرب',
+    'العشاء',
+  ];
+
+  static bool isObligatoryPrayer(String prayerName) {
+    return obligatoryPrayers.contains(prayerName) || prayerName == 'الجمعة';
+  }
+
+  /// Grace after the adhan within which ticking a prayer still counts as
+  /// "في وقتها". Ticking later than this counts as "متأخراً" (P2-2).
+  /// Judgment call — no grace exists anywhere else in the app ('late' is
+  /// otherwise always the user's own choice in صلاتي / the overlay) — so
+  /// this is one named constant Yousef can tune.
+  static const lateGrace = Duration(minutes: 30);
+
+  /// Derives 'ontime'/'late' from the tick moment vs the prayer's scheduled
+  /// time: ticking within [lateGrace] after the adhan is on time, later is
+  /// late. [prayerTime] is the scheduled time of the prayer in the active
+  /// cycle day (see `PrayerDayHelper.scheduledTimeOf`).
+  static String deriveTickStatus(DateTime prayerTime, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    return current.isAfter(prayerTime.add(lateGrace)) ? 'late' : 'ontime';
+  }
 
   /// Treats the focus log as the source of truth for obligatory prayers.
   /// Missing entries are false, so stale checked values cannot survive a sync.
@@ -11,7 +42,6 @@ class AccountabilityPrayerStatus {
     Map<String, bool> prayerStatuses,
     Map<String, dynamic> focusLog,
   ) {
-    const obligatoryPrayers = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     for (final prayer in obligatoryPrayers) {
       if (!prayerStatuses.containsKey(prayer)) continue;
       var entry = focusLog[prayer];
@@ -32,6 +62,50 @@ class AccountabilityPrayerStatus {
     return false;
   }
 
+  /// The scheduled due time of a prayer/item in the active cycle day.
+  /// Non-obligatory items get real due times (P2-3): Duha is due after
+  /// sunrise (+15 min, the app's own Duha time), Qiyam after Isha, Sunan
+  /// with the first prayer of the cycle day (Fajr — the day's first sunnah
+  /// opportunity). Returns null for user-added custom items (unknown names,
+  /// no due time) and for the obligatory prayers' caller-side handling.
+  static DateTime? dueTime(String prayerName, PrayerTimes? times) {
+    if (times == null) return null;
+    return switch (prayerName) {
+      'الفجر' => times.fajr,
+      'الظهر' || 'الجمعة' => times.dhuhr,
+      'العصر' => times.asr,
+      'المغرب' => times.maghrib,
+      'العشاء' => times.isha,
+      'الضحى' => times.sunrise.add(const Duration(minutes: 15)),
+      'القيام' => times.isha,
+      'السنن' => times.fajr,
+      _ => null,
+    };
+  }
+
+  /// Display-only window label for the non-obligatory rows (proposal #3):
+  /// the time from which the row is due, e.g. 'بعد الشروق'. Null for
+  /// everything else — only الضحى/القيام/السنن get a due-time hint.
+  static String? dueWindowLabel(String prayerName) => switch (prayerName) {
+    'الضحى' => 'بعد الشروق',
+    'القيام' => 'بعد العشاء',
+    'السنن' => 'بعد الفجر',
+    _ => null,
+  };
+
+  /// Display-only (proposal #3): true while a non-obligatory row's due
+  /// window has not arrived yet. Unknown times (null) never grey a row out.
+  static bool isNotYetDue(
+    String prayerName,
+    PrayerTimes? times, {
+    DateTime? now,
+  }) {
+    final due = dueTime(prayerName, times);
+    if (due == null) return false;
+    if (dueWindowLabel(prayerName) == null) return false;
+    return (now ?? DateTime.now()).isBefore(due);
+  }
+
   static bool isPast(
     String prayerName,
     PrayerTimes? times, {
@@ -40,16 +114,10 @@ class AccountabilityPrayerStatus {
     if (times == null) return true;
 
     final currentTime = now ?? DateTime.now();
-    final DateTime? prayerTime = switch (prayerName) {
-      'الفجر' => times.fajr,
-      'الظهر' || 'الجمعة' => times.dhuhr,
-      'العصر' => times.asr,
-      'المغرب' => times.maghrib,
-      'العشاء' => times.isha,
-      _ => null,
-    };
+    // Only user-added custom items (unknown names, no due time) keep the
+    // old behaviour of counting as past.
+    final DateTime? prayerTime = dueTime(prayerName, times);
 
-    // Custom/non-obligatory accountability items are not filtered by adhan.
     return prayerTime == null || currentTime.isAfter(prayerTime);
   }
 }

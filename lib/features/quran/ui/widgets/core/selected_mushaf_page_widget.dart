@@ -17,7 +17,6 @@ class SelectedMushafPageWidget extends StatelessWidget {
   final Color? textColorOverride;
   final Color? paperColorOverride;
   final bool isSeamlessScroll;
-  final bool collapseOutOfRange;
   final bool isLandscape;
   final VoidCallback? onPageLoaded;
 
@@ -34,7 +33,6 @@ class SelectedMushafPageWidget extends StatelessWidget {
     this.textColorOverride,
     this.paperColorOverride,
     this.isSeamlessScroll = false,
-    this.collapseOutOfRange = false,
     this.isLandscape = false,
     this.onPageLoaded,
   });
@@ -65,7 +63,6 @@ class SelectedMushafPageWidget extends StatelessWidget {
       'textColorOverride': textColorOverride,
       'paperColorOverride': paperColorOverride,
       'isSeamlessScroll': isSeamlessScroll,
-      'collapseOutOfRange': collapseOutOfRange,
       'isLandscape': isLandscape,
       'onPageLoaded': onPageLoaded,
     };
@@ -83,7 +80,6 @@ class SelectedMushafPageWidget extends StatelessWidget {
             textColorOverride: textColorOverride,
             paperColorOverride: paperColorOverride,
             isSeamlessScroll: isSeamlessScroll,
-            collapseOutOfRange: collapseOutOfRange,
             isLandscape: isLandscape,
             onPageLoaded: onPageLoaded,
           )
@@ -100,7 +96,6 @@ class SelectedMushafPageWidget extends StatelessWidget {
             textColorOverride: textColorOverride,
             paperColorOverride: paperColorOverride,
             isSeamlessScroll: isSeamlessScroll,
-            collapseOutOfRange: collapseOutOfRange,
             isLandscape: isLandscape,
             onPageLoaded: onPageLoaded,
           );

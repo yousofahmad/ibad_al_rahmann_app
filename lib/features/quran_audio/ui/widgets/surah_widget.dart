@@ -161,7 +161,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
 
         if (state == AudioDownloadState.downloaded) {
           return IconButton(
-            icon: const Icon(Icons.check_circle, color: Colors.green),
+            icon: Icon(Icons.check_circle, color: Theme.of(context).primaryColor),
             onPressed: () {
               QuranAudioDownloadService().deleteSurah(
                 widget.reciterId,

@@ -3,15 +3,17 @@ import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
-import '../core/helpers/islamic_day.dart';
 import '../core/helpers/prayer_day_helper.dart';
 
 class DailyTrackerService {
   static const String _lastStreakDateKey = 'last_streak_date';
   static const String _dailyPrefix = 'daily_';
 
+  /// The accountability day key (Rule 26, D1): the prayer-cycle day, which
+  /// flips at Fajr — never at Maghrib. Used for Azkar/Wird done-flags and
+  /// the Azkar streak, so they no longer flip at Maghrib (P2-8).
   static Future<String> _getCycleDate(String category) async {
-    return await IslamicDay.todayKey();
+    return PrayerDayHelper.getActivePrayerCycleDate();
   }
 
   /// Marks a specific category as started for today.

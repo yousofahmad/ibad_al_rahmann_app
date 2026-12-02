@@ -184,13 +184,53 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                 // Empty list = all enabled adhan alarms present. Used by the
                 // صلاتي screen to warn when the Fajr adhan (100) is missing.
                 "checkAdhanAlarms" -> {
-                    val missing = NativePrayerScheduler.verifyAdhanAlarms(context)
-                    if (missing.isEmpty()) {
-                        NativeLogger.log(context, "checkAdhanAlarms: all enabled adhan alarms present.")
-                    } else {
-                        NativeLogger.log(context, "checkAdhanAlarms: MISSING adhan alarms: $missing")
-                    }
-                    result.success(missing)
+                    // P3-5: the engine rebuilds on a background thread
+                    // (startNativePrayerEngine), so a bare existence check
+                    // can flash a false "missing adhan" banner while the
+                    // rebuild is still in flight — and a consumed one-shot
+                    // (e.g. Fajr 100 fired at 05:00) reads as missing until
+                    // the next scheduleToday. If anything is missing,
+                    // re-drive the engine and re-check once it settles
+                    // (up to ~3s) before answering; the fired-grace in
+                    // verifyAdhanAlarms covers the 110-fire rebuild window.
+                    // Answered from a worker thread; the result is posted
+                    // back to the main thread, and always delivered exactly
+                    // once. Dart's call site is unchanged (it awaits this
+                    // method); prayer_focus_screen.dart itself is untouched.
+                    Thread {
+                        var missing: List<Int> = emptyList()
+                        try {
+                            missing = NativePrayerScheduler.verifyAdhanAlarms(context)
+                            if (missing.isNotEmpty()) {
+                                NativeLogger.log(context, "checkAdhanAlarms: $missing missing — re-driving scheduleToday before answering")
+                                try {
+                                    NativePrayerScheduler.scheduleToday(context)
+                                } catch (e: Exception) {
+                                    NativeLogger.log(context, "checkAdhanAlarms reschedule failed: ${e.javaClass.simpleName}: ${e.message}")
+                                }
+                                val deadlineMs = System.currentTimeMillis() + 3000L
+                                while (missing.isNotEmpty() && System.currentTimeMillis() < deadlineMs) {
+                                    try {
+                                        Thread.sleep(250L)
+                                    } catch (_: InterruptedException) {
+                                        break
+                                    }
+                                    missing = NativePrayerScheduler.verifyAdhanAlarms(context)
+                                }
+                            }
+                        } catch (e: Exception) {
+                            NativeLogger.log(context, "checkAdhanAlarms failed: ${e.javaClass.simpleName}: ${e.message}")
+                        }
+                        if (missing.isEmpty()) {
+                            NativeLogger.log(context, "checkAdhanAlarms: all enabled adhan alarms present.")
+                        } else {
+                            NativeLogger.log(context, "checkAdhanAlarms: MISSING adhan alarms: $missing")
+                        }
+                        val answer = missing
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(answer)
+                        }
+                    }.start()
                 }
                 "rescheduleNativeAlarms" -> {
                     NativeAzkarScheduler.scheduleAzkar(context)

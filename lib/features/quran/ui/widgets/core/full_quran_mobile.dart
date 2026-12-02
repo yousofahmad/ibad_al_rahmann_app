@@ -24,6 +24,11 @@ class FullQuranWidget extends StatefulWidget {
 
 class _FullQuranWidgetState extends State<FullQuranWidget>
     with SingleTickerProviderStateMixin {
+  // Proposal #19: the page position has one source of truth — the
+  // repo-owned controller (QuranCubit.fullQuranController), shared with
+  // the landscape layout and driven by the repo's queued sync. This
+  // widget must never dispose or recreate it; the repo owns its
+  // lifecycle (QuranCubit.close() does not dispose it either).
   late PageController _pageController;
   late ScrollController _autoScrollController;
   late Ticker _ticker;
@@ -44,8 +49,11 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
 
   @override
   void initState() {
-    _currentIndex = widget.currentPage ?? 0;
-    _pageController = PageController(initialPage: _currentIndex);
+    // #19: fall back to the repo controller's initial page (the cached
+    // page) when the caller passes no explicit page, so _currentIndex
+    // always matches what the PageView will actually show.
+    _pageController = context.read<QuranCubit>().fullQuranController;
+    _currentIndex = widget.currentPage ?? _pageController.initialPage;
     _autoScrollController = ScrollController();
     _ticker = createTicker(_onTick);
 
@@ -58,6 +66,16 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final state = context.read<QuranCubit>().state;
+      // #19: if the caller passed an explicit page that differs from the
+      // repo controller's page (e.g. a fresh mount after a layout
+      // switch), sync it once mounted instead of recreating a controller.
+      if (!state.isAutoScrolling &&
+          widget.currentPage != null &&
+          _pageController.hasClients &&
+          (_pageController.page?.round() ?? _pageController.initialPage) !=
+              _currentIndex) {
+        _pageController.jumpToPage(_currentIndex);
+      }
       if (state.isAutoScrolling && !_ticker.isTicking) {
         _wasAutoScrolling = true;
         if (_cachedPageHeight == 0) {
@@ -90,7 +108,7 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _ticker.dispose();
     _hideMenuTimer?.cancel();
-    _pageController.dispose();
+    // #19: _pageController is repo-owned — never dispose it here.
     _autoScrollController.dispose();
     super.dispose();
   }
@@ -219,8 +237,14 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
             if (_pageController.hasClients) {
               _pageController.jumpToPage(_currentIndex);
             } else {
-              _pageController.dispose();
-              _pageController = PageController(initialPage: _currentIndex);
+              // #19: the PageView is not mounted yet (the auto-scroll
+              // list is still showing) — jump once it mounts instead of
+              // recreating the repo-owned controller.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _pageController.hasClients) {
+                  _pageController.jumpToPage(_currentIndex);
+                }
+              });
             }
           }
         }
@@ -287,6 +311,9 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
                           cacheExtent: MediaQuery.of(context).size.height * 3.0,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: 604,
+                          // Rule 16: O(1) layout; must match the SizedBox
+                          // height of each item below.
+                          itemExtent: _cachedPageHeight,
                           itemBuilder: (context, index) {
                             return SizedBox(
                               height: _cachedPageHeight,
@@ -349,6 +376,11 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
                     left: 0,
                     right: 0,
                     child: AutoScrollControlOverlay(
+                      // Proposal #20: the estimate uses this widget's real
+                      // page height (the same value the ticker scrolls).
+                      pageHeight: _cachedPageHeight > 0
+                          ? _cachedPageHeight
+                          : _getPageHeight(context),
                       onPlay: () {
                         context.read<QuranCubit>().setAutoScrollPaused(false);
                         _startHideMenuTimer();

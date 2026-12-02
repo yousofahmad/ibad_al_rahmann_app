@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:ibad_al_rahmann/services/prayer_service.dart' as ibad_al_rahmann_prayer;
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +7,7 @@ import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/islamic_day.dart';
 import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/prayer_focus_helpers.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +19,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/accountability/accountability_prayer_status.dart';
 import 'package:ibad_al_rahmann/services/app_route_observer.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 
 class AccountabilityScreen extends StatefulWidget {
   const AccountabilityScreen({super.key});
@@ -30,7 +31,9 @@ class AccountabilityScreen extends StatefulWidget {
 class _AccountabilityScreenState extends State<AccountabilityScreen>
     with WidgetsBindingObserver, RouteAware {
   bool _isPrayerPast(String prayerName) {
-    final times = ibad_al_rahmann_prayer.PrayerService().getPrayerTimes();
+    // Due times are the active cycle day's (before Fajr: yesterday's), so
+    // at 03:00 last night's Isha still counts as due (P2-3).
+    final times = PrayerDayHelper.getActiveCyclePrayerTimes();
     return AccountabilityPrayerStatus.isPast(prayerName, times);
   }
   final List<String> _defaultPrayers = [
@@ -75,8 +78,13 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
 
   bool _isLoading = true;
   bool _isKahfDone = false;
-  bool _isFriday = false;
+  // Proposal #4: the Kahf checkbox shows for the whole Kahf window
+  // (Thu after Maghrib → Fri before Maghrib), not civil-Friday-only.
+  bool _isKahfTime = false;
   int _salawatCount = 0;
+  // Proposal #5: yesterday's final Salawat count, shown next to today's
+  // counter (display-only — the counter itself is untouched).
+  int _yesterdaySalawatCount = 0;
 
   double _todayTotalScore = 0.0;
   double _todayPrayerScore = 0.0;
@@ -200,12 +208,22 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     }
 
     if (mounted) {
-      // Load Kahf (Friday only) and Wird tracking
-      _isFriday = DateTime.now().weekday == DateTime.friday;
-      if (_isFriday) {
+      // Load Kahf (Kahf window, proposal #4) and Wird tracking
+      _isKahfTime = PrayerService.showKahfCheckbox(
+        kahfTime: PrayerService().isKahfTimeOrNull(),
+        now: DateTime.now(),
+      );
+      if (_isKahfTime) {
         _isKahfDone = await DailyTrackerService.isKahfDone();
       }
-      _salawatCount = prefs.getInt('salawat_count_$todayKey') ?? 0;
+      _salawatCount = prefs.getInt('salawat_count_$activeKey') ?? 0;
+      // Proposal #5: yesterday's final count (the previous cycle day's
+      // key) for the carry-over display next to today's counter.
+      _yesterdaySalawatCount =
+          prefs.getInt(
+            'salawat_count_${PrayerFocusHelpers.previousDayKey(activeKey)}',
+          ) ??
+          0;
 
       await _refreshDynamicWirds();
       await _saveStatsSilent();
@@ -242,8 +260,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       _salawatCount = newCount;
     });
     final prefs = CacheHelper.prefs;
-    final todayKey = await IslamicDay.todayKey();
-    await prefs.setInt('salawat_count_$todayKey', newCount);
+    // Rule 26 (D1): the Salawat counter is keyed by the active (Fajr) day,
+    // so it no longer resets at Maghrib (P2-7).
+    final activeKey = PrayerDayHelper.getActivePrayerCycleDate();
+    await prefs.setInt('salawat_count_$activeKey', newCount);
   }
 
   // دالة مساعدة لفك تشفير الماب المحفوظة
@@ -274,6 +294,22 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     String itemKey,
     bool value,
   ) async {
+    // D4 (hard block, obligatory prayers only): a prayer whose time has
+    // not arrived in the active cycle cannot be ticked — refuse and record
+    // nothing. Unchecking is always allowed.
+    if (value &&
+        key == 'temp_prayers' &&
+        AccountabilityPrayerStatus.isObligatoryPrayer(itemKey) &&
+        !PrayerDayHelper.hasPrayerTimeArrived(itemKey)) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(
+          content: Text('لم يحن وقتها بعد'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       map[itemKey] = value;
     });
@@ -293,10 +329,20 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         } catch (_) {}
       }
       if (value) {
-        focusMap[itemKey] = {
-          'status': 'ontime',
-          'ts': DateTime.now().millisecondsSinceEpoch,
-        };
+        // P2-2: only the five obligatory prayers go into the focus log,
+        // with the status derived from the tick time (within the grace
+        // after the adhan → 'ontime', later → 'late'). الضحى/القيام/السنن
+        // stay in temp_prayers only — readers only look at the 5 prayers.
+        if (AccountabilityPrayerStatus.isObligatoryPrayer(itemKey)) {
+          final prayerTime = PrayerDayHelper.scheduledTimeOf(itemKey);
+          final status = prayerTime == null
+              ? 'ontime'
+              : AccountabilityPrayerStatus.deriveTickStatus(prayerTime);
+          focusMap[itemKey] = {
+            'status': status,
+            'ts': DateTime.now().millisecondsSinceEpoch,
+          };
+        }
       } else {
         focusMap.remove(itemKey);
       }
@@ -331,10 +377,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         : (checkedPrayerItems / totalPrayerItems) * 100.0;
 
     int totalQuranItems =
-        _quran.length + _dynamicWirds.length + (_isFriday ? 1 : 0);
+        _quran.length + _dynamicWirds.length + (_isKahfTime ? 1 : 0);
     int checkedQuranItems = _quran.values.where((e) => e).length +
         _dynamicWirds.values.where((e) => e).length +
-        (_isFriday && _isKahfDone ? 1 : 0);
+        (_isKahfTime && _isKahfDone ? 1 : 0);
     double quranScore = totalQuranItems == 0
         ? 0.0
         : (checkedQuranItems / totalQuranItems) * 100.0;
@@ -363,7 +409,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         : (totalAllChecked / totalAllItems) * 100.0;
 
     final String dateKey = PrayerDayHelper.getActivePrayerCycleDate();
-    final String todayCivilKey = await IslamicDay.todayKey();
     Map<String, dynamic> dailyData = {
       'date': dateKey,
       'prayer': prayerScore,
@@ -374,10 +419,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     };
 
     final prefs = CacheHelper.prefs;
+    // Stats are written under the active (Fajr) key only (Rule 26, D1).
     await prefs.setString('stats_$dateKey', json.encode(dailyData));
-    if (dateKey != todayCivilKey) {
-      await prefs.setString('stats_$todayCivilKey', json.encode(dailyData));
-    }
 
     if (mounted) {
       setState(() {
@@ -1397,8 +1440,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   }),
                 ],
 
-                // ── سورة الكهف (يوم الجمعة) ──
-                if (_isFriday) ...[
+                // ── سورة الكهف (ليلة الجمعة / يوم الجمعة) ──
+                if (_isKahfTime) ...[
                   SizedBox(height: 10.h),
                   Divider(
                     color: const Color(0xFFD0A871).withValues(alpha: 0.3),
@@ -1557,6 +1600,19 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color: const Color(0xFFD0A871),
                           ),
                         ),
+                        // Proposal #5: yesterday's final count next to
+                        // today's counter (display-only).
+                        if (_yesterdaySalawatCount > 0) ...[
+                          SizedBox(height: 2.h),
+                          Text(
+                            'أمس: ${_yesterdaySalawatCount.toArabicNums}',
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              fontSize: 12.sp,
+                              color: isDark ? Colors.white54 : Colors.black45,
+                            ),
+                          ),
+                        ],
                         SizedBox(height: 4.h),
                         Text(
                           "اضغط هنا لزيادة العداد +1",
@@ -1719,36 +1775,61 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     spacing: 10.w,
                     runSpacing: 10.h,
                     children: dataMap.keys.map((key) {
-                      return SizedBox(
-                        width: MediaQuery.of(context).size.width / 2.5,
-                        child: Theme(
-                          data: ThemeData(
-                            unselectedWidgetColor: const Color(0xFFD0A871),
-                          ),
-                          child: CheckboxListTile(
-                            activeColor: const Color(0xFFD0A871),
-                            checkColor: Colors.white,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              key == 'أذكار الصلاة'
-                                  ? 'الأذكار بعد الصلاة'
-                                  : key,
-                              style: TextStyle(
-                                fontFamily: AppConsts.expoArabic,
-                                fontSize: 14.sp,
-                                color: textColor,
-                                fontWeight: FontWeight.w600,
-                              ),
+                      // Proposal #3 (display-only): grey out the
+                      // الضحى/القيام/السنن rows with their time window
+                      // until that window arrives. Tapping still works
+                      // and scoring is untouched — only the look changes.
+                      final notYetDue =
+                          storageKey == 'temp_prayers' &&
+                          AccountabilityPrayerStatus.isNotYetDue(
+                            key,
+                            PrayerDayHelper.getActiveCyclePrayerTimes(),
+                          );
+                      final windowLabel =
+                          AccountabilityPrayerStatus.dueWindowLabel(key);
+                      return Opacity(
+                        opacity: notYetDue ? 0.45 : 1.0,
+                        child: SizedBox(
+                          width: MediaQuery.of(context).size.width / 2.5,
+                          child: Theme(
+                            data: ThemeData(
+                              unselectedWidgetColor: const Color(0xFFD0A871),
                             ),
-                            value: dataMap[key] ?? false,
-                            onChanged: (val) {
-                              _updateStateAndSave(
-                                dataMap,
-                                storageKey,
-                                key,
-                                val ?? false,
-                              );
-                            },
+                            child: CheckboxListTile(
+                              activeColor: const Color(0xFFD0A871),
+                              checkColor: Colors.white,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                key == 'أذكار الصلاة'
+                                    ? 'الأذكار بعد الصلاة'
+                                    : key,
+                                style: TextStyle(
+                                  fontFamily: AppConsts.expoArabic,
+                                  fontSize: 14.sp,
+                                  color: textColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: notYetDue && windowLabel != null
+                                  ? Text(
+                                      'يبدأ $windowLabel',
+                                      style: TextStyle(
+                                        fontFamily: AppConsts.expoArabic,
+                                        fontSize: 11.sp,
+                                        color: Colors.grey,
+                                      ),
+                                    )
+                                  : null,
+                              value: dataMap[key] ?? false,
+                              onChanged: (val) {
+                                _updateStateAndSave(
+                                  dataMap,
+                                  storageKey,
+                                  key,
+                                  val ?? false,
+                                );
+                              },
+                            ),
                           ),
                         ),
                       );

@@ -9,6 +9,7 @@ import 'package:ibad_al_rahmann/features/quran/data/repo/quran_repo.dart';
 import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart'; // Ensure db helper import
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:quran/quran.dart';
 
@@ -203,7 +204,19 @@ class QuranCubit extends Cubit<QuranState> {
       await DailyTrackerService.saveKahfProgress(pageIndex);
       // Kahf ends on page 304 (index 303)
       if (pageIndex >= 303) {
-        await DailyTrackerService.markKahfDone();
+        // P3-8 (Rule 22): only count the completion inside the
+        // Thu-Maghrib → Fri-Maghrib window. Reading Kahf to the end on a
+        // non-Friday (e.g. a stale Friday notification opened late) must
+        // not pre-check Friday's checkbox. When prayer times are
+        // unavailable the window is unknown — keep the old behaviour.
+        if (PrayerService().isKahfTimeOrNull() != false) {
+          await DailyTrackerService.markKahfDone();
+        } else {
+          AppLogger.log(
+            'QuranCubit',
+            'Kahf finished outside the Kahf window — not marking done',
+          );
+        }
       }
       return;
     }
