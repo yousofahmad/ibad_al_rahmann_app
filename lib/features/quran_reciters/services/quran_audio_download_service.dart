@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/data/quran_audio_index.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
+import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 
 enum AudioDownloadState { notDownloaded, downloading, downloaded }
 
@@ -63,6 +64,39 @@ class QuranAudioDownloadService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Resolves the streaming/download URL for one surah. The bundled index
+  /// covers the 41 built-in reciters; remote reciters merged from the
+  /// features-repo catalog resolve through the same metadata the player uses
+  /// (features-repo surah.json, cached locally after first load).
+  Future<String?> _resolveSurahAudioUrl(
+    String reciterId,
+    int surahNumber,
+  ) async {
+    if (QuranAudioIndex.surahData.containsKey(reciterId)) {
+      final data = QuranAudioIndex.surahData[reciterId]!;
+      final entry = data[surahNumber.toString()];
+      final url = entry?['audio_url']?.toString();
+      if (url != null && url.isNotEmpty) return url;
+    }
+    ReciterAudioModel? model;
+    for (final candidate in ReciterAudioHelper.availableReciters) {
+      if (candidate.folderName == reciterId) {
+        model = candidate;
+        break;
+      }
+    }
+    if (model == null) return null;
+    try {
+      final surahs = await ReciterAudioHelper.getSurahs(
+        model,
+      ).timeout(const Duration(seconds: 15));
+      final url = surahs[surahNumber]?.audioUrl;
+      return url != null && url.isNotEmpty ? url : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> downloadSurah(String reciterId, int surahNumber) async {
     final key = _getKey(reciterId, surahNumber);
     if (_states[key] == AudioDownloadState.downloading ||
@@ -70,15 +104,15 @@ class QuranAudioDownloadService extends ChangeNotifier {
       return;
     }
 
-    String? audioUrl;
-    if (QuranAudioIndex.surahData.containsKey(reciterId)) {
-      final data = QuranAudioIndex.surahData[reciterId]!;
-      if (data.containsKey(surahNumber.toString())) {
-        audioUrl = data[surahNumber.toString()]!['audio_url'];
-      }
+    final audioUrl = await _resolveSurahAudioUrl(reciterId, surahNumber);
+    if (audioUrl == null || audioUrl.isEmpty) {
+      // No known source for this reciter/surah. Fail fast instead of
+      // fabricating a tarteel URL: a folder name is never a valid tarteel
+      // slug, so the old fallback always 404d after a wasted download
+      // attempt (and remote reciters could never download at all).
+      debugPrint('No audio URL for $key; skipping download');
+      return;
     }
-    audioUrl ??=
-        'https://audio-cdn.tarteel.ai/quran/surah/$reciterId/murattal/mp3/${surahNumber.toString().padLeft(3, '0')}.mp3';
 
     _states[key] = AudioDownloadState.downloading;
     _progress[key] = 0.0;

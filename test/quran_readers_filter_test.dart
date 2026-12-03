@@ -79,11 +79,23 @@ void main() {
   );
 
   test('catalog readers with EveryAyah but no timings support ayah audio', () {
+    // Huthaify still has a real EveryAyah folder (verified live); kalbani
+    // used to be the example here, but EveryAyah does not host it, so its
+    // folder was cleared and it no longer offers ayah audio (see below).
+    final huthaify = ReciterAudioHelper.defaultReciters.firstWhere(
+      (reciter) => reciter.id == 'huthaify',
+    );
+    expect(huthaify.supportsWordByWord, isFalse);
+    expect(huthaify.supportsAyahByAyah, isTrue);
+    expect(huthaify.supportsFullSurah, isTrue);
+  });
+
+  test('catalog readers with no per-ayah source do not offer ayah audio', () {
     final kalbani = ReciterAudioHelper.defaultReciters.firstWhere(
       (reciter) => reciter.id == 'kalbani',
     );
     expect(kalbani.supportsWordByWord, isFalse);
-    expect(kalbani.supportsAyahByAyah, isTrue);
+    expect(kalbani.supportsAyahByAyah, isFalse);
     expect(kalbani.supportsFullSurah, isTrue);
   });
 

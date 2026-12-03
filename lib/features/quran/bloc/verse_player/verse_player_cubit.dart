@@ -18,16 +18,25 @@ typedef PairedSurahLoader =
       ReciterAudioModel reciter,
     );
 
+/// Resolves the downloaded surah file for a reciter, or null when the surah
+/// was not downloaded. The verse player uses it so a paired-surah clip plays
+/// from the offline file instead of re-streaming the same recording.
+typedef OfflineSurahPathResolver =
+    Future<String?> Function(ReciterAudioModel reciter, int surahNumber);
+
 class VersePlayerCubit extends Cubit<VersePlayerState> {
   VersePlayerCubit({
     AudioPlayer? audioPlayer,
     Future<Map<String, VerseTiming>> Function(ReciterAudioModel)? timingLoader,
     PairedSurahLoader? surahLoader,
+    OfflineSurahPathResolver? offlineSurahPath,
     this.loadTimeout = const Duration(seconds: 20),
     this.autoHideDelay = const Duration(seconds: 4),
   }) : player = audioPlayer ?? AudioPlayer(),
        _timingLoader = timingLoader ?? ReciterAudioHelper.getSegments,
        _surahLoader = surahLoader ?? _loadPairedSurahMetadata,
+       _offlineSurahPath =
+           offlineSurahPath ?? _defaultOfflineSurahPath,
        super(VersePlayerInitial(showed: false)) {
     init();
     verseListener();
@@ -37,6 +46,29 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   final Future<Map<String, VerseTiming>> Function(ReciterAudioModel)
   _timingLoader;
   final PairedSurahLoader _surahLoader;
+  final OfflineSurahPathResolver _offlineSurahPath;
+
+  static Future<String?> _defaultOfflineSurahPath(
+    ReciterAudioModel reciter,
+    int surahNumber,
+  ) async {
+    try {
+      if (!await ReciterAudioHelper.isSurahDownloaded(
+        reciter.folderName,
+        surahNumber,
+      )) {
+        return null;
+      }
+      return await ReciterAudioHelper.getOfflineSurahPath(
+        reciter.folderName,
+        surahNumber,
+      );
+    } catch (_) {
+      // A filesystem check must never break playback; streaming is the
+      // fallback when the offline state cannot be determined.
+      return null;
+    }
+  }
 
   static Future<(Map<int, SurahAudioItem>, Map<String, VerseTiming>)>
   _loadPairedSurahMetadata(ReciterAudioModel reciter) async {
@@ -185,16 +217,18 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     'ar.shaatree': 'Abu_Bakr_Ash-Shaatree_128kbps',
     'ar.banna': 'Mahmoud_Ali_Al_Banna_32kbps',
     'ar.tablawi': 'Mohammad_al_Tablaway_128kbps',
-    'ar.hazzaalbalushi': 'Haza_Al_Balushi_128kbps',
+    // No EveryAyah folder exists for Hazza Al-Balushi (verified against
+    // everyayah.com/data/recitations.js) — entry removed so the player fails
+    // fast with a clear error instead of loading a URL that 404s.
     'ar.nasserqatami': 'Nasser_Alqatami_128kbps',
-    'ar.khaledalqahtani': 'Khaalid_Al-Qahtaanee_192kbps',
+    'ar.khaledalqahtani': 'Khaalid_Abdullaah_al-Qahtaanee_192kbps',
     'ar.ali_jaber': 'Ali_Jaber_64kbps',
-    'ar.aljuhany': 'Abdullaah_3li_Jabbir_32kbps',
+    'ar.aljuhany': 'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
     'ar.aymanswoid': 'Ayman_Sowaid_64kbps',
     'ar.mustafaismail': 'Mustafa_Ismail_48kbps',
     'ar.muhsin_al_qasim': 'Muhsin_Al_Qasim_192kbps',
     'ar.salahbudair': 'Salah_Al_Budair_128kbps',
-    'ar.salahbukhatir': 'Salah_Bukhatir_128kbps',
+    'ar.salahbukhatir': 'Salaah_AbdulRahman_Bukhatir_128kbps',
     'ar.abdullahmatroud': 'Abdullah_Matroud_128kbps',
   };
 
@@ -457,8 +491,16 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           });
         }
       }
+      // A downloaded surah is the same recording the clip timings were made
+      // against, so play the clip from the offline file when it exists
+      // instead of re-streaming it.
+      String? offlinePath;
+      if (usePairedClip && model != null) {
+        offlinePath = await _offlineSurahPath(model, verse.surahNumber);
+        if (!_isCurrent(generation)) return;
+      }
       final ayahUrl = usePairedClip
-          ? pairedSurah!.audioUrl
+          ? offlinePath ?? pairedSurah!.audioUrl
           : timing?.audioUrl ??
                 getAyahAudioUrl(
                   verse.surahNumber,
@@ -467,7 +509,9 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
                   model,
                 );
       sourceKind = usePairedClip
-          ? 'paired_surah_clip'
+          ? offlinePath != null
+                ? 'paired_surah_clip_offline'
+                : 'paired_surah_clip'
           : model?.zipFileName != null
           ? 'per_ayah_archive'
           : 'every_ayah';
@@ -477,7 +521,9 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
         artist: 'الآية ${verse.verseNumber.toArabicNums}',
         album: model?.displayName ?? defaultReciters[activeReciter] ?? 'القارئ',
       );
-      final uriSource = AudioSource.uri(Uri.parse(ayahUrl), tag: tag);
+      final uriSource = offlinePath != null
+          ? AudioSource.file(offlinePath, tag: tag)
+          : AudioSource.uri(Uri.parse(ayahUrl), tag: tag);
       final source = usePairedClip
           ? ClippingAudioSource(
               child: uriSource,

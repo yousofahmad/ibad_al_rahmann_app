@@ -309,8 +309,14 @@ class ReciterAudioHelper {
       everyAyahFolder: 'Husary_128kbps',
       hasSegments: true,
       hasWordTimings: true,
+      // NOTE: the bundled ZIP named "...-murattal-hafs-955..." contains the
+      // MUALLIM recording (its ayah URLs point at tarteel husaryMuallim and
+      // its timings are the longer teacher takes). The ZIP named
+      // "...-murattal-hafs-957..." contains the MURATTAL recording
+      // (tarteel husary/...). The two files are swapped relative to their
+      // names, so the murattal reciter must load the 957 file.
       zipFileName:
-          'ayah-recitation-mahmoud-khalil-al-husary-murattal-hafs-955.json.zip',
+          'ayah-recitation-mahmoud-khalil-al-husary-murattal-hafs-957.json.zip',
       segmentsFileName: 'segments.json',
       category: 'عمالقة القراء (مصر)',
     ),
@@ -319,7 +325,7 @@ class ReciterAudioHelper {
       name: 'محمود خليل الحصري',
       style: 'مجود',
       folderName: 'surah-recitation-mahmoud-husary-mujawwad',
-      everyAyahFolder: 'Husary_Mujawwad_128kbps',
+      everyAyahFolder: 'Husary_Mujawwad_64kbps',
       hasSegments: true,
       hasWordTimings: true,
       zipFileName:
@@ -335,8 +341,11 @@ class ReciterAudioHelper {
       everyAyahFolder: 'Husary_Muallim_128kbps',
       hasSegments: true,
       hasWordTimings: true,
+      // See the note on mahmoud_husary_murattal: the ZIP named
+      // "...-murattal-hafs-955..." holds the MUALLIM recording, so the
+      // muallim (teacher) reciter loads the 955 file.
       zipFileName:
-          'ayah-recitation-mahmoud-khalil-al-husary-murattal-hafs-957.json.zip',
+          'ayah-recitation-mahmoud-khalil-al-husary-murattal-hafs-955.json.zip',
       segmentsFileName: 'segments.json',
       category: 'المصحف المعلم',
     ),
@@ -549,7 +558,11 @@ class ReciterAudioHelper {
       name: 'خالد الجليل',
       style: 'مرتل',
       folderName: 'surah-recitation-khalid-al-jalil',
-      everyAyahFolder: 'Khalid_Al-Jileel_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose so the
+      // verse-player fallback fails fast with a clear error instead of
+      // loading a URL that 404s. The paired-surah clip path is unaffected.
+      everyAyahFolder: '',
       hasSegments: true,
       hasWordTimings: true,
       segmentsFileName: 'segments.json',
@@ -580,7 +593,11 @@ class ReciterAudioHelper {
       name: 'منصور السالمي',
       style: 'مرتل',
       folderName: 'surah-recitation-mansour-al-salimi-1444h',
-      everyAyahFolder: 'Mansoor_Al-Salimi_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose so the
+      // verse-player fallback fails fast with a clear error instead of
+      // loading a URL that 404s. The paired-surah clip path is unaffected.
+      everyAyahFolder: '',
       hasSegments: true,
       hasWordTimings: true,
       segmentsFileName: 'segments.json',
@@ -611,7 +628,7 @@ class ReciterAudioHelper {
       name: 'سهل ياسين',
       style: 'مرتل',
       folderName: 'surah-recitation-sahl-yasin',
-      everyAyahFolder: 'Sahl_Yasin_128kbps',
+      everyAyahFolder: 'Sahl_Yassin_128kbps',
       hasSegments: true,
       segmentsFileName: 'segments.json',
       category: 'مشاهير القراء',
@@ -621,7 +638,7 @@ class ReciterAudioHelper {
       name: 'صلاح بوخاطر',
       style: 'مرتل',
       folderName: 'surah-recitation-salah-bukhatir',
-      everyAyahFolder: 'Salah_Bukhatir_128kbps',
+      everyAyahFolder: 'Salaah_AbdulRahman_Bukhatir_128kbps',
       hasSegments: true,
       segmentsFileName: 'segments.json',
       category: 'مشاهير القراء',
@@ -631,7 +648,7 @@ class ReciterAudioHelper {
       name: 'عبد الله عواد الجهني',
       style: 'مرتل',
       folderName: 'surah-recitation-abdullah-awad-al-juhani',
-      everyAyahFolder: 'Abdullah_Al-Juhany_128kbps',
+      everyAyahFolder: 'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
       hasSegments: true,
       segmentsFileName: 'segments.json',
       category: 'أئمة الحرمين الشريفين',
@@ -661,7 +678,11 @@ class ReciterAudioHelper {
       name: 'بندر بليلة',
       style: 'مرتل',
       folderName: 'surah-recitation-bandar-baleela',
-      everyAyahFolder: 'Bandar_Baleela_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose so the
+      // verse-player fallback fails fast with a clear error instead of
+      // loading a URL that 404s. The paired-surah clip path is unaffected.
+      everyAyahFolder: '',
       hasSegments: true,
       segmentsFileName: 'segments.json',
       category: 'أئمة الحرمين الشريفين',
@@ -672,7 +693,11 @@ class ReciterAudioHelper {
       name: 'عادل الكلباني',
       style: 'مرتل',
       folderName: 'surah-recitation-adel-kalbani',
-      everyAyahFolder: 'Adel_Kalbani_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose: the verse
+      // player then excludes this reciter from ayah-by-ayah mode instead of
+      // loading a URL that 404s. Full-surah playback is unaffected.
+      everyAyahFolder: '',
       hasSegments: false,
       category: 'مشاهير القراء',
     ),
@@ -708,7 +733,11 @@ class ReciterAudioHelper {
       name: 'وديع اليمني',
       style: 'مرتل',
       folderName: 'surah-recitation-wadee-hammadi-al-yamani',
-      everyAyahFolder: 'Wadi_Al-Yamani_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose: the verse
+      // player then excludes this reciter from ayah-by-ayah mode instead of
+      // loading a URL that 404s. Full-surah playback is unaffected.
+      everyAyahFolder: '',
       hasSegments: false,
       category: 'مشاهير القراء',
     ),
@@ -717,7 +746,11 @@ class ReciterAudioHelper {
       name: 'نورين محمد صديق',
       style: 'رواية الدوري عن أبي عمرو',
       folderName: 'surah-recitation-noreen-siddiq-ad-doori-an-abi-amr',
-      everyAyahFolder: 'Noreen_Siddiq_128kbps',
+      // No per-ayah source on EveryAyah for this reciter (verified against
+      // everyayah.com/data/recitations.js). Left empty on purpose: the verse
+      // player then excludes this reciter from ayah-by-ayah mode instead of
+      // loading a URL that 404s. Full-surah playback is unaffected.
+      everyAyahFolder: '',
       hasSegments: false,
       category: 'قراءات وروايات',
     ),

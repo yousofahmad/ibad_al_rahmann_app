@@ -97,13 +97,15 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         );
         return url;
       }
-      final fallbackUrl =
-          'https://audio-cdn.tarteel.ai/quran/surah/${reciter!.folderName}/murattal/mp3/${surahNum.toString().padLeft(3, '0')}.mp3';
+      // No fabricated fallback: a folder name is never a valid tarteel slug,
+      // so the old URL always 404d and the player only failed after a
+      // wasted load attempt. Return empty so the caller shows the
+      // "audio file not found" error immediately.
       AppLogger.log(
         "QuranAudio",
-        "getSurahUrl: using CDN fallback for surah $surahNum: $fallbackUrl",
+        "getSurahUrl: no audio URL for surah $surahNum (reciter '${reciter!.name}')",
       );
-      return fallbackUrl;
+      return '';
     }
     return '';
   }

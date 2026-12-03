@@ -455,6 +455,60 @@ void main() {
   );
 
   test(
+    'paired surah clip plays from the downloaded file when offline',
+    () async {
+      final player = TestAudioPlayer();
+      final model = ReciterAudioModel(
+        id: 'paired_offline',
+        name: 'paired',
+        style: 'مرتل',
+        folderName: 'paired-offline',
+        everyAyahFolder: 'EveryAyah',
+        hasSegments: true,
+        hasWordTimings: true,
+        segmentsFileName: 'segments.json',
+      );
+      final cubit = VersePlayerCubit(
+        audioPlayer: player,
+        surahLoader: (_) async => (
+          <int, SurahAudioItem>{
+            1: SurahAudioItem(
+              surahNumber: 1,
+              audioUrl: 'https://example.test/surah.mp3',
+              durationSec: 0,
+            ),
+          },
+          <String, VerseTiming>{
+            '1:1': VerseTiming(
+              surahNumber: 1,
+              verseNumber: 1,
+              timestampFrom: 1000,
+              timestampTo: 3000,
+              durationMs: 2000,
+              segments: [WordSegment(wordIndex: 1, startMs: 1200, endMs: 1500)],
+            ),
+          },
+        ),
+        offlineSurahPath: (_, _) async => '/tmp/offline/001.mp3',
+        autoHideDelay: const Duration(milliseconds: 20),
+      );
+      cubit.selectReciter(model);
+      cubit.setVerse(
+        surahNumber: 1,
+        verseNumber: 1,
+        fontFamily: 'UthmanicHafs',
+        verse: 'بسم الله',
+      );
+      await cubit.initVerse(autoPlay: true);
+      final source = player.source as ClippingAudioSource;
+      expect(source.child.uri, Uri.file('/tmp/offline/001.mp3'));
+      expect(source.start, const Duration(milliseconds: 1000));
+      expect(source.end, const Duration(milliseconds: 3000));
+      await cubit.close();
+    },
+  );
+
+  test(
     'invalid paired bounds fall back without attaching paired timing',
     () async {
       final player = TestAudioPlayer();
