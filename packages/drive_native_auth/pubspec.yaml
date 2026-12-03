@@ -1,0 +1,25 @@
+name: drive_native_auth
+description: "Silent Google Drive access tokens for Ibad Al-Rahmann background sync. Fetches a fresh Drive appdata access token from Android's AccountManager with no UI, so the hourly background sync works after a single foreground sign-in."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.35.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  plugin:
+    implements: drive_native_auth
+    platforms:
+      android:
+        package: app.ibad_al_rahmann.drive_native_auth
+        pluginClass: DriveNativeAuthPlugin

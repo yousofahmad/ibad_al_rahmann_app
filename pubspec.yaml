@@ -26,6 +26,11 @@ dependencies:
   google_sign_in: ^7.2.0
   googleapis: ^13.2.0
   googleapis_auth: ^1.6.0
+  # Local plugin: silent Drive access tokens via Android AccountManager,
+  # so background sync works after one foreground sign-in (see
+  # packages/drive_native_auth/README.md).
+  drive_native_auth:
+    path: packages/drive_native_auth
 
   # باقي مكتباتك
   android_alarm_manager_plus: ^5.0.0

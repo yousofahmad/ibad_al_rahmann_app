@@ -11,6 +11,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:drive_native_auth/drive_native_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
@@ -290,10 +291,30 @@ class _DriveSession {
   final GoogleAuthClient client;
   final String email;
 
-  _DriveSession(this.api, this.client, this.email);
+  /// Where the session's access token came from. `_driveRequest` uses it
+  /// to invalidate the right token after a 401: the plugin's token via
+  /// `clearAuthorizationToken`, the native token via `DriveNativeAuth`.
+  final _DriveAuthSource authSource;
+
+  /// The raw native access token — in memory only, never logged or
+  /// persisted. Only set when [authSource] is [_DriveAuthSource.native].
+  final String? nativeToken;
+
+  _DriveSession(
+    this.api,
+    this.client,
+    this.email, {
+    this.authSource = _DriveAuthSource.plugin,
+    this.nativeToken,
+  });
 
   void close() => client.close();
 }
+
+/// مصدر التوكن بتاع جلسة Drive: plugin الـ google_sign_in (المسار العادي
+/// في الواجهة)، أو التوكن الصامت من AccountManager (المسار الأصلي اللي
+/// بيخلي المزامنة التلقائية في الخلفية تشتغل بعد تسجيل دخول واحد).
+enum _DriveAuthSource { plugin, native }
 
 enum BackupCategory { bookmarks, khatmas, prayers, tracker, settings }
 
@@ -922,13 +943,33 @@ class BackupService {
   ///
   /// ملحوظة مهمة (مؤكدة من لوج حقيقي 2026-11-29): في google_sign_in 7.x
   /// مفيش طريقة موثوقة لتجديد الجلسة من الـ background isolate بدون UI —
-  /// المصادقة الصامتة بتمر عبر Credential Manager اللي محتاج Activity،
-  /// والـ isolate بتاع المنبّه مفيهوش Activity، فـ
-  /// `attemptLightweightAuthentication` بيرجع null فورًا (17-55ms) قبل أي
-  /// شبكة. التوكنات عايشة في التخزين الآمن بتاع الـ plugin ومش متاحة
-  /// للتطبيق عشان يجدّدها بنفسه — الحل الوحيد إن المستخدم يفتح التطبيق
-  /// ويسجّل دخول Drive من الإعدادات، فالمزامنة التلقائية لازم تميّز
-  /// الحالة دي (auth_unavailable_background) وتوقف إعادة المحاولة كل ساعة.
+  /// الإيميل اللي اتسجّل بيه تسجيل الدخول الواحد في الواجهة (بيتحفظ في
+  /// `signIn` / المصادقة التفاعلية). AccountManager بيتبنّى الحساب من
+  /// الإيميل ده من غير ما يعدّ الحسابات — فمش محتاج صلاحية GET_ACCOUNTS.
+  /// بيرجع null لو مفيش إيميل محفوظ (يعني مفيش تسجيل دخول حصل أصلًا).
+  static String? _storedSyncEmail() {
+    try {
+      final email = CacheHelper.prefs.getString('last_sync_email');
+      return (email == null || email.isEmpty) ? null : email;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// سلم المصادقة (بالترتيب):
+  /// 1. `attemptLightweightAuthentication` بتاع الـ plugin — المصادقة
+  ///    الصامتة بتمر عبر Credential Manager اللي محتاج Activity، والـ
+  ///    isolate بتاع المنبّه مفيهوش Activity، فبيرجع null فورًا (17-55ms)
+  ///    في الخلفية حتى بعد تسجيل دخول ناجح في الواجهة.
+  /// 2. التوكن الصامت الأصلي: `DriveNativeAuth` بيطلب من AccountManager
+  ///    توكن جديد لنفس المنح (scope) اللي اتسجّل في تسجيل الدخول الواحد
+  ///    في الواجهة — من غير Activity ومن غير UI. ده اللي بيخلي المزامنة
+  ///    التلقائية تشتغل لوحدها بعد تسجيل دخول واحد. مفيش refresh token
+  ///    متخزّن ولا client secret: نظام التشغيل هو اللي بيجدّد التوكن.
+  /// 3. المصادقة التفاعلية (allowUI=true بس): المستخدم يسجّل دخول Drive
+  ///    من الإعدادات. لو كل ده فشل في الخلفية، المزامنة التلقائية لازم
+  ///    تميّز الحالة دي (auth_unavailable_background) وتوقف إعادة المحاولة
+  ///    كل ساعة، وتسيب علم المزامنة المعلّقة لما المستخدم يفتح التطبيق.
   static Future<_DriveSession?> _getDriveApi({bool allowUI = true}) async {
     _lastAuthenticationFailureReason = null;
     AppLogger.logEvent('GoogleDrive', 'authentication_resolution_started', {
@@ -995,6 +1036,44 @@ class BackupService {
           final client = GoogleAuthClient(authHeaders);
           return _DriveSession(drive.DriveApi(client), client, account.email);
         }
+      }
+
+      // الخطوة 2 — التوكن الصامت الأصلي (AccountManager): الـ plugin فشل
+      // يرجّع حساب/توكن في الخلفية لأن Credential Manager محتاج Activity.
+      // AccountManager بيقدر يصدر توكن جديد لنفس المنح اللي اتسجّل في
+      // تسجيل الدخول الواحد في الواجهة، من غير Activity ومن غير UI. لو
+      // رجّع توكن، المزامنة بتكمل من غير ما المستخدم يعمل أي حاجة — ده
+      // المطلوب أصلًا: تسجيل دخول واحد وبعدها تشتغل لوحدها.
+      final nativeEmail = account?.email ?? _storedSyncEmail();
+      if (nativeEmail != null && nativeEmail.isNotEmpty) {
+        final nativeToken = await DriveNativeAuth.getAccessToken(
+          email: nativeEmail,
+        );
+        if (nativeToken != null) {
+          final authHeaders = DriveNativeAuth.headersForToken(nativeToken);
+          _cachedAuthHeaders = authHeaders;
+          AppLogger.logEvent('GoogleDrive', 'native_token_authorized', {
+            'allowUI': allowUI,
+            'had_plugin_account': account != null,
+          });
+          AppLogger.logEvent(
+            'GoogleDrive',
+            'authentication_resolution_finished',
+            {'outcome': 'authorized_native', 'allowUI': allowUI},
+          );
+          final client = GoogleAuthClient(authHeaders);
+          return _DriveSession(
+            drive.DriveApi(client),
+            client,
+            nativeEmail,
+            authSource: _DriveAuthSource.native,
+            nativeToken: nativeToken,
+          );
+        }
+        AppLogger.logEvent('GoogleDrive', 'native_token_unavailable', {
+          'allowUI': allowUI,
+          'had_plugin_account': account != null,
+        });
       }
 
       if (allowUI) {
@@ -1064,13 +1143,23 @@ class BackupService {
       final token = authorization?.startsWith('Bearer ') == true
           ? authorization!.substring('Bearer '.length)
           : null;
-      if (token != null && _cachedAccount != null) {
-        try {
-          await _cachedAccount!.authorizationClient.clearAuthorizationToken(
-            accessToken: token,
-          );
-        } catch (_) {
-          // Continue with a silent restore; never log or persist the token.
+      if (token != null) {
+        if (session.authSource == _DriveAuthSource.native) {
+          // التوكن الأصلي بيتشال من AccountManager عشان الطلب الجاي يصدر
+          // توكن جديد؛ الـ plugin معندوش التوكن ده أصلًا.
+          try {
+            await DriveNativeAuth.invalidateAccessToken(token);
+          } catch (_) {
+            // Continue with a silent restore; never log or persist the token.
+          }
+        } else if (_cachedAccount != null) {
+          try {
+            await _cachedAccount!.authorizationClient.clearAuthorizationToken(
+              accessToken: token,
+            );
+          } catch (_) {
+            // Continue with a silent restore; never log or persist the token.
+          }
         }
       }
       _cachedAuthHeaders = null;
