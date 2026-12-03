@@ -60,7 +60,7 @@
 
 ## 9. Salati (Prayer Focus) Stats, Colors & 10s Confirmation Timer
 - **Stats Accuracy**: NEVER count future days of the week or unarrived prayers today as "missed" ("فائتة"). Only count prayers whose time has actually passed.
-- **Theme Standard**: Remove all arbitrary green/teal colors; strictly use the app's gold theme palette (`AppColors.gold` / `#D0A871`). Gold-only applies to theme elements (buttons, titles, accents); the orange/yellow/red late/missed status colours are status semantics and stay as they are (user decision 2026-12-02, D5).
+- **Theme Standard**: Remove all arbitrary green/teal colors; strictly use the app's gold theme palette (`AppColors.gold` / `#D0A871`). Gold-only applies to theme elements (buttons, titles, accents); the status colours stay as they are — green `0xFF2E7D32` = on-time (في وقتها), orange/yellow/red = late/missed (user decision 2026-12-02, D5; corrected 2026-12-04: the overlay 'في وقتها ✓' button stays green, it is a status colour, not a theme element).
 - **10-Second Countdown Timer**: In both Native Kotlin overlay (`PrayerFocusOverlay.kt`) and Flutter modal (`prayer_alert_modal.dart`), the "صليتُ والله ✓" button MUST enforce a 10-second countdown timer `(10)...(1)` before becoming enabled/clickable to prevent accidental taps.
 - **Home Screen Grid Title**: Title texts with ShaderMask (e.g. "صلاتي") must use `BlendMode.srcIn` with extra vertical bounds to ensure letters with descenders (e.g. dots of `ي`) are 100% golden.
 

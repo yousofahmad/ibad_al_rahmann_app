@@ -937,7 +937,7 @@ object PrayerFocusOverlay {
             setPadding(0, 0, 0, 0)
         }
 
-        val onTimeBtn = buildHalfButton(context, "في وقتها ✓", goldDark, Color.WHITE, 15f)
+        val onTimeBtn = buildHalfButton(context, "في وقتها ✓", 0xFF2E7D32.toInt(), Color.WHITE, 15f)
         val lateBtn   = buildHalfButton(context, "متأخراً  ⏳", 0xFFD84315.toInt(), Color.WHITE, 15f)
 
         val halfP1 = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
