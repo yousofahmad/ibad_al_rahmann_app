@@ -691,7 +691,7 @@ class _PageActionBarState extends State<PageActionBar>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _ActionButton(
-                        icon: FontAwesomeIcons.headphones,
+                        icon: FontAwesomeIcons.headphones.data,
                         label: 'المصحف الصوتي',
                         onTap: () {
                           widget.onDismiss();

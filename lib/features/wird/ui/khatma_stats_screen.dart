@@ -247,7 +247,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
           actions: [
             IconButton(
               tooltip: "دعاء ختم القرآن",
-              icon: const Icon(
+              icon: const FaIcon(
                 FontAwesomeIcons.bookOpen,
                 color: Color(0xFFD0A871),
                 size: 18,
@@ -303,7 +303,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           width: 2,
                         ),
                       ),
-                      child: const Icon(
+                      child: const FaIcon(
                         FontAwesomeIcons.trophy,
                         color: Color(0xFFE8C58D),
                         size: 32,
@@ -379,7 +379,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 children: [
                   Expanded(
                     child: _buildMetricCard(
-                      icon: FontAwesomeIcons.bolt,
+                      icon: FontAwesomeIcons.bolt.data,
                       title: "أسرع ختمة",
                       value: fastestDays > 0 ? "$fastestDays يوم" : "—",
                       cardBg: cardBg,
@@ -389,7 +389,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: _buildMetricCard(
-                      icon: FontAwesomeIcons.clockRotateLeft,
+                      icon: FontAwesomeIcons.clockRotateLeft.data,
                       title: "متوسط المدة",
                       value: avgDays > 0
                           ? "${avgDays.toStringAsFixed(0)} يوم"
@@ -405,7 +405,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 children: [
                   Expanded(
                     child: _buildMetricCard(
-                      icon: FontAwesomeIcons.bookQuran,
+                      icon: FontAwesomeIcons.bookQuran.data,
                       title: "صفحات مسجلة",
                       value: "$totalRecordedPages صفحة",
                       cardBg: cardBg,
@@ -415,7 +415,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: _buildMetricCard(
-                      icon: FontAwesomeIcons.listCheck,
+                      icon: FontAwesomeIcons.listCheck.data,
                       title: "أوراد منجزة",
                       value: "$totalRecordedWirds ورد",
                       cardBg: cardBg,
@@ -445,7 +445,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                         color: const Color(0xFFD0A871).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: const FaIcon(
                         FontAwesomeIcons.circlePlus,
                         color: Color(0xFFD0A871),
                         size: 20,
@@ -639,7 +639,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   ),
                   child: Column(
                     children: [
-                      const Icon(
+                      const FaIcon(
                         FontAwesomeIcons.bookOpenReader,
                         size: 44,
                         color: Color(0xFFD0A871),
@@ -703,7 +703,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               Expanded(
                                 child: Row(
                                   children: [
-                                    const Icon(
+                                    const FaIcon(
                                       FontAwesomeIcons.circleCheck,
                                       color: Colors.green,
                                       size: 18,
@@ -725,7 +725,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               ),
                               IconButton(
                                 tooltip: "حذف السجل",
-                                icon: const Icon(
+                                icon: const FaIcon(
                                   FontAwesomeIcons.trashCan,
                                   size: 15,
                                   color: Colors.grey,
@@ -808,7 +808,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const Icon(FontAwesomeIcons.bookQuran, size: 18),
+                icon: const FaIcon(FontAwesomeIcons.bookQuran, size: 18),
                 label: Text(
                   "قراءة دعاء ختم القرآن الكريم",
                   style: TextStyle(
@@ -938,7 +938,7 @@ Future<void> showKhatmaCompletionCelebrationDialog(
                 color: const Color(0xFFD0A871).withValues(alpha: 0.2),
                 border: Border.all(color: const Color(0xFFD0A871), width: 2),
               ),
-              child: const Icon(
+              child: const FaIcon(
                 FontAwesomeIcons.trophy,
                 color: Color(0xFFD0A871),
                 size: 30,
@@ -995,7 +995,7 @@ Future<void> showKhatmaCompletionCelebrationDialog(
               ),
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             ),
-            icon: const Icon(FontAwesomeIcons.bookQuran, size: 16),
+            icon: const FaIcon(FontAwesomeIcons.bookQuran, size: 16),
             label: const Text(
               "قراءة دعاء ختم القرآن",
               style: TextStyle(
@@ -1019,7 +1019,7 @@ Future<void> showKhatmaCompletionCelebrationDialog(
               ),
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             ),
-            icon: const Icon(
+            icon: const FaIcon(
               FontAwesomeIcons.chartPie,
               size: 16,
               color: Color(0xFFD0A871),

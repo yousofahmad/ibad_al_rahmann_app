@@ -130,10 +130,9 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
     private fun isInQuietHours(prefs: SharedPreferences): Boolean {
         // P2-4 (Rule 19): quiet hours apply only when the toggle is ON.
         // (Same keys AlarmReceiver.isInQuietHours checks: flutter-prefixed
-        // or plain.) No toggle exists in settings (only the hours are
-        // exposed), so an absent pref defaults to ON — preserving the
-        // pre-P2-4 behaviour (salawat silenced at night). An
-        // explicitly-set false is still honoured.
+        // or plain.) The toggle lives in the Salawat dialog (More screen);
+        // an absent pref defaults to ON. An explicitly-set false is
+        // still honoured.
         val hasToggle = prefs.contains("flutter.quiet_hours_enabled") ||
             prefs.contains("quiet_hours_enabled")
         val enabled = if (hasToggle) {
@@ -144,9 +143,19 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         }
         if (!enabled) return false
 
+        // Flutter's shared_preferences stores ints as Longs on Android.
+        // Reading as getInt() throws ClassCastException (caught below) and
+        // silently falls back to the defaults — so a user-set window was
+        // ignored and the hardcoded 23:00–07:00 always applied. Read via
+        // prefs.all like AlarmReceiver.isInQuietHours does.
         fun getSafeInt(key: String, def: Int): Int {
             return try {
-                if (prefs.contains(key)) prefs.getInt(key, def) else def
+                if (prefs.contains(key)) {
+                    val v = prefs.all[key]
+                    if (v is Long) v.toInt()
+                    else if (v is Int) v
+                    else def
+                } else def
             } catch (_: Exception) {
                 def
             }
@@ -164,7 +173,8 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         return if (startTime > endTime) {
             nowTime >= startTime || nowTime < endTime
         } else {
-            nowTime in startTime..endTime
+            // Exclusive end, matching AlarmReceiver.isInQuietHours.
+            nowTime >= startTime && nowTime < endTime
         }
     }
 

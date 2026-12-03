@@ -276,7 +276,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           actions: [
             IconButton(
               tooltip: 'إحصائيات وسجل الختمات',
-              icon: const Icon(
+              icon: const FaIcon(
                 FontAwesomeIcons.chartPie,
                 color: Color(0xFFD0A871),
                 size: 18,
@@ -297,7 +297,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                     children: [
                       IconButton(
                         tooltip: 'تعديل تاريخ بدء الختمة',
-                        icon: const Icon(
+                        icon: const FaIcon(
                           FontAwesomeIcons.calendarDay,
                           color: Color(0xFFD0A871),
                           size: 18,
@@ -311,7 +311,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                       IconButton(
                         tooltip: 'تعديل وقت التنبيه',
-                        icon: const Icon(
+                        icon: const FaIcon(
                           FontAwesomeIcons.clock,
                           color: Color(0xFFD0A871),
                           size: 18,
@@ -391,7 +391,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       onPressed: () =>
                           _showDeleteDialog(context, state.khatmas.first.id),
                       backgroundColor: Colors.redAccent,
-                      icon: const Icon(
+                      icon: const FaIcon(
                         FontAwesomeIcons.trashCan,
                         color: Colors.white,
                         size: 18,
@@ -463,7 +463,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          const FaIcon(
             FontAwesomeIcons.bookOpenReader,
             size: 80,
             color: Color(0xFFD0A871),
@@ -520,7 +520,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  icon: const Icon(
+                  icon: const FaIcon(
                     FontAwesomeIcons.trophy,
                     size: 15,
                     color: Color(0xFFD0A871),

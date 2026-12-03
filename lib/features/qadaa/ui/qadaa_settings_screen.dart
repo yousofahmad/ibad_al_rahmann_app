@@ -116,6 +116,11 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
         setState(() => _dailyPrayerReminder = true);
         await _saveBool('qadaa_daily_prayer_reminder', true);
       }
+    } else if (_prayerReminderTime == null) {
+      // Dismissed without ever picking a time: the reminder would fire at
+      // a silent 20:00 default — turn it back off instead.
+      setState(() => _dailyPrayerReminder = false);
+      await _saveBool('qadaa_daily_prayer_reminder', false);
     }
   }
 
@@ -421,18 +426,42 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               await prefs.remove('qadaa_max_maghrib');
               await prefs.remove('qadaa_max_isha');
               await prefs.remove('qadaa_zakat_date');
-              // Clear current month fasting misses if applicable
-              final year = PrayerService().getAdjustedHijri().hYear;
-              for (int i = 1; i <= 30; i++) {
-                await prefs.remove('qada_${year}_$i');
+              // Clear the Ramadan fasting misses for the current Ramadan
+              // year AND the previous one: the Ramadan year is
+              // (hMonth >= 9 ? hYear : hYear - 1), so a raw hYear misses
+              // the fasting data for 8 months of the year. Both years are
+              // cleared because a stale set from last Ramadan must not
+              // survive a clear.
+              final hijri = PrayerService().getAdjustedHijri();
+              final ramadanYear =
+                  hijri.hMonth >= 9 ? hijri.hYear : hijri.hYear - 1;
+              for (final year in [ramadanYear, ramadanYear - 1]) {
+                for (int i = 1; i <= 30; i++) {
+                  await prefs.remove('qada_${year}_$i');
+                }
               }
+              // Also clear the reminders (their alarms 2700/2750/2800
+              // would otherwise keep firing after the data is gone).
+              await prefs.remove('qadaa_daily_prayer_reminder');
+              await prefs.remove('qadaa_daily_prayer_time');
+              await prefs.remove('qadaa_fasting_reminder_freq');
+              await prefs.remove('qadaa_fasting_reminder_day');
+              await prefs.remove('qadaa_fasting_reminder_start_month');
               setState(() {
                 _zakatDate = null;
                 _hasZakatWealth = false;
                 _requiresPrayerQadaa = true;
+                _dailyPrayerReminder = false;
+                _prayerReminderTime = null;
+                _fastingReminderFrequency = 'إيقاف';
+                _fastingStartMonth = 7;
+                _fastingReminderDay = 7;
               });
               await prefs.remove('qadaa_has_zakat');
               await prefs.remove('qadaa_requires_prayer');
+              // Rebuild the schedule so the qadaa reminder alarms
+              // (2700/2750/2800) are cancelled now that their prefs are gone.
+              await PrayerService().scheduleNotifications();
               widget.onSettingsChanged?.call();
               if (ctx.mounted) Navigator.pop(ctx);
             },

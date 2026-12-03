@@ -19,6 +19,7 @@ import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_mode
 import 'package:ibad_al_rahmann/features/quran_video/ui/quran_video_creator_screen.dart';
 import 'time_for_allah_screen.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
@@ -209,6 +210,14 @@ class _MoreScreenState extends State<MoreScreen> {
             subtitle: 'الاحتفاظ بالأخطاء والتأخير وحذف السطور الروتينية',
             icon: Icons.auto_fix_high_outlined,
             onTap: _cleanLog,
+          ),
+          _buildMenuButton(
+            context: context,
+            title: 'تشخيص دقة أوقات الصلاة',
+            subtitle:
+                'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
+            icon: Icons.my_location_outlined,
+            onTap: () => _showAccuracyDialog(context),
           ),
           _buildMenuButton(
             context: context,
@@ -513,6 +522,226 @@ class _MoreScreenState extends State<MoreScreen> {
       ),
     );
   }
+
+  Future<void> _showAccuracyDialog(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const gold = Color(0xFFD0A871);
+    final ps = PrayerService();
+    final prefs = CacheHelper.prefs;
+
+    // Gather current settings
+    final lat =
+        prefs.getDouble('latitude') ?? prefs.getDouble('last_lat') ?? 0.0;
+    final lng =
+        prefs.getDouble('longitude') ?? prefs.getDouble('last_lng') ?? 0.0;
+    final method = prefs.getString('calculation_method') ?? 'EGYPTIAN';
+    final madhab = prefs.getString('madhab') ?? 'SHAFI';
+    final lastGpsMs = prefs.getInt('last_gps_update_ms') ?? 0;
+    final lastGpsDate = lastGpsMs == 0
+        ? 'لم يتم بعد'
+        : () {
+            final dt = DateTime.fromMillisecondsSinceEpoch(lastGpsMs);
+            final d =
+                '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+            final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+            final m = dt.minute.toString().padLeft(2, '0');
+            final s = dt.second.toString().padLeft(2, '0');
+            final ampm = dt.hour >= 12 ? 'م' : 'ص';
+            return '$d  الساعة  $h:$m:$s $ampm';
+          }();
+
+    final offsets = ps.adjustments;
+    final times = ps.getPrayerTimes();
+
+    String fmt(DateTime? dt) {
+      if (dt == null) return '--:--';
+      final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+      final m = dt.minute.toString().padLeft(2, '0');
+      final s = dt.second.toString().padLeft(2, '0');
+      final ampm = dt.hour >= 12 ? 'م' : 'ص';
+      return '$h:$m:$s $ampm';
+    }
+
+    final rows = [
+      ['الفجر', fmt(times?.fajr), offsets['Fajr'] ?? 0],
+      ['الشروق', fmt(times?.sunrise), offsets['Sunrise'] ?? 0],
+      ['الظهر', fmt(times?.dhuhr), offsets['Dhuhr'] ?? 0],
+      ['العصر', fmt(times?.asr), offsets['Asr'] ?? 0],
+      ['المغرب', fmt(times?.maghrib), offsets['Maghrib'] ?? 0],
+      ['العشاء', fmt(times?.isha), offsets['Isha'] ?? 0],
+    ];
+
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+        title: Row(
+          children: [
+            const Icon(Icons.gps_fixed, color: gold),
+            SizedBox(width: 8.w),
+            Text(
+              'دقة أوقات الصلاة',
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 16.sp,
+                color: gold,
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Coordinates
+              _diagCard(
+                isDark,
+                'الإحداثيات المستخدمة',
+                '${lat.toStringAsFixed(6)}° ،  ${lng.toStringAsFixed(6)}°\n'
+                    'آخر تحديث GPS: $lastGpsDate',
+              ),
+              SizedBox(height: 8.h),
+              // Method
+              _diagCard(
+                isDark,
+                'طريقة الحساب والمذهب',
+                '${_getMethodName(method.toLowerCase())}\n'
+                    'المذهب: ${madhab == 'HANAFI' ? 'الحنفي' : 'الشافعي (الجمهور)'}',
+              ),
+              SizedBox(height: 8.h),
+              // Times table
+              Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(color: gold.withValues(alpha: 0.3)),
+                ),
+                padding: EdgeInsets.all(10.w),
+                child: Column(
+                  children: rows
+                      .map<Widget>(
+                        (r) => Padding(
+                          padding: EdgeInsets.symmetric(vertical: 3.h),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                r[0] as String,
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 13.sp,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                r[1] as String,
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                              Text(
+                                (r[2] as int) == 0
+                                    ? '—'
+                                    : '${(r[2] as int) > 0 ? '+' : ''}${r[2]} د',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 11.sp,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                'ملاحظة: إذا كانت هناك فروق مع تطبيقات أخرى، تحقق من:\n'
+                '• تطابق الإحداثيات\n'
+                '• تطابق طريقة الحساب\n'
+                '• التعديلات اليدوية (العمود الأيسر)',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11.sp,
+                  color: Colors.grey,
+                ),
+                textDirection: TextDirection.rtl,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(
+              'إغلاق',
+              style: TextStyle(color: gold, fontFamily: 'Cairo'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _diagCard(bool isDark, String title, String body) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(10.w),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.05)
+            : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(
+          color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 12.sp,
+              color: const Color(0xFFD0A871),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            body,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 12.sp,
+              color: isDark ? Colors.white70 : Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getMethodName(String method) {
+    if (method.contains('egyptian')) return 'الهيئة المصرية العامة للمساحة';
+    if (method.contains('umm_al_qura')) return 'أم القرى (مكة المكرمة)';
+    if (method.contains('karachi')) return 'جامعة العلوم الإسلامية بكراتشي';
+    if (method.contains('north_america')) return 'أمريكا الشمالية (ISNA)';
+    if (method.contains('muslim_world_league')) return 'رابطة العالم الإسلامي';
+    if (method.contains('dubai')) return 'دبي';
+    if (method.contains('kuwait')) return 'الكويت';
+    if (method.contains('qatar')) return 'قطر';
+    return 'الهيئة المصرية العامة للمساحة';
+  }
+
 }
 
 class SalawatReminderDialog extends StatefulWidget {
@@ -539,6 +768,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
   List<int> _selectedDays = [DateTime.friday];
   TimeOfDay _quietHoursStart = const TimeOfDay(hour: 23, minute: 0);
   TimeOfDay _quietHoursEnd = const TimeOfDay(hour: 7, minute: 0);
+  // Quiet-hours toggle (Rule 19): the switch lives ONLY in this dialog.
+  bool _quietHoursEnabled = true;
 
   final Map<int, String> _daysMap = {
     DateTime.saturday: 'السبت',
@@ -586,6 +817,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
     final qhStartMin = prefs.getInt('quiet_hours_start_minute') ?? 0;
     final qhEndHour = prefs.getInt('quiet_hours_end_hour') ?? 7;
     final qhEndMin = prefs.getInt('quiet_hours_end_minute') ?? 0;
+    final qhEnabled = prefs.getBool('quiet_hours_enabled') ?? true;
 
     if (mounted) {
       setState(() {
@@ -601,6 +833,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
         _selectedDays = daysList.map((e) => int.parse(e)).toList();
         _quietHoursStart = TimeOfDay(hour: qhStartHour, minute: qhStartMin);
         _quietHoursEnd = TimeOfDay(hour: qhEndHour, minute: qhEndMin);
+        _quietHoursEnabled = qhEnabled;
       });
     }
   }
@@ -632,6 +865,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
     await prefs.setInt('quiet_hours_start_minute', _quietHoursStart.minute);
     await prefs.setInt('quiet_hours_end_hour', _quietHoursEnd.hour);
     await prefs.setInt('quiet_hours_end_minute', _quietHoursEnd.minute);
+    await prefs.setBool('quiet_hours_enabled', _quietHoursEnabled);
 
     // Start or stop the ScreenUnlockService natively
     const platform = MethodChannel('app.ibad_al_rahmann/native_notifications');
@@ -1086,29 +1320,42 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      const Text(
-                        "ساعات الهدوء (لن يتم التنبيه خلالها):",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 8.h),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _quietTimePicker(
-                            "من",
-                            _quietHoursStart,
-                            () => _pickTime(true),
+                          const Text(
+                            "ساعات الهدوء (لن يتم التنبيه خلالها):",
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                          _quietTimePicker(
-                            "إلى",
-                            _quietHoursEnd,
-                            () => _pickTime(false),
+                          Switch(
+                            value: _quietHoursEnabled,
+                            activeThumbColor: const Color(0xFFD0A871),
+                            onChanged: (val) =>
+                                setState(() => _quietHoursEnabled = val),
                           ),
                         ],
                       ),
+                      if (_quietHoursEnabled) ...[
+                        SizedBox(height: 8.h),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _quietTimePicker(
+                              "من",
+                              _quietHoursStart,
+                              () => _pickTime(true),
+                            ),
+                            _quietTimePicker(
+                              "إلى",
+                              _quietHoursEnd,
+                              () => _pickTime(false),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                     Divider(
                       height: 40.h,

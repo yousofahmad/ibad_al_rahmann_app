@@ -73,7 +73,7 @@ class MuslimAzkarScreen extends StatelessWidget {
                     child: _buildHeaderButton(
                       context,
                       "الإحصائيات",
-                      FontAwesomeIcons.chartBar,
+                      FontAwesomeIcons.chartBar.data,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -87,7 +87,7 @@ class MuslimAzkarScreen extends StatelessWidget {
                     child: _buildHeaderButton(
                       context,
                       "التنبيهات",
-                      FontAwesomeIcons.solidBell,
+                      FontAwesomeIcons.solidBell.data,
                       () => _showNotificationSettings(context),
                     ),
                   ),

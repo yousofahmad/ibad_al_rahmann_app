@@ -734,8 +734,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   Icon(
                     isDelayed
-                        ? FontAwesomeIcons.circleExclamation
-                        : FontAwesomeIcons.clockRotateLeft,
+                        ? FontAwesomeIcons.circleExclamation.data
+                        : FontAwesomeIcons.clockRotateLeft.data,
                     color: themeColor,
                     size: 20.sp,
                   ),
@@ -855,7 +855,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 children: [
                   _buildGridItem(
                     "القرآن الكريم",
-                    FontAwesomeIcons.bookQuran,
+                    FontAwesomeIcons.bookQuran.data,
                     const QuranScreen(),
                     imagePath: Theme.of(context).brightness == Brightness.dark
                         ? AppImages.sectionsQuranDark
@@ -865,7 +865,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildGridItem(
                     "الأذكار",
-                    FontAwesomeIcons.handsPraying,
+                    FontAwesomeIcons.handsPraying.data,
                     const MuslimAzkarScreen(),
                     imagePath: Theme.of(context).brightness == Brightness.dark
                         ? AppImages.sectionsAzkarDark
@@ -873,7 +873,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildGridItem(
                     "حاسب نفسك",
-                    FontAwesomeIcons.clipboardCheck,
+                    FontAwesomeIcons.clipboardCheck.data,
                     const AccountabilityScreen(),
                     imagePath: "assets/images/accountability_card.png",
                   ),
@@ -899,14 +899,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   _buildGridItem(
                     "حصن المسلم",
-                    FontAwesomeIcons.shieldHalved,
+                    FontAwesomeIcons.shieldHalved.data,
                     const HisnMuslimScreen(),
                     imagePath: "assets/images/hisn_muslim_card.png",
                     hideTitle: true,
                   ),
                   _buildGridItem(
                     "الأربعين النووية",
-                    FontAwesomeIcons.bookOpenReader,
+                    FontAwesomeIcons.bookOpenReader.data,
                     const NawawiScreen(),
                     imagePath: "assets/images/nawawi_card.png",
                     hideTitle: true,
@@ -981,29 +981,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             },
             items: const [
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.house),
+                icon: FaIcon(FontAwesomeIcons.house),
                 label: "الرئيسية",
               ),
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.clock),
+                icon: FaIcon(FontAwesomeIcons.clock),
                 label: "مواقيت",
               ),
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.bookOpen),
+                icon: FaIcon(FontAwesomeIcons.bookOpen),
                 label: "الورد اليومي",
               ),
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.compass),
-                activeIcon: Icon(FontAwesomeIcons.solidCompass),
+                icon: FaIcon(FontAwesomeIcons.compass),
+                activeIcon: FaIcon(FontAwesomeIcons.solidCompass),
                 label: "القبلة",
               ),
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.moon),
-                activeIcon: Icon(FontAwesomeIcons.solidMoon),
+                icon: FaIcon(FontAwesomeIcons.moon),
+                activeIcon: FaIcon(FontAwesomeIcons.solidMoon),
                 label: "رمضان",
               ),
               BottomNavigationBarItem(
-                icon: Icon(FontAwesomeIcons.ellipsis),
+                icon: FaIcon(FontAwesomeIcons.ellipsis),
                 label: "المزيد",
               ),
             ],

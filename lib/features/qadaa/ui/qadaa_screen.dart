@@ -29,6 +29,11 @@ class _QadaaScreenState extends State<QadaaScreen> {
   int fasting = 0;
   // Zakat due date
   DateTime? zakatDate;
+  // Decision #9: the madhhab switch (qadaa_requires_prayer) and the
+  // zakat switch (qadaa_has_zakat) gate their sections — loaded here
+  // (QadaaSettingsScreen is the onSettingsChanged hook for _loadData).
+  bool _requiresPrayerQadaa = true;
+  bool _hasZakatWealth = false;
 
   int _currentRamadanYear = 1445;
 
@@ -87,6 +92,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
       if (maxIsha < isha) maxIsha = isha;
 
       fasting = missed; // Linked to Ramadan logic
+      _requiresPrayerQadaa = prefs.getBool('qadaa_requires_prayer') ?? true;
+      _hasZakatWealth = prefs.getBool('qadaa_has_zakat') ?? false;
       final dateStr = prefs.getString('qadaa_zakat_date');
       if (dateStr != null) {
         zakatDate = DateTime.tryParse(dateStr);
@@ -210,10 +217,12 @@ class _QadaaScreenState extends State<QadaaScreen> {
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
       child: Column(
         children: [
-          _buildPrayerSection(isDark, goldColor),
-          SizedBox(height: 20.h),
+          if (_requiresPrayerQadaa) ...[
+            _buildPrayerSection(isDark, goldColor),
+            SizedBox(height: 20.h),
+          ],
           _buildFastingSection(isDark, goldColor),
-          if (zakatDate != null) ...[
+          if (_hasZakatWealth && zakatDate != null) ...[
             SizedBox(height: 20.h),
             _buildZakatSection(isDark, goldColor),
           ],
@@ -461,7 +470,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     if (count > 0) {
                       int multiplier = 1;
                       if (selectedPeriod == 'شهور') multiplier = 30;
-                      if (selectedPeriod == 'سنين') multiplier = 365;
+                      if (selectedPeriod == 'سنين') multiplier = 354;
 
                       final days = count * multiplier;
                       setState(() {

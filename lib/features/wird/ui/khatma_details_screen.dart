@@ -308,7 +308,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
                     children: [
                       IconButton(
                         tooltip: 'تعديل تاريخ بدء الختمة',
-                        icon: const Icon(FontAwesomeIcons.calendarDay, size: 18),
+                        icon: const FaIcon(FontAwesomeIcons.calendarDay, size: 18),
                         onPressed: () => _showStartDatePickerDialog(
                           context,
                           context.read<KhatmaCubit>(),
@@ -317,7 +317,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: 'تعديل وقت التنبيه',
-                        icon: const Icon(FontAwesomeIcons.clock, size: 18),
+                        icon: const FaIcon(FontAwesomeIcons.clock, size: 18),
                         onPressed: () {
                           if (khatma.notificationType == 'prayer') {
                             _showPrayerOffsetsDialog(
@@ -343,7 +343,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => _showDeleteWarningDialog(context),
-            icon: const Icon(
+            icon: const FaIcon(
               FontAwesomeIcons.trashCan,
               color: Colors.redAccent,
               size: 20,

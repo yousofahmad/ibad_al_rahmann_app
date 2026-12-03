@@ -107,7 +107,8 @@
 
 ## 20. Repeat Notification Interval Minimum
 - If `intervalMinutes × 60 ≤ estimated sound duration in seconds` → cancel the next repeat entirely (do not schedule it).
-- If another notification fires at the same moment as a repeat cycle → fire the regular notification first, then schedule the next repeat from after that event.
+- If another notification fires at the same moment as a repeat cycle → fire the regular notification first, then schedule the next repeat from after that event (other's fire time + other's sound duration + 60s). A delay that would pass the season end keeps the original time.
+- If the repeat interval is shorter than the other notification's sound (`intervalMinutes × 60 ≤ other sound duration in seconds`) → that occurrence is skipped and the chain continues from the next interval (the chain is never dropped outright for a collision).
 
 ## 21. Prayer Streak — Reset on Missed Prayer
 - For completed past days (dayOffset > 0): if any prayer is not logged, the streak breaks immediately.

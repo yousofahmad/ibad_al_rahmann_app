@@ -131,7 +131,7 @@ class WirdListScreen extends StatelessWidget {
                                     ),
                                   ),
                                   if (wird.isCompleted)
-                                    const Icon(
+                                    const FaIcon(
                                       FontAwesomeIcons.circleCheck,
                                       color: Colors.green,
                                       size: 20,

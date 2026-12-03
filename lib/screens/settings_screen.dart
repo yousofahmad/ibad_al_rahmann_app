@@ -555,7 +555,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             _hijriSystem == PrayerService.systemEgyptian
                 ? "المصري (نظام طبقي تلقائي)"
                 : "أم القرى (حساب فلكي محلي مع تعديل يدوي)",
-            FontAwesomeIcons.calendarDay,
+            FontAwesomeIcons.calendarDay.data,
             onTap: _showHijriSystemDialog,
           ),
           _buildListTile(
@@ -563,7 +563,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             _hijriSystem == PrayerService.systemEgyptian
                 ? "مزامنة مصرية، إعادة المحاولة، أو تحديد 30/غرة الشهر يدويًا"
                 : "عرض تاريخ أم القرى وضبطه يدويًا",
-            FontAwesomeIcons.calendarDays,
+            FontAwesomeIcons.calendarDays.data,
             onTap: () => Navigator.pushNamed(context, '/hijri_confirmation'),
           ),
 
@@ -578,7 +578,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               return _buildListTile(
                 "الوضع الليلي",
                 "تفعيل الوضع الداكن للتطبيق",
-                FontAwesomeIcons.moon,
+                FontAwesomeIcons.moon.data,
                 trailing: Switch(
                   value: isDarkMode,
                   activeThumbColor: const Color(0xFFD0A871),
@@ -596,7 +596,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           _buildListTile(
             "خط الأذكار",
             AzkarFontHelper.labelFor(_azkarFontFamily),
-            FontAwesomeIcons.font,
+            FontAwesomeIcons.font.data,
             onTap: _showAzkarFontDialog,
           ),
 
@@ -605,7 +605,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           _buildListTile(
             "طريقة الحساب",
             _getMethodName(_prayerService.method.toString()),
-            FontAwesomeIcons.calculator,
+            FontAwesomeIcons.calculator.data,
             onTap: _showMethodDialog, // Implement helper for method selection
           ),
           _buildListTile(
@@ -613,7 +613,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             _prayerService.madhab.toString().contains('hanafi')
                 ? "الحنفي"
                 : "الشافعي (الجمهور)",
-            FontAwesomeIcons.personPraying,
+            FontAwesomeIcons.personPraying.data,
             onTap: _showMadhabDialog,
           ),
 
@@ -636,7 +636,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           _buildListTile(
             "الإشعار الثابت",
             "عرض أوقات الصلاة دائمًا في شريط الإشعارات",
-            FontAwesomeIcons.mobileScreen,
+            FontAwesomeIcons.mobileScreen.data,
             trailing: _isPersistentSwitchLoading
                 ? const SizedBox(
                     width: 24,
@@ -685,7 +685,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           _buildListTile(
             "صوت الأذان",
             "اختر المؤذن المفضل لديك",
-            FontAwesomeIcons.towerBroadcast,
+            FontAwesomeIcons.towerBroadcast.data,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const MuezzinSelectionScreen()),
@@ -694,7 +694,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           _buildListTile(
             "إشعارات الصلوات والأذان",
             "ضبط أصوات الأذان، الإقامة وتعديل المواقيت",
-            FontAwesomeIcons.bell,
+            FontAwesomeIcons.bell.data,
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PrayerAlarmsScreen()),
@@ -901,7 +901,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 : _googleEmail != null
                 ? "مرتبط بـ: $_googleEmail\nآخر مزامنة: ${_formatSyncTime(_lastSyncTime)}"
                 : "حفظ الإعدادات والبيانات الحالية في سحابة جوجل",
-            FontAwesomeIcons.googleDrive,
+            FontAwesomeIcons.googleDrive.data,
             onTap: _isSyncingToDrive
                 ? null
                 : () async {
@@ -1140,14 +1140,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             },
           ),
 
-          // Prayer-accuracy diagnostics and contact remain in Settings.
           _buildSectionHeader("الدعم"),
-          _buildListTile(
-            "تشخيص دقة أوقات الصلاة",
-            "عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى",
-            Icons.my_location_outlined,
-            onTap: () => _showAccuracyDialog(context),
-          ),
           _buildListTile(
             "تواصل معنا",
             "أرسل لنا ملاحظاتك أو استفساراتك",
@@ -1476,212 +1469,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Future<void> _showAccuracyDialog(BuildContext context) async {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
-    final ps = _prayerService;
-    final prefs = CacheHelper.prefs;
-
-    // Gather current settings
-    final lat =
-        prefs.getDouble('latitude') ?? prefs.getDouble('last_lat') ?? 0.0;
-    final lng =
-        prefs.getDouble('longitude') ?? prefs.getDouble('last_lng') ?? 0.0;
-    final method = prefs.getString('calculation_method') ?? 'EGYPTIAN';
-    final madhab = prefs.getString('madhab') ?? 'SHAFI';
-    final lastGpsMs = prefs.getInt('last_gps_update_ms') ?? 0;
-    final lastGpsDate = lastGpsMs == 0
-        ? 'لم يتم بعد'
-        : () {
-            final dt = DateTime.fromMillisecondsSinceEpoch(lastGpsMs);
-            final d =
-                '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
-            final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-            final m = dt.minute.toString().padLeft(2, '0');
-            final s = dt.second.toString().padLeft(2, '0');
-            final ampm = dt.hour >= 12 ? 'م' : 'ص';
-            return '$d  الساعة  $h:$m:$s $ampm';
-          }();
-
-    final offsets = ps.adjustments;
-    final times = ps.getPrayerTimes();
-
-    String fmt(DateTime? dt) {
-      if (dt == null) return '--:--';
-      final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-      final m = dt.minute.toString().padLeft(2, '0');
-      final s = dt.second.toString().padLeft(2, '0');
-      final ampm = dt.hour >= 12 ? 'م' : 'ص';
-      return '$h:$m:$s $ampm';
-    }
-
-    final rows = [
-      ['الفجر', fmt(times?.fajr), offsets['Fajr'] ?? 0],
-      ['الشروق', fmt(times?.sunrise), offsets['Sunrise'] ?? 0],
-      ['الظهر', fmt(times?.dhuhr), offsets['Dhuhr'] ?? 0],
-      ['العصر', fmt(times?.asr), offsets['Asr'] ?? 0],
-      ['المغرب', fmt(times?.maghrib), offsets['Maghrib'] ?? 0],
-      ['العشاء', fmt(times?.isha), offsets['Isha'] ?? 0],
-    ];
-
-    if (!context.mounted) return;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
-        title: Row(
-          children: [
-            const Icon(Icons.gps_fixed, color: gold),
-            SizedBox(width: 8.w),
-            Text(
-              'دقة أوقات الصلاة',
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 16.sp,
-                color: gold,
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Coordinates
-              _diagCard(
-                isDark,
-                'الإحداثيات المستخدمة',
-                '${lat.toStringAsFixed(6)}° ،  ${lng.toStringAsFixed(6)}°\n'
-                    'آخر تحديث GPS: $lastGpsDate',
-              ),
-              SizedBox(height: 8.h),
-              // Method
-              _diagCard(
-                isDark,
-                'طريقة الحساب والمذهب',
-                '${_getMethodName(method.toLowerCase())}\n'
-                    'المذهب: ${madhab == 'HANAFI' ? 'الحنفي' : 'الشافعي (الجمهور)'}',
-              ),
-              SizedBox(height: 8.h),
-              // Times table
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(10.r),
-                  border: Border.all(color: gold.withValues(alpha: 0.3)),
-                ),
-                padding: EdgeInsets.all(10.w),
-                child: Column(
-                  children: rows
-                      .map<Widget>(
-                        (r) => Padding(
-                          padding: EdgeInsets.symmetric(vertical: 3.h),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                r[0] as String,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 13.sp,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                              Text(
-                                r[1] as String,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                ),
-                              ),
-                              Text(
-                                (r[2] as int) == 0
-                                    ? '—'
-                                    : '${(r[2] as int) > 0 ? '+' : ''}${r[2]} د',
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                'ملاحظة: إذا كانت هناك فروق مع تطبيقات أخرى، تحقق من:\n'
-                '• تطابق الإحداثيات\n'
-                '• تطابق طريقة الحساب\n'
-                '• التعديلات اليدوية (العمود الأيسر)',
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 11.sp,
-                  color: Colors.grey,
-                ),
-                textDirection: TextDirection.rtl,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'إغلاق',
-              style: TextStyle(color: gold, fontFamily: 'Cairo'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _diagCard(bool isDark, String title, String body) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(10.w),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.3),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12.sp,
-              color: const Color(0xFFD0A871),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            body,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12.sp,
-              color: isDark ? Colors.white70 : Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   String _getMethodName(String method) {
     if (method.contains('egyptian')) return 'الهيئة المصرية العامة للمساحة';

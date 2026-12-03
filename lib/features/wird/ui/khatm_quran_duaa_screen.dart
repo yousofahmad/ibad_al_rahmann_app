@@ -426,7 +426,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
           actions: [
             IconButton(
               tooltip: "مشاركة كصورة",
-              icon: const Icon(
+              icon: const FaIcon(
                 FontAwesomeIcons.image,
                 size: 18,
                 color: Color(0xFFD0A871),
@@ -435,7 +435,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
             ),
             IconButton(
               tooltip: "نسخ النص",
-              icon: const Icon(
+              icon: const FaIcon(
                 FontAwesomeIcons.copy,
                 size: 18,
                 color: Color(0xFFD0A871),
@@ -444,7 +444,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
             ),
             IconButton(
               tooltip: "مشاركة كنص",
-              icon: const Icon(
+              icon: const FaIcon(
                 FontAwesomeIcons.shareNodes,
                 size: 18,
                 color: Color(0xFFD0A871),
@@ -506,7 +506,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      const FaIcon(
                         FontAwesomeIcons.font,
                         size: 15,
                         color: Color(0xFFD0A871),
@@ -644,7 +644,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             IconButton(
-                              icon: const Icon(
+                              icon: const FaIcon(
                                 FontAwesomeIcons.copy,
                                 size: 14,
                                 color: Colors.grey,
@@ -666,7 +666,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               },
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: const FaIcon(
                                 FontAwesomeIcons.image,
                                 size: 14,
                                 color: Color(0xFFD0A871),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
-import 'package:ibad_al_rahmann/screens/muezzin_selection_screen.dart';
+import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:ibad_al_rahmann/core/constants/prayer_text_data.dart';
 import 'dart:async';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -16,33 +16,14 @@ class PrayerDetailModal extends StatefulWidget {
 }
 
 class _PrayerDetailModalState extends State<PrayerDetailModal> {
-  int _adhanOffset = 0;
-  int _iqamaDelay = 15;
+  // Mode-only modal (decision #7): the alarms screen is the full editor
+  // (time, sound, iqama). This modal only switches the adhan mode.
   String _adhanMode = 'sound'; // 'sound' | 'silent_notif' | 'none'
-  String _iqamaMode = 'none'; // 'sound' | 'silent_notif' | 'none'
-
-  String _selectedSoundName = "الافتراضي";
 
   @override
   void initState() {
     super.initState();
-    _loadOffset();
     _loadNotifStatus();
-    _loadSound();
-    _loadIqamaSettings();
-  }
-
-  Future<void> _loadIqamaSettings() async {
-    String key =
-        widget.prayer.id[0].toUpperCase() + widget.prayer.id.substring(1);
-    int def = (key == 'Maghrib' ? 10 : (key == 'Fajr' ? 20 : 15));
-    final prefs = CacheHelper.prefs;
-    final iqamaBool = prefs.getBool('iqama_enabled_$key') ?? false;
-    setState(() {
-      _iqamaDelay = prefs.getInt('iqama_minutes_$key') ?? def;
-      _iqamaMode =
-          prefs.getString('iqama_mode_$key') ?? (iqamaBool ? 'sound' : 'none');
-    });
   }
 
   /// Returns the correct SharedPreferences key for this prayer's notification toggle
@@ -81,67 +62,22 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
     return false;
   }
 
+  /// The adhan-mode key for this prayer. Qiyam and last_third share the
+  /// 'Last_third' key — the one the scheduler reads and the alarms screen
+  /// writes (decision #6: the two controls write the same keys).
+  String _modeCapKey() {
+    final id = widget.prayer.id.toLowerCase();
+    if (id == 'qiyam' || id == 'last_third') return 'Last_third';
+    return widget.prayer.id[0].toUpperCase() + widget.prayer.id.substring(1);
+  }
+
   Future<void> _loadNotifStatus() async {
     final prefs = CacheHelper.prefs;
-    final key =
-        widget.prayer.id[0].toUpperCase() + widget.prayer.id.substring(1);
+    final key = _modeCapKey();
     final legacyBool = prefs.getBool(_getNotifKey()) ?? _getNotifDefault();
     setState(() {
       _adhanMode =
           prefs.getString('adhan_mode_$key') ?? (legacyBool ? 'sound' : 'none');
-    });
-  }
-
-  Future<void> _loadSound() async {
-    final prefs = CacheHelper.prefs;
-    String key = 'adhan_sound_${widget.prayer.id.toLowerCase()}';
-    String? path = prefs.getString(key);
-
-    if (path == null || path == 'default') {
-      if (mounted) setState(() => _selectedSoundName = "الافتراضي");
-    } else {
-      // Simple name resolution or placeholder
-      // To be perfect we'd load repository, but for speed:
-      // Try to get name if possible or just show "مخصص"
-      // Let's try to verify if it's one of the known muezzins
-      // Instantiate repo only if needed
-      if (mounted) {
-        setState(() => _selectedSoundName = "مخصص (${path.split('/').last})");
-      }
-    }
-  }
-
-  void _loadOffset() {
-    // Only standard prayers have offsets in PrayerService for now
-    if (widget.prayer.prayer != null) {
-      // Need a way to get adjustment for specific prayer ID
-      // PrayerService key logic: keys are Capitalized 'Fajr', 'Dhuhr' etc.
-      // Widget.prayer.id is 'fajr'. Capitalize it.
-      String key =
-          widget.prayer.id[0].toUpperCase() + widget.prayer.id.substring(1);
-      if (key == 'First_third' ||
-          key == 'Last_third' ||
-          key == 'Witr' ||
-          key == 'Duha' ||
-          key == 'Midnight') {
-        return;
-      }
-
-      setState(() {
-        _adhanOffset = PrayerService().adjustments[key] ?? 0;
-      });
-    }
-  }
-
-  Future<void> _updateOffset(int delta) async {
-    // Logic similar to _loadOffset
-    String key =
-        widget.prayer.id[0].toUpperCase() + widget.prayer.id.substring(1);
-    int newValue = _adhanOffset + delta;
-
-    await PrayerService().saveAdjustment(key, newValue);
-    setState(() {
-      _adhanOffset = newValue;
     });
   }
 
@@ -252,18 +188,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   widget.prayer.id == 'first_third' ||
                   widget.prayer.id == 'midnight' ||
                   widget.prayer.id == 'last_third') ...[
-                // Manual Adjustment (Only for Fard)
-                if (widget.prayer.prayer != null)
-                  _buildAdjustmentRow(
-                    "تعديل الموعد (دقائق)",
-                    _adhanOffset,
-                    _updateOffset,
-                    isDark,
-                  ),
-
-                const SizedBox(height: 16),
-
-                // Notification Toggles & Sound
+                // Adhan mode only (decision #7) — the alarms screen is the
+                // full editor (time, sound, iqama).
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -312,9 +238,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                         trailing: _buildModeSelector(_adhanMode, (v) async {
                           setState(() => _adhanMode = v);
                           final prefs = CacheHelper.prefs;
-                          final capKey =
-                              widget.prayer.id[0].toUpperCase() +
-                              widget.prayer.id.substring(1);
+                          final capKey = _modeCapKey();
                           await prefs.setString('adhan_mode_$capKey', v);
                           await prefs.setBool(_getNotifKey(), v != 'none');
                           if (widget.prayer.id == 'last_third' ||
@@ -325,204 +249,33 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                           PrayerService().scheduleNotificationsDebounced();
                         }),
                       ),
-                      Divider(color: borderColor),
-                      // Hide adhan picker for events that use fixed custom voice-overs
-                      if (!_isCustomSoundEvent()) ...[
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.music_note,
-                            color: Color(0xFFD0A871),
-                          ),
-                          title: Text(
-                            "نغمة التنبيه",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              color: textColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 100,
-                                ),
-                                child: Text(
-                                  _selectedSoundName,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontFamily: AppConsts.expoArabic,
-                                    color: Colors.grey,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ),
-                              const Icon(
-                                Icons.arrow_forward_ios,
-                                color: Colors.grey,
-                                size: 14,
-                              ),
-                            ],
-                          ),
-                          onTap: () async {
-                            // Navigate to sound selection
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => MuezzinSelectionScreen(
-                                  prefsKey:
-                                      'adhan_sound_${widget.prayer.id.toLowerCase()}',
-                                  title: 'أذان ${widget.prayer.name}',
-                                ),
-                              ),
-                            );
-                            _loadSound(); // Refresh after return
-                            PrayerService().scheduleNotificationsDebounced();
-                          },
-                        ),
-                      ],
-                      if (widget.prayer.prayer != null &&
-                          widget.prayer.id != 'sunrise') ...[
-                        Divider(color: borderColor),
-                        // Iqama Mode 3-way
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.timer_outlined,
-                            color: Color(0xFFD0A871),
-                          ),
-                          title: Text(
-                            "إقامة الصلاة",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              color: textColor,
-                              fontSize: 14,
-                            ),
-                          ),
-                          subtitle: Text(
-                            _iqamaMode == 'sound'
-                                ? 'صوت + إشعار'
-                                : _iqamaMode == 'silent_notif'
-                                ? 'إشعار بدون صوت'
-                                : 'مُعطَّل',
-                            style: const TextStyle(
-                              fontFamily: AppConsts.cairo,
-                              color: Colors.grey,
-                              fontSize: 12,
-                            ),
-                          ),
-                          trailing: _buildModeSelector(_iqamaMode, (v) async {
-                            setState(() => _iqamaMode = v);
-                            final capKey =
-                                widget.prayer.id[0].toUpperCase() +
-                                widget.prayer.id.substring(1);
-                            final prefs = CacheHelper.prefs;
-                            await prefs.setString('iqama_mode_$capKey', v);
-                            await prefs.setBool(
-                              'iqama_enabled_$capKey',
-                              v != 'none',
-                            );
-                            PrayerService().scheduleNotificationsDebounced();
-                          }),
-                        ),
-                        if (_iqamaMode != 'none') ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  "وقت الإقامة (دقائق)",
-                                  style: TextStyle(
-                                    fontFamily: AppConsts.cairo,
-                                    color: textColor.withValues(alpha: 0.7),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? const Color(0xFF303030)
-                                        : Colors.grey[200],
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      InkWell(
-                                        onTap: () async {
-                                          if (_iqamaDelay > 1) {
-                                            setState(() => _iqamaDelay--);
-                                            String key =
-                                                widget.prayer.id[0]
-                                                    .toUpperCase() +
-                                                widget.prayer.id.substring(1);
-                                            final prefs = CacheHelper.prefs;
-                                            await prefs.setInt(
-                                              'iqama_minutes_$key',
-                                              _iqamaDelay,
-                                            );
-                                            PrayerService()
-                                                .scheduleNotificationsDebounced(
-                                                  isUserAction: true,
-                                                );
-                                          }
-                                        },
-                                        child: const Icon(
-                                          Icons.remove,
-                                          size: 18,
-                                        ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        child: Text(
-                                          "$_iqamaDelay",
-                                          style: const TextStyle(
-                                            fontFamily: AppConsts.expoArabic,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                      InkWell(
-                                        onTap: () async {
-                                          if (_iqamaDelay < 60) {
-                                            setState(() => _iqamaDelay++);
-                                            String key =
-                                                widget.prayer.id[0]
-                                                    .toUpperCase() +
-                                                widget.prayer.id.substring(1);
-                                            final prefs = CacheHelper.prefs;
-                                            await prefs.setInt(
-                                              'iqama_minutes_$key',
-                                              _iqamaDelay,
-                                            );
-                                            PrayerService()
-                                                .scheduleNotificationsDebounced(
-                                                  isUserAction: true,
-                                                );
-                                          }
-                                        },
-                                        child: const Icon(Icons.add, size: 18),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
                     ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Link to the full editor (decision #7).
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PrayerAlarmsScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.tune,
+                    color: Color(0xFFD0A871),
+                    size: 18,
+                  ),
+                  label: const Text(
+                    "للضبط الكامل (الوقت والنغمة والإقامة) — من شاشة التنبيهات",
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      color: Color(0xFFD0A871),
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -551,18 +304,6 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
         ),
       ),
     );
-  }
-
-  /// Events that use fixed custom voice-over files in res/raw — no adhan picker.
-  bool _isCustomSoundEvent() {
-    const customSoundIds = {
-      'sunrise',
-      'duha',
-      'first_third',
-      'midnight',
-      'last_third',
-    };
-    return customSoundIds.contains(widget.prayer.id.toLowerCase());
   }
 
   Widget _buildSmartTimer(bool isDark) {
@@ -632,86 +373,6 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildAdjustmentRow(
-    String label,
-    int value,
-    Function(int) onChanged,
-    bool isDark,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: AppConsts.cairo,
-            color: Colors.grey,
-            fontSize: 14,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF000000) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
-            boxShadow: isDark
-                ? null
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: Icon(
-                  Icons.remove,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-                onPressed: () => onChanged(-1),
-              ),
-              Row(
-                children: [
-                  Text(
-                    "$value",
-                    style: const TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: Color(0xFFD0A871),
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    "دقيقة",
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: Colors.grey,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-              IconButton(
-                icon: Icon(
-                  Icons.add,
-                  color: isDark ? Colors.white : Colors.black,
-                ),
-                onPressed: () => onChanged(1),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 

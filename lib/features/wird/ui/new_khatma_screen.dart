@@ -873,7 +873,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(
+                              const FaIcon(
                                 FontAwesomeIcons.circleCheck,
                                 color: goldColor,
                                 size: 16,
@@ -1341,7 +1341,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      const FaIcon(
                         FontAwesomeIcons.calendarDay,
                         color: goldColor,
                         size: 16,
@@ -1613,7 +1613,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
   Widget _buildCard({
     required BuildContext context,
     required String title,
-    required IconData icon,
+    required FaIconData icon,
     required Widget child,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;

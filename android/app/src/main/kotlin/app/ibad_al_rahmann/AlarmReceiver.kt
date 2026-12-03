@@ -453,17 +453,18 @@ class AlarmReceiver : BroadcastReceiver() {
             if (!skipNotif) {
                 if (alarmId == 950 || alarmId in 8000..8999) {
                     // Salawat range (8000+) uses general quiet_hours — Rule 19:
-                    // only when the quiet-hours toggle is ON. No toggle
-                    // exists in settings (only the hours are exposed), so
-                    // an absent pref defaults to ON — preserving the
-                    // pre-P2-4 behaviour. An explicitly-set false is
+                    // only when the quiet-hours toggle is ON. The toggle
+                    // lives in the Salawat dialog (More screen); an absent
+                    // pref defaults to ON. An explicitly-set false is
                     // still honoured.
                     if (isInQuietHours(context, "quiet_hours", defaultEnabled = true)) {
                         skipNotif = true
                     }
                 } else if (alarmId in 9000..9199) {
-                    // Takbeerat range uses takbeerat_quiet_hours
-                    if (isInQuietHours(context, "takbeerat_quiet_hours")) {
+                    // Takbeerat range uses takbeerat_quiet_hours — the
+                    // toggle lives in the Takbeerat card (Alarms screen);
+                    // an absent pref defaults to ON, like Salawat.
+                    if (isInQuietHours(context, "takbeerat_quiet_hours", defaultEnabled = true)) {
                         skipNotif = true
                     }
                 } else if (alarmId in 10000..10011) {
@@ -535,6 +536,16 @@ class AlarmReceiver : BroadcastReceiver() {
             3 -> if (fp.contains("flutter.notif_azkar_evening") && !fp.getBoolean("flutter.notif_azkar_evening", true)) return true
 
             2000, 2001, 2002 -> if (fp.contains("flutter.notif_qiyam") && !fp.getBoolean("flutter.notif_qiyam", false)) return true
+
+            // Fasting reminders: a stale alarm scheduled while the toggle
+            // was ON must not fire after the user turns it OFF (the Dart
+            // scheduler cancels it on the next foreground rebuild, but a
+            // background isolate cannot cancel — this is the safety net).
+            // 2407 = Monday (Sunday night), 2453 = Thursday (Wednesday
+            // night), 2501..2507 = white days (2500 + target weekday).
+            2407 -> if (fp.contains("flutter.notif_fasting_monday") && !fp.getBoolean("flutter.notif_fasting_monday", true)) return true
+            2453 -> if (fp.contains("flutter.notif_fasting_thursday") && !fp.getBoolean("flutter.notif_fasting_thursday", true)) return true
+            in 2501..2507 -> if (fp.contains("flutter.notif_fasting_white_days") && !fp.getBoolean("flutter.notif_fasting_white_days", true)) return true
         }
         return false
     }
@@ -763,25 +774,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
             val interval = intent.getIntExtra("interval_minutes", 0)
             if (interval > 0) {
-                var durationMs = 0
-                try {
-                    val cleanName = soundName?.replace(".mp3", "")?.lowercase()?.trim()
-                    val resId = if (cleanName != null) context.resources.getIdentifier(cleanName, "raw", context.packageName) else 0
-                    val uri = if (audioPath != null && java.io.File(audioPath).exists()) android.net.Uri.fromFile(java.io.File(audioPath))
-                              else if (resId != 0) android.net.Uri.parse("android.resource://${context.packageName}/$resId")
-                              else null
-                              
-                    if (uri != null) {
-                        val retriever = android.media.MediaMetadataRetriever()
-                        retriever.setDataSource(context, uri)
-                        val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        if (durationStr != null) durationMs = durationStr.toInt()
-                        retriever.release()
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-                
+                val durationMs = soundDurationMs(context, soundName, audioPath)
+
                 // Rule 20: Cancel repeat if interval <= duration
                 if (interval * 60000L <= durationMs) {
                     NativeLogger.log(context, "AlarmReceiver: Dropping repeat alarm $alarmId because interval ($interval min) <= duration (${durationMs/1000} sec)")
@@ -819,22 +813,39 @@ class AlarmReceiver : BroadcastReceiver() {
                 // allowed weekday instead of firing on a disallowed day.
                 // Takbeerat (9000-9199) carries no allowed_days and skips this.
                 val allowedDaysRaw = intent.getStringExtra("allowed_days")
-                if (!allowedDaysRaw.isNullOrBlank()) {
-                    val allowed = allowedDaysRaw.split(",")
-                        .mapNotNull { it.trim().toIntOrNull() }.toSet()
-                    if (allowed.isNotEmpty()) {
-                        var daysAdvanced = 0
-                        while (daysAdvanced < 7) {
-                            // Calendar.SUNDAY=1..SATURDAY=7 -> Dart Mon=1..Sun=7
-                            val dartWeekday = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
-                            if (dartWeekday in allowed) break
-                            cal.add(Calendar.DAY_OF_YEAR, 1)
-                            daysAdvanced++
-                        }
-                        if (daysAdvanced > 0) {
-                            NativeLogger.log(context, "AlarmReceiver: salawat $alarmId advanced $daysAdvanced day(s) to an allowed weekday (allowed_days=$allowedDaysRaw)")
-                        }
+                advanceToAllowedWeekday(context, alarmId, cal, allowedDaysRaw)
+
+                // Rule 20 (repetition collision): if this repeat lands on
+                // another notification, the other one fires first and the
+                // repeat is delayed until after it. If the interval is
+                // shorter than the other notification's sound, this
+                // occurrence is skipped and the chain continues from the
+                // next interval (the chain is never dropped outright).
+                val seasonEndEpoch = intent.getLongExtra("season_end_epoch", 0L).takeIf { it > 0L }
+                val ownDurationMs = if (durationMs > 0) durationMs else 120_000L
+                var attempts = 0
+                while (attempts < 3) {
+                    val clash = findClashingAlarm(context, alarmId, cal.timeInMillis, ownDurationMs)
+                    if (clash == null) break
+                    val (otherId, otherEpoch, otherDurationMs) = clash
+                    if (interval * 60000L <= otherDurationMs) {
+                        NativeLogger.log(context, "AlarmReceiver: Skipping repeat $alarmId — interval ($interval min) <= clashing alarm $otherId sound (${otherDurationMs / 1000} sec)")
+                        cal.add(Calendar.MINUTE, interval)
+                        advanceToAllowedWeekday(context, alarmId, cal, allowedDaysRaw)
+                        attempts++
+                        continue
                     }
+                    val delayed = otherEpoch + otherDurationMs + 60_000L
+                    if (seasonEndEpoch != null && delayed >= seasonEndEpoch) {
+                        // Delay would pass the season end: keep the
+                        // original time (the fire-time season check drops
+                        // it if it is past by then).
+                        break
+                    }
+                    NativeLogger.log(context, "AlarmReceiver: Delaying repeat $alarmId past clashing alarm $otherId (new time ${java.util.Date(delayed)})")
+                    cal.timeInMillis = delayed
+                    advanceToAllowedWeekday(context, alarmId, cal, allowedDaysRaw)
+                    attempts++
                 }
 
                 MainActivity.scheduleAlarm(
@@ -844,7 +855,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     soundName, title, body, payload, false, audioPath, interval,
                     intent.getStringExtra("custom_sound_name"),
                     intent.getStringExtra("allowed_days"),
-                    intent.getLongExtra("season_end_epoch", 0L).takeIf { it > 0L }
+                    seasonEndEpoch
                 )
             }
         } else if (alarmId in 10000..10011) {
@@ -862,6 +873,159 @@ class AlarmReceiver : BroadcastReceiver() {
             val minute = intent.getIntExtra("minute", 0)
             MainActivity.scheduleAlarm(context, alarmId, -1, -1, -1, hour, minute, soundName, title, body, payload, true, audioPath, 0)
         }
+    }
+
+    /**
+     * Sound duration in ms for [soundName] (res/raw) or [audioPath] (file),
+     * or 0 when it cannot be measured. Extracted from the Rule 20 interval
+     * check so the collision scan can reuse it.
+     */
+    private fun soundDurationMs(context: Context, soundName: String?, audioPath: String?): Long {
+        return try {
+            val cleanName = soundName?.replace(".mp3", "")?.lowercase()?.trim()
+            val resId = if (cleanName != null) context.resources.getIdentifier(cleanName, "raw", context.packageName) else 0
+            val uri = if (audioPath != null && java.io.File(audioPath).exists()) android.net.Uri.fromFile(java.io.File(audioPath))
+                      else if (resId != 0) android.net.Uri.parse("android.resource://${context.packageName}/$resId")
+                      else null
+            if (uri == null) return 0L
+            val retriever = android.media.MediaMetadataRetriever()
+            retriever.setDataSource(context, uri)
+            val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+            val durationMs = durationStr?.toLongOrNull() ?: 0L
+            retriever.release()
+            durationMs
+        } catch (e: Exception) {
+            e.printStackTrace()
+            0L
+        }
+    }
+
+    /**
+     * Advance [cal] whole days (same clock time) until its weekday is in
+     * [allowedDaysRaw] (comma list of Dart weekdays Mon=1..Sun=7), or leave
+     * it unchanged when the list is blank. Used by the salawat chain and by
+     * the Rule 20 collision loop after a delay/skip.
+     */
+    private fun advanceToAllowedWeekday(context: Context, alarmId: Int, cal: Calendar, allowedDaysRaw: String?) {
+        if (allowedDaysRaw.isNullOrBlank()) return
+        val allowed = allowedDaysRaw.split(",")
+            .mapNotNull { it.trim().toIntOrNull() }.toSet()
+        if (allowed.isEmpty()) return
+        var daysAdvanced = 0
+        while (daysAdvanced < 7) {
+            // Calendar.SUNDAY=1..SATURDAY=7 -> Dart Mon=1..Sun=7
+            val dartWeekday = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
+            if (dartWeekday in allowed) break
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+            daysAdvanced++
+        }
+        if (daysAdvanced > 0) {
+            NativeLogger.log(context, "AlarmReceiver: salawat $alarmId advanced $daysAdvanced day(s) to an allowed weekday (allowed_days=$allowedDaysRaw)")
+        }
+    }
+
+    /**
+     * Next fire time (epoch ms) for a persisted alarm, or null when it will
+     * not fire again. One-shot alarms use their stored date; repeating
+     * alarms (year == -1) use their clock time — daily, or caught up by
+     * interval — honouring a persisted allowed_days list.
+     */
+    private fun nextOccurrenceEpoch(
+        prefs: android.content.SharedPreferences,
+        id: Int,
+        nowMs: Long,
+    ): Long? {
+        val year = getSafeInt(prefs, "alarm_${id}_year", -1)
+        val month = getSafeInt(prefs, "alarm_${id}_month", -1)
+        val day = getSafeInt(prefs, "alarm_${id}_day", -1)
+        val hour = getSafeInt(prefs, "alarm_${id}_hour", -1)
+        val minute = getSafeInt(prefs, "alarm_${id}_minute", -1)
+        if (hour < 0 || minute < 0) return null
+        val interval = getSafeInt(prefs, "alarm_${id}_interval", 0)
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        if (year != -1 && month != -1 && day != -1) {
+            cal.set(Calendar.YEAR, year)
+            cal.set(Calendar.MONTH, month - 1)
+            cal.set(Calendar.DAY_OF_MONTH, day)
+            cal.set(Calendar.HOUR_OF_DAY, hour)
+            cal.set(Calendar.MINUTE, minute)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            if (cal.timeInMillis <= nowMs) return null
+            return cal.timeInMillis
+        }
+        // Repeating: today at hour:minute, caught up by interval or +1 day.
+        cal.set(Calendar.HOUR_OF_DAY, hour)
+        cal.set(Calendar.MINUTE, minute)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        if (interval > 0) {
+            while (cal.timeInMillis <= nowMs) cal.add(Calendar.MINUTE, interval)
+        } else if (cal.timeInMillis <= nowMs) {
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        // Honour allowed_days (salawat): advance whole days to an allowed weekday.
+        val allowedDaysRaw = prefs.getString("alarm_${id}_allowed_days", null)
+        if (!allowedDaysRaw.isNullOrBlank()) {
+            val allowed = allowedDaysRaw.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+            if (allowed.isNotEmpty()) {
+                var advanced = 0
+                while (advanced < 7) {
+                    val dartWeekday = ((cal.get(Calendar.DAY_OF_WEEK) + 5) % 7) + 1
+                    if (dartWeekday in allowed) break
+                    cal.add(Calendar.DAY_OF_YEAR, 1)
+                    advanced++
+                }
+                if (advanced >= 7) return null
+            }
+        }
+        return cal.timeInMillis
+    }
+
+    /**
+     * Rule 20 (repetition collision): find another ACTIVE alarm whose sound
+     * window overlaps [repeatEpochMs, repeatEpochMs + ownDurationMs).
+     * Returns (otherId, otherEpochMs, otherDurationMs) for the earliest
+     * clashing alarm, or null. Excludes [selfId] and stale (past) entries,
+     * and alarms whose season already ended. An unmeasurable sound
+     * duration falls back to 120s. The scan pre-filters by a 10-minute
+     * window so MediaMetadataRetriever is only opened for near alarms.
+     */
+    private fun findClashingAlarm(
+        context: Context,
+        selfId: Int,
+        repeatEpochMs: Long,
+        ownDurationMs: Long,
+    ): Triple<Int, Long, Long>? {
+        val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        var best: Triple<Int, Long, Long>? = null
+        for (key in prefs.all.keys) {
+            if (!key.startsWith("alarm_") || !key.endsWith("_active")) continue
+            val id = key.removePrefix("alarm_").removeSuffix("_active").toIntOrNull() ?: continue
+            if (id == selfId) continue
+            if (!prefs.getBoolean(key, false)) continue
+            val otherEpoch = nextOccurrenceEpoch(prefs, id, now) ?: continue
+            val seasonEnd = prefs.getLong("alarm_${id}_season_end", 0L).takeIf { it > 0L }
+            if (seasonEnd != null && seasonEnd <= otherEpoch) continue
+            // Pre-filter without measuring: the other alarm can only clash
+            // if it starts before this repeat ends, and cannot have ended
+            // before this repeat starts (max plausible sound: 10 min).
+            if (otherEpoch >= repeatEpochMs + ownDurationMs) continue
+            if (otherEpoch + 600_000L <= repeatEpochMs) continue
+            val otherSound = prefs.getString("alarm_${id}_sound", null)
+            val otherAudioPath = prefs.getString("alarm_${id}_audioPath", null)
+            val otherDuration = soundDurationMs(context, otherSound, otherAudioPath)
+                .takeIf { it > 0 } ?: 120_000L
+            val repeatEnd = repeatEpochMs + ownDurationMs
+            val otherEnd = otherEpoch + otherDuration
+            if (otherEpoch < repeatEnd && repeatEpochMs < otherEnd) {
+                if (best == null || otherEpoch < best!!.second) {
+                    best = Triple(id, otherEpoch, otherDuration)
+                }
+            }
+        }
+        return best
     }
 
     private fun getSafeInt(prefs: android.content.SharedPreferences, key: String, defValue: Int): Int {

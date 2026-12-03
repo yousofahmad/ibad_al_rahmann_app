@@ -36,7 +36,7 @@ dependencies:
   adhan: ^2.0.0+1
   geolocator: ^14.0.2
   geocoding: ^4.0.0
-  font_awesome_flutter: ^10.7.0
+  font_awesome_flutter: ^11.0.0
   cached_network_image: ^3.3.1
   cupertino_icons: ^1.0.6
   flutter_svg: ^2.2.3

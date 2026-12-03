@@ -32,17 +32,16 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   int _duhaCustomMins = 15;
   int _jumuaMinutesBefore = 60;
 
-  // ── Quiet Hours ──
-  TimeOfDay _quietHoursStart = const TimeOfDay(hour: 23, minute: 0);
-  TimeOfDay _quietHoursEnd = const TimeOfDay(hour: 7, minute: 0);
-
   // Takbeerat specific quiet hours
   TimeOfDay _takbeeratQuietStart = const TimeOfDay(hour: 23, minute: 0);
   TimeOfDay _takbeeratQuietEnd = const TimeOfDay(hour: 7, minute: 0);
+  bool _takbeeratQuietEnabled = true;
 
   // ── General Reminders (Fasting, Kahf, etc.) ──────────────────────────────
   bool _fastingMonday = true;
   bool _fastingThursday = true;
+  // Mon/Thu mode (decision #8): 'together' (one switch) or 'separate'.
+  String _fastingMonThuMode = 'together';
   bool _fastingWhiteDays = true;
   bool _kahfSalawat = true;
 
@@ -95,8 +94,14 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
 
   // ── Dhul-Hijja ─────────────────────────────────────────────────────────────
   bool _takbeerat = false;
-  int _takbeeratIntervalHours = 1;
+  int _takbeeratIntervalHours = 2;
   int _takbeeratOffset = 0;
+  // Takbeerat range + restricted (decision #1): 'ten' (1-10) or
+  // 'thirteen' (1-13 with Tashreeq); restricted = after-prayer takbeer
+  // from day 10, N minutes after each prayer.
+  String _takbeeratRange = 'ten';
+  bool _takbeeratRestrictedEnabled = false;
+  int _takbeeratRestrictedMinutes = 5;
   bool _arafah = false;
   bool _eidDhulHijjah = false;
   int _eidAdhaMinutesAfterSunrise = 30;
@@ -212,16 +217,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       // ── General Reminders ──
       _fastingMonday = _prefs.getBool('notif_fasting_monday') ?? true;
       _fastingThursday = _prefs.getBool('notif_fasting_thursday') ?? true;
+      _fastingMonThuMode =
+          _prefs.getString('fasting_mon_thu_mode') ?? 'together';
       _fastingWhiteDays = _prefs.getBool('notif_fasting_white_days') ?? true;
       _kahfSalawat = _prefs.getBool('notif_kahf_salawat') ?? true;
-
-      final qhStartHour = _prefs.getInt('quiet_hours_start_hour') ?? 23;
-      final qhStartMin = _prefs.getInt('quiet_hours_start_minute') ?? 0;
-      _quietHoursStart = TimeOfDay(hour: qhStartHour, minute: qhStartMin);
-
-      final qhEndHour = _prefs.getInt('quiet_hours_end_hour') ?? 7;
-      final qhEndMin = _prefs.getInt('quiet_hours_end_minute') ?? 0;
-      _quietHoursEnd = TimeOfDay(hour: qhEndHour, minute: qhEndMin);
 
       // Takbeerat quiet hours
       final tqhStartHour =
@@ -233,6 +232,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       final tqhEndHour = _prefs.getInt('takbeerat_quiet_hours_end_hour') ?? 7;
       final tqhEndMin = _prefs.getInt('takbeerat_quiet_hours_end_minute') ?? 0;
       _takbeeratQuietEnd = TimeOfDay(hour: tqhEndHour, minute: tqhEndMin);
+      _takbeeratQuietEnabled =
+          _prefs.getBool('takbeerat_quiet_hours_enabled') ?? true;
 
       for (var key in _fardEnabled.keys) {
         final lower = key.toLowerCase();
@@ -256,8 +257,13 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
 
       // Dhul-Hijja
       _takbeerat = _prefs.getBool('notif_takbeerat') ?? false;
-      _takbeeratIntervalHours = _prefs.getInt('takbeerat_interval_hours') ?? 1;
+      _takbeeratIntervalHours = _prefs.getInt('takbeerat_interval_hours') ?? 2;
       _takbeeratOffset = _prefs.getInt('takbeerat_offset') ?? 0;
+      _takbeeratRange = _prefs.getString('takbeerat_range') ?? 'ten';
+      _takbeeratRestrictedEnabled =
+          _prefs.getBool('takbeerat_restricted_enabled') ?? false;
+      _takbeeratRestrictedMinutes =
+          _prefs.getInt('takbeerat_restricted_minutes') ?? 5;
       _arafah = _prefs.getBool('notif_arafah') ?? false;
       _eidDhulHijjah = _prefs.getBool('notif_eid_dhulhijjah') ?? false;
       _eidAdhaMinutesAfterSunrise =
@@ -334,43 +340,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         }
       });
       final prefix = isAdha ? 'eid_adha' : 'eid_fitr';
-      await _prefs.setInt('${prefix}_hour', picked.hour);
-      await _prefs.setInt('${prefix}_minute', picked.minute);
-      PrayerService().scheduleNotificationsDebounced();
-    }
-  }
-
-  Future<void> _pickQuietTime(bool isStart) async {
-    final initialTime = isStart ? _quietHoursStart : _quietHoursEnd;
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _gold,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-        );
-      },
-    );
-
-    if (picked != null) {
-      setState(() {
-        if (isStart) {
-          _quietHoursStart = picked;
-        } else {
-          _quietHoursEnd = picked;
-        }
-      });
-      final prefix = isStart ? 'quiet_hours_start' : 'quiet_hours_end';
       await _prefs.setInt('${prefix}_hour', picked.hour);
       await _prefs.setInt('${prefix}_minute', picked.minute);
       PrayerService().scheduleNotificationsDebounced();
@@ -664,20 +633,62 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
 
           // ── Additional Reminders ──
           _sectionHeader("تذكيرات إضافية"),
-          _switchTile(
-            icon: Icons.calendar_today_outlined,
-            title: 'صيام الاثنين والخميس',
-            subtitle: 'تذكير ليلة الاثنين وليلة الخميس',
-            value: _fastingMonday && _fastingThursday,
-            onChanged: (v) {
-              setState(() {
-                _fastingMonday = v;
-                _fastingThursday = v;
-              });
-              _save('notif_fasting_monday', v);
-              _save('notif_fasting_thursday', v);
-            },
+          // Mon/Thu mode (decision #8): together or each one separately.
+          Row(
+            children: [
+              _choiceChip('معاً', _fastingMonThuMode == 'together', () {
+                setState(() => _fastingMonThuMode = 'together');
+                _save('fasting_mon_thu_mode', 'together');
+              }),
+              SizedBox(width: 8.w),
+              _choiceChip(
+                'كل واحد لوحده',
+                _fastingMonThuMode == 'separate',
+                () {
+                  setState(() => _fastingMonThuMode = 'separate');
+                  _save('fasting_mon_thu_mode', 'separate');
+                },
+              ),
+            ],
           ),
+          SizedBox(height: 8.h),
+          if (_fastingMonThuMode == 'together')
+            _switchTile(
+              icon: Icons.calendar_today_outlined,
+              title: 'صيام الاثنين والخميس',
+              subtitle: 'تذكير ليلة الاثنين وليلة الخميس',
+              value: _fastingMonday && _fastingThursday,
+              onChanged: (v) {
+                setState(() {
+                  _fastingMonday = v;
+                  _fastingThursday = v;
+                });
+                _save('notif_fasting_monday', v);
+                _save('notif_fasting_thursday', v);
+              },
+            )
+          else ...[
+            _switchTile(
+              icon: Icons.calendar_today_outlined,
+              title: 'صيام الاثنين',
+              subtitle: 'تذكير ليلة الاثنين',
+              value: _fastingMonday,
+              onChanged: (v) {
+                setState(() => _fastingMonday = v);
+                _save('notif_fasting_monday', v);
+              },
+            ),
+            _switchTile(
+              icon: Icons.calendar_today_outlined,
+              title: 'صيام الخميس',
+              subtitle: 'تذكير ليلة الخميس',
+              value: _fastingThursday,
+              onChanged: (v) {
+                setState(() => _fastingThursday = v);
+                _save('notif_fasting_thursday', v);
+              },
+            ),
+          ],
           _switchTile(
             icon: Icons.wb_sunny_outlined,
             title: 'صيام الأيام البيض',
@@ -701,68 +712,13 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
 
           SizedBox(height: 10.h),
 
-          // Quiet Hours for Salawat
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: Colors.grey.withAlpha(40)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.bedtime_outlined, color: _gold, size: 20.sp),
-                    SizedBox(width: 8.w),
-                    const Text(
-                      'ساعات الهدوء للصلوات على النبي',
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _quietTimePicker(
-                      'من',
-                      _quietHoursStart,
-                      () => _pickQuietTime(true),
-                    ),
-                    _quietTimePicker(
-                      'إلى',
-                      _quietHoursEnd,
-                      () => _pickQuietTime(false),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4.h),
-                Center(
-                  child: Text(
-                    'سيتم تخطي تنبيهات الصلاة على النبي في هذا الوقت',
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontSize: 10.sp,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 20.h),
-
           // ── Dhul-Hijja ────────────────────────────────────────────────────
           _sectionHeader("تنبيهات ذو الحجة"),
           _expandableCard(
             icon: Icons.campaign_outlined,
-            title: 'تكبيرات العشر',
+            title: _takbeeratRange == 'thirteen'
+                ? 'تكبيرات ذي الحجة'
+                : 'تكبيرات العشر',
             subtitle: _takbeeratIntervalHours >= 60
                 ? 'كل ${_takbeeratIntervalHours ~/ 60} ${_takbeeratIntervalHours ~/ 60 == 1 ? 'ساعة' : 'ساعات'}${_takbeeratOffset > 0 ? ' و $_takbeeratOffset دق' : ''}'
                 : 'كل $_takbeeratIntervalHours دقيقة${_takbeeratOffset > 0 ? ' و $_takbeeratOffset دق' : ''}',
@@ -807,29 +763,124 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                   },
                 ),
                 const Divider(height: 24),
-                const Text(
-                  'ساعات الهدوء للتكبيرات',
-                  style: TextStyle(
-                    fontFamily: AppConsts.expoArabic,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                // Range (decision #1): ten days only, or 13 with Tashreeq.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _quietTimePicker(
-                      'من',
-                      _takbeeratQuietStart,
-                      () => _pickTakbeeratQuietTime(true),
+                    Text(
+                      'نطاق التكبير',
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: Colors.grey,
+                        fontSize: 12.sp,
+                      ),
                     ),
-                    _quietTimePicker(
-                      'إلى',
-                      _takbeeratQuietEnd,
-                      () => _pickTakbeeratQuietTime(false),
+                    SizedBox(height: 8.h),
+                    Row(
+                      children: [
+                        _choiceChip(
+                          'عشر أيام فقط (1–10)',
+                          _takbeeratRange == 'ten',
+                          () {
+                            setState(() => _takbeeratRange = 'ten');
+                            _save('takbeerat_range', 'ten');
+                          },
+                        ),
+                        SizedBox(width: 8.w),
+                        _choiceChip(
+                          '13 يوماً مع التشريق (1–13)',
+                          _takbeeratRange == 'thirteen',
+                          () {
+                            setState(() => _takbeeratRange = 'thirteen');
+                            _save('takbeerat_range', 'thirteen');
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
+                SizedBox(height: 16.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'التكبير المقيد بعد الصلوات',
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Switch(
+                      value: _takbeeratRestrictedEnabled,
+                      activeThumbColor: _gold,
+                      onChanged: (v) {
+                        setState(() => _takbeeratRestrictedEnabled = v);
+                        _save('takbeerat_restricted_enabled', v);
+                      },
+                    ),
+                  ],
+                ),
+                if (_takbeeratRestrictedEnabled) ...[
+                  Text(
+                    'تكبيرة بعد كل صلاة من يوم 10 ذي الحجة',
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      color: Colors.grey,
+                      fontSize: 12.sp,
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  _minutesPicker(
+                    label: 'الدقائق بعد كل صلاة',
+                    value: _takbeeratRestrictedMinutes,
+                    min: 0,
+                    max: 30,
+                    step: 5,
+                    onChanged: (v) {
+                      setState(() => _takbeeratRestrictedMinutes = v);
+                      _save('takbeerat_restricted_minutes', v);
+                    },
+                  ),
+                ],
+                const Divider(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'ساعات الهدوء للتكبيرات',
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Switch(
+                      value: _takbeeratQuietEnabled,
+                      activeThumbColor: _gold,
+                      onChanged: (v) {
+                        setState(() => _takbeeratQuietEnabled = v);
+                        _save('takbeerat_quiet_hours_enabled', v);
+                      },
+                    ),
+                  ],
+                ),
+                if (_takbeeratQuietEnabled) ...[
+                  SizedBox(height: 12.h),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _quietTimePicker(
+                        'من',
+                        _takbeeratQuietStart,
+                        () => _pickTakbeeratQuietTime(true),
+                      ),
+                      _quietTimePicker(
+                        'إلى',
+                        _takbeeratQuietEnd,
+                        () => _pickTakbeeratQuietTime(false),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -1529,6 +1580,33 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   }
 
   // ─── Interval Chips ──────────────────────────────────────────────────────────
+  /// Small two-state choice chip (same look as _intervalChips).
+  Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: selected ? _gold : Colors.transparent,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(
+            color: selected ? _gold : Colors.grey.withAlpha(100),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: AppConsts.cairo,
+            color: selected ? Colors.white : Colors.grey,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            fontSize: 12.sp,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _intervalChips({
     required String label,
     required List<int> options,

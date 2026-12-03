@@ -113,7 +113,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      const FaIcon(
                         FontAwesomeIcons.triangleExclamation,
                         color: Colors.redAccent,
                         size: 22,
@@ -151,7 +151,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      const FaIcon(
                         FontAwesomeIcons.circleCheck,
                         color: Colors.greenAccent,
                         size: 22,
@@ -192,7 +192,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                   child: const Row(
                     children: [
-                      Icon(
+                      FaIcon(
                         FontAwesomeIcons.circleCheck,
                         color: Color(0xFFD0A871),
                         size: 22,
@@ -284,7 +284,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            icon: const Icon(
+                            icon: const FaIcon(
                               FontAwesomeIcons.bookQuran,
                               color: Color(0xFFB58B54),
                             ),
@@ -327,7 +327,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: OutlinedButton.icon(
-                            icon: const Icon(
+                            icon: const FaIcon(
                               FontAwesomeIcons.check,
                               color: Colors.white,
                             ),
@@ -544,7 +544,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  const FaIcon(
                     FontAwesomeIcons.calendarDay,
                     size: 13,
                     color: Color(0xFFD0A871),
@@ -570,7 +570,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     child: _buildNavButton(
                       context,
                       "الأوراد السابقة ($currentIndex)",
-                      FontAwesomeIcons.clockRotateLeft,
+                      FontAwesomeIcons.clockRotateLeft.data,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -587,7 +587,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     child: _buildNavButton(
                       context,
                       "الأوراد القادمة (${totalWirds > currentIndex ? totalWirds - currentIndex - 1 : 0})",
-                      FontAwesomeIcons.forwardFast,
+                      FontAwesomeIcons.forwardFast.data,
                       () => Navigator.push(
                         context,
                         MaterialPageRoute(

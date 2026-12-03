@@ -725,43 +725,113 @@ class NotificationService {
             );
         final startMonth =
             prefs.getInt('qadaa_fasting_reminder_start_month') ?? 7;
+        // The settings UI offers exactly three choices — 'أسبوع',
+        // '14 يومًا', 'إيقاف' — and the scheduler must match them.
+        // (P0: the old 'يومياً'/'أسبوعياً'/'شهرياً' values had no UI
+        // writing them, so the reminder never fired for the values the
+        // UI actually saved.)
+        bool qadaaFastShouldRemind = false;
         if (qadaaFastingFreq != 'إيقاف' &&
             nextFastAllowed &&
             (nextHijri?.hMonth ?? 0) >= startMonth.clamp(1, 12)) {
-          bool shouldRemind = false;
-          if (qadaaFastingFreq == 'يومياً') {
-            shouldRemind = true;
-          } else if (qadaaFastingFreq == 'أسبوعياً') {
+          if (qadaaFastingFreq == 'أسبوع') {
             final fastDay = prefs.getInt('qadaa_fasting_reminder_day') ?? 7;
             // Remind the night before (Sunday=7, Monday=1...)
             if (targetDate.weekday == (fastDay == 1 ? 7 : fastDay - 1))
-              shouldRemind = true;
-          } else if (qadaaFastingFreq == 'شهرياً') {
-            final fastDay = prefs.getInt('qadaa_fasting_reminder_day') ?? 1;
-            // Remind the night before in Hijri
-            // The reminder is for the next occurrence of fastDay; using the
-            // following Hijri date also handles 30-day months correctly.
-            if (nextHijri?.hDay == fastDay) shouldRemind = true;
+              qadaaFastShouldRemind = true;
+          } else if (qadaaFastingFreq == '14 يومًا') {
+            // Every 14 days, anchored on the 1st and 15th of the Hijri
+            // month (14 days apart). The reminder fires the night before,
+            // so nextHijri is the fast day itself.
+            if (nextHijri?.hDay == 1 || nextHijri?.hDay == 15) {
+              qadaaFastShouldRemind = true;
+            }
           }
+        }
+        if (qadaaFastShouldRemind) {
+          final fastingTime = dayTimes.isha.add(
+            const Duration(minutes: 60),
+          ); // Remind 1 hour after Isha
+          if (fastingTime.isAfter(now)) {
+            await _scheduleNative(
+              2750 + i,
+              'تنبيه صيام القضاء',
+              'تذكير بصيام القضاء غداً',
+              fastingTime.hour,
+              fastingTime.minute,
+              'default',
+              year: fastingTime.year,
+              month: fastingTime.month,
+              day: fastingTime.day,
+              payload: 'qadaa',
+            );
+          }
+        } else {
+          // No reminder for this day (off, wrong day, or a changed
+          // frequency): cancel a stale alarm left from an earlier
+          // setting — nothing else cancels 2750+i.
+          await _cancelSeasonalChain(2750 + i);
+        }
 
-          if (shouldRemind) {
-            final fastingTime = dayTimes.isha.add(
-              const Duration(minutes: 60),
-            ); // Remind 1 hour after Isha
-            if (fastingTime.isAfter(now)) {
+        // Cancel stale qadaa reminders for this day when their switch is
+        // off: nothing else cancels 2700/2800, so a toggle-off or a
+        // clear-data would otherwise leave them firing.
+        if (!(prefs.getBool('qadaa_daily_prayer_reminder') ?? false)) {
+          await _cancelSeasonalChain(2700 + i);
+        }
+        if (!(prefs.getBool('qadaa_has_zakat') ?? false) ||
+            zakatDate == null) {
+          await _cancelSeasonalChain(2800 + i);
+        }
+
+        // Takbeerat restricted (مقيد) — one shot after each prayer from
+        // day 10. User-configurable (decision #1): the range (ten days vs
+        // 13 with Tashreeq) and the minutes after each prayer. Fiqh note:
+        // the sources put مقيد from Fajr of Arafah (day 9); the user
+        // chose day 10, so day 10 is used here. IDs 9020+i*5+p
+        // (p: 0=Fajr..4=Isha) sit in 9000..9199 so the Takbeerat
+        // quiet-hours gate applies. One-shots do not chain (interval 0).
+        final takbeeratRange = prefs.getString('takbeerat_range') ?? 'ten';
+        final takbeeratEndDay = takbeeratRange == 'thirteen' ? 13 : 10;
+        final restrictedOn =
+            (prefs.getBool('notif_takbeerat') ?? false) &&
+            (prefs.getBool('takbeerat_restricted_enabled') ?? false);
+        final restrictedMinutes =
+            (prefs.getInt('takbeerat_restricted_minutes') ?? 5).clamp(0, 60);
+        final inRestrictedWindow =
+            hMonth == 12 && hDay >= 10 && hDay <= takbeeratEndDay;
+        if (restrictedOn && inRestrictedWindow) {
+          final prayerTimes = [
+            dayTimes.fajr,
+            dayTimes.dhuhr,
+            dayTimes.asr,
+            dayTimes.maghrib,
+            dayTimes.isha,
+          ];
+          for (int p = 0; p < prayerTimes.length; p++) {
+            final t = prayerTimes[p].add(
+              Duration(minutes: restrictedMinutes),
+            );
+            if (t.isAfter(now)) {
               await _scheduleNative(
-                2750 + i,
-                'تنبيه صيام القضاء',
-                'تذكير بصيام القضاء غداً',
-                fastingTime.hour,
-                fastingTime.minute,
-                'default',
-                year: fastingTime.year,
-                month: fastingTime.month,
-                day: fastingTime.day,
-                payload: 'qadaa',
+                9020 + i * 5 + p,
+                'تكبيرات العيد',
+                'الله أكبر الله أكبر الله أكبر، لا إله إلا الله، الله أكبر الله أكبر ولله الحمد',
+                t.hour,
+                t.minute,
+                'eid_takbeerat',
+                payload: 'home',
+                year: t.year,
+                month: t.month,
+                day: t.day,
               );
             }
+          }
+        } else if (prefs.containsKey('takbeerat_restricted_enabled')) {
+          // Restricted was enabled before (now off, or this day is out of
+          // window): cancel stale one-shots for this day.
+          for (int p = 0; p < 5; p++) {
+            await _cancelSeasonalChain(9020 + i * 5 + p);
           }
         }
 
@@ -789,6 +859,10 @@ class NotificationService {
               day: reminderTime.day,
             );
           }
+        } else if (targetDate.weekday == DateTime.sunday &&
+            !(prefs.getBool('notif_fasting_monday') ?? true)) {
+          // Toggle off: cancel a stale reminder left from when it was on.
+          await _cancelSeasonalChain(2407);
         }
         // Thursday Fasting (Reminder on Wednesday night)
         if (nextFastAllowed &&
@@ -809,6 +883,10 @@ class NotificationService {
               day: reminderTime.day,
             );
           }
+        } else if (targetDate.weekday == DateTime.wednesday &&
+            !(prefs.getBool('notif_fasting_thursday') ?? true)) {
+          // Toggle off: cancel a stale reminder left from when it was on.
+          await _cancelSeasonalChain(2453);
         }
         // White Days Fasting (13, 14, 15 of Hijri month - Remind on 12, 13, 14 night)
         if (nextFastAllowed &&
@@ -829,6 +907,11 @@ class NotificationService {
               day: reminderTime.day,
             );
           }
+        } else if ((nextHijri?.hDay ?? 0) >= 13 &&
+            (nextHijri?.hDay ?? 0) <= 15 &&
+            !(prefs.getBool('notif_fasting_white_days') ?? true)) {
+          // Toggle off: cancel a stale reminder left from when it was on.
+          await _cancelSeasonalChain(2500 + dayId);
         }
 
         // Qiyam — Last Third of Night
@@ -1351,14 +1434,18 @@ class NotificationService {
     final now = nowOverride ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
     final hijri = PrayerService.getNotificationHijriForDate(now);
+    // User-configurable range (decision #1): ten days only (1-10) or all
+    // 13 days including Tashreeq (1-13). Default 'ten' = current behaviour.
+    final range = prefs.getString('takbeerat_range') ?? 'ten';
+    final endDay = range == 'thirteen' ? 13 : 10;
     if (hijri == null ||
         hijri.hMonth != 12 ||
         hijri.hDay < 1 ||
-        hijri.hDay > 10) {
+        hijri.hDay > endDay) {
       await _cancelSeasonalChain(9000);
       return;
     }
-    final lastDay = DateTime(now.year, now.month, now.day + 10 - hijri.hDay);
+    final lastDay = DateTime(now.year, now.month, now.day + endDay - hijri.hDay);
     final lastTimes = await PrayerService.getPrayerTimesForDateStatic(lastDay);
     if (lastTimes == null || !lastTimes.maghrib.isAfter(now)) {
       await _cancelSeasonalChain(9000);

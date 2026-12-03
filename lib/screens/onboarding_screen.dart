@@ -211,7 +211,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _buildPage(
                     context,
                     imageWidget: Icon(
-                      FontAwesomeIcons.googleDrive,
+                      FontAwesomeIcons.googleDrive.data,
                       color: goldColor,
                       size: 90.w,
                     ),
@@ -255,7 +255,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _buildPage(
                     context,
                     imageWidget: Icon(
-                      FontAwesomeIcons.bookOpenReader,
+                      FontAwesomeIcons.bookOpenReader.data,
                       color: goldColor,
                       size: 80.w,
                     ),
@@ -269,7 +269,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _buildPage(
                     context,
                     imageWidget: Icon(
-                      FontAwesomeIcons.listCheck,
+                      FontAwesomeIcons.listCheck.data,
                       color: goldColor,
                       size: 80.w,
                     ),
