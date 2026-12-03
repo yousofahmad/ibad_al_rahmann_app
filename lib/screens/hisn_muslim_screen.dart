@@ -514,16 +514,13 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     widget.onFavoriteToggle(); // Update parent
   }
 
-  /// Raddid #4 + #8: chapter info header — print-edition number in Arabic
-  /// numerals, then virtue (الفضل) and meaning (المعنى) when present.
-  /// Secondary styling (gold label + dimmer text) so the dua text stays
-  /// primary; gold theme only, no new colors (Rule 9).
-  Widget _buildChapterInfoHeader({
+  /// Raddid #8: chapter number header — print-edition number in Arabic
+  /// numerals. Raddid #4 virtue (الفضل) / meaning (المعنى) are NOT here;
+  /// they live in the (i) info sheet, so the detail screen keeps its full
+  /// space for the dua text.
+  Widget _buildChapterNumberHeader({
     required Color cardColor,
-    required Color footnoteColor,
   }) {
-    final hasVirtue = widget.virtue?.isNotEmpty ?? false;
-    final hasMeaning = widget.meaning?.isNotEmpty ?? false;
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
@@ -541,27 +538,145 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.number != null)
-            Text(
-              'الدعاء رقم ${widget.number!.toArabicNums} من حصن المسلم',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontSize: 15.sp,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFFD0A871),
-              ),
+          Text(
+            'الدعاء رقم ${widget.number!.toArabicNums} من حصن المسلم',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: AppConsts.expoArabic,
+              fontSize: 15.sp,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFD0A871),
             ),
-          if (hasVirtue) ...[
-            if (widget.number != null) SizedBox(height: 12.h),
-            _buildInfoBlock('الفضل', widget.virtue!, footnoteColor),
-          ],
-          if (hasMeaning) ...[
-            if (widget.number != null || hasVirtue) SizedBox(height: 12.h),
-            _buildInfoBlock('المعنى', widget.meaning!, footnoteColor),
-          ],
+          ),
         ],
       ),
+    );
+  }
+
+  /// Raddid #4: (i) info sheet for one chapter — virtue (الفضل) + meaning
+  /// (المعنى) when present. Gold theme only, no new colors (Rule 9).
+  void _showInfoSheet() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF1A1A1A) : Colors.white;
+    final footnoteColor =
+        isDark ? Colors.grey.shade400 : Colors.grey.shade700;
+    final hasVirtue = widget.virtue?.isNotEmpty ?? false;
+    final hasMeaning = widget.meaning?.isNotEmpty ?? false;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.6,
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
+            border: Border.all(
+              color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+              width: 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                margin: EdgeInsets.only(top: 10.h),
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+              // Header
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 15.h, 20.w, 10.h),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.auto_stories_rounded,
+                      color: const Color(0xFFD0A871),
+                      size: 22.sp,
+                    ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "معلومات الدعاء",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18.sp,
+                        color: const Color(0xFFD0A871),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Divider(
+                color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+                height: 1,
+              ),
+              // Scrollable content
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 10.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (hasVirtue) ...[
+                        _buildInfoBlock(
+                          'الفضل',
+                          widget.virtue!,
+                          footnoteColor,
+                        ),
+                        SizedBox(height: 12.h),
+                      ],
+                      if (hasMeaning)
+                        _buildInfoBlock(
+                          'المعنى',
+                          widget.meaning!,
+                          footnoteColor,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              // Close button
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 5.h, 20.w, 20.h),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      backgroundColor:
+                          const Color(0xFFD0A871).withValues(alpha: 0.1),
+                      foregroundColor: const Color(0xFFD0A871),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15.r),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      "إغلاق",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16.sp,
+                        color: const Color(0xFFD0A871),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -602,10 +717,12 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
     final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final footnoteBgColor = isDark ? Colors.black26 : Colors.grey.shade50;
-    // Raddid #4 + #8: chapter info header (number / virtue / meaning)
-    // shown once at the top of the detail screen when any is present.
-    final hasInfoHeader =
-        widget.number != null ||
+    // Raddid #8: chapter number header shown once at the top of the
+    // detail screen when the chapter is numbered. Raddid #4 virtue/meaning
+    // live in the (i) info sheet instead.
+    final hasNumberHeader = widget.number != null;
+    // Raddid #4: (i) button shows only when virtue or meaning exists.
+    final hasInfoSheet =
         (widget.virtue?.isNotEmpty ?? false) ||
         (widget.meaning?.isNotEmpty ?? false);
 
@@ -626,6 +743,14 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
+          if (hasInfoSheet)
+            IconButton(
+              icon: const Icon(
+                Icons.info_outline,
+                color: Color(0xFF3E2723),
+              ),
+              onPressed: _showInfoSheet,
+            ),
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
@@ -647,16 +772,17 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
       ),
       body: ListView.separated(
         padding: EdgeInsets.fromLTRB(15.w, 25.h, 15.w, 15.h),
-        itemCount: hasInfoHeader ? widget.texts.length + 1 : widget.texts.length,
+        itemCount: hasNumberHeader
+            ? widget.texts.length + 1
+            : widget.texts.length,
         separatorBuilder: (context, index) => SizedBox(height: 15.h),
         itemBuilder: (context, index) {
-          if (hasInfoHeader && index == 0) {
-            return _buildChapterInfoHeader(
+          if (hasNumberHeader && index == 0) {
+            return _buildChapterNumberHeader(
               cardColor: cardColor,
-              footnoteColor: footnoteColor,
             );
           }
-          final i = hasInfoHeader ? index - 1 : index;
+          final i = hasNumberHeader ? index - 1 : index;
           String currentFootnote = "";
           if (i < widget.footnotes.length) {
             currentFootnote = widget.footnotes[i];

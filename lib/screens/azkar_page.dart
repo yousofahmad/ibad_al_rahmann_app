@@ -20,7 +20,8 @@ class ZekrData {
   final String category;
   final String source;
   final String sound;
-  // Raddid #4: virtue (فضل) + meaning (معنى), shown under the dhikr text.
+  // Raddid #4: virtue (فضل) + meaning (معنى), shown in the (i) info
+  // sheet (not under the dhikr text — keeps the card roomy for the azkar).
   // Raddid #8: print-edition number of the supplication (Hisn al-Muslim).
   // All three are optional: absent in JSON (e.g. prayer.json, intro/closing
   // cards) means the UI simply hides the corresponding block.
@@ -288,7 +289,11 @@ class _AzkarPageState extends State<AzkarPage> {
     return "$minutes:$seconds";
   }
 
-  void _showSourceDialog(String source) {
+  /// Raddid #4: (i) info sheet for one dhikr — virtue (الفضل) + meaning
+  /// (المعنى) when present, then the hadith source (تخريج الحديث).
+  /// Virtue/meaning live here only, not under the dhikr text, so the card
+  /// keeps its full space for the azkar.
+  void _showZekrInfoDialog(ZekrData data) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -335,7 +340,7 @@ class _AzkarPageState extends State<AzkarPage> {
                     ),
                     SizedBox(width: 8.w),
                     Text(
-                      "تخريج الحديث",
+                      "معلومات الذكر",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
@@ -351,17 +356,52 @@ class _AzkarPageState extends State<AzkarPage> {
               Flexible(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 10.h),
-                  child: Text(
-                    source,
-                    style: TextStyle(
-                      // Raddid #3: hadith-source text follows the chosen
-                      // azkar font (Amiri before this setting existed).
-                      fontFamily: AzkarFontHelper.currentFamily(),
-                      fontSize: _fontSize.sp,
-                      height: 1.8,
-                      color: textColor,
-                    ),
-                    textAlign: TextAlign.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (data.virtue != null) ...[
+                        _buildZekrMetaBlock(
+                          'الفضل',
+                          data.virtue!,
+                          isDark,
+                        ),
+                        SizedBox(height: 14.h),
+                      ],
+                      if (data.meaning != null) ...[
+                        _buildZekrMetaBlock(
+                          'المعنى',
+                          data.meaning!,
+                          isDark,
+                        ),
+                        SizedBox(height: 14.h),
+                      ],
+                      if (data.source.isNotEmpty) ...[
+                        Text(
+                          'تخريج الحديث',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppConsts.expoArabic,
+                            color: _goldColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.sp,
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          data.source,
+                          style: TextStyle(
+                            // Raddid #3: hadith-source text follows the
+                            // chosen azkar font (Amiri before this setting
+                            // existed).
+                            fontFamily: AzkarFontHelper.currentFamily(),
+                            fontSize: _fontSize.sp,
+                            height: 1.8,
+                            color: textColor,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -927,7 +967,8 @@ class _AzkarPageState extends State<AzkarPage> {
     );
   }
 
-  /// Raddid #4: secondary virtue/meaning block under the dhikr text.
+  /// Raddid #4: secondary virtue/meaning block, shown in the (i) info
+  /// sheet only (not under the dhikr text).
   /// Gold label, smaller + dimmer text (grey already used on this screen),
   /// so the dhikr text stays primary. No new colors (Rule 9).
   Widget _buildZekrMetaBlock(String label, String text, bool isDark) {
@@ -1041,27 +1082,6 @@ class _AzkarPageState extends State<AzkarPage> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      // Raddid #4: virtue + meaning under the dhikr text.
-                      if (data.virtue != null || data.meaning != null) ...[
-                        Divider(
-                          color: _goldColor.withValues(alpha: 0.2),
-                          height: 28.h,
-                        ),
-                        if (data.virtue != null)
-                          _buildZekrMetaBlock(
-                            'الفضل',
-                            data.virtue!,
-                            isDark,
-                          ),
-                        if (data.virtue != null && data.meaning != null)
-                          SizedBox(height: 10.h),
-                        if (data.meaning != null)
-                          _buildZekrMetaBlock(
-                            'المعنى',
-                            data.meaning!,
-                            isDark,
-                          ),
-                      ],
                     ],
                   ),
                 ),
@@ -1090,14 +1110,19 @@ class _AzkarPageState extends State<AzkarPage> {
                             );
                           },
                         ),
-                        if (data.source.isNotEmpty)
+                        // Raddid #4: (i) opens the info sheet (virtue +
+                        // meaning + source). Shown when any of them exists,
+                        // so the sheet is never empty.
+                        if (data.source.isNotEmpty ||
+                            data.virtue != null ||
+                            data.meaning != null)
                           IconButton(
                             icon: Icon(
                               Icons.info_outline,
                               color: _goldColor,
                               size: 26.sp,
                             ),
-                            onPressed: () => _showSourceDialog(data.source),
+                            onPressed: () => _showZekrInfoDialog(data),
                           ),
                       ],
                     ),
