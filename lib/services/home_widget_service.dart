@@ -1,4 +1,5 @@
 import 'package:home_widget/home_widget.dart';
+import 'app_logger.dart';
 
 /// IMPORTANT: This function MUST be:
 ///   1. A TOP-LEVEL Dart function (not inside any class).
@@ -141,5 +142,32 @@ class HomeWidgetService {
 
   static Future<void> updateThirtyDaysData(String jsonString) async {
     await HomeWidget.saveWidgetData<String>('prayer_times_30d', jsonString);
+  }
+
+  /// Raddid #1+#2: refresh the home widgets so the tasbih counter shown
+  /// on the home screen matches the in-app counter.
+  ///
+  /// The counter itself lives in SharedPreferences (see TasbihKeys in
+  /// tasbih_keys.dart); the native providers read it directly from
+  /// FlutterSharedPreferences, so this only triggers a widget redraw —
+  /// no data is copied here and there is no second source of truth.
+  static Future<void> refreshTasbihWidgets() async {
+    try {
+      AppLogger.logEvent('TasbihWidget', 'refresh_requested');
+      await HomeWidget.updateWidget(
+        name: smallWidgetName,
+        androidName: smallWidgetName,
+      );
+      await HomeWidget.updateWidget(
+        name: largeWidgetName,
+        androidName: largeWidgetName,
+      );
+      await HomeWidget.updateWidget(
+        name: 'PrayerWidgetWideProvider',
+        androidName: 'PrayerWidgetWideProvider',
+      );
+    } catch (e) {
+      AppLogger.log('TasbihWidget', 'refresh failed: ${e.runtimeType}');
+    }
   }
 }

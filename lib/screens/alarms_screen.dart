@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'prayer_alarms_screen.dart';
+import 'custom_reminders_screen.dart';
+import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 
 const _gold = Color(0xFFD0A871);
@@ -44,7 +46,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   bool _fastingWhiteDays = true;
   bool _kahfSalawat = true;
 
-  // ── Pre-Prayer Alerts ─────────────────────────────────────────────────────
+  // ── Custom Reminders (Raddid #6) ────────────────────────────────────────
+  int _customReminderCount = 0;
   final Map<String, bool> _fardEnabled = {
     'Fajr': false,
     'Dhuhr': false,
@@ -118,7 +121,14 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   void initState() {
     super.initState();
     _loadPrefs();
+    _refreshCustomReminderCount();
     _checkNotificationPermission();
+  }
+
+  Future<void> _refreshCustomReminderCount() async {
+    final reminders = await CustomReminderService.loadReminders();
+    if (!mounted) return;
+    setState(() => _customReminderCount = reminders.length);
   }
 
   /// Shows an optional dialog if notification permission is missing.
@@ -478,6 +488,40 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               ),
               child: Text(
                 'ضبط إشعارات الصلوات',
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+
+          // ── Custom Reminders (Raddid #6) ───────────────────────────────
+          Container(
+            margin: EdgeInsets.only(bottom: 20.h),
+            child: ElevatedButton(
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CustomRemindersScreen(),
+                  ),
+                );
+                _refreshCustomReminderCount();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _gold,
+                padding: EdgeInsets.symmetric(vertical: 14.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+              ),
+              child: Text(
+                _customReminderCount > 0
+                    ? 'تذكيرات مخصصة ($_customReminderCount من ${CustomReminderService.maxReminders})'
+                    : 'تذكيرات مخصصة',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 16.sp,

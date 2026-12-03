@@ -122,6 +122,11 @@
             android:enabled="true" 
             android:exported="false" />
 
+        <!-- Raddid #1: widget tasbih tap — increments the shared tasbih counter without opening the app -->
+        <receiver android:name=".TasbihWidgetReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
         <!-- android_alarm_manager_plus services and receivers -->
         <service
             android:name="dev.fluttercommunity.plus.androidalarmmanager.AlarmService"

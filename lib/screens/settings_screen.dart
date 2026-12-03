@@ -16,6 +16,7 @@ import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
+import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
@@ -56,6 +57,8 @@ class _SettingsScreenState extends State<SettingsScreen>
   int _customVolume = 100;
   String _audioStream = 'alarm';
   String _hijriSystem = PrayerService.systemUmmAlQura;
+  // Raddid #3: font used for the dhikr text in the azkar screens.
+  String _azkarFontFamily = AppConsts.amiri;
   bool _isSyncingToDrive = false;
   String? _googleEmail;
   String? _lastSyncTime;
@@ -85,6 +88,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         _useCustomVolume = prefs.getBool('use_custom_notif_volume') ?? false;
         _customVolume = prefs.getInt('custom_notif_volume_level') ?? 100;
         _audioStream = prefs.getString('audio_stream_channel') ?? 'alarm';
+        _azkarFontFamily = AzkarFontHelper.currentFamily();
         _googleEmail = email;
         _lastSyncTime = syncTime;
       });
@@ -587,6 +591,13 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ),
               );
             },
+          ),
+          // Raddid #3: font used for the dhikr text in the azkar screens.
+          _buildListTile(
+            "خط الأذكار",
+            AzkarFontHelper.labelFor(_azkarFontFamily),
+            FontAwesomeIcons.font,
+            onTap: _showAzkarFontDialog,
           ),
 
           // 3. Account / Location
@@ -1760,6 +1771,60 @@ class _SettingsScreenState extends State<SettingsScreen>
                 final navigator = Navigator.of(context);
                 await _prayerService.saveMadhab(entry.key);
                 setState(() {});
+                if (mounted) navigator.pop();
+              },
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  /// Raddid #3: pick the font used for the dhikr text in the azkar screens.
+  /// Each row previews its own font (label + a sample line), and the selected
+  /// row gets a gold check. Gold theme only, no new colors (Rule 9).
+  Future<void> _showAzkarFontDialog() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const gold = Color(0xFFD0A871);
+
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (context) {
+        return ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.all(16.w),
+          children: AzkarFontHelper.options.map((option) {
+            final selected = option.family == _azkarFontFamily;
+            return ListTile(
+              title: Text(
+                option.label,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontFamily: option.family,
+                  fontSize: 18.sp,
+                ),
+              ),
+              subtitle: Text(
+                'بسم الله الرحمن الرحيم',
+                style: TextStyle(
+                  color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  fontFamily: option.family,
+                  fontSize: 14.sp,
+                ),
+              ),
+              trailing: selected
+                  ? const Icon(Icons.check_circle, color: gold)
+                  : null,
+              onTap: () async {
+                final navigator = Navigator.of(context);
+                await AzkarFontHelper.saveFamily(option.family);
+                if (mounted) {
+                  setState(() => _azkarFontFamily = option.family);
+                }
                 if (mounted) navigator.pop();
               },
             );

@@ -125,17 +125,25 @@ class NotificationDismissReceiver : BroadcastReceiver() {
         val alarmId = intent.getIntExtra("alarm_id", -1)
         NativeLogger.log(context, "NotificationDismissReceiver: Action: $action. AlarmId: $alarmId")
         stopSound(context)
+        // The summary must only be cancelled when the group is truly empty.
+        // An ID is passed as "dismissed" ONLY when its cancel actually
+        // succeeded: a failed cancel leaves the notification active, and
+        // passing it as dismissed would hide a live child from the count
+        // and could cancel the summary while the group still has
+        // notifications.
+        var cancelSucceeded = false
         if (alarmId != -1) {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 nm.cancel(alarmId)
+                cancelSucceeded = true
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
         cleanupEmptyGroupSummaries(
             context,
-            dismissedNotificationIds = if (alarmId != -1) setOf(alarmId) else emptySet(),
+            dismissedNotificationIds = if (cancelSucceeded) setOf(alarmId) else emptySet(),
         )
     }
 }

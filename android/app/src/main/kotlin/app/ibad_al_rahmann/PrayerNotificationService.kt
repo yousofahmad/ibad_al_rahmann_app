@@ -555,8 +555,22 @@ class PrayerNotificationService : Service() {
                 // its summary posted with nothing underneath it (empty
                 // prayer/general group stuck in the shade).
                 val toCancel = dismissable.sortedBy { it.postTime }.take(dismissable.size - 15)
-                val cancelledIds = toCancel.map { it.id }.toSet()
-                toCancel.forEach { notificationManager.cancel(it.id) }
+                // Each cancel is guarded: a single failing cancel must not
+                // kill the new notification post below, and only IDs whose
+                // cancel actually succeeded are passed as dismissed —
+                // a failed cancel leaves the notification active, and
+                // passing it as dismissed would hide a live child and
+                // could cancel the summary while the group still has
+                // notifications.
+                val cancelledIds = mutableSetOf<Int>()
+                for (entry in toCancel) {
+                    try {
+                        notificationManager.cancel(entry.id)
+                        cancelledIds.add(entry.id)
+                    } catch (e: Exception) {
+                        NativeLogger.log(this, "PrayerNotificationService: limit guard cancel failed for ${entry.id}; errorType=${e.javaClass.simpleName}")
+                    }
+                }
                 NativeLogger.log(this, "PrayerNotificationService: limit guard cancelled ${cancelledIds.size} oldest notifications: $cancelledIds")
                 NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, cancelledIds)
             }

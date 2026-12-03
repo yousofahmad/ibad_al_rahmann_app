@@ -367,12 +367,19 @@ class MainActivity: AudioServiceFragmentActivity() {
     private fun cleanupOpenedNotification(notificationIntent: Intent?) {
         val alarmId = notificationIntent?.getIntExtra("alarm_id", -1) ?: -1
         if (notificationIntent?.getBooleanExtra("from_notification", false) == true && alarmId != -1) {
+            // Only treat the ID as dismissed when its cancel actually
+            // succeeded (see NotificationDismissReceiver): a failed cancel
+            // leaves the notification active, and passing it as dismissed
+            // would hide a live child and could cancel the summary while
+            // the group still has notifications.
+            var cancelSucceeded = false
             try {
                 (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(alarmId)
+                cancelSucceeded = true
             } catch (e: Exception) {
                 NativeLogger.log(this, "MainActivity: tapped notification cancellation failed; errorType=${e.javaClass.simpleName}")
             }
-            NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, dismissedNotificationIds = setOf(alarmId))
+            NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, dismissedNotificationIds = if (cancelSucceeded) setOf(alarmId) else emptySet())
         } else {
             NotificationDismissReceiver.cleanupEmptyGroupSummaries(this)
         }

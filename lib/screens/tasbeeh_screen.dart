@@ -5,6 +5,9 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import '../services/notification_service.dart';
 import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/services/home_widget_service.dart';
+import 'package:ibad_al_rahmann/services/tasbih_keys.dart';
 
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
@@ -13,7 +16,8 @@ class TasbeehScreen extends StatefulWidget {
   State<TasbeehScreen> createState() => _TasbeehScreenState();
 }
 
-class _TasbeehScreenState extends State<TasbeehScreen> {
+class _TasbeehScreenState extends State<TasbeehScreen>
+    with WidgetsBindingObserver {
   int _counter = 0;
   int _target = 33;
   bool _isTargetMode = true; // true = محدد, false = مفتوح
@@ -23,15 +27,20 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
+    _zekrController.addListener(_onZekrChanged);
     _loadSettings();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _zekrController.removeListener(_onZekrChanged);
+    _zekrController.dispose();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -41,11 +50,56 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Raddid #2: the widget can increment the same counter while the app
+    // is backgrounded — reload on resume so the screen shows the new value.
+    if (state == AppLifecycleState.resumed) {
+      _loadSettings();
+    }
+  }
+
   Future<void> _loadSettings() async {
     final prefs = CacheHelper.prefs;
+    final savedZekr = prefs.getString(TasbihKeys.zekr) ?? '';
+    if (!mounted) return;
     setState(() {
       _vibrationEnabled = prefs.getBool('vibrate_tasbeeh') ?? true;
+      // Raddid #2: persisted counter — survives app close.
+      _counter = prefs.getInt(TasbihKeys.counter) ?? 0;
+      _target = prefs.getInt(TasbihKeys.target) ?? 33;
+      _isTargetMode = prefs.getBool(TasbihKeys.targetMode) ?? true;
+      if (_zekrController.text != savedZekr) {
+        _zekrController.text = savedZekr;
+      }
     });
+    AppLogger.logEvent('Tasbih', 'settings_loaded', {
+      'count': _counter,
+      'target': _target,
+      'targetMode': _isTargetMode,
+    });
+  }
+
+  /// Raddid #2: persist count + target + mode + dhikr text. The widget
+  /// reads/writes the same keys natively (see WidgetTasbihHelper.kt).
+  Future<void> _persistState() async {
+    final prefs = CacheHelper.prefs;
+    await prefs.setInt(TasbihKeys.counter, _counter);
+    await prefs.setInt(TasbihKeys.target, _target);
+    await prefs.setBool(TasbihKeys.targetMode, _isTargetMode);
+    await prefs.setString(TasbihKeys.zekr, _zekrController.text);
+  }
+
+  void _onZekrChanged() {
+    // Save the typed dhikr as the user types; the widget counter is
+    // unaffected by the text, so no widget refresh is needed here.
+    _persistState();
+  }
+
+  void _refreshWidgets() {
+    // Fire-and-forget: the widget redraws with the new count. Never
+    // blocks the tap handling on the counter button.
+    HomeWidgetService.refreshTasbihWidgets();
   }
 
   void _incrementCounter() {
@@ -56,6 +110,9 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
           if (_counter == _target) {
             // اهتزاز عند الوصول للهدف
             if (_vibrationEnabled) NotificationService.vibrate(duration: 500);
+            AppLogger.logEvent('Tasbih', 'target_reached', {
+              'target': _target,
+            });
           }
         }
       } else {
@@ -65,12 +122,18 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
       // اهتزاز قوي مع كل عدة بناء على طلب المستخدم
       if (_vibrationEnabled) NotificationService.vibrate(duration: 70);
     });
+    // Raddid #2: persist every change + keep the widget in sync.
+    _persistState();
+    _refreshWidgets();
   }
 
   void _resetCounter() {
     setState(() {
       _counter = 0;
     });
+    _persistState();
+    _refreshWidgets();
+    AppLogger.logEvent('Tasbih', 'counter_reset');
   }
 
   void _setTarget(int target) {
@@ -80,6 +143,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
         _counter = 0;
       }
     });
+    _persistState();
+    _refreshWidgets();
   }
 
   @override
@@ -433,6 +498,9 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
           _isTargetMode = isTarget;
           _counter = 0; // تصفير عند تغيير الوضع
         });
+        // Raddid #2: persist the new mode + reset count, sync the widget.
+        _persistState();
+        _refreshWidgets();
       },
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 8.h),

@@ -53,7 +53,11 @@ internal object NotificationGroupCleanupPolicy {
      * [dismissedNotificationIds] are IDs that were just cancelled by the
      * caller: they are excluded even if they still show up in a stale
      * active-notifications snapshot, so a cancel-then-read race cannot keep
-     * a summary alive.
+     * a summary alive. CALLERS MUST ONLY PASS IDs WHOSE CANCEL COMPLETED
+     * WITHOUT THROWING: a failed cancel leaves the notification active, and
+     * passing it as dismissed would hide a live child from the count and
+     * cancel the summary while the group still has notifications. The
+     * cleanup never cancels a summary while its group has any counted child.
      */
     fun countChildren(
         activeNotifications: Iterable<ActiveNotificationGroupEntry>,

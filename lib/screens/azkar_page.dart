@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
@@ -18,12 +20,22 @@ class ZekrData {
   final String category;
   final String source;
   final String sound;
+  // Raddid #4: virtue (فضل) + meaning (معنى), shown under the dhikr text.
+  // Raddid #8: print-edition number of the supplication (Hisn al-Muslim).
+  // All three are optional: absent in JSON (e.g. prayer.json, intro/closing
+  // cards) means the UI simply hides the corresponding block.
+  final String? virtue;
+  final String? meaning;
+  final int? number;
   ZekrData({
     required this.text,
     required this.count,
     required this.category,
     required this.source,
     required this.sound,
+    this.virtue,
+    this.meaning,
+    this.number,
   });
   factory ZekrData.fromJson(Map<String, dynamic> json) {
     return ZekrData(
@@ -32,6 +44,11 @@ class ZekrData {
       category: json['description'] ?? "",
       source: json['source'] ?? "",
       sound: json['sound'] ?? "",
+      virtue: json['virtue'] as String?,
+      meaning: json['meaning'] as String?,
+      number: json['number'] is int
+          ? json['number'] as int
+          : int.tryParse(json['number']?.toString() ?? ''),
     );
   }
 }
@@ -337,7 +354,9 @@ class _AzkarPageState extends State<AzkarPage> {
                   child: Text(
                     source,
                     style: TextStyle(
-                      fontFamily: AppConsts.amiri,
+                      // Raddid #3: hadith-source text follows the chosen
+                      // azkar font (Amiri before this setting existed).
+                      fontFamily: AzkarFontHelper.currentFamily(),
                       fontSize: _fontSize.sp,
                       height: 1.8,
                       color: textColor,
@@ -908,8 +927,47 @@ class _AzkarPageState extends State<AzkarPage> {
     );
   }
 
+  /// Raddid #4: secondary virtue/meaning block under the dhikr text.
+  /// Gold label, smaller + dimmer text (grey already used on this screen),
+  /// so the dhikr text stays primary. No new colors (Rule 9).
+  Widget _buildZekrMetaBlock(String label, String text, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            color: _goldColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 13.sp,
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            fontSize: (_fontSize - 6).clamp(13.0, 30.0).sp,
+            height: 1.7,
+            color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildZekrCard(ZekrData data) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Header slot: the JSON 'description' category when present, otherwise
+    // the print-edition dhikr number (Raddid #8) in Arabic numerals.
+    final String headerText = data.category.isNotEmpty
+        ? data.category
+        : (data.number != null
+              ? 'الذكر رقم ${data.number!.toArabicNums}'
+              : '');
     return Center(
       // إزالة SingleChildScrollView الخارجي لضمان ثبات الكارت في المنتصف واحترام القيود
       child: Padding(
@@ -939,7 +997,7 @@ class _AzkarPageState extends State<AzkarPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min, // الكارت ينكمش لو الكلام قليل
             children: [
-              if (data.category.isNotEmpty)
+              if (headerText.isNotEmpty)
                 Container(
                   width: double.infinity,
                   padding: EdgeInsets.symmetric(vertical: 8.h),
@@ -951,7 +1009,7 @@ class _AzkarPageState extends State<AzkarPage> {
                     ),
                   ),
                   child: Text(
-                    data.category,
+                    headerText,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
@@ -965,16 +1023,46 @@ class _AzkarPageState extends State<AzkarPage> {
                 fit: FlexFit.loose, // يسمح للنص يكون أصغر من المساحة المتاحة
                 child: SingleChildScrollView(
                   padding: EdgeInsets.all(20.w),
-                  child: Text(
-                    data.text,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: AppConsts.amiri,
-                      fontSize: _fontSize.sp,
-                      height: 1.8,
-                      color: (isDark ? Colors.white : const Color(0xFF2D2D2D)),
-                      fontWeight: FontWeight.w500,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        data.text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          // Raddid #3: dhikr text follows the font chosen
+                          // in settings (Amiri before this setting existed).
+                          fontFamily: AzkarFontHelper.currentFamily(),
+                          fontSize: _fontSize.sp,
+                          height: 1.8,
+                          color: (isDark
+                              ? Colors.white
+                              : const Color(0xFF2D2D2D)),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      // Raddid #4: virtue + meaning under the dhikr text.
+                      if (data.virtue != null || data.meaning != null) ...[
+                        Divider(
+                          color: _goldColor.withValues(alpha: 0.2),
+                          height: 28.h,
+                        ),
+                        if (data.virtue != null)
+                          _buildZekrMetaBlock(
+                            'الفضل',
+                            data.virtue!,
+                            isDark,
+                          ),
+                        if (data.virtue != null && data.meaning != null)
+                          SizedBox(height: 10.h),
+                        if (data.meaning != null)
+                          _buildZekrMetaBlock(
+                            'المعنى',
+                            data.meaning!,
+                            isDark,
+                          ),
+                      ],
+                    ],
                   ),
                 ),
               ),

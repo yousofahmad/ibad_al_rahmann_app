@@ -66,6 +66,13 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
             NativeLogger.log(context, "Widget.update: fajr_epoch still 0 after patch → showing setup")
             views.setTextViewText(R.id.tv_prayer_name, "افتح التطبيق للتفعيل")
             views.setTextViewText(R.id.tv_countdown, "--:--")
+            // Raddid #1+#2: dhikr + tasbih do not depend on prayer data.
+            WidgetTasbihHelper.bindDhikrAndTasbih(
+                context, views,
+                R.id.tv_dhikr_of_day, R.id.tv_tasbih_count,
+                R.id.tv_tasbih_tap, R.id.ll_tasbih_row,
+                WidgetTasbihHelper.REQUEST_CODE_SMALL,
+            )
             appWidgetManager.updateAppWidget(appWidgetId, views)
             return
         }
@@ -129,6 +136,14 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.tv_asr, toArabicDigits(activeWidgetData.getString("asr", "--:--").orEmpty()))
         views.setTextViewText(R.id.tv_maghrib, toArabicDigits(activeWidgetData.getString("maghrib", "--:--").orEmpty()))
         views.setTextViewText(R.id.tv_isha, toArabicDigits(activeWidgetData.getString("isha", "--:--").orEmpty()))
+
+        // Raddid #1+#2: dhikr-of-the-day + shared tasbih counter.
+        WidgetTasbihHelper.bindDhikrAndTasbih(
+            context, views,
+            R.id.tv_dhikr_of_day, R.id.tv_tasbih_count,
+            R.id.tv_tasbih_tap, R.id.ll_tasbih_row,
+            WidgetTasbihHelper.REQUEST_CODE_SMALL,
+        )
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }

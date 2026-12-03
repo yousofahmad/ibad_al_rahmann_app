@@ -1,4 +1,6 @@
 import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -51,6 +53,11 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
           "title": key,
           "text": List<String>.from(value['text']),
           "footnote": List<String>.from(value['footnote'] ?? []),
+          // Raddid #8: print-edition chapter number (null for المقدمة).
+          // Raddid #4: chapter-level virtue + meaning.
+          "number": value['number'] as int?,
+          "virtue": value['virtue'] as String? ?? '',
+          "meaning": value['meaning'] as String? ?? '',
           "normalizedTitle": ArabicSearchHelper.normalizeArabic(key),
           "normalizedText": List<String>.from(
             value['text'],
@@ -368,8 +375,12 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                             FontWeight.bold,
                                                       ),
                                                       baseStyle: TextStyle(
+                                                        // Raddid #3: search snippet
+                                                        // is dua text, so it follows
+                                                        // the chosen azkar font.
                                                         fontFamily:
-                                                            AppConsts.cairo,
+                                                            AzkarFontHelper
+                                                                .currentFamily(),
                                                         fontSize: 12.5.sp,
                                                         height: 1.4,
                                                         color: textColor
@@ -391,13 +402,22 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                   backgroundColor: const Color(
                                     0xFFD0A871,
                                   ).withValues(alpha: 0.1),
-                                  child: Text(
-                                    '${_allChapters.indexOf(chapter) + 1}', // Use original index
-                                    style: const TextStyle(
-                                      color: Color(0xFFD0A871),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                  // Raddid #8: print-edition chapter number in
+                                  // Arabic numerals; المقدمة is unnumbered.
+                                  child: chapter['number'] != null
+                                      ? Text(
+                                          (chapter['number'] as int)
+                                              .toArabicNums,
+                                          style: const TextStyle(
+                                            color: Color(0xFFD0A871),
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.menu_book,
+                                          color: Color(0xFFD0A871),
+                                          size: 20,
+                                        ),
                                 ),
                                 // Heart Icon to toggle favorite directly from list
                                 trailing: IconButton(
@@ -421,6 +441,9 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                         title: chapter['title'],
                                         texts: chapter['text'],
                                         footnotes: chapter['footnote'],
+                                        number: chapter['number'] as int?,
+                                        virtue: chapter['virtue'] as String?,
+                                        meaning: chapter['meaning'] as String?,
                                         isFavorite: isFav,
                                         searchQuery: _searchQuery,
                                         onFavoriteToggle: () =>
@@ -452,6 +475,11 @@ class HisnDetailScreen extends StatefulWidget {
   final bool isFavorite;
   final VoidCallback onFavoriteToggle;
   final String? searchQuery;
+  // Raddid #8: print-edition chapter number (null for المقدمة).
+  final int? number;
+  // Raddid #4: chapter-level virtue + meaning.
+  final String? virtue;
+  final String? meaning;
 
   const HisnDetailScreen({
     super.key,
@@ -461,6 +489,9 @@ class HisnDetailScreen extends StatefulWidget {
     required this.isFavorite,
     required this.onFavoriteToggle,
     this.searchQuery,
+    this.number,
+    this.virtue,
+    this.meaning,
   });
 
   @override
@@ -483,6 +514,86 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     widget.onFavoriteToggle(); // Update parent
   }
 
+  /// Raddid #4 + #8: chapter info header — print-edition number in Arabic
+  /// numerals, then virtue (الفضل) and meaning (المعنى) when present.
+  /// Secondary styling (gold label + dimmer text) so the dua text stays
+  /// primary; gold theme only, no new colors (Rule 9).
+  Widget _buildChapterInfoHeader({
+    required Color cardColor,
+    required Color footnoteColor,
+  }) {
+    final hasVirtue = widget.virtue?.isNotEmpty ?? false;
+    final hasMeaning = widget.meaning?.isNotEmpty ?? false;
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: const Color(0xFFD0A871), width: 1.5.w),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10.r,
+            offset: Offset(0, 5.h),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.number != null)
+            Text(
+              'الدعاء رقم ${widget.number!.toArabicNums} من حصن المسلم',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.bold,
+                color: const Color(0xFFD0A871),
+              ),
+            ),
+          if (hasVirtue) ...[
+            if (widget.number != null) SizedBox(height: 12.h),
+            _buildInfoBlock('الفضل', widget.virtue!, footnoteColor),
+          ],
+          if (hasMeaning) ...[
+            if (widget.number != null || hasVirtue) SizedBox(height: 12.h),
+            _buildInfoBlock('المعنى', widget.meaning!, footnoteColor),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoBlock(String label, String text, Color textColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            color: const Color(0xFFD0A871),
+            fontWeight: FontWeight.bold,
+            fontSize: 13.sp,
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            fontSize: 13.sp,
+            color: textColor,
+            height: 1.6,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -491,6 +602,12 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
     final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final footnoteBgColor = isDark ? Colors.black26 : Colors.grey.shade50;
+    // Raddid #4 + #8: chapter info header (number / virtue / meaning)
+    // shown once at the top of the detail screen when any is present.
+    final hasInfoHeader =
+        widget.number != null ||
+        (widget.virtue?.isNotEmpty ?? false) ||
+        (widget.meaning?.isNotEmpty ?? false);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -530,12 +647,19 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
       ),
       body: ListView.separated(
         padding: EdgeInsets.fromLTRB(15.w, 25.h, 15.w, 15.h),
-        itemCount: widget.texts.length,
+        itemCount: hasInfoHeader ? widget.texts.length + 1 : widget.texts.length,
         separatorBuilder: (context, index) => SizedBox(height: 15.h),
         itemBuilder: (context, index) {
+          if (hasInfoHeader && index == 0) {
+            return _buildChapterInfoHeader(
+              cardColor: cardColor,
+              footnoteColor: footnoteColor,
+            );
+          }
+          final i = hasInfoHeader ? index - 1 : index;
           String currentFootnote = "";
-          if (index < widget.footnotes.length) {
-            currentFootnote = widget.footnotes[index];
+          if (i < widget.footnotes.length) {
+            currentFootnote = widget.footnotes[i];
           }
 
           return Container(
@@ -555,11 +679,13 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             child: Column(
               children: [
                 Text(
-                  widget.texts[index],
+                  widget.texts[i],
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
-                    fontFamily: AppConsts.amiri,
+                    // Raddid #3: dua text follows the font chosen in
+                    // settings (Amiri before this setting existed).
+                    fontFamily: AzkarFontHelper.currentFamily(),
                     fontSize: 20.sp,
                     height: 1.8,
                     color: textColor,
@@ -599,7 +725,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 // Copy Button Only (Removed individual bookmark button)
                 InkWell(
                   onTap: () {
-                    Clipboard.setData(ClipboardData(text: widget.texts[index]));
+                    Clipboard.setData(ClipboardData(text: widget.texts[i]));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text("تم النسخ"),

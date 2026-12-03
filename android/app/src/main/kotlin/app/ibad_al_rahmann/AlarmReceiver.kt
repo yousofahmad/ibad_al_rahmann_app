@@ -466,6 +466,17 @@ class AlarmReceiver : BroadcastReceiver() {
                     if (isInQuietHours(context, "takbeerat_quiet_hours")) {
                         skipNotif = true
                     }
+                } else if (alarmId in 10000..10011) {
+                    // Custom reminders (Raddid #6) use the general
+                    // quiet_hours window, exactly like Salawat (8000-8999)
+                    // above: same toggle + hours mechanism, same
+                    // absent-toggle default (ON). NOTE: AI_RULES.md Rule 19
+                    // lists quiet hours for Salawat & Takbeerat only; the
+                    // Raddid #6 task explicitly extends the Salawat window
+                    // to custom reminders.
+                    if (isInQuietHours(context, "quiet_hours", defaultEnabled = true)) {
+                        skipNotif = true
+                    }
                 }
             }
 
@@ -836,6 +847,20 @@ class AlarmReceiver : BroadcastReceiver() {
                     intent.getLongExtra("season_end_epoch", 0L).takeIf { it > 0L }
                 )
             }
+        } else if (alarmId in 10000..10011) {
+            // Custom reminders (Raddid #6): fixed daily clock time, no
+            // interval. Re-arm for the same time tomorrow so the reminder
+            // repeats daily without the app opening — same pattern as the
+            // daily (<1000) branch above. A reminder skipped by quiet
+            // hours still chains (this runs regardless of skipNotif), and
+            // a deleted/disabled reminder never chains: Dart cancels it
+            // (alarm_<id>_active=false) on delete/disable, and
+            // rescheduleAll() rebuilds the whole range on every edit.
+            val isActive = prefs.getBoolean("alarm_${alarmId}_active", true)
+            if (!isActive) return
+            val hour = intent.getIntExtra("hour", 0)
+            val minute = intent.getIntExtra("minute", 0)
+            MainActivity.scheduleAlarm(context, alarmId, -1, -1, -1, hour, minute, soundName, title, body, payload, true, audioPath, 0)
         }
     }
 

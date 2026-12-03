@@ -99,10 +99,11 @@
 ## 18. Dynamic Tafsir Pointer Resolution
 - Any cached or dynamic Tafsir ayah entry matching a pointer pattern (e.g. `"49:1"` or `^\d+:\d+$`) MUST be resolved dynamically to the root ayah text so users never see raw ayah index numbers.
 
-## 19. Quiet Hours — Salawat & Takbeerat Only
-- Quiet hours enforcement applies ONLY to: Salawat Al-Nabi notifications (AlarmIDs 8000–8999) and Takbeerat notifications (AlarmIDs 9000–9199). All other notifications (prayer adhans, azkar, wird, etc.) are NOT subject to quiet hours.
+## 19. Quiet Hours — Salawat, Takbeerat & Custom Reminders
+- Quiet hours enforcement applies ONLY to: Salawat Al-Nabi notifications (AlarmIDs 8000–8999), Takbeerat notifications (AlarmIDs 9000–9199), and custom reminders (AlarmIDs 10000–10011). All other notifications (prayer adhans, azkar, wird, etc.) are NOT subject to quiet hours.
 - Before applying quiet hours to Salawat: MUST check `flutter.quiet_hours_enabled == true`. If disabled, do NOT silence even if the time matches.
 - Before applying quiet hours to Takbeerat: MUST check `flutter.takbeerat_quiet_hours_enabled == true`. If disabled, do NOT silence.
+- Before applying quiet hours to custom reminders: MUST check `flutter.quiet_hours_enabled == true` (same window and toggle as Salawat; default ON when the pref is absent). If disabled, do NOT silence even if the time matches.
 
 ## 20. Repeat Notification Interval Minimum
 - If `intervalMinutes × 60 ≤ estimated sound duration in seconds` → cancel the next repeat entirely (do not schedule it).
