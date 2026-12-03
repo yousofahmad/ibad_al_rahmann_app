@@ -3,6 +3,7 @@ import 'package:flutter/services.dart'; // ضروري عشان النسخ Clipbo
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 
 class RuqyahScreen extends StatefulWidget {
@@ -136,7 +137,9 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                         text,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: AppConsts.amiri,
+                          // Raddid #3: ruqyah text follows the font chosen
+                          // in settings (Amiri before this setting existed).
+                          fontFamily: AzkarFontHelper.currentFamily(),
                           fontSize: 22.sp,
                           height: 1.8,
                           color: textColor,
