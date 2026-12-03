@@ -19,8 +19,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlin {
-        jvmToolchain(17)
+    // Same mechanism as the app module (kotlinOptions jvmTarget), NOT
+    // kotlin { jvmToolchain(17) }: jvmToolchain makes Gradle resolve an
+    // exact JDK 17 toolchain, which fails on machines whose JDK is 21
+    // (e.g. Android Studio's bundled JBR 21) with "Cannot find a Java
+    // installation matching languageVersion=17". kotlinOptions compiles
+    // to JVM 17 bytecode with whatever JDK runs Gradle.
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 }
 
