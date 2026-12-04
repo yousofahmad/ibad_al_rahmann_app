@@ -972,6 +972,20 @@ object PrayerFocusOverlay {
         // Cancel this prayer's adhan + pre-adhan + iqama notifications
         if (!isPreview) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            // IDs cancelled here are passed to the group cleanup as
+            // "dismissed": only an ID whose cancel actually succeeded is
+            // added, so a stale active-notifications snapshot cannot keep
+            // the summary alive — and a failed cancel never hides a live
+            // child from the count.
+            val dismissedIds = mutableSetOf<Int>()
+            fun cancelAndTrack(id: Int) {
+                try {
+                    nm.cancel(id)
+                    dismissedIds.add(id)
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "onPrayed: cancel failed for $id; errorType=${e.javaClass.simpleName}")
+                }
+            }
             // alarmId is in 100-104 range for prayer adhans
             val prayerIndex = when (alarmId) {
                 100, 110 -> 0  // Fajr
@@ -982,11 +996,11 @@ object PrayerFocusOverlay {
                 else -> -1
             }
             if (prayerIndex >= 0) {
-                nm.cancel(100 + prayerIndex)            // Adhan
-                nm.cancel(3000 + prayerIndex)           // Pre-adhan
-                nm.cancel(5000 + prayerIndex)           // Iqama
-                nm.cancel(1000 + prayerIndex)           // Alternate adhan IDs
-                nm.cancel(110 + prayerIndex)            // Tomorrow's parallel adhan (110-114): the 110 overlay must cancel its own notification too
+                cancelAndTrack(100 + prayerIndex)            // Adhan
+                cancelAndTrack(3000 + prayerIndex)           // Pre-adhan
+                cancelAndTrack(5000 + prayerIndex)           // Iqama
+                cancelAndTrack(1000 + prayerIndex)           // Alternate adhan IDs
+                cancelAndTrack(110 + prayerIndex)            // Tomorrow's parallel adhan (110-114): the 110 overlay must cancel its own notification too
                 NativeLogger.log(context, "onPrayed: cancelled notifications for prayerIndex=$prayerIndex (adhan=${100+prayerIndex}, altAdhan=${110+prayerIndex}, pre-adhan=${3000+prayerIndex}, iqama=${5000+prayerIndex})")
                 if (prayerIndex == 4 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     try {
@@ -995,7 +1009,7 @@ object PrayerFocusOverlay {
                             .orEmpty()
                         val stalePrayerIds =
                             NotificationGroupCleanupPolicy.prayerChildrenToClearAfterIsha(activeEntries)
-                        stalePrayerIds.forEach { id -> nm.cancel(id) }
+                        stalePrayerIds.forEach { id -> cancelAndTrack(id) }
                         NativeLogger.log(
                             context,
                             "onPrayed: cleared ${stalePrayerIds.size} remaining prayer notifications after Isha",
@@ -1011,7 +1025,10 @@ object PrayerFocusOverlay {
             // The group cleanup must run on every prayed path, not only when
             // the alarm maps to a known prayer: a future overlay path must
             // not be able to remove notifications and leave an empty group.
-            NotificationDismissReceiver.cleanupEmptyGroupSummaries(context)
+            NotificationDismissReceiver.cleanupEmptyGroupSummaries(
+                context,
+                dismissedNotificationIds = dismissedIds,
+            )
         }
 
         val newStreak = if (!isPreview) {
