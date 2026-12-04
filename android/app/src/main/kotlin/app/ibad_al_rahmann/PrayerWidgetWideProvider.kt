@@ -108,14 +108,6 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                         setTextColor(timeIds[i], if (i == activeHighlightIndex) accentColor else defaultColor)
                     }
 
-                    // Raddid #1+#2: dhikr-of-the-day + shared tasbih counter.
-                    WidgetTasbihHelper.bindDhikrAndTasbih(
-                        context, this,
-                        R.id.tv_wide_dhikr_of_day, R.id.tv_wide_tasbih_count,
-                        R.id.tv_wide_tasbih_tap, R.id.ll_wide_tasbih_row,
-                        WidgetTasbihHelper.REQUEST_CODE_WIDE,
-                    )
-
                     val intent = Intent(context, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP      
                     }

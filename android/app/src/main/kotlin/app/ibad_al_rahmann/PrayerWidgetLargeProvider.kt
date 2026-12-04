@@ -58,13 +58,6 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         // 3. Fix the "Open App" Check
         if (fEpoch == 0L) {
              views.setTextViewText(R.id.tv_large_status_prefix, "افتح التطبيق للتفعيل")
-             // Raddid #1+#2: dhikr + tasbih do not depend on prayer data.
-             WidgetTasbihHelper.bindDhikrAndTasbih(
-                 context, views,
-                 R.id.tv_large_dhikr_of_day, R.id.tv_large_tasbih_count,
-                 R.id.tv_large_tasbih_tap, R.id.ll_large_tasbih_row,
-                 WidgetTasbihHelper.REQUEST_CODE_LARGE,
-             )
              appWidgetManager.updateAppWidget(appWidgetId, views)
              return
         }
@@ -113,7 +106,7 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
 
         val timeDifference = targetEpoch - now
         val chronometerBase = android.os.SystemClock.elapsedRealtime() + timeDifference
-        val formatStr = if (isCountingUp) "+%s" else "-%s"
+        val formatStr = if (isCountingUp) "+%s" else "%s"
         views.setChronometer(R.id.tv_large_chronometer, chronometerBase, formatStr, true)
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -170,14 +163,6 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.prayers_container, pendingIntent)
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
         } catch (e: Exception) { e.printStackTrace() }
-
-        // Raddid #1+#2: dhikr-of-the-day + shared tasbih counter.
-        WidgetTasbihHelper.bindDhikrAndTasbih(
-            context, views,
-            R.id.tv_large_dhikr_of_day, R.id.tv_large_tasbih_count,
-            R.id.tv_large_tasbih_tap, R.id.ll_large_tasbih_row,
-            WidgetTasbihHelper.REQUEST_CODE_LARGE,
-        )
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
