@@ -506,7 +506,7 @@ object NativePrayerScheduler {
                     PrayerNotificationTexts.rotatingText(context, "duha")
                 val mode = flutterPrefs.getString("flutter.duha_mode", "start") ?: "start"
                 val duhaTimeMs = when (mode) {
-                    "start" -> sunriseEpochMs + (15 * 60_000L)
+                    "start" -> sunriseEpochMs + (20 * 60_000L)
                     "mid" -> sunriseEpochMs + ((todayEpochs[1] - sunriseEpochMs) / 2) // Halfway to Dhuhr (todayEpochs[1])
                     "after_mins" -> {
                         val mins = getSafeInt(flutterPrefs, "flutter.duha_custom_minutes", 15)
@@ -516,7 +516,7 @@ object NativePrayerScheduler {
                         val mins = getSafeInt(flutterPrefs, "flutter.duha_custom_minutes", 15)
                         todayEpochs[1] - (mins * 60_000L)
                     }
-                    else -> sunriseEpochMs + (15 * 60_000L)
+                    else -> sunriseEpochMs + (20 * 60_000L)
                 }
 
                 if (duhaTimeMs > now) {
@@ -540,7 +540,7 @@ object NativePrayerScheduler {
                     if (tomorrowSunriseMs != null) {
                         val tomorrowDhuhrMs = tomorrowEpochs!![1]
                         val tomorrowDuhaTimeMs = when (mode) {
-                            "start" -> tomorrowSunriseMs + (15 * 60_000L)
+                            "start" -> tomorrowSunriseMs + (20 * 60_000L)
                             "mid" -> tomorrowSunriseMs + ((tomorrowDhuhrMs - tomorrowSunriseMs) / 2)
                             "after_mins" -> {
                                 val mins = getSafeInt(flutterPrefs, "flutter.duha_custom_minutes", 15)
@@ -550,7 +550,7 @@ object NativePrayerScheduler {
                                 val mins = getSafeInt(flutterPrefs, "flutter.duha_custom_minutes", 15)
                                 tomorrowDhuhrMs - (mins * 60_000L)
                             }
-                            else -> tomorrowSunriseMs + (15 * 60_000L)
+                            else -> tomorrowSunriseMs + (20 * 60_000L)
                         }
                         if (tomorrowDuhaTimeMs > now) {
                             safeSchedule(
