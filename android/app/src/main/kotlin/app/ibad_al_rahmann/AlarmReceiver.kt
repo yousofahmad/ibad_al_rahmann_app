@@ -238,6 +238,31 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        // ── Prayer Focus Watchdog ──
+        // +2 and +10 min after an overlay is armed: verify the window is
+        // actually alive; if the OEM dropped it (or the process died),
+        // re-show it now and log exactly why — the user never has to open
+        // the app to get صلاتي back. Same wake-lock pattern as the snooze.
+        if (payload == "prayer_focus_watchdog") {
+            val attempt = intent.getIntExtra("watchdog_attempt", 0)
+            NativeLogger.log(context, "AlarmReceiver: PrayerFocus watchdog fired (attempt=$attempt)")
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val wakeLock = powerManager?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "IbadAlRahmann:FocusWatchdog")
+            try {
+                try { wakeLock?.acquire(60_000L) } catch (e: Exception) {
+                    NativeLogger.log(context, "AlarmReceiver: watchdog wake-lock acquire failed: ${e.message}")
+                }
+                try {
+                    PrayerFocusOverlay.watchdogCheck(context, attempt)
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "PrayerFocusOverlay Watchdog ERROR: $e")
+                }
+            } finally {
+                try { if (wakeLock?.isHeld == true) wakeLock.release() } catch (_: Exception) {}
+            }
+            return
+        }
+
         // Ignore rogue broadcasts with no valid alarm_id.
         // This solves the bug where a rogue "تنبيه / حان الوقت" notification
         // appears alongside normal alarms (like Adhan).

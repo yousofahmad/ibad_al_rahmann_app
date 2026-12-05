@@ -22,4 +22,24 @@ internal object PrayerFocusOverlayDiagnostics {
         "PrayerFocusOverlay event=window_manager_add_view_returned overlay=$overlayKind " +
             "prayer=$prayerName id=$alarmId isPreview=$isPreview " +
             "screenInteractive=$screenInteractive keyguardLocked=$keyguardLocked"
+
+    fun watchdogChecked(
+        prayerName: String,
+        alarmId: Int,
+        attempt: Int,
+        windowAttached: Boolean,
+        screenInteractive: Boolean,
+        keyguardLocked: Boolean,
+        outcome: String,
+    ): String =
+        "PrayerFocusOverlay event=watchdog_checked prayer=$prayerName id=$alarmId attempt=$attempt " +
+            "windowAttached=$windowAttached screenInteractive=$screenInteractive keyguardLocked=$keyguardLocked outcome=$outcome"
+
+    fun watchdogReshow(
+        prayerName: String,
+        alarmId: Int,
+        attempt: Int,
+        reason: String,
+    ): String =
+        "PrayerFocusOverlay event=watchdog_reshow prayer=$prayerName id=$alarmId attempt=$attempt reason=$reason"
 }

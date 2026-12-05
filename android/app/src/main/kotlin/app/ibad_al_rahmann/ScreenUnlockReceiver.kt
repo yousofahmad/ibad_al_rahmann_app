@@ -71,24 +71,16 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         // show it now that the user has turned the screen on. This runs
         // before the salawat logic below and is not gated by it (no
         // quiet-hours / ringer checks — it is a visual overlay the user
-        // already asked for, not a sound). takePendingOverlay consumes the
-        // record, so SCREEN_ON and USER_PRESENT cannot show it twice.
+        // already asked for, not a sound). The watchdog check peeks the
+        // record without consuming it: if the window is already up it logs
+        // "alive" and does nothing, and if the window is gone it re-shows
+        // it now. The record itself lives until the prayer is resolved, so
+        // a screen-on that finds the window alive cannot eat the safety net
+        // for a later drop — the timed watchdog alarms cover that.
         try {
-            val pending = PrayerFocusOverlay.takePendingOverlay(context)
-            if (pending != null) {
-                NativeLogger.log(context, "ScreenUnlockReceiver: showing armed overlay on screen-on (kind=${pending.kind} prayer=${pending.prayerName} id=${pending.alarmId})")
-                if (pending.kind == "pre_adhan") {
-                    PrayerFocusOverlay.showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore)
-                } else {
-                    // P1-5: the safety-net consume already took the pending
-                    // record — bypass the 1.5s duplicate-show debounce, or
-                    // a screen-on within 1.5s of the adhan would lose the
-                    // overlay with no re-arm.
-                    PrayerFocusOverlay.show(context, pending.prayerName, pending.alarmId, bypassDebounce = true)
-                }
-            }
+            PrayerFocusOverlay.watchdogCheck(context)
         } catch (e: Exception) {
-            Log.e(TAG, "Error showing pending overlay: ${e.message}", e)
+            Log.e(TAG, "Error checking pending overlay: ${e.message}", e)
         }
 
         // For ACTION_SCREEN_ON or ACTION_USER_PRESENT, proceed to play.

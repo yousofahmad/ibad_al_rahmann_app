@@ -92,12 +92,19 @@ object PrayerFocusOverlay {
     // is requested while the screen is off, the window is still added with
     // FLAG_SHOW_WHEN_LOCKED (path A) so it is waiting the moment the user
     // turns the screen on himself. Some OEMs drop overlay windows added while
-    // the display is off, so the request is ALSO recorded here (path B):
-    // ScreenUnlockReceiver consumes it on ACTION_SCREEN_ON / ACTION_USER_PRESENT
-    // and shows the overlay then. The record is cleared as soon as the window
-    // is successfully added, and expires after 60 minutes so a stale overlay
-    // never pops up hours later. Stored in FlutterSharedPreferences only —
-    // that is the file both show() and ScreenUnlockReceiver already read.
+    // the display is off, so the request is ALSO recorded here (path B).
+    //
+    // The record LIVES until the prayer is resolved — prayed, snoozed,
+    // user-dismissed, expired (60 min), or superseded by the next overlay —
+    // and is NEVER cleared just because the window was added: on 2026-12-05
+    // the Fajr window was added while the screen was off and then silently
+    // dropped, and because the old code cleared the record on addView there
+    // was nothing left to bring it back with. The watchdog
+    // (watchdogCheck, +2/+10 min alarms + screen-on) verifies the window
+    // against this record and re-shows it immediately when it is gone, so
+    // the user never has to open the app to get صلاتي back. Stored in
+    // FlutterSharedPreferences only — that is the file both show() and
+    // ScreenUnlockReceiver already read.
     private const val PENDING_OVERLAY_KEY = "pending_overlay_armed"
     private const val PENDING_OVERLAY_PRAYER_KEY = "pending_overlay_prayer_name"
     private const val PENDING_OVERLAY_ALARM_ID_KEY = "pending_overlay_alarm_id"
@@ -111,6 +118,9 @@ object PrayerFocusOverlay {
         val prayerName: String,
         val alarmId: Int,
         val minutesBefore: Int,
+        // Original arming time: the 60-minute expiry always counts from the
+        // first fire, even across watchdog re-shows (see preserveArmedMs).
+        val armedMs: Long,
     )
 
     private fun isScreenInteractive(context: Context): Boolean {
@@ -118,6 +128,13 @@ object PrayerFocusOverlay {
             val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
             pm?.isInteractive ?: true
         } catch (_: Exception) { true }
+    }
+
+    private fun isKeyguardLocked(context: Context): Boolean {
+        return try {
+            val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+            km?.isKeyguardLocked ?: false
+        } catch (_: Exception) { false }
     }
 
     /**
@@ -178,7 +195,166 @@ object PrayerFocusOverlay {
             return null
         }
         if (prayerName.isNullOrEmpty()) return null
-        return PendingOverlay(kind, prayerName, alarmId, minutesBefore)
+        return PendingOverlay(kind, prayerName, alarmId, minutesBefore, armedMs)
+    }
+
+    /**
+     * Reads the armed pending overlay WITHOUT consuming it. An expired
+     * record is cleared and returns null. Unlike takePendingOverlay, the
+     * record survives a peek: it lives until the prayer is resolved
+     * (prayed / snoozed / user-dismissed) or expires, so the watchdog can
+     * keep verifying the window against it.
+     */
+    fun peekPendingOverlay(context: Context): PendingOverlay? {
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(PENDING_OVERLAY_KEY, false)) return null
+        val armedMs = prefs.getLong(PENDING_OVERLAY_ARMED_MS_KEY, 0L)
+        val ageMs = System.currentTimeMillis() - armedMs
+        val prayerName = prefs.getString(PENDING_OVERLAY_PRAYER_KEY, null)
+        val alarmId = prefs.getInt(PENDING_OVERLAY_ALARM_ID_KEY, 100)
+        val kind = prefs.getString(PENDING_OVERLAY_KIND_KEY, "prayer_focus") ?: "prayer_focus"
+        val minutesBefore = prefs.getInt(PENDING_OVERLAY_MINUTES_KEY, 0)
+        if (armedMs == 0L || ageMs > PENDING_OVERLAY_MAX_AGE_MS) {
+            clearPendingOverlay(context)
+            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName) — dropping")
+            return null
+        }
+        if (prayerName.isNullOrEmpty()) return null
+        return PendingOverlay(kind, prayerName, alarmId, minutesBefore, armedMs)
+    }
+
+    /**
+     * Returns the prayer-cycle day (Rule 26) when this prayer is already
+     * logged as prayed, or null. Shared by show() and watchdogCheck() so
+     * both agree on whether the overlay is still needed.
+     */
+    private fun alreadyLoggedDay(context: Context, prayerName: String): String? {
+        val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val dayStr = resolvePrayerDate(prefs, prayerName)
+        val logKey = "flutter.prayer_focus_log_$dayStr"
+        val logStr = prefs.getString(logKey, null) ?: prefs.getString("prayer_focus_log_$dayStr", null)
+        if (logStr != null) {
+            try {
+                if (isPrayerLogged(JSONObject(logStr), prayerName)) return dayStr
+            } catch (_: Exception) {}
+        }
+        return null
+    }
+
+    // Watchdog alarms (requestCodes 8887/8886 — 8888 is the snooze alarm).
+    private const val WATCHDOG_ALARM_ID_FIRST = 8887
+    private const val WATCHDOG_ALARM_ID_SECOND = 8886
+    private const val WATCHDOG_PAYLOAD = "prayer_focus_watchdog"
+
+    /**
+     * Schedules the watchdog: +2 min and +10 min after arming, it verifies
+     * the overlay window is actually alive and re-shows it when it is not.
+     * setAlarmClock (like the snooze) so Doze cannot swallow the check.
+     * The checks are harmless when the prayer is already resolved — the
+     * watchdog clears the record and logs, it never re-shows a prayed
+     * prayer. Only scheduled when the screen was off (a record exists);
+     * previews never schedule.
+     */
+    private fun scheduleWatchdog(context: Context, prayerName: String, alarmId: Int) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val now = System.currentTimeMillis()
+        val attempts = listOf(1 to 2 * 60 * 1000L, 2 to 10 * 60 * 1000L)
+        val requestCodes = mapOf(1 to WATCHDOG_ALARM_ID_FIRST, 2 to WATCHDOG_ALARM_ID_SECOND)
+        for ((attempt, delayMs) in attempts) {
+            val requestCode = requestCodes[attempt] ?: WATCHDOG_ALARM_ID_FIRST
+            val triggerAtMillis = now + delayMs
+            val intent = Intent(context, AlarmReceiver::class.java).apply {
+                putExtra("payload", WATCHDOG_PAYLOAD)
+                putExtra("watchdog_attempt", attempt)
+                putExtra("watchdog_prayer_name", prayerName)
+                putExtra("watchdog_alarm_id", alarmId)
+                putExtra("alarm_id", requestCode)
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, null), pendingIntent)
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                }
+                NativeLogger.log(context, "PrayerFocus: watchdog scheduled (attempt=$attempt prayer=$prayerName at=$triggerAtMillis)")
+            } catch (e: SecurityException) {
+                NativeLogger.log(context, "PrayerFocus: watchdog setAlarmClock denied (attempt=$attempt SecurityException: ${e.message})")
+            } catch (e: Exception) {
+                NativeLogger.log(context, "PrayerFocus: failed to schedule watchdog (attempt=$attempt): ${e.message}")
+            }
+        }
+    }
+
+    /**
+     * Watchdog: verifies a pending overlay's window is actually alive and
+     * re-shows it immediately when it is not — the user asked for this
+     * instead of a fix that only works when he opens the app. Runs from
+     * the watchdog alarms (+2 / +10 min after arming, attempt 1/2) and
+     * from ScreenUnlockReceiver on screen-on (attempt 0). Never wakes the
+     * screen: a re-show just re-adds the window with FLAG_SHOW_WHEN_LOCKED.
+     */
+    fun watchdogCheck(context: Context, attempt: Int = 0) {
+        val pending = peekPendingOverlay(context)
+        if (pending == null) {
+            if (attempt > 0) {
+                NativeLogger.log(context, "PrayerFocusOverlay event=watchdog_checked attempt=$attempt outcome=no_pending_overlay")
+            }
+            return
+        }
+        val screenInteractive = isScreenInteractive(context)
+        val keyguardLocked = isKeyguardLocked(context)
+        // Resolved already (prayed while the window was up): drop the record.
+        if (alreadyLoggedDay(context, pending.prayerName) != null) {
+            clearPendingOverlay(context)
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.watchdogChecked(pending.prayerName, pending.alarmId, attempt, true, screenInteractive, keyguardLocked, "already_prayed_clearing"),
+            )
+            return
+        }
+        // Overlay permission revoked after arming: re-showing is impossible,
+        // say so instead of silently failing.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            !android.provider.Settings.canDrawOverlays(context)) {
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.watchdogChecked(pending.prayerName, pending.alarmId, attempt, false, screenInteractive, keyguardLocked, "overlay_permission_missing"),
+            )
+            return
+        }
+        val windowAttached = visualsView?.isAttachedToWindow == true &&
+            controlsView?.isAttachedToWindow == true
+        if (windowAttached) {
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.watchdogChecked(pending.prayerName, pending.alarmId, attempt, true, screenInteractive, keyguardLocked, "alive"),
+            )
+            return
+        }
+        // The window is gone (OEM dropped it, or the process died): say so,
+        // then bring it back now — no app-open needed. The re-show does not
+        // schedule new watchdog alarms: the +10 min alarm already covers it.
+        NativeLogger.log(
+            context,
+            PrayerFocusOverlayDiagnostics.watchdogReshow(pending.prayerName, pending.alarmId, attempt, "window_not_attached"),
+        )
+        try {
+            if (pending.kind == "pre_adhan") {
+                showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore, preserveArmedMs = pending.armedMs)
+            } else {
+                show(context, pending.prayerName, pending.alarmId, bypassDebounce = true, preserveArmedMs = pending.armedMs, scheduleWatchdogAlarms = false)
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(context, "PrayerFocusOverlay Watchdog reshow ERROR: ${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 
     // ─── Dismiss ──────────────────────────────────────────────────────────────
@@ -240,7 +416,7 @@ object PrayerFocusOverlay {
 
     // ─── Pre-Adhan Reminder Overlay ───────────────────────────────────────────
 
-    fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int) {
+    fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int, preserveArmedMs: Long = 0L) {
         // P3-6: re-check the feature flag on every show, including the
         // safety-net consume path (ScreenUnlockReceiver): the user may have
         // disabled صلاتي or set pre-adhan minutes to 0 between arming and
@@ -281,8 +457,12 @@ object PrayerFocusOverlay {
         }
         // Arm the pending overlay if the screen is off (never wake it): the
         // window is still added below; this record is the safety net that
-        // ScreenUnlockReceiver consumes when the user turns the screen on.
-        val preAdhanArmedAt = armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore)
+        // the watchdog verifies (and ScreenUnlockReceiver checks on
+        // screen-on). It is NOT cleared when the window goes up — it lives
+        // until the prayer is resolved, so a dropped window can be
+        // re-shown (see the header comment above).
+        val preAdhanArmedAt = armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis())
+        if (preAdhanArmedAt != 0L) scheduleWatchdog(context, prayerName, alarmId)
         Handler(Looper.getMainLooper()).post {
             try {
                 dismiss(context)
@@ -372,7 +552,13 @@ object PrayerFocusOverlay {
                 val dismissBtn = buildFullWidthButton(
                     context, "تم — جزاك الله خيراً", goldDark, Color.WHITE, 16f, 0, 26f
                 )
-                dismissBtn.setOnClickListener { dismiss(context) }
+                dismissBtn.setOnClickListener {
+                    // User explicitly closed the pre-adhan overlay: the
+                    // prayer is NOT resolved, but he asked it gone — clear
+                    // the record so the watchdog does not bring it back.
+                    clearPendingOverlay(context)
+                    dismiss(context)
+                }
                 controlsLayout.addView(dismissBtn)
 
                 val lType = overlayLayerType()
@@ -414,8 +600,10 @@ object PrayerFocusOverlay {
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
 
-                // The window is up: the safety-net record is no longer needed.
-                clearPendingOverlay(context)
+                // The window is up, but the record STAYS: it lives until the
+                // prayer is resolved, so the watchdog can re-show the window
+                // if the OEM drops it (2026-12-05 Fajr). Clearing it here
+                // was the bug — nothing was left to bring the overlay back.
 
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
                 val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
@@ -446,7 +634,7 @@ object PrayerFocusOverlay {
 
     // ─── Show Main Overlay ────────────────────────────────────────────────────
 
-    fun show(context: Context, prayerName: String, alarmId: Int, isPreview: Boolean = false, bypassDebounce: Boolean = false) {
+    fun show(context: Context, prayerName: String, alarmId: Int, isPreview: Boolean = false, bypassDebounce: Boolean = false, preserveArmedMs: Long = 0L, scheduleWatchdogAlarms: Boolean = true) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         if (!isPreview && !prefs.getBoolean("flutter.prayer_focus_enabled", false)) {
             NativeLogger.log(
@@ -469,9 +657,11 @@ object PrayerFocusOverlay {
         }
 
         val now = System.currentTimeMillis()
-        // P1-5: the safety-net consume (ScreenUnlockReceiver) must never be
-        // eaten by this debounce — it already consumed the pending record,
-        // so a debounced return here would lose the overlay with no re-arm.
+        // P1-5: the safety-net path (ScreenUnlockReceiver / watchdog) must
+        // never be eaten by this debounce. The pending record is now kept
+        // until the prayer is resolved, so a debounced return no longer
+        // loses the overlay — but bypassing keeps the re-show immediate
+        // instead of waiting for the next watchdog pass.
         // Normal alarm/preview paths keep the 1.5s duplicate guard.
         if (!bypassDebounce && !isPreview && prayerName == lastShownPrayer && (now - lastShowTimestamp) < 1500L) {
             NativeLogger.log(context, "PrayerFocusOverlay duplicate show debounced for $prayerName")
@@ -485,27 +675,21 @@ object PrayerFocusOverlay {
         cancelSnoozeIfSamePrayer(context, prayerName)
 
         if (!isPreview) {
-            // Rule 26 (D1): one shared prayer-cycle key — civil date, except
-            // Isha between 00:00 and Fajr, which belongs to yesterday.
-            val dayStr = resolvePrayerDate(prefs, prayerName)
-            val logKey = "flutter.prayer_focus_log_$dayStr"
-            val logStr = prefs.getString(logKey, null) ?: prefs.getString("prayer_focus_log_$dayStr", null)
-            if (logStr != null) {
-                try {
-                    val logMap = JSONObject(logStr)
-                    if (isPrayerLogged(logMap, prayerName)) {
-                        NativeLogger.log(context, "PrayerFocus: $prayerName already prayed for $dayStr, aborting show.")
-                        return
-                    }
-                } catch (_: Exception) {}
+            val loggedDay = alreadyLoggedDay(context, prayerName)
+            if (loggedDay != null) {
+                NativeLogger.log(context, "PrayerFocus: $prayerName already prayed for $loggedDay, aborting show.")
+                return
             }
         }
 
         // Arm the pending overlay if the screen is off (never wake it): the
-        // window is still added below; this record is the safety net that
-        // ScreenUnlockReceiver consumes when the user turns the screen on.
-        // Previews are never armed — the user is looking at the screen.
-        val showArmedAt = if (isPreview) 0L else armPendingOverlay(context, "prayer_focus", prayerName, alarmId)
+        // window is still added below; this record is what the watchdog
+        // verifies and what ScreenUnlockReceiver checks on screen-on. It is
+        // NOT cleared when the window goes up — it lives until the prayer
+        // is resolved. Previews are never armed — the user is looking at
+        // the screen.
+        val showArmedAt = if (isPreview) 0L else armPendingOverlay(context, "prayer_focus", prayerName, alarmId, 0, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis())
+        if (!isPreview && showArmedAt != 0L && scheduleWatchdogAlarms) scheduleWatchdog(context, prayerName, alarmId)
 
         Handler(Looper.getMainLooper()).post {
             try {
@@ -814,9 +998,11 @@ object PrayerFocusOverlay {
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
 
-                // The window is up: the safety-net record is no longer needed.
-                // (Previews never armed one, so clearing here is a no-op for them.)
-                if (!isPreview) clearPendingOverlay(context)
+                // The window is up, but the record STAYS: it lives until the
+                // prayer is resolved, so the watchdog can re-show the window
+                // if the OEM drops it (2026-12-05 Fajr). Clearing it here
+                // was the bug — nothing was left to bring the overlay back.
+                // (Previews never armed one, so there is nothing to keep.)
 
                 val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
                 val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
@@ -968,6 +1154,11 @@ object PrayerFocusOverlay {
         isPreview: Boolean
     ) {
         cancelSnooze(context)
+        // Resolution: the prayer is prayed — the pending-overlay record
+        // (and the watchdog with it) is done. The watchdog's already-logged
+        // check would clear it anyway once the log below is saved; clearing
+        // here is explicit and immediate.
+        if (!isPreview) clearPendingOverlay(context)
 
         // Cancel this prayer's adhan + pre-adhan + iqama notifications
         if (!isPreview) {
@@ -1176,6 +1367,10 @@ object PrayerFocusOverlay {
 
         dismiss(context)
         cancelSnooze(context)
+        // Resolution: snoozed — the pending record is done; the snooze
+        // alarm re-arms a fresh one when it fires. Without this, the
+        // watchdog would re-show the original overlay before the snooze.
+        clearPendingOverlay(context)
         NativeLogger.log(context, "PrayerFocus: Snoozed $prayerName for $snoozeMins min")
 
         // 1. AlarmManager exact wakeup alarm (breaks through Doze mode & screen off)
