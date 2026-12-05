@@ -887,7 +887,7 @@ class PrayerNotificationService : Service() {
         expandedView.setTextViewText(R.id.tv_hijri_date, toArabicDigits(hijri))
         val differenceMs = nextPrayerEpoch - System.currentTimeMillis()
         val baseTime = android.os.SystemClock.elapsedRealtime() + differenceMs
-        val formatStr = if (isCountUp) "+%s" else "%s"
+        val formatStr = if (isCountUp) "+%s" else "-%s"
         collapsedView.setChronometer(R.id.tv_next_prayer_countdown, baseTime, formatStr, true)
         expandedView.setChronometer(R.id.tv_next_prayer_countdown, baseTime, formatStr, true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

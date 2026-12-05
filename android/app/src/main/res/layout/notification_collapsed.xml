@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Collapsed persistent prayer notification.
+     Two rows on purpose: the old single row (prayer name + countdown +
+     Hijri date) was wider than the notification (~410dp of content in
+     ~360dp), so the countdown Chronometer got squeezed and its digits
+     clipped — the number did not show fully. Row 1 now holds only the
+     prayer name + countdown, and the countdown has a guaranteed minWidth
+     (104dp fits the longest "-10:00:00") so it can never clip; the
+     prayer name ellipsizes instead. Row 2 holds the Hijri date alone. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
@@ -8,53 +16,56 @@
     android:layoutDirection="rtl"
     android:paddingHorizontal="12dp"
     android:paddingTop="8dp"
-    android:paddingBottom="12dp"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:baselineAligned="false"
-    android:weightSum="1">
+    android:paddingBottom="10dp"
+    android:orientation="vertical"
+    android:gravity="center_vertical">
 
+    <!-- Row 1: prayer name + countdown -->
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_weight="1"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layoutDirection="rtl"
         android:orientation="horizontal"
-        android:gravity="center_vertical|start">
+        android:gravity="center_vertical">
 
         <TextView
             android:id="@+id/tv_next_prayer_name"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
-            android:paddingBottom="4dp"
             android:text="متبقي على الفجر"
             android:textColor="#D0A871"
             android:textSize="14sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <Chronometer
             android:id="@+id/tv_next_prayer_countdown"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:paddingBottom="4dp"
             android:countDown="true"
             android:textColor="#D0A871"
             android:textDirection="ltr"
             android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:minWidth="104dp"
+            android:maxLines="1"
+            android:gravity="center" />
     </LinearLayout>
 
+    <!-- Row 2: Hijri date -->
     <TextView
         android:id="@+id/tv_hijri_date"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="4dp"
-        android:gravity="end"
+        android:layout_marginTop="2dp"
+        android:gravity="start"
         android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#D0A871"
         android:textDirection="locale"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:maxLines="1"
         android:ellipsize="end" />
 </LinearLayout>
