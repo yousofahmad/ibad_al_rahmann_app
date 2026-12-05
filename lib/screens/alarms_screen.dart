@@ -26,7 +26,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   // ── General ──────────────────────────────────────────────────────────────
   String _qiyamMode = 'none';
   String _sunriseMode = 'sound';
-  String _duhaModeNotif = 'none';
+  String _duhaModeNotif = 'sound'; // default ON (2026-12-05); _loadSettings overwrites from prefs
   bool _jumuah = false;
   String _duhaMode = 'start'; // 'start'|'mid'|'after_mins'|'before_dhuhr_mins'
   int _duhaCustomMins = 15;
@@ -206,9 +206,12 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       _sunriseMode =
           _prefs.getString('sunrise_mode') ??
           ((_prefs.getBool('notif_sunrise') ?? true) ? 'sound' : 'none');
+      // Duha defaults ON ("sound") — Yousef's decision 2026-12-05. A saved
+      // setting is still respected: this applies only when neither
+      // 'duha_mode_notif' nor the legacy 'notif_duha' was ever saved.
       _duhaModeNotif =
           _prefs.getString('duha_mode_notif') ??
-          ((_prefs.getBool('notif_duha') ?? false) ? 'sound' : 'none');
+          ((_prefs.getBool('notif_duha') ?? true) ? 'sound' : 'none');
       _jumuah = _prefs.getBool('notif_jumua') ?? false;
       _duhaMode = _prefs.getString('duha_mode') ?? 'start';
       _duhaCustomMins = _prefs.getInt('duha_custom_minutes') ?? 15;

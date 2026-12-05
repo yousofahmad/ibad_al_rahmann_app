@@ -236,7 +236,18 @@ object NativePrayerScheduler {
                     payload = "jumuah"
                 }
 
-                val adhanBody = when (engName) {
+                // Rotating Nusuk texts: a different (title, body) every day
+                // per prayer (dayOfYear % poolSize). engName lowercased is
+                // the pool key: "fajr"/"dhuhr"/"jumuah"/"asr"/"maghrib"/
+                // "isha" — Jumuah (Friday Dhuhr) uses the single-entry
+                // "jumuah" pool, so Friday keeps its special text. Null
+                // (missing/bad JSON) falls back to the fixed text below.
+                val rotatingAdhan =
+                    PrayerNotificationTexts.rotatingText(
+                        context,
+                        engName.lowercase(java.util.Locale.ROOT),
+                    )
+                val adhanBody = rotatingAdhan?.second ?: when (engName) {
                     "Fajr" -> "من صلى الفجر في جماعة فهو في ذمة الله"
                     "Dhuhr" -> "لا تجعل عملك يلهيك عن أداء الصلاة"
                     "Jumuah" -> "فيه ساعة لا يوافقها عبد مسلم يسأل الله شيئا إلا أعطاه إياه"
@@ -264,7 +275,7 @@ object NativePrayerScheduler {
                             context, alarmManager,
                             id              = PRAYER_IDS[i],
                             epochMs         = epoch,
-                            title           = "أذان $arName",
+                            title           = rotatingAdhan?.first ?: "أذان $arName",
                             body            = adhanBody,
                             soundName       = if (adhanMode == "silent_notif") "silent_notif" else sound,
                             customSoundName = sound,
@@ -435,6 +446,11 @@ object NativePrayerScheduler {
         if (todaySunriseEpoch != null) {
             val sunriseMode = flutterPrefs.getString("flutter.sunrise_mode", null)
                 ?: if (flutterPrefs.getBoolean("flutter.notif_sunrise", true)) "sound" else "none"
+            // Rotating Nusuk text for Shurouq (same text both branches —
+            // it is picked by day, so today/tomorrow share the entry).
+            // Falls back to the fixed "الشروق" / "حان موعد الشروق".
+            val rotatingShurouq =
+                PrayerNotificationTexts.rotatingText(context, "shurouq")
             val sunriseEpochMs = (todaySunriseEpoch / 60_000L) * 60_000L
             if (sunriseMode != "none") {
                 if (sunriseEpochMs > now) {
@@ -443,8 +459,8 @@ object NativePrayerScheduler {
                         context, alarmManager,
                         id              = 736,
                         epochMs         = sunriseEpochMs,
-                        title           = "الشروق",
-                        body            = "حان موعد الشروق",
+                        title           = rotatingShurouq?.first ?: "الشروق",
+                        body            = rotatingShurouq?.second ?: "حان موعد الشروق",
                         soundName       = if (sunriseMode == "silent_notif") "silent_notif" else "time_shurooq",
                         customSoundName = "time_shurooq",
                         payload         = "home",
@@ -462,8 +478,8 @@ object NativePrayerScheduler {
                             context, alarmManager,
                             id              = 736,
                             epochMs         = tomorrowSunriseMs,
-                            title           = "الشروق",
-                            body            = "حان موعد الشروق",
+                            title           = rotatingShurouq?.first ?: "الشروق",
+                            body            = rotatingShurouq?.second ?: "حان موعد الشروق",
                             soundName       = if (sunriseMode == "silent_notif") "silent_notif" else "time_shurooq",
                             customSoundName = "time_shurooq",
                             payload         = "home",
@@ -477,8 +493,17 @@ object NativePrayerScheduler {
             }
 
             // ── DUHA (الضحى) ────────────────────────────────────────────────
-            val duhaModeNotif = flutterPrefs.getString("flutter.duha_mode_notif", "none") ?: "none"
+            // Default ON ("sound") — Yousef's decision 2026-12-05: the
+            // Duha notification should fire unless the user turns it off.
+            // A saved setting is still respected: this default applies
+            // only when no "duha_mode_notif" value was ever saved.
+            val duhaModeNotif = flutterPrefs.getString("flutter.duha_mode_notif", "sound") ?: "sound"
             if (duhaModeNotif != "none") {
+                // Rotating Nusuk text for Duha (picked by day, same entry
+                // for the today and tomorrow branches). Falls back to the
+                // fixed "صلاة الضحى" / "صلاة الأوابين".
+                val rotatingDuha =
+                    PrayerNotificationTexts.rotatingText(context, "duha")
                 val mode = flutterPrefs.getString("flutter.duha_mode", "start") ?: "start"
                 val duhaTimeMs = when (mode) {
                     "start" -> sunriseEpochMs + (15 * 60_000L)
@@ -499,8 +524,8 @@ object NativePrayerScheduler {
                         context, alarmManager,
                         id              = 732,
                         epochMs         = (duhaTimeMs / 60_000L) * 60_000L,
-                        title           = "صلاة الضحى",
-                        body            = "صلاة الأوابين",
+                        title           = rotatingDuha?.first ?: "صلاة الضحى",
+                        body            = rotatingDuha?.second ?: "صلاة الأوابين",
                         soundName       = if (duhaModeNotif == "silent_notif") "silent_notif" else "time_duha",
                         customSoundName = "time_duha",
                         payload         = "home",
@@ -532,8 +557,8 @@ object NativePrayerScheduler {
                                 context, alarmManager,
                                 id              = 732,
                                 epochMs         = (tomorrowDuhaTimeMs / 60_000L) * 60_000L,
-                                title           = "صلاة الضحى",
-                                body            = "صلاة الأوابين",
+                                title           = rotatingDuha?.first ?: "صلاة الضحى",
+                                body            = rotatingDuha?.second ?: "صلاة الأوابين",
                                 soundName       = if (duhaModeNotif == "silent_notif") "silent_notif" else "time_duha",
                                 customSoundName = "time_duha",
                                 payload         = "home",
