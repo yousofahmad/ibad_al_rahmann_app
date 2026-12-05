@@ -46,6 +46,8 @@ object WidgetTasbihHelper {
     const val REQUEST_CODE_SMALL = 9101
     const val REQUEST_CODE_LARGE = 9102
     const val REQUEST_CODE_WIDE = 9103
+    const val REQUEST_CODE_TASBIH_WIDGET = 9104
+    const val REQUEST_CODE_DHIKR_WIDGET = 9105
 
     private const val DEFAULT_TARGET = 33
 
@@ -122,7 +124,7 @@ object WidgetTasbihHelper {
         )
     }
 
-    /** Refreshes all three widget providers (small + large + wide). */
+    /** Refreshes all five widget providers (3 main + tasbih + dhikr). */
     fun refreshAllWidgets(context: Context) {
         try {
             val appWidgetManager = AppWidgetManager.getInstance(context)
@@ -130,6 +132,8 @@ object WidgetTasbihHelper {
                 PrayerWidgetProvider::class.java,
                 PrayerWidgetLargeProvider::class.java,
                 PrayerWidgetWideProvider::class.java,
+                TasbihWidgetProvider::class.java,
+                DhikrWidgetProvider::class.java,
             )
             var refreshed = 0
             for (provider in providers) {

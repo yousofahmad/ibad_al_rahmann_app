@@ -20,6 +20,8 @@ class HomeWidgetService {
   static const String appGroupId = 'group.app.ibad_al_rahmann';
   static const String smallWidgetName = 'PrayerWidgetProvider';
   static const String largeWidgetName = 'PrayerWidgetLargeProvider';
+  static const String tasbihWidgetName = 'TasbihWidgetProvider';
+  static const String dhikrWidgetName = 'DhikrWidgetProvider';
 
   static Future<void> initialize() async {
     // تهيئة الجروب ليتم التواصل مع الودجت
@@ -165,6 +167,14 @@ class HomeWidgetService {
       await HomeWidget.updateWidget(
         name: 'PrayerWidgetWideProvider',
         androidName: 'PrayerWidgetWideProvider',
+      );
+      await HomeWidget.updateWidget(
+        name: tasbihWidgetName,
+        androidName: tasbihWidgetName,
+      );
+      await HomeWidget.updateWidget(
+        name: dhikrWidgetName,
+        androidName: dhikrWidgetName,
       );
     } catch (e) {
       AppLogger.log('TasbihWidget', 'refresh failed: ${e.runtimeType}');

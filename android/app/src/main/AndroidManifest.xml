@@ -192,6 +192,22 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_wide_info" />
         </receiver>
 
+        <!-- Home Screen Widget (Tasbih 2x2) -->
+        <receiver android:name=".TasbihWidgetProvider" android:exported="true" android:label="عباد الرحمن (مسبحة)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasbih_info" />
+        </receiver>
+
+        <!-- Home Screen Widget (Dhikr of the day 2x2) -->
+        <receiver android:name=".DhikrWidgetProvider" android:exported="true" android:label="عباد الرحمن (ذكر اليوم)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dhikr_info" />
+        </receiver>
+
         <!-- Home Widget Background Receiver -->
         <receiver android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver" android:exported="true">
             <intent-filter>

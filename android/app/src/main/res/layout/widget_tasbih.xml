@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standalone tasbih widget (2x2). Big counter + current zekr + target.
+     Tapping anywhere increments the shared tasbih counter WITHOUT opening
+     the app (TasbihWidgetReceiver -> WidgetTasbihHelper.incrementTasbih).
+     Gold theme, same as the main prayer widgets. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_tasbih_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_gold"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:padding="4dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="المسبحة"
+        android:textColor="#665300"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textAlignment="center"
+        android:textDirection="locale" />
+
+    <TextView
+        android:id="@+id/tv_tasbih_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="٠ / ٣٣"
+        android:textColor="#1A1400"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textAlignment="center"
+        android:textDirection="ltr"
+        android:includeFontPadding="false" />
+
+    <TextView
+        android:id="@+id/tv_tasbih_zekr"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="سبحان الله"
+        android:textColor="#4A3B00"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textAlignment="center"
+        android:textDirection="locale" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="اضغط للزيادة"
+        android:textColor="#665300"
+        android:textSize="10sp"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textAlignment="center" />
+
+</LinearLayout>
