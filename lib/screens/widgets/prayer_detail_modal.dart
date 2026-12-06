@@ -59,6 +59,10 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
     // Fard prayers default to ON, non-fard default to OFF
     if (widget.prayer.prayer != null) return true;
     if (id == 'sunrise') return true;
+    // Duha defaults to ON — same as the alarms screen (the scheduler key
+    // duha_mode_notif defaults to 'sound'). The modal used to show OFF here
+    // while the alarms screen showed ON.
+    if (id == 'duha') return true;
     return false;
   }
 
@@ -245,6 +249,13 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                               widget.prayer.id == 'qiyam') {
                             await prefs.setString('qiyam_mode_notif', v);
                             await prefs.setBool('notif_qiyam', v != 'none');
+                          }
+                          // Duha special case (same pattern as qiyam): the
+                          // scheduler reads duha_mode_notif, not adhan_mode_Duha
+                          // — without this the modal toggle did nothing.
+                          // The generic line above already writes notif_duha.
+                          if (widget.prayer.id == 'duha') {
+                            await prefs.setString('duha_mode_notif', v);
                           }
                           PrayerService().scheduleNotificationsDebounced();
                         }),
