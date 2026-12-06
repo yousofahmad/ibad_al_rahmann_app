@@ -8,6 +8,8 @@ import 'package:ibad_al_rahmann/core/di/di.dart';
 import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
+import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -39,11 +41,16 @@ class AppInitializer {
 
   static Future<void> _initHive() async {
     Hive.registerAdapter(VerseModelAdapter());
+    Hive.registerAdapter(MistakeModelAdapter());
     await Hive.initFlutter();
   }
 
   static void homeInit() {
-    Future.wait([TafsirHelper.initTafsir(), BookmarkService.init()]);
+    Future.wait([
+      TafsirHelper.initTafsir(),
+      BookmarkService.init(),
+      MushafMistakeService.init(),
+    ]);
   }
 
   static Future<void> _handleFullScreen() async {

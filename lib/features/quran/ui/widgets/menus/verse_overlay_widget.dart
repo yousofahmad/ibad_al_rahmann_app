@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/alert_helper.dart';
-import 'package:ibad_al_rahmann/core/helpers/extensions/app_navigator.dart';
+import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
+import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
+import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/quran.dart' as quran;
 import '../../../../../screens/share_setup_screen.dart';
@@ -16,10 +20,20 @@ import '../audio/reciter_dropdown.dart';
 class VerseBottomSheet extends StatefulWidget {
   final bool? isDarkOverride;
   final int pageNumber;
+
+  /// الكلمة التي ضُغط عليها مطوّلًا — تُمرَّر من راسم الصفحة.
+  /// عندما تكون null (مداخل قديمة لا تمرّر الكلمة) يُخفى زر "علّم خطأ".
+  final QuranWord? word;
+
+  /// السياق الافتراضي في شيت التعليم (حسب الشاشة التي جاء منها الضغط).
+  final MistakeContext defaultMistakeContext;
+
   const VerseBottomSheet({
     super.key,
     this.isDarkOverride,
     required this.pageNumber,
+    this.word,
+    this.defaultMistakeContext = MistakeContext.reading,
   });
 
   @override
@@ -56,9 +70,12 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
           width: 0.5,
         ),
       ),
-      child: Row(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
           BlocBuilder<VersePlayerCubit, VersePlayerState>(
             builder: (context, state) {
               final isBookmarked = cubit.isCurrentVerseBookmarked();
@@ -204,6 +221,102 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
               color: Colors.white,
             ),
           ),
+            ],
+          ),
+          // ── المصحف الشخصي ──────────────────────────────────────────
+          // يظهر فقط عندما يكون أي وضع تعليم مفعّلًا؛ وإلا تبقى القائمة
+          // كما هي تمامًا بدون أي زر إضافي.
+          if (MushafMistakeService.isMarkingEnabled)
+            _buildMistakesRow(context),
+        ],
+      ),
+    );
+  }
+
+  /// هل الكلمة الحالية قابلة للتعليم؟ (ليست زخرفة نهاية الآية)
+  bool get _isWordMarkable {
+    final word = widget.word;
+    if (word == null) return false;
+    final surah = word.suraNumber;
+    final ayah = word.ayahNumber;
+    if (surah == null || ayah == null || surah == 0 || ayah == 0) {
+      return false;
+    }
+    return MushafMistakeService.isWordMarkable(
+      surah: surah,
+      ayah: ayah,
+      position: word.position,
+    );
+  }
+
+  bool get _isWordMarked {
+    final word = widget.word;
+    if (!_isWordMarkable || !MushafMistakeService.isInitialized) {
+      return false;
+    }
+    return MushafMistakeService.getMistakeForActiveScope(
+          word!.suraNumber!,
+          word.ayahNumber!,
+          word.position!,
+        ) !=
+        null;
+  }
+
+  Widget _buildMistakesRow(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isWordMarkable)
+            TextButton.icon(
+              onPressed: () async {
+                final saved = await MistakeEditorSheet.show(
+                  context,
+                  word: widget.word!,
+                  defaultContext: widget.defaultMistakeContext,
+                );
+                if (saved == true && context.mounted) setState(() {});
+              },
+              icon: Icon(
+                Icons.flag_rounded,
+                size: 20,
+                color: _isWordMarked ? Colors.redAccent : Colors.white,
+              ),
+              label: Text(
+                _isWordMarked ? 'الخطأ معلَّم — تعديل' : 'علّم خطأ',
+                style: const TextStyle(
+                  fontFamily: 'cairo',
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.of(context).pop();
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const MistakesListScreen(),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.list_alt_rounded,
+              size: 20,
+              color: Colors.white,
+            ),
+            label: const Text(
+              'قائمة الأخطاء',
+              style: TextStyle(
+                fontFamily: 'cairo',
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -263,6 +376,336 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
           ],
         );
       },
+    );
+  }
+}
+
+/// شيت تعليم خطأ على كلمة (المصحف الشخصي).
+///
+/// يُفتح من زر "علّم خطأ" في VerseBottomSheet. يعرض نوع الخطأ (الستة)
+/// + ملاحظة حرة + السياق (تسميع/مراجعة/قراءة). إن كانت الكلمة معلَّمة
+/// أصلًا في النطاق الأساسي يعرض قيمها مع زر حذف.
+/// يرجع true عند الحفظ أو الحذف، وnull عند الإلغاء.
+class MistakeEditorSheet extends StatefulWidget {
+  final QuranWord word;
+  final MistakeContext defaultContext;
+
+  const MistakeEditorSheet({
+    super.key,
+    required this.word,
+    this.defaultContext = MistakeContext.reading,
+  });
+
+  static Future<bool?> show(
+    BuildContext context, {
+    required QuranWord word,
+    MistakeContext defaultContext = MistakeContext.reading,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          MistakeEditorSheet(word: word, defaultContext: defaultContext),
+    );
+  }
+
+  @override
+  State<MistakeEditorSheet> createState() => _MistakeEditorSheetState();
+}
+
+class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
+  late MistakeType _selectedType;
+  late MistakeContext _selectedContext;
+  late final TextEditingController _noteController;
+  MistakeModel? _existing;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final word = widget.word;
+    if (MushafMistakeService.isInitialized &&
+        word.suraNumber != null &&
+        word.ayahNumber != null &&
+        word.position != null) {
+      _existing = MushafMistakeService.getMistakeForActiveScope(
+        word.suraNumber!,
+        word.ayahNumber!,
+        word.position!,
+      );
+    }
+    _selectedType = _existing?.mistakeType ?? MistakeType.tashkeel;
+    _selectedContext = _existing?.context ?? widget.defaultContext;
+    _noteController = TextEditingController(text: _existing?.note ?? '');
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  /// في وضع المعلم لا بد من وجود طالب واحد على الأقل.
+  bool get _teacherNeedsStudent =>
+      MushafMistakeService.isTeacherMode &&
+      MushafMistakeService.getStudents().isEmpty;
+
+  String get _wordDisplay {
+    final word = widget.word;
+    final unicode = (word.suraNumber != null &&
+            word.ayahNumber != null &&
+            word.position != null)
+        ? MushafMistakeService.unicodeWordFor(
+            word.suraNumber!,
+            word.ayahNumber!,
+            word.position!,
+          )
+        : null;
+    if (unicode != null && unicode.isNotEmpty) return unicode;
+    return 'الكلمة رقم ${word.position ?? '؟'} من الآية';
+  }
+
+  String get _scopeLabel {
+    final scope = MushafMistakeService.activeScope;
+    if (scope == MistakeScope.teacher) {
+      final student = MushafMistakeService.activeStudent;
+      return 'معلم — الطالب: ${student?.name ?? '؟'}';
+    }
+    return scope.label;
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    final word = widget.word;
+    final surah = word.suraNumber;
+    final ayah = word.ayahNumber;
+    final position = word.position;
+    if (surah == null || ayah == null || position == null) return;
+    if (!MushafMistakeService.isWordMarkable(
+      surah: surah,
+      ayah: ayah,
+      position: position,
+    )) {
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final scope = MushafMistakeService.activeScope;
+      final now = DateTime.now();
+      final model = MistakeModel(
+        surah: surah,
+        ayah: ayah,
+        wordPosition: position,
+        wordId: word.wordId,
+        wordText: word.text,
+        wordTextUnicode:
+            MushafMistakeService.unicodeWordFor(surah, ayah, position) ?? '',
+        mistakeTypeIndex: _selectedType.index,
+        note: _noteController.text.trim(),
+        contextIndex: _selectedContext.index,
+        scopeIndex: scope.index,
+        studentId: scope == MistakeScope.teacher
+            ? MushafMistakeService.activeStudent?.id
+            : null,
+        createdAt: _existing?.createdAt ?? now,
+        updatedAt: now,
+      );
+      await MushafMistakeService.saveMistake(model);
+      if (mounted) Navigator.pop(context, true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final existing = _existing;
+    if (existing == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await MushafMistakeService.deleteMistake(existing);
+      if (mounted) Navigator.pop(context, true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final word = widget.word;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _existing != null ? 'تعديل الخطأ' : 'علّم خطأ',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'cairo',
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _wordDisplay,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'cairo',
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
+            ),
+            Text(
+              'سورة ${quran.getSurahNameArabic(word.suraNumber ?? 1)} — آية ${word.ayahNumber ?? '؟'} • $_scopeLabel',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontFamily: 'cairo', fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'نوع الخطأ',
+              style: TextStyle(
+                fontFamily: 'cairo',
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: MistakeType.values.map((type) {
+                final selected = type == _selectedType;
+                return ChoiceChip(
+                  label: Text(
+                    type.label,
+                    style: const TextStyle(fontFamily: 'cairo'),
+                  ),
+                  selected: selected,
+                  selectedColor: Colors.red.shade100,
+                  onSelected: (_) => setState(() => _selectedType = type),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'السياق',
+              style: TextStyle(
+                fontFamily: 'cairo',
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: MistakeContext.values.map((ctx) {
+                final selected = ctx == _selectedContext;
+                return ChoiceChip(
+                  label: Text(
+                    ctx.label,
+                    style: const TextStyle(fontFamily: 'cairo'),
+                  ),
+                  selected: selected,
+                  selectedColor: AppColors.primaryGold.withValues(alpha: 0.4),
+                  onSelected: (_) => setState(() => _selectedContext = ctx),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _noteController,
+              maxLines: 3,
+              textAlign: TextAlign.right,
+              decoration: InputDecoration(
+                hintText: 'ملاحظة على الخطأ (اختياري)',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            if (_teacherNeedsStudent) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'وضع المعلم مفعّل ولا يوجد أي طالب — أضف طالبًا أولًا من شاشة أوضاع المصحف الشخصي.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'cairo',
+                  color: Colors.red,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: (_saving || _teacherNeedsStudent)
+                        ? null
+                        : _save,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGold,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'حفظ',
+                            style: TextStyle(
+                              fontFamily: 'cairo',
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                ),
+                if (_existing != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _saving ? null : _delete,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.red),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'حذف الخطأ',
+                        style: TextStyle(
+                          fontFamily: 'cairo',
+                          color: Colors.red,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

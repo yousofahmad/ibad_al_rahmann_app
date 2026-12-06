@@ -224,6 +224,9 @@ class _TabletSurahVersesWidgetState extends State<TabletSurahVersesWidget> {
                                   child: VerseBottomSheet(
                                     isDarkOverride: isDark,
                                     pageNumber: widget.pageNumber,
+                                    // Personal Mushaf: pass the long-pressed
+                                    // word so the sheet can offer "علّم خطأ".
+                                    word: word,
                                   ),
                                 ),
                               ),

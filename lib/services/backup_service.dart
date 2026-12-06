@@ -16,6 +16,8 @@ import 'package:http/http.dart' as http;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
+import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -54,11 +56,22 @@ Future<void> driveAutoSyncTask() async {
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(VerseModelAdapter());
     }
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(MistakeModelAdapter());
+    }
     try {
       await BookmarkService.init();
     } catch (error) {
       AppLogger.logEvent('DriveAutoSync', 'subtask_failed', {
         'stage': 'bookmark_service_init',
+        'reason': 'exception_${error.runtimeType}',
+      });
+    }
+    try {
+      await MushafMistakeService.init();
+    } catch (error) {
+      AppLogger.logEvent('DriveAutoSync', 'subtask_failed', {
+        'stage': 'mushaf_mistake_service_init',
         'reason': 'exception_${error.runtimeType}',
       });
     }
@@ -420,6 +433,9 @@ class BackupService {
       'preferences': {},
       'bookmarks': [],
       'khatmas': {},
+      // المصحف الشخصي: أخطاء الكلمات + قائمة طلاب وضع المعلم.
+      'mistakes': [],
+      'mushaf_students': [],
     };
 
     final includeAll = categories == null;
@@ -536,6 +552,25 @@ class BackupService {
             .toList();
       } catch (e) {
         debugPrint('Backup bookmarks error: $e');
+      }
+    }
+
+    // 2b. Gather Mushaf mistakes + students (Personal Mushaf).
+    // مربوط بفئة العلامات: لا توجد فئة تصدير انتقائي مستقلة للأخطاء،
+    // فتُصدَّر وتُستعاد مع العلامات.
+    if (includeBookmarks) {
+      try {
+        if (!MushafMistakeService.isInitialized) {
+          await MushafMistakeService.init();
+        }
+        backupData['mistakes'] = MushafMistakeService.getAllMistakes()
+            .map((m) => m.toJson())
+            .toList();
+        backupData['mushaf_students'] = MushafMistakeService.getStudents()
+            .map((s) => s.toJson())
+            .toList();
+      } catch (e) {
+        debugPrint('Backup mistakes error: $e');
       }
     }
 
@@ -701,6 +736,8 @@ class BackupService {
       final Map<String, dynamic> kMap = backupData['khatmas'] != null
           ? Map<String, dynamic>.from(backupData['khatmas'] as Map)
           : {};
+      final List<dynamic> mistakesMap =
+          (backupData['mistakes'] as List<dynamic>?) ?? [];
       // الأقسام اللي اتصدّرت فعلًا. ملفات قديمة مفيهاش الحقل ده → السلوك القديم
       // (كل الأقسام)، ما عدا حالة التصدير الانتقائي اللي كانت بتمسح العلامات.
       final restorePlan = DriveSyncPolicy.planRestore(
@@ -723,7 +760,8 @@ class BackupService {
       };
       // لو قسم العلامات فشل قبل ما نمسح (init/box)، الاستعادة كلها فاشلة.
       var bookmarksFatal = false;
-      int totalItems = prefsMap.length + bMap.length + kMap.length;
+      int totalItems =
+          prefsMap.length + bMap.length + kMap.length + mistakesMap.length;
       if (totalItems == 0) totalItems = 1;
       int currentItem = 0;
       // 1. Restore SharedPreferences ────────────────────────────────────────
@@ -868,6 +906,64 @@ class BackupService {
         AppLogger.logEvent('GoogleDrive', 'apply_skip_bookmarks', {
           'reason': 'selective_export_empty',
         });
+      }
+
+      // 2b. Restore Mushaf mistakes + students (Personal Mushaf) ─────────
+      // مربوط بفئة العلامات مثل التصدير. قسم اختياري: ملفات قديمة مفيهاش
+      // المفتاح أصلًا تُتخطى بدون مسح المحلي. خطأ هنا غير قاتل (مثل الختمات).
+      if (restoreBookmarks && backupData['mistakes'] != null) {
+        try {
+          if (!MushafMistakeService.isInitialized) {
+            await MushafMistakeService.init();
+          }
+          await MushafMistakeService.clearAll();
+          final List<dynamic> mistakesData = backupData['mistakes'] as List;
+          var restoredMistakes = 0;
+          for (var mData in mistakesData) {
+            try {
+              final mistake = MistakeModel.fromJson(
+                Map<String, dynamic>.from(mData as Map),
+              );
+              await MushafMistakeService.saveMistake(mistake);
+              restoredMistakes++;
+              currentItem++;
+              if (currentItem % 10 == 0 || currentItem == totalItems) {
+                final fraction = currentItem / totalItems;
+                final mapped = startProgress + fraction * (1.0 - startProgress);
+                onProgress?.call(mapped);
+              }
+            } catch (e) {
+              debugPrint('Restore: ❌ mistake error: $e');
+            }
+          }
+          _lastApplyStats['mistakesRestored'] = restoredMistakes;
+          debugPrint('Restore: ✅ mistakes — $restoredMistakes restored');
+          final studentsData = backupData['mushaf_students'];
+          if (studentsData is List) {
+            var restoredStudents = 0;
+            for (var sData in studentsData) {
+              try {
+                final student = MushafStudent.fromJson(
+                  Map<String, dynamic>.from(sData as Map),
+                );
+                if (student.id.isEmpty) continue;
+                await MushafMistakeService.studentsBox.put(
+                  student.id,
+                  jsonEncode(student.toJson()),
+                );
+                restoredStudents++;
+              } catch (e) {
+                debugPrint('Restore: ❌ mushaf student error: $e');
+              }
+            }
+            _lastApplyStats['mushafStudentsRestored'] = restoredStudents;
+            debugPrint(
+              'Restore: ✅ mushaf students — $restoredStudents restored',
+            );
+          }
+        } catch (e) {
+          debugPrint('Restore: ❌ mistakes section error: $e');
+        }
       }
 
       // 3. Restore Hive Khatmas (Wird progress) ─────────────────────────────

@@ -179,3 +179,16 @@
 ## 32. Fixed Night Update from BOTH Sources, 00:30 + 01:30 Retry
 - A fixed night update runs at 00:30 with a 01:30 retry, refreshing from BOTH Dar Al-Ifta (daily date) and the Survey Authority (annual/monthly table) and writing both into the Dart sync state, so the midnight notification-scheduling run sees fresh values.
 - The 00:30 fetch decides day 30 vs the new month (day-29 check); the 01:30 retry covers a late Dar update or a failed first fetch.
+
+## 33. Nekhtem Ayah Overlay — Opt-in, Never Wakes the Screen, Manual ✓ Only
+- The ayah overlay (Nekhtem / الحفظ والتسميع) is OPT-IN and OFF by default (`nekhtem_overlay_enabled`, default false). It must NEVER wake the screen: it arms while the screen is off and appears when the user opens the screen himself, same as the صلاتي overlay.
+- It shares the SAME SYSTEM_ALERT_WINDOW permission as the صلاتي overlay. If صلاتي's permission is already granted, do NOT ask again — show it as enabled. If not granted, let the user enable it from the settings.
+- Touch model: the central rectangle displays the ayah and BLOCKS taps; the surrounding transparent area PASSES taps through (same as صلاتي).
+- An ayah counts as read ONLY when the user presses ✓ / "قرأت" (manual). Display, audio playback, scrolling, or snoozing ("لاحقًا") never count. Khatma progress is distinct ayahs marked read in the current cycle, out of 6,236.
+- Nekhtem stats are SEPARATE from صلاتي and حاسب نفسك stats.
+
+## 34. Personal Mushaf Mistakes — Modes, Red Highlight, Drive Sync
+- Mistakes belong to the PERSONAL MUSHAF (separate from Nekhtem/Wird). Mistake types are exactly 6: تشكيل، نطق، تبديل حرف، تبديل كلمة، حذف، زيادة. Mistakes are ALWAYS highlighted RED.
+- Mode system: 3 toggles — Teacher (معلم) / Student (طالب) / General (عام). The feature works per enabled modes. If NONE is enabled, the mushaf is a NORMAL mushaf (no marking UI at all). Teacher and Student are MUTUALLY EXCLUSIVE (turning one ON turns the other OFF). General can combine with either or stand alone.
+- Teacher mode supports MULTIPLE students (a student list); each student has their OWN mistakes. Teacher creates files for students; teacher↔student sync is via Drive. Private student data must NOT go in the public features repo.
+- Marking is by long-press on a word ("علّم خطأ" in the VerseBottomSheet). The ayah-end ornament (﴿n﴾, position == word count + 1) is never markable.

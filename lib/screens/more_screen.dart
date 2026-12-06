@@ -13,6 +13,7 @@ import 'package:ibad_al_rahmann/screens/alarms_screen.dart'; // As Alarms
 import 'package:ibad_al_rahmann/screens/settings_screen.dart';
 import 'occasions_screen.dart';
 import 'package:ibad_al_rahmann/screens/fasting_days_screen.dart';
+import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/features/share_cards/ui/share_cards_screen.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
@@ -84,6 +85,19 @@ class _MoreScreenState extends State<MoreScreen> {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
+            ),
+          ),
+          // Personal Mushaf: modes (Teacher/Student/General) + student list.
+          // Reachable even when NO mode is enabled — otherwise the user
+          // could never turn a mode on (no marking UI shows then).
+          _buildMenuButton(
+            context: context,
+            title: "المصحف الشخصي",
+            subtitle: "تعليم الأخطاء — معلم / طالب / عام",
+            icon: Icons.edit_note_rounded,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MushafModesScreen()),
             ),
           ),
           _buildMenuButton(

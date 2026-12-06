@@ -12,6 +12,7 @@ import '../../../../../core/app_constants.dart';
 import '../../../../../core/helpers/extensions/int_extensions.dart';
 import '../../../../../core/theme/theme_manager/theme_cubit.dart';
 import '../menus/verse_overlay_widget.dart';
+import '../../../../../services/mushaf_mistake_service.dart';
 import '../components/header_widget.dart';
 import '../../quran_hizb_data.dart';
 import '../components/basmallah.dart';
@@ -80,12 +81,22 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
 
   Timer? _bookmarkHighlightTimer;
 
+  // Personal Mushaf: repaint the page when mistakes change (a word was
+  // marked / edited / deleted) so the red highlight appears immediately.
+  VoidCallback? _mistakesChangedListener;
+
   @override
   void initState() {
     super.initState();
     _fontFamily = FontsHelper.getFontFamily(widget.pageNumber);
     _loadLinesAndWords();
     _scrollController.addListener(_onScroll);
+    if (MushafMistakeService.isInitialized) {
+      _mistakesChangedListener = () {
+        if (mounted) setState(() {});
+      };
+      MushafMistakeService.listenable().addListener(_mistakesChangedListener!);
+    }
   }
 
   @override
@@ -114,6 +125,10 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
     _scrollController.dispose();
     _transformationController.dispose();
     _bookmarkHighlightTimer?.cancel();
+    final listener = _mistakesChangedListener;
+    if (listener != null && MushafMistakeService.isInitialized) {
+      MushafMistakeService.listenable().removeListener(listener);
+    }
     super.dispose();
   }
 
@@ -263,6 +278,9 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                   child: VerseBottomSheet(
                     isDarkOverride: isDark,
                     pageNumber: widget.pageNumber,
+                    // Personal Mushaf: pass the word identity (position /
+                    // wordId) so the sheet can offer "علّم خطأ" for it.
+                    word: word,
                   ),
                 ),
               ],
@@ -845,15 +863,38 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                                   }
                                 },
                                 child: () {
+                                  // Personal Mushaf: a marked word is painted
+                                  // RED with the same mechanism as the gold
+                                  // playback highlight. Only when a mode is
+                                  // on; otherwise rendering is exactly as
+                                  // before. The ayah-end ornament never
+                                  // reaches this branch (it renders as the
+                                  // marker above), so it can never be red.
+                                  final bool isMarkedMistake =
+                                      isVisible &&
+                                      word.position != null &&
+                                      MushafMistakeService.isInitialized &&
+                                      MushafMistakeService.isMarkingEnabled &&
+                                      MushafMistakeService.hasMistake(
+                                        currentWSura,
+                                        currentWAyah,
+                                        word.position!,
+                                      );
+
                                   final bool showHighlight =
                                       (isWordActive ||
                                           isVerseHighlighted ||
-                                          isSelectedOrNav) &&
+                                          isSelectedOrNav ||
+                                          isMarkedMistake) &&
                                       isVisible;
 
                                   final Color highlightColor = isWordActive
                                       ? const Color(0xFFE5A93C).withValues(
                                           alpha: isDarkPaper ? 0.85 : 0.70,
+                                        )
+                                      : isMarkedMistake
+                                      ? const Color(0xFFE53935).withValues(
+                                          alpha: isDarkPaper ? 0.75 : 0.55,
                                         )
                                       : const Color(0xFFE5A93C).withValues(
                                           alpha: isDarkPaper ? 0.55 : 0.45,

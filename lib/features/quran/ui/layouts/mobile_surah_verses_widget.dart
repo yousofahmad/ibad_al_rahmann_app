@@ -231,6 +231,9 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
                                   child: VerseBottomSheet(
                                     isDarkOverride: isDark,
                                     pageNumber: widget.pageNumber,
+                                    // Personal Mushaf: pass the long-pressed
+                                    // word so the sheet can offer "علّم خطأ".
+                                    word: word,
                                   ),
                                 ),
                               ),

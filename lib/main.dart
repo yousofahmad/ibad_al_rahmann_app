@@ -15,11 +15,14 @@ import 'services/remote_config_service.dart';
 import 'services/fcm_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
+import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 
 import 'screens/bubble_overlay.dart';
 import 'services/notification_service.dart';
+import 'services/nekhtem_overlay_handler.dart';
 import 'services/daily_tracker_service.dart';
 import 'services/egyptian_hijri_calendar.dart';
 import 'services/egyptian_hijri_sync_runner.dart';
@@ -142,6 +145,9 @@ Future<void> main() async {
       if (!Hive.isAdapterRegistered(0)) {
         Hive.registerAdapter(VerseModelAdapter());
       }
+      if (!Hive.isAdapterRegistered(1)) {
+        Hive.registerAdapter(MistakeModelAdapter());
+      }
     }),
     _runStartupStep('service_locator', serviceLocatorInit),
     // This handler must be ready before SplashScreen checks a cold-start payload.
@@ -228,6 +234,10 @@ Future<void> _runBackgroundInits() async {
   AppLogger.log('BgInit', 'BookmarkService.init start');
   await BookmarkService.init();
   AppLogger.log('BgInit', 'BookmarkService.init done');
+
+  AppLogger.log('BgInit', 'MushafMistakeService.init start');
+  await MushafMistakeService.init();
+  AppLogger.log('BgInit', 'MushafMistakeService.init done');
 
   await Future.delayed(const Duration(milliseconds: 500));
   AppLogger.log('BgInit', 'AlarmManager.initialize start');
@@ -387,6 +397,12 @@ Future<void> handleGlobalNavigation(
 
     case 'home':
     default:
+      // Queued ayah-overlay payloads (engine was dead when the overlay
+      // acted): nekhtem:<surah>_<ayah> persists the position, and
+      // nekhtem_play:<surah>_<ayah> opens the Nekhtem screen and plays.
+      if (await NekhtemOverlayHandler.handleNavigationPayload(payload, nav)) {
+        break;
+      }
       if (payload.startsWith('khatma_')) {
         // Payload format: khatma_{id}_{wirdIdx}_{startPage}_{endPage}
         // The khatma ID itself may contain underscores (e.g. a timestamp like 1783413467488),
