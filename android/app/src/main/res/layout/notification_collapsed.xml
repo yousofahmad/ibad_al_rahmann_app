@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Collapsed persistent prayer notification.
-     Two rows on purpose: the old single row (prayer name + countdown +
-     Hijri date) was wider than the notification (~410dp of content in
-     ~360dp), so the countdown Chronometer got squeezed and its digits
-     clipped — the number did not show fully. Row 1 now holds only the
-     prayer name + countdown, and the countdown has a guaranteed minWidth
-     (104dp fits the longest "-10:00:00") so it can never clip; the
-     prayer name ellipsizes instead. Row 2 holds the Hijri date alone. -->
+<!-- Collapsed persistent prayer notification — ONE row on purpose.
+     The two-row version (name + countdown on row 1, Hijri date on row 2)
+     did not fit the collapsed notification's fixed height (~64dp), so the
+     second row — the Hijri date — was clipped away entirely. A collapsed
+     notification simply has no room for a second row.
+     This single row keeps everything visible: the prayer name takes the
+     remaining space (0dp + weight=1, ellipsizes), the countdown has a
+     guaranteed minWidth (104dp fits the longest "-10:00:00") so it can
+     NEVER clip, and the Hijri date stays on the same row (wrap_content,
+     ellipsizes only if the row is very tight). The countdown is the
+     priority; name and date may ellipsize, but nothing may disappear. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
@@ -16,56 +19,45 @@
     android:layoutDirection="rtl"
     android:paddingHorizontal="12dp"
     android:paddingTop="8dp"
-    android:paddingBottom="10dp"
-    android:orientation="vertical"
+    android:paddingBottom="8dp"
+    android:orientation="horizontal"
     android:gravity="center_vertical">
 
-    <!-- Row 1: prayer name + countdown -->
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/tv_next_prayer_name"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:layout_height="wrap_content"
-        android:layoutDirection="rtl"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:text="متبقي على الفجر"
+        android:textColor="#D0A871"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
 
-        <TextView
-            android:id="@+id/tv_next_prayer_name"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:text="متبقي على الفجر"
-            android:textColor="#D0A871"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end" />
+    <Chronometer
+        android:id="@+id/tv_next_prayer_countdown"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:countDown="true"
+        android:textColor="#D0A871"
+        android:textDirection="ltr"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:minWidth="104dp"
+        android:maxLines="1"
+        android:gravity="center" />
 
-        <Chronometer
-            android:id="@+id/tv_next_prayer_countdown"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:countDown="true"
-            android:textColor="#D0A871"
-            android:textDirection="ltr"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:minWidth="104dp"
-            android:maxLines="1"
-            android:gravity="center" />
-    </LinearLayout>
-
-    <!-- Row 2: Hijri date -->
     <TextView
         android:id="@+id/tv_hijri_date"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:gravity="start"
+        android:layout_marginStart="6dp"
         android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#D0A871"
         android:textDirection="locale"
-        android:textSize="12sp"
+        android:textSize="11sp"
         android:maxLines="1"
         android:ellipsize="end" />
 </LinearLayout>

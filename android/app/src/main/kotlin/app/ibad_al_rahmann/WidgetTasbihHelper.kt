@@ -124,9 +124,19 @@ object WidgetTasbihHelper {
         )
     }
 
-    /** Refreshes all five widget providers (3 main + tasbih + dhikr). */
+    /**
+     * Refreshes all five widget providers (3 main + tasbih + dhikr).
+     *
+     * The tasbih instances are ALSO redrawn directly here (bypassing the
+     * APPWIDGET_UPDATE broadcast round-trip) — the broadcast alone proved
+     * unreliable for the tasbih widget (counter stuck at 4/33 for 2 days,
+     * Dec 2026). The broadcast is kept for the other providers.
+     */
     fun refreshAllWidgets(context: Context) {
         try {
+            // Direct redraw of the tasbih widget first — the one that was
+            // reported stuck. (The broadcast below still covers it too.)
+            TasbihWidgetProvider.updateAllInstances(context)
             val appWidgetManager = AppWidgetManager.getInstance(context)
             val providers = arrayOf(
                 PrayerWidgetProvider::class.java,

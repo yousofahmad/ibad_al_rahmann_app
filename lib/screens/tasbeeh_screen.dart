@@ -61,6 +61,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
 
   Future<void> _loadSettings() async {
     final prefs = CacheHelper.prefs;
+    // The widget increments the same counter NATIVELY while the app is
+    // backgrounded, and the shared_preferences cache does NOT see native
+    // writes — reload from disk first, or the screen would keep showing
+    // (and later overwriting) a stale count. This was half of why the
+    // widget counter looked stuck at 4/33 for 2 days (Dec 2026).
+    await prefs.reload();
     final savedZekr = prefs.getString(TasbihKeys.zekr) ?? '';
     if (!mounted) return;
     setState(() {
@@ -91,9 +97,14 @@ class _TasbeehScreenState extends State<TasbeehScreen>
   }
 
   void _onZekrChanged() {
-    // Save the typed dhikr as the user types; the widget counter is
-    // unaffected by the text, so no widget refresh is needed here.
-    _persistState();
+    // Save ONLY the typed dhikr text. The counter/target/mode are NOT
+    // rewritten here: the in-memory counter can be stale (the widget
+    // increments it natively while the app is backgrounded), and rewriting
+    // it on every keystroke would wipe the widget's increments — the other
+    // half of why the widget counter looked stuck at 4/33 (Dec 2026).
+    // The counter is persisted only where it actually changes
+    // (_incrementCounter / _resetCounter / _setTarget / mode button).
+    CacheHelper.prefs.setString(TasbihKeys.zekr, _zekrController.text);
   }
 
   void _refreshWidgets() {
@@ -102,7 +113,16 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     HomeWidgetService.refreshTasbihWidgets();
   }
 
-  void _incrementCounter() {
+  Future<void> _incrementCounter() async {
+    // Reload the counter from disk first — the widget may have incremented
+    // it natively while the app was backgrounded, and the plugin cache
+    // does not see native writes. Incrementing the stale in-memory value
+    // would overwrite (lose) the widget's taps.
+    final prefs = CacheHelper.prefs;
+    await prefs.reload();
+    final freshCount = prefs.getInt(TasbihKeys.counter) ?? _counter;
+    if (!mounted) return;
+    _counter = freshCount;
     setState(() {
       if (_isTargetMode) {
         if (_counter < _target) {

@@ -40,6 +40,34 @@ class DhikrWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_dhikr)
+        // Defaults FIRST — the widget is never blank, even if everything
+        // below fails. (The layout already carries placeholder text; these
+        // explicit defaults make it independent of inflation order.)
+        views.setTextViewText(R.id.tv_dhikr_text, "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.")
+        views.setTextViewText(R.id.tv_dhikr_meta, "أذكار الصباح")
+        // Click target next — independent of the dhikr load, so the widget
+        // stays tappable even when the dhikr cannot be picked.
+        try {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            val openApp = PendingIntent.getActivity(
+                context,
+                WidgetTasbihHelper.REQUEST_CODE_DHIKR_WIDGET,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            views.setOnClickPendingIntent(R.id.widget_dhikr_root, openApp)
+            views.setOnClickPendingIntent(R.id.tv_dhikr_text, openApp)
+            views.setOnClickPendingIntent(R.id.tv_azkar_today_row, openApp)
+        } catch (e: Exception) {
+            NativeLogger.log(
+                context,
+                "Widget.dhikr: click binding failed " +
+                    "(${e.javaClass.simpleName}): ${e.message}",
+            )
+        }
+        // Dhikr fill — any failure keeps the defaults above.
         try {
             val dhikr = WidgetTasbihHelper.selectDhikrOfDay(context)
             views.setTextViewText(R.id.tv_dhikr_text, dhikr.text)
@@ -56,18 +84,6 @@ class DhikrWidgetProvider : AppWidgetProvider() {
                 }
             }
             views.setTextViewText(R.id.tv_dhikr_meta, toArabicDigits(meta))
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            }
-            val openApp = PendingIntent.getActivity(
-                context,
-                WidgetTasbihHelper.REQUEST_CODE_DHIKR_WIDGET,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            views.setOnClickPendingIntent(R.id.widget_dhikr_root, openApp)
-            views.setOnClickPendingIntent(R.id.tv_dhikr_text, openApp)
-            views.setOnClickPendingIntent(R.id.tv_azkar_today_row, openApp)
             NativeLogger.log(
                 context,
                 "Widget.dhikr: updated source=${dhikr.source} " +
@@ -80,7 +96,22 @@ class DhikrWidgetProvider : AppWidgetProvider() {
                     "(${e.javaClass.simpleName}): ${e.message}",
             )
         }
-        appWidgetManager.updateAppWidget(appWidgetId, views)
+        // Always apply — and never let an apply failure escape onUpdate
+        // (an uncaught throw here is what makes the host show
+        // "يتعذّر تحميل الأداة" instead of the widget).
+        try {
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+            NativeLogger.log(
+                context,
+                "Widget.dhikr: applied views for widgetId=$appWidgetId",
+            )
+        } catch (e: Exception) {
+            NativeLogger.log(
+                context,
+                "Widget.dhikr: apply failed " +
+                    "(${e.javaClass.simpleName}): ${e.message}",
+            )
+        }
     }
 
     private fun toArabicDigits(input: String): String {

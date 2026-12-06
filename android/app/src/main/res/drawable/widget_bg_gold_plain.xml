@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain gold background for the two small (2x2) standalone widgets
+     (tasbih + dhikr of the day). The large widgets use the ornate
+     widget_bg_gold.webp image (1488x719, with a mosque silhouette) — in a
+     2x2 widget that image is stretched/cropped and the mosque looks cut
+     off. These small widgets get a plain solid gold instead: no image,
+     no mosque. Same corner radius as widget_bg.xml (24dp). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#D0A871" />
+    <corners android:radius="24dp" />
+</shape>
