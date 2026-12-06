@@ -9,6 +9,7 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/services/nekhtem_overlay_handler.dart';
 import 'prayer_service.dart';
 import 'notification_schedule_helpers.dart';
 import 'notification_schedule_runner.dart';
@@ -165,6 +166,11 @@ class NotificationService {
             null; // Force trigger even for identical consecutive payloads
         onNotificationTap.value = payload;
       }
+      return;
+    }
+    // Native ayah overlay (NekhtemOverlay.kt): play / navigate / advanced.
+    if (call.method.startsWith('nekhtem_overlay_')) {
+      await NekhtemOverlayHandler.handleMethodCall(call);
     }
   }
 

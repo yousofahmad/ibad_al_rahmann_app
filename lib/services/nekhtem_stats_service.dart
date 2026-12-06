@@ -1,0 +1,333 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+import 'package:quran/quran.dart' as quran;
+
+import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
+
+/// Nekhtem (الحفظ والتسميع) reading statistics.
+///
+/// Separate from صلاتي and حاسب نفسك statistics on purpose: Nekhtem
+/// counts **distinct ayahs marked read with the manual "قرأت ✓" button**
+/// (or the ✓ button on the ayah overlay), never display, audio playback
+/// or scrolling — the same manual rule Nekhtem itself uses.
+///
+/// Storage design (all keys are `nekhtem_*`, nothing shared with the
+/// `stats_$dateKey` accountability JSON):
+/// * `nekhtem_stats_$dateKey` — one JSON per Fajr-based prayer-cycle day
+///   (Rule 26 / D1, via [PrayerDayHelper.getActivePrayerCycleDate]):
+///   `{'ayahs': int, 'letters': int, 'read': ['<surah>_<ayah>', ...]}`.
+///   The per-day `read` list is what makes a re-press of ✓ on the same
+///   ayah a no-op for that day.
+/// * `nekhtem_khatma_read` — StringList of `'<surah>_<ayah>'` read in the
+///   current khatma cycle. This is the distinctness set for the khatma:
+///   an ayah already in it is not counted again until the cycle ends.
+/// * `nekhtem_khatma_completed` — int, finished khatma cycles.
+/// * `nekhtem_total_letters` — int, Arabic letters of distinct ayahs
+///   read since the app was first used (kept across khatma cycles).
+/// * `nekhtem_current_position` / `nekhtem_current_ayah_text` /
+///   `nekhtem_current_surah_name` / `nekhtem_current_ayah_number` —
+///   the resume position (written by this service and by the Nekhtem
+///   screen; read by the native ayah overlay).
+/// * `nekhtem_overlay_enabled` — bool, opt-in for the ayah overlay
+///   (default false).
+/// * `nekhtem_overlay_read_queue` — JSON array of `'<surah>_<ayah>'`
+///   written by the native overlay when the user presses ✓ there;
+///   drained (read + cleared) by this service whenever stats are read.
+///
+/// Week / month totals are sums of the daily JSON files for the last
+/// 7 / 30 cycle days. Note the edge case: an ayah read once in each of
+/// two khatma cycles inside the same week counts once in each daily
+/// file, so the week total can contain the same ayah twice — the daily
+/// and khatma totals stay distinct-correct.
+class NekhtemStatsService {
+  /// Total ayahs in the Quran — the khatma target.
+  static const int totalQuranAyahs = 6236;
+
+  static const String positionKey = 'nekhtem_current_position';
+  static const String ayahTextKey = 'nekhtem_current_ayah_text';
+  static const String surahNameKey = 'nekhtem_current_surah_name';
+  static const String ayahNumberKey = 'nekhtem_current_ayah_number';
+  static const String overlayEnabledKey = 'nekhtem_overlay_enabled';
+  static const String overlayReadQueueKey = 'nekhtem_overlay_read_queue';
+  static const String showTafsirKey = 'nekhtem_show_tafsir';
+
+  static const String _khatmaReadKey = 'nekhtem_khatma_read';
+  static const String _khatmaCompletedKey = 'nekhtem_khatma_completed';
+  static const String _totalLettersKey = 'nekhtem_total_letters';
+
+  static String _dayStatsKey(String dateKey) => 'nekhtem_stats_$dateKey';
+
+  static String _readKey(int surah, int ayah) => '${surah}_$ayah';
+
+  /// Counts **Arabic letters only** (U+0621–U+064A) in [text].
+  ///
+  /// Spaces, tashkeel (harakat, shadda, sukun…), the superscript alef,
+  /// Quranic annotation signs and the ayah-end symbol are NOT counted.
+  /// This is the rule behind the "عدد الحروف" counter.
+  static int countArabicLetters(String text) {
+    var count = 0;
+    for (final rune in text.runes) {
+      if (rune >= 0x0621 && rune <= 0x064A) count++;
+    }
+    return count;
+  }
+
+  /// The ayah after ([surah], [ayah]) in Mushaf order; wraps from
+  /// 114:6 back to 1:1 (a new khatma cycle).
+  @visibleForTesting
+  static (int surah, int ayah) nextAyahAfter(int surah, int ayah) {
+    final count = quran.getVerseCount(surah);
+    if (ayah < count) return (surah, ayah + 1);
+    if (surah < 114) return (surah + 1, 1);
+    return (1, 1);
+  }
+
+  String _todayKey() => PrayerDayHelper.getActivePrayerCycleDate();
+
+  String _formatKey(DateTime day) => DateFormat('yyyy-MM-dd').format(day);
+
+  /// Drains `nekhtem_overlay_read_queue` (written by the native overlay
+  /// when the user presses ✓ there) and records every queued ayah.
+  /// The queue is cleared before recording, so a crash mid-drain can
+  /// lose at most the in-flight batch, never double-count it.
+  Future<void> drainOverlayQueue({String? dateKey}) async {
+    final prefs = CacheHelper.prefs;
+    final raw = prefs.getString(overlayReadQueueKey);
+    if (raw == null || raw.isEmpty) return;
+    await prefs.remove(overlayReadQueueKey);
+    final key = dateKey ?? _todayKey();
+    List<dynamic> queued;
+    try {
+      queued = json.decode(raw) as List<dynamic>;
+    } catch (_) {
+      debugPrint('NekhtemStatsService: dropping malformed read queue.');
+      return;
+    }
+    for (final entry in queued) {
+      final parts = entry.toString().split('_');
+      if (parts.length != 2) continue;
+      final surah = int.tryParse(parts[0]);
+      final ayah = int.tryParse(parts[1]);
+      if (surah == null || ayah == null) continue;
+      if (surah < 1 || surah > 114) continue;
+      if (ayah < 1 || ayah > quran.getVerseCount(surah)) continue;
+      await _recordRead(surah, ayah, key);
+    }
+  }
+
+  /// Records one distinct ayah as read (manual "قرأت ✓" press).
+  ///
+  /// Pressing ✓ twice on the same ayah in the same khatma cycle does
+  /// NOT double-count: the second press is a no-op and the position
+  /// does not advance. When the cycle reaches 6236 distinct ayahs it
+  /// completes and a new khatma starts automatically.
+  Future<void> markAyahRead({
+    required int surah,
+    required int ayah,
+    String? dateKey,
+  }) async {
+    // Overlay ✓ presses count too — drain first so the stats the user
+    // sees always include them.
+    await drainOverlayQueue(dateKey: dateKey);
+    await _recordRead(surah, ayah, dateKey ?? _todayKey());
+  }
+
+  Future<bool> _recordRead(int surah, int ayah, String dateKey) async {
+    final prefs = CacheHelper.prefs;
+    final readKey = _readKey(surah, ayah);
+
+    final khatmaRead =
+        prefs.getStringList(_khatmaReadKey) ?? <String>[];
+    if (khatmaRead.contains(readKey)) return false;
+
+    final letters = _lettersOf(surah, ayah);
+
+    khatmaRead.add(readKey);
+    if (khatmaRead.length >= totalQuranAyahs) {
+      // Khatma complete: start a new cycle. The completed count keeps
+      // the all-time total correct (completed * 6236 + current).
+      await prefs.setInt(
+        _khatmaCompletedKey,
+        (prefs.getInt(_khatmaCompletedKey) ?? 0) + 1,
+      );
+      await prefs.setStringList(_khatmaReadKey, <String>[]);
+    } else {
+      await prefs.setStringList(_khatmaReadKey, khatmaRead);
+    }
+
+    final day = _readDay(dateKey);
+    day['ayahs'] = (day['ayahs'] as int) + 1;
+    day['letters'] = (day['letters'] as int) + letters;
+    (day['read'] as List<String>).add(readKey);
+    await prefs.setString(_dayStatsKey(dateKey), json.encode(day));
+
+    await prefs.setInt(
+      _totalLettersKey,
+      (prefs.getInt(_totalLettersKey) ?? 0) + letters,
+    );
+
+    // Advance the resume position to the next ayah, so the screen and
+    // the overlay both continue from where the user left off.
+    final (nextSurah, nextAyah) = nextAyahAfter(surah, ayah);
+    await savePosition(surah: nextSurah, ayah: nextAyah);
+    return true;
+  }
+
+  int _lettersOf(int surah, int ayah) {
+    try {
+      return countArabicLetters(quran.getVerse(surah, ayah));
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Map<String, dynamic> _readDay(String dateKey) {
+    final prefs = CacheHelper.prefs;
+    final raw = prefs.getString(_dayStatsKey(dateKey));
+    if (raw != null) {
+      try {
+        final decoded = json.decode(raw) as Map<String, dynamic>;
+        return {
+          'ayahs': (decoded['ayahs'] as num?)?.toInt() ?? 0,
+          'letters': (decoded['letters'] as num?)?.toInt() ?? 0,
+          'read': List<String>.from(decoded['read'] as List? ?? const []),
+        };
+      } catch (_) {
+        // Corrupt day file: fall through to a fresh one.
+      }
+    }
+    return {'ayahs': 0, 'letters': 0, 'read': <String>[]};
+  }
+
+  /// Today / week / month / since-start ayah counts, letters and the
+  /// khatma progress (X / 6236 + %).
+  Future<NekhtemStats> getStats({String? dateKey}) async {
+    await drainOverlayQueue(dateKey: dateKey);
+    final prefs = CacheHelper.prefs;
+    final todayKey = dateKey ?? _todayKey();
+    final today = DateTime.parse(todayKey);
+
+    int sumDays(int days) {
+      var total = 0;
+      for (var i = 0; i < days; i++) {
+        final key = _formatKey(today.subtract(Duration(days: i)));
+        total += (_readDay(key)['ayahs'] as int);
+      }
+      return total;
+    }
+
+    final khatmaRead = prefs.getStringList(_khatmaReadKey) ?? <String>[];
+    final completed = prefs.getInt(_khatmaCompletedKey) ?? 0;
+    return NekhtemStats(
+      todayAyahs: _readDay(todayKey)['ayahs'] as int,
+      weekAyahs: sumDays(7),
+      monthAyahs: sumDays(30),
+      totalAyahs: completed * totalQuranAyahs + khatmaRead.length,
+      todayLetters: _readDay(todayKey)['letters'] as int,
+      totalLetters: prefs.getInt(_totalLettersKey) ?? 0,
+      khatmaCurrent: khatmaRead.length,
+      khatmaTotal: totalQuranAyahs,
+      completedKhatmas: completed,
+    );
+  }
+
+  /// The saved resume position, defaulting to 1:1 (Al-Fatiha, ayah 1).
+  Future<(int surah, int ayah)> getCurrentPosition() async {
+    final prefs = CacheHelper.prefs;
+    final raw = prefs.getString(positionKey);
+    if (raw != null) {
+      final parts = raw.split('_');
+      final surah = int.tryParse(parts.firstOrNull ?? '');
+      final ayah = parts.length > 1 ? int.tryParse(parts[1]) : null;
+      if (surah != null && ayah != null && surah >= 1 && surah <= 114) {
+        if (ayah >= 1 && ayah <= quran.getVerseCount(surah)) {
+          return (surah, ayah);
+        }
+      }
+    }
+    final ayahNumber = prefs.getInt(ayahNumberKey);
+    if (ayahNumber != null && ayahNumber >= 1) {
+      return (1, ayahNumber);
+    }
+    return (1, 1);
+  }
+
+  /// Saves the resume position and the display fields the native
+  /// overlay reads (`nekhtem_current_ayah_text`,
+  /// `nekhtem_current_surah_name`, `nekhtem_current_ayah_number`).
+  Future<void> savePosition({required int surah, required int ayah}) async {
+    final prefs = CacheHelper.prefs;
+    String text = '';
+    try {
+      text = quran.getVerse(surah, ayah);
+    } catch (_) {
+      text = '';
+    }
+    await prefs.setString(positionKey, _readKey(surah, ayah));
+    await prefs.setString(ayahTextKey, text);
+    await prefs.setString(surahNameKey, quran.getSurahNameArabic(surah));
+    await prefs.setInt(ayahNumberKey, ayah);
+  }
+
+  Future<bool> isOverlayEnabled() async =>
+      CacheHelper.prefs.getBool(overlayEnabledKey) ?? false;
+
+  Future<void> setOverlayEnabled(bool value) async =>
+      CacheHelper.prefs.setBool(overlayEnabledKey, value);
+
+  Future<bool> isShowTafsir() async =>
+      CacheHelper.prefs.getBool(showTafsirKey) ?? false;
+
+  Future<void> setShowTafsir(bool value) async =>
+      CacheHelper.prefs.setBool(showTafsirKey, value);
+}
+
+/// Snapshot of Nekhtem reading statistics.
+class NekhtemStats {
+  const NekhtemStats({
+    required this.todayAyahs,
+    required this.weekAyahs,
+    required this.monthAyahs,
+    required this.totalAyahs,
+    required this.todayLetters,
+    required this.totalLetters,
+    required this.khatmaCurrent,
+    required this.khatmaTotal,
+    required this.completedKhatmas,
+  });
+
+  /// Ayahs read in the current Fajr-based day.
+  final int todayAyahs;
+
+  /// Ayahs read in the last 7 cycle days (including today).
+  final int weekAyahs;
+
+  /// Ayahs read in the last 30 cycle days (including today).
+  final int monthAyahs;
+
+  /// Distinct ayahs read since the app was first used
+  /// (completed khatmas * 6236 + current cycle).
+  final int totalAyahs;
+
+  /// Arabic letters read today.
+  final int todayLetters;
+
+  /// Arabic letters read since the app was first used.
+  final int totalLetters;
+
+  /// Distinct ayahs read in the current khatma cycle.
+  final int khatmaCurrent;
+
+  /// Always 6236.
+  final int khatmaTotal;
+
+  /// Finished khatma cycles.
+  final int completedKhatmas;
+
+  /// Khatma progress as a percentage (0–100).
+  double get khatmaPercent =>
+      khatmaTotal <= 0 ? 0 : (khatmaCurrent / khatmaTotal) * 100;
+}
