@@ -263,6 +263,31 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
 
+        // ── Nekhtem Overlay Watchdog ──
+        // Same pattern as the Prayer Focus watchdog, separate payload and
+        // request codes (8885/8884): +2 and +10 min after a Nekhtem overlay
+        // is armed, verify the window is actually alive; if the OEM dropped
+        // it, re-show it now. Never wakes the screen.
+        if (payload == "nekhtem_overlay_watchdog") {
+            val attempt = intent.getIntExtra("watchdog_attempt", 0)
+            NativeLogger.log(context, "AlarmReceiver: Nekhtem watchdog fired (attempt=$attempt)")
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val wakeLock = powerManager?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "IbadAlRahmann:NekhtemWatchdog")
+            try {
+                try { wakeLock?.acquire(60_000L) } catch (e: Exception) {
+                    NativeLogger.log(context, "AlarmReceiver: Nekhtem watchdog wake-lock acquire failed: ${e.message}")
+                }
+                try {
+                    NekhtemOverlay.watchdogCheck(context, attempt)
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "NekhtemOverlay Watchdog ERROR: $e")
+                }
+            } finally {
+                try { if (wakeLock?.isHeld == true) wakeLock.release() } catch (_: Exception) {}
+            }
+            return
+        }
+
         // Ignore rogue broadcasts with no valid alarm_id.
         // This solves the bug where a rogue "تنبيه / حان الوقت" notification
         // appears alongside normal alarms (like Adhan).

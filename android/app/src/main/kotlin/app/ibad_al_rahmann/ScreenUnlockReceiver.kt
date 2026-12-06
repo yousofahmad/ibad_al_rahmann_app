@@ -83,6 +83,16 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             Log.e(TAG, "Error checking pending overlay: ${e.message}", e)
         }
 
+        // Nekhtem ayah overlay (same arming pattern as صلاتي, separate
+        // record): show the current ayah now that the user turned the
+        // screen on. Runs before the salawat logic and is not gated by it.
+        // Never wakes the screen itself — this only runs on USER_PRESENT.
+        try {
+            NekhtemOverlay.showOnUnlock(context)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking Nekhtem overlay: ${e.message}", e)
+        }
+
         // For ACTION_SCREEN_ON or ACTION_USER_PRESENT, proceed to play.
         // The 10-second debounce will prevent duplicate plays if both actions fire.
 
