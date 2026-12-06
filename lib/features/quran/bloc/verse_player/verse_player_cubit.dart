@@ -101,10 +101,18 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   int _clipStartMs = 0;
   bool _sourceReady = false;
   bool _isChangingVerse = false;
+  bool _isSingleWordPlayback = false;
   List<WordSegment> _wordSegments = const [];
 
   bool get isPlaying => player.playing;
   bool get hasAudioSession => _hasAudioSession;
+
+  /// True when the currently selected reciter ships word-by-word timings
+  /// (the 21 reciters with [ReciterAudioModel.hasWordTimings]). The
+  /// Mushaf-mistakes "اسمع الكلمة" button is only shown when this is true;
+  /// [playSingleWord] falls back to the whole ayah otherwise.
+  bool get currentReciterHasWordTimings =>
+      currentReciterModel?.hasWordTimings ?? false;
 
   void _emitPlayback({
     bool? showed,
@@ -372,6 +380,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _wordSegments = const [];
     _clipStartMs = 0;
     _sourceReady = false;
+    _isSingleWordPlayback = false;
     currnetVerse = VerseModel(
       surahNumber: surahNumber,
       verseNumber: verseNumber,
@@ -687,7 +696,15 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       if (processing == ProcessingState.completed && _sourceReady) {
         _sourceReady =
             false; // Consume completion once, before the next async load.
-        if (autoPlayNext && !isLooping) {
+        if (_isSingleWordPlayback) {
+          // A single word must not advance to the next ayah when it ends,
+          // even when auto-play-next is on: rewind it and stop there.
+          _isSingleWordPlayback = false;
+          unawaited(player.pause());
+          unawaited(player.seek(Duration.zero));
+          _sourceReady = true;
+          _emitPlayback(loading: false);
+        } else if (autoPlayNext && !isLooping) {
           unawaited(playNextVerse());
         } else {
           unawaited(player.pause());
@@ -756,6 +773,232 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     }
   }
 
+  /// Plays just one word of one ayah with the currently selected reciter.
+  ///
+  /// [wordPosition] is the 1-based position of the word inside the ayah,
+  /// the same numbering the Mushaf page uses for highlighting. Only
+  /// possible for the reciters with word timings
+  /// ([currentReciterHasWordTimings]); for any other reciter — or when the
+  /// word has no timing for the current reciter — this falls back to
+  /// playing the whole ayah and returns normally, never throwing.
+  Future<void> playSingleWord({
+    required int surah,
+    required int ayah,
+    required int wordPosition,
+  }) async {
+    if (isClosed) return;
+    if (surah < 1 || surah > 114 || ayah < 1) return;
+    String verseText;
+    try {
+      if (ayah > getVerseCount(surah)) return;
+      verseText = getVerse(surah, ayah);
+    } catch (_) {
+      return;
+    }
+    setVerse(
+      surahNumber: surah,
+      verseNumber: ayah,
+      fontFamily: 'UthmanicHafs',
+      verse: verseText,
+    );
+    final requestedGeneration = _loadGeneration;
+    if (!currentReciterHasWordTimings) {
+      await initVerse(autoPlay: true);
+      return;
+    }
+    final clip = await _resolveWordClip(surah, ayah, wordPosition);
+    if (!_isCurrent(requestedGeneration)) return;
+    if (clip == null) {
+      // No timing for this word with this reciter: whole ayah instead.
+      await initVerse(autoPlay: true);
+      return;
+    }
+    final generation = ++_loadGeneration;
+    final newSession = !_hasAudioSession;
+    _hasAudioSession = true;
+    if (newSession) _initialAutoHidePending = true;
+    _sourceReady = false;
+    _wordSegments = const [];
+    await positionSubscription?.cancel();
+    positionSubscription = null;
+    if (!_isCurrent(generation)) return;
+    _emitPlayback(
+      showed: newSession ? true : null,
+      loading: true,
+      updateWord: true,
+      clearError: true,
+    );
+    try {
+      await player.stop();
+      if (!_isCurrent(generation)) return;
+      await player
+          .setAudioSource(clip.source, preload: true)
+          .timeout(loadTimeout);
+      if (!_isCurrent(generation)) return;
+      await player.setSpeed(playbackSpeed);
+      await player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off);
+      if (!_isCurrent(generation)) return;
+      _sourceReady = true;
+      _isSingleWordPlayback = true;
+      _emitPlayback(loading: false, clearError: true);
+      // Highlight the single word while its clip plays: the clip position
+      // starts at 0, so the segment's absolute start is the clip offset.
+      _listenToSegments(
+        VerseTiming(
+          surahNumber: surah,
+          verseNumber: ayah,
+          timestampFrom: clip.segment.startMs,
+          timestampTo: clip.segment.endMs,
+          durationMs: clip.segment.endMs - clip.segment.startMs,
+          segments: [clip.segment],
+        ),
+        generation,
+        clipStartMs: clip.segment.startMs,
+      );
+      _play(generation);
+    } catch (_) {
+      if (!_isCurrent(generation)) return;
+      await player.stop();
+      if (!_isCurrent(generation)) return;
+      _emitPlayback(
+        loading: false,
+        error: 'تعذر تشغيل الكلمة. حاول مرة أخرى.',
+      );
+    }
+  }
+
+  /// Finds the [WordSegment] for [wordPosition] inside [timing], using the
+  /// same 0-based/1-based numbering the highlighter uses (see
+  /// [_updatePosition]): segments whose first wordIndex is 0 are 0-based.
+  WordSegment? _wordSegmentFor(VerseTiming? timing, int wordPosition) {
+    final segments = timing?.segments;
+    if (segments == null || segments.isEmpty) return null;
+    final offset = segments.first.wordIndex == 0 ? 1 : 0;
+    for (final segment in segments) {
+      if (segment.wordIndex + offset == wordPosition &&
+          segment.startMs >= 0 &&
+          segment.endMs > segment.startMs) {
+        return segment;
+      }
+    }
+    return null;
+  }
+
+  MediaItem _wordClipTag(int surah, int ayah, int wordPosition) {
+    final model = currentReciterModel;
+    final activeReciter = reciter ?? defaultReciters.keys.first;
+    return MediaItem(
+      id: '$surah:$ayah:$wordPosition',
+      title: 'سورة ${surahArabicTashkel[surah - 1]}',
+      artist: 'الآية ${ayah.toArabicNums}',
+      album: model?.displayName ?? defaultReciters[activeReciter] ?? 'القارئ',
+    );
+  }
+
+  /// Resolves the clip for one word, reusing the same timing sources
+  /// [initVerse] uses: the per-ayah archive (ZIP reciters, timings from
+  /// [_timingLoader]) or the paired-surah recording (timings + surah audio
+  /// from [_surahLoader], played from the downloaded file when present).
+  /// Returns null when no word clip can be built, so the caller falls back
+  /// to the whole ayah.
+  Future<({AudioSource source, WordSegment segment})?> _resolveWordClip(
+    int surah,
+    int ayah,
+    int wordPosition,
+  ) async {
+    final model = currentReciterModel;
+    if (model == null) return null;
+    final tag = _wordClipTag(surah, ayah, wordPosition);
+    if (model.zipFileName != null) {
+      Map<String, VerseTiming> timings;
+      try {
+        timings = await _timingLoader(model).timeout(loadTimeout);
+      } catch (_) {
+        return null;
+      }
+      final timing = timings['$surah:$ayah'];
+      final segment = _wordSegmentFor(timing, wordPosition);
+      final audioUrl = timing?.audioUrl;
+      if (segment == null || audioUrl == null || audioUrl.isEmpty) {
+        return null;
+      }
+      return (
+        source: ClippingAudioSource(
+          child: AudioSource.uri(Uri.parse(audioUrl), tag: tag),
+          start: Duration(milliseconds: segment.startMs),
+          end: Duration(milliseconds: segment.endMs),
+          tag: tag,
+          duration: Duration(
+            milliseconds: segment.endMs - segment.startMs,
+          ),
+        ),
+        segment: segment,
+      );
+    }
+    if (model.hasSegments && model.segmentsFileName != null) {
+      (Map<int, SurahAudioItem>, Map<String, VerseTiming>) paired;
+      try {
+        paired = await _surahLoader(model).timeout(loadTimeout);
+      } catch (_) {
+        return null;
+      }
+      final pairedSurah = paired.$1[surah];
+      final timing = paired.$2['$surah:$ayah'];
+      final segment = _wordSegmentFor(timing, wordPosition);
+      if (pairedSurah == null || timing == null || segment == null) {
+        return null;
+      }
+      final audioUri = Uri.tryParse(pairedSurah.audioUrl);
+      var approvedSource = false;
+      try {
+        approvedSource =
+            audioUri != null &&
+            (model.localOnly
+                ? await FeatureResourceRepository.configured.containsFileUri(
+                    audioUri,
+                  )
+                : audioUri.scheme == 'https' &&
+                      audioUri.host.isNotEmpty &&
+                      audioUri.userInfo.isEmpty);
+      } catch (_) {
+        approvedSource = false;
+      }
+      if (!approvedSource ||
+          timing.surahNumber != surah ||
+          timing.verseNumber != ayah ||
+          timing.timestampFrom < 0 ||
+          timing.timestampTo <= timing.timestampFrom ||
+          segment.startMs < timing.timestampFrom ||
+          segment.endMs > timing.timestampTo) {
+        return null;
+      }
+      // A downloaded surah is the same recording the timings were made
+      // against, so clip the word from the offline file when it exists.
+      String? offlinePath;
+      try {
+        offlinePath = await _offlineSurahPath(model, surah);
+      } catch (_) {
+        offlinePath = null;
+      }
+      final uriSource = offlinePath != null
+          ? AudioSource.file(offlinePath, tag: tag)
+          : AudioSource.uri(Uri.parse(pairedSurah.audioUrl), tag: tag);
+      return (
+        source: ClippingAudioSource(
+          child: uriSource,
+          start: Duration(milliseconds: segment.startMs),
+          end: Duration(milliseconds: segment.endMs),
+          tag: tag,
+          duration: Duration(
+            milliseconds: segment.endMs - segment.startMs,
+          ),
+        ),
+        segment: segment,
+      );
+    }
+    return null;
+  }
+
   void handlePlayPause() {
     if (state.loading || currnetVerse == null) return;
     if (!_sourceReady || state.errorMessage != null) {
@@ -777,6 +1020,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _hasAudioSession = false;
     _initialAutoHidePending = false;
     _sourceReady = false;
+    _isSingleWordPlayback = false;
     _wordSegments = const [];
     positionSubscription?.cancel();
     positionSubscription = null;

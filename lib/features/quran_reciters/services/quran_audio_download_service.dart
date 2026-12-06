@@ -14,10 +14,31 @@ class QuranAudioDownloadService extends ChangeNotifier {
   factory QuranAudioDownloadService() => _instance;
   QuranAudioDownloadService._internal();
 
+  /// Number of surahs in the Quran; a whole-reciter download covers all of
+  /// these, in Mushaf order (1..114).
+  static const int totalSurahs = 114;
+
   // Track download states.
   final Map<String, AudioDownloadState> _states = {};
   // Track download progress (0.0 to 1.0).
   final Map<String, double> _progress = {};
+
+  /// Surahs that failed in the most recent [downloadWholeReciter] run
+  /// (empty when the last run had no failures). The progress callback
+  /// cannot carry a list — its final call reports `done < total` when
+  /// anything failed — so the failed list lives here for the caller (the
+  /// Nekhtem screen) to show a "retry the failed surahs" action.
+  List<int> get lastBulkDownloadFailedSurahs =>
+      List.unmodifiable(_lastBulkFailedSurahs);
+  final List<int> _lastBulkFailedSurahs = [];
+
+  bool _bulkDownloadRunning = false;
+
+  /// Test seam: when set, [downloadWholeReciter] calls this instead of
+  /// [downloadSurah] for each surah. Production code leaves it null.
+  @visibleForTesting
+  Future<void> Function(String reciterId, int surahNumber)?
+  bulkSurahDownloaderOverride;
 
   String _getKey(String reciterId, int surahNumber) =>
       '${reciterId}_$surahNumber';
@@ -165,5 +186,115 @@ class QuranAudioDownloadService extends ChangeNotifier {
     _states[key] = AudioDownloadState.notDownloaded;
     _progress.remove(key);
     notifyListeners();
+  }
+
+  /// How many of the 114 surahs are already offline for [reciterId].
+  /// Ground truth is the downloaded file itself: a surah counts only when
+  /// its offline file exists and is non-empty (a 0-byte file is a failed
+  /// download, not a downloaded surah).
+  Future<int> downloadedSurahCount(String reciterId) async {
+    final dir = await getApplicationDocumentsDirectory();
+    var count = 0;
+    for (var surah = 1; surah <= totalSurahs; surah++) {
+      final file = File(
+        '${dir.path}/quran_offline/$reciterId/${surah.toString().padLeft(3, '0')}.mp3',
+      );
+      if (await file.exists() && await file.length() > 0) count++;
+    }
+    return count;
+  }
+
+  /// Downloads all 114 surahs for [reciterId], sequentially, reusing the
+  /// existing per-surah download ([downloadSurah] + the background
+  /// download service, so each surah keeps its own notification and the
+  /// batch survives the app going to the background).
+  ///
+  /// Behaviour:
+  /// * Surahs already downloaded are skipped and counted as done — nothing
+  ///   is re-downloaded, so resuming a partial batch costs no bandwidth.
+  /// * If one surah fails (no audio URL, network error, disk-full write,
+  ///   …) it is recorded in [lastBulkDownloadFailedSurahs] and the batch
+  ///   continues with the rest; one failure never aborts the whole batch.
+  /// * [onProgress] is called after every surah with the running count of
+  ///   surahs done (skipped + newly downloaded), and once more with the
+  ///   count reached if the run is cancelled. A finished run therefore
+  ///   ends with `onProgress(done, 114)` where `done < 114` means
+  ///   `114 - done` surahs failed — see [lastBulkDownloadFailedSurahs].
+  /// * [isCancelled] is checked before every surah, so cancellation stops
+  ///   the batch promptly between surahs; a surah already in flight is
+  ///   allowed to finish (its file, if complete, counts as done).
+  /// * Only one bulk download may run at a time; a second call while one
+  ///   is running throws [StateError]. Nothing is downloaded that the
+  ///   user did not ask for — this downloads exactly this reciter's 114
+  ///   surahs, nothing else.
+  Future<void> downloadWholeReciter({
+    required String reciterId,
+    required void Function(int done, int total) onProgress,
+    required Future<bool> Function() isCancelled,
+  }) async {
+    if (_bulkDownloadRunning) {
+      throw StateError('A whole-reciter download is already running.');
+    }
+    _bulkDownloadRunning = true;
+    _lastBulkFailedSurahs.clear();
+    var done = 0;
+    try {
+      for (var surah = 1; surah <= totalSurahs; surah++) {
+        if (await isCancelled()) {
+          onProgress(done, totalSurahs);
+          return;
+        }
+        final path = await getOfflineSurahPath(reciterId, surah);
+        if (await _isValidOfflineFile(path)) {
+          done++;
+          _states[_getKey(reciterId, surah)] =
+              AudioDownloadState.downloaded;
+        } else {
+          try {
+            await _downloadOneSurahForBulk(reciterId, surah);
+          } catch (_) {
+            // Recorded below via the file check; one failure must not
+            // abort the batch.
+          }
+          if (await _isValidOfflineFile(path)) {
+            done++;
+            _states[_getKey(reciterId, surah)] =
+                AudioDownloadState.downloaded;
+          } else {
+            _states[_getKey(reciterId, surah)] =
+                AudioDownloadState.notDownloaded;
+            _lastBulkFailedSurahs.add(surah);
+          }
+        }
+        notifyListeners();
+        onProgress(done, totalSurahs);
+        if (await isCancelled()) return;
+      }
+    } finally {
+      _bulkDownloadRunning = false;
+    }
+  }
+
+  Future<bool> _isValidOfflineFile(String path) async {
+    final file = File(path);
+    return await file.exists() && await file.length() > 0;
+  }
+
+  Future<void> _downloadOneSurahForBulk(
+    String reciterId,
+    int surahNumber,
+  ) async {
+    final override = bulkSurahDownloaderOverride;
+    if (override != null) {
+      await override(reciterId, surahNumber);
+      return;
+    }
+    // Clear a stale in-memory 'downloaded' state when the file is gone,
+    // otherwise downloadSurah would no-op and the surah would be missed.
+    final key = _getKey(reciterId, surahNumber);
+    if (_states[key] == AudioDownloadState.downloaded) {
+      _states[key] = AudioDownloadState.notDownloaded;
+    }
+    await downloadSurah(reciterId, surahNumber);
   }
 }
