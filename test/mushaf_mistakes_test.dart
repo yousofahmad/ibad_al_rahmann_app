@@ -316,6 +316,53 @@ void main() {
     });
   });
 
+  group('getMistakesForWord', () {
+    test('returns the mistake in the enabled scope, empty when none', () async {
+      await MushafMistakeService.setGeneralMode(true);
+      expect(
+        MushafMistakeService.getMistakesForWord(2, 255, 12),
+        isEmpty,
+      );
+
+      await MushafMistakeService.saveMistake(sampleMistake());
+
+      final found = MushafMistakeService.getMistakesForWord(2, 255, 12);
+      expect(found.length, 1);
+      expect(found.single.mistakeType, MistakeType.tashkeel);
+      expect(MushafMistakeService.hasMistake(2, 255, 12), isTrue);
+      expect(MushafMistakeService.hasMistake(2, 255, 13), isFalse);
+    });
+
+    test('returns mistakes from every enabled scope', () async {
+      await MushafMistakeService.setGeneralMode(true);
+      await MushafMistakeService.setStudentMode(true);
+      await MushafMistakeService.saveMistake(sampleMistake());
+      await MushafMistakeService.saveMistake(
+        sampleMistake(scope: MistakeScope.student),
+      );
+
+      final found = MushafMistakeService.getMistakesForWord(2, 255, 12);
+      expect(found.length, 2);
+      expect(
+        found.map((m) => m.scope).toSet(),
+        {MistakeScope.general, MistakeScope.student},
+      );
+    });
+
+    test('a disabled scope contributes nothing', () async {
+      await MushafMistakeService.setGeneralMode(true);
+      await MushafMistakeService.saveMistake(sampleMistake());
+      // The student-scope mistake exists in the box but its mode is off.
+      await MushafMistakeService.saveMistake(
+        sampleMistake(scope: MistakeScope.student),
+      );
+
+      final found = MushafMistakeService.getMistakesForWord(2, 255, 12);
+      expect(found.length, 1);
+      expect(found.single.scope, MistakeScope.general);
+    });
+  });
+
   group('List stats', () {
     test('most frequent type and top surah', () async {
       await MushafMistakeService.saveMistake(sampleMistake(surah: 2));

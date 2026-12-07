@@ -123,6 +123,87 @@ void main() {
       expect(await service.isOverlayEnabled(), isTrue);
     });
 
+    group('enabling the overlay seeds the resume position', () {
+      test('no saved position: enabling seeds 1:1 with display fields',
+          () async {
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          isNull,
+        );
+
+        await service.setOverlayEnabled(true);
+
+        expect(await service.isOverlayEnabled(), isTrue);
+        final (surah, ayah) = await service.getCurrentPosition();
+        expect((surah, ayah), (1, 1));
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          '1_1',
+        );
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.ayahTextKey),
+          quran.getVerse(1, 1),
+        );
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.surahNameKey),
+          quran.getSurahNameArabic(1),
+        );
+        expect(
+          CacheHelper.prefs.getInt(NekhtemStatsService.ayahNumberKey),
+          1,
+        );
+      });
+
+      test('existing position is left untouched', () async {
+        await service.savePosition(surah: 2, ayah: 255);
+
+        await service.setOverlayEnabled(true);
+
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          '2_255',
+        );
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.ayahTextKey),
+          quran.getVerse(2, 255),
+        );
+      });
+
+      test('disabling never touches the position', () async {
+        await service.savePosition(surah: 2, ayah: 255);
+        await service.setOverlayEnabled(false);
+
+        expect(await service.isOverlayEnabled(), isFalse);
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          '2_255',
+        );
+      });
+
+      test('disabling with no position does not seed one', () async {
+        await service.setOverlayEnabled(false);
+
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          isNull,
+        );
+      });
+
+      test('only an ayah number saved: enabling seeds from it', () async {
+        await CacheHelper.prefs.setInt(
+          NekhtemStatsService.ayahNumberKey,
+          7,
+        );
+
+        await service.setOverlayEnabled(true);
+
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          '1_7',
+        );
+      });
+    });
+
     test('savePosition persists surah, ayah and display fields', () async {
       await service.savePosition(surah: 2, ayah: 255);
       final (surah, ayah) = await service.getCurrentPosition();

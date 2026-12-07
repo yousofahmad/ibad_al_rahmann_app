@@ -13,6 +13,8 @@ import '../../../../../core/helpers/extensions/int_extensions.dart';
 import '../../../../../core/theme/theme_manager/theme_cubit.dart';
 import '../menus/verse_overlay_widget.dart';
 import '../../../../../services/mushaf_mistake_service.dart';
+import '../../../../../models/mistake_model.dart';
+import 'mushaf_word_text.dart';
 import '../components/header_widget.dart';
 import '../../optional_mushaf_hizb_data.dart';
 import '../components/basmallah.dart';
@@ -945,61 +947,65 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                   ),
                                   child: () {
                                     // Personal Mushaf: a marked word is painted
-                                    // RED with the same mechanism as the gold
-                                    // playback highlight. Only when a mode is
-                                    // on; otherwise rendering is exactly as
-                                    // before. The ayah-end ornament never
-                                    // reaches this branch (it renders as the
-                                    // marker above), so it can never be red.
-                                    final bool isMarkedMistake =
+                                    // RED. Only when a mode is on; otherwise
+                                    // rendering is exactly as before. The
+                                    // ayah-end ornament never reaches this
+                                    // branch (it renders as the marker above),
+                                    // so it can never be red. Tashkeel
+                                    // mistakes paint only the diacritics red
+                                    // (see MushafWordText); every other type
+                                    // keeps the red background.
+                                    final List<MistakeModel> wordMistakes =
                                         isVisible &&
-                                        word.position != null &&
-                                        MushafMistakeService.isInitialized &&
-                                        MushafMistakeService.isMarkingEnabled &&
-                                        MushafMistakeService.hasMistake(
-                                          currentWSura,
-                                          currentWAyah,
-                                          word.position!,
-                                        );
-
-                                    final bool showHighlight =
-                                        (isWordActive ||
-                                            isVerseHighlighted ||
-                                            isSelectedOrNav ||
-                                            isMarkedMistake) &&
-                                        isVisible;
-
-                                    final Color highlightColor = isWordActive
-                                        ? const Color(0xFFE5A93C).withValues(
-                                            alpha: isDarkPaper ? 0.85 : 0.70,
-                                          )
-                                        : isMarkedMistake
-                                        ? const Color(0xFFE53935).withValues(
-                                            alpha: isDarkPaper ? 0.75 : 0.55,
-                                          )
-                                        : const Color(0xFFE5A93C).withValues(
-                                            alpha: isDarkPaper ? 0.55 : 0.45,
-                                          );
-
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        color: showHighlight
-                                            ? highlightColor
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        word.text,
-                                        style: const TextStyle(height: 1.0)
-                                            .copyWith(
-                                              fontFamily: _fontFamily,
-                                              fontSize: canvasFontSize,
-                                              color: textColor,
-                                              fontWeight: isWordActive
-                                                  ? FontWeight.bold
-                                                  : FontWeight.normal,
-                                            ),
-                                      ),
+                                            word.position != null &&
+                                            MushafMistakeService
+                                                .isInitialized &&
+                                            MushafMistakeService
+                                                .isMarkingEnabled
+                                        ? MushafMistakeService
+                                              .getMistakesForWord(
+                                                currentWSura,
+                                                currentWAyah,
+                                                word.position!,
+                                              )
+                                        : const <MistakeModel>[];
+                                    // The Unicode word is only looked up for
+                                    // tashkeel-marked words in Unicode font
+                                    // mode — it gates the diacritic rendering
+                                    // (null in the six split-exception ayahs).
+                                    final bool unicodeWordKnown =
+                                        wordMistakes.isNotEmpty &&
+                                        wordMistakes.every(
+                                          (m) =>
+                                              m.mistakeType ==
+                                              MistakeType.tashkeel,
+                                        ) &&
+                                        isUnicodeFont &&
+                                        MushafMistakeService.unicodeWordFor(
+                                              currentWSura,
+                                              currentWAyah,
+                                              word.position!,
+                                            ) !=
+                                            null;
+                                    return MushafWordText(
+                                      wordText: word.text,
+                                      baseStyle:
+                                          const TextStyle(height: 1.0).copyWith(
+                                            fontFamily: _fontFamily,
+                                            fontSize: canvasFontSize,
+                                            color: textColor,
+                                            fontWeight: isWordActive
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                          ),
+                                      mistakes: wordMistakes,
+                                      isUnicodeFont: isUnicodeFont,
+                                      unicodeWordKnown: unicodeWordKnown,
+                                      isWordActive: isWordActive,
+                                      isVerseHighlighted: isVerseHighlighted,
+                                      isSelectedOrNav: isSelectedOrNav,
+                                      isVisible: isVisible,
+                                      isDarkPaper: isDarkPaper,
                                     );
                                   }(),
                                 ),

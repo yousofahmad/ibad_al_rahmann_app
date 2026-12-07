@@ -186,9 +186,11 @@
 - Touch model: the central rectangle displays the ayah and BLOCKS taps; the surrounding transparent area PASSES taps through (same as صلاتي).
 - An ayah counts as read ONLY when the user presses ✓ / "قرأت" (manual). Display, audio playback, scrolling, or snoozing ("لاحقًا") never count. Khatma progress is distinct ayahs marked read in the current cycle, out of 6,236.
 - Nekhtem stats are SEPARATE from صلاتي and حاسب نفسك stats.
+- Enabling the overlay toggle seeds the resume position when none is saved yet (defaults to 1:1, Al-Fatiha): without a saved `nekhtem_current_position` the native overlay silently skips (`no_current_position`), so enabling alone must be enough for the overlay to show. Enabling with an existing position leaves it untouched; disabling never touches the position.
 
 ## 34. Personal Mushaf Mistakes — Modes, Red Highlight, Drive Sync
 - Mistakes belong to the PERSONAL MUSHAF (separate from Nekhtem/Wird). Mistake types are exactly 6: تشكيل، نطق، تبديل حرف، تبديل كلمة، حذف، زيادة. Mistakes are ALWAYS highlighted RED.
 - Mode system: 3 toggles — Teacher (معلم) / Student (طالب) / General (عام). The feature works per enabled modes. If NONE is enabled, the mushaf is a NORMAL mushaf (no marking UI at all). Teacher and Student are MUTUALLY EXCLUSIVE (turning one ON turns the other OFF). General can combine with either or stand alone.
 - Teacher mode supports MULTIPLE students (a student list); each student has their OWN mistakes. Teacher creates files for students; teacher↔student sync is via Drive. Private student data must NOT go in the public features repo.
 - Marking is by long-press on a word ("علّم خطأ" in the VerseBottomSheet). The ayah-end ornament (﴿n﴾, position == word count + 1) is never markable.
+- Tashkeel mistakes (تشكيل) highlight ONLY the diacritics red, never the whole word — but only in Unicode font mode (`unicode_single`): in PUA (page-glyph) mode a word is a single glyph code point with no diacritic code points to colour, and in the six split-exception ayahs the Unicode word is unknown, so both fall back to the whole-word red background. A tashkeel mistake on a mark-less word also keeps the red background so the mistake stays visible. All other mistake types always keep the whole-word red background.

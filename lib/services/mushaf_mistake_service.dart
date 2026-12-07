@@ -277,8 +277,20 @@ class MushafMistakeService {
 
   /// هل الكلمة معلَّمة في أي نطاق مفعّل؟ (يستخدم للتلوين الأحمر في الصفحة)
   static bool hasMistake(int surah, int ayah, int wordPosition) {
+    return getMistakesForWord(surah, ayah, wordPosition).isNotEmpty;
+  }
+
+  /// أخطاء الكلمة في كل النطاقات المفعّلة (فارغة إن لم توجد).
+  /// تستخدمها الصفحة لتقرير شكل التلوين: تشكيل فقط → حمراء التشكيل
+  /// فقط؛ أي نوع آخر → خلفية حمراء للكلمة كلها (القاعدة 34).
+  static List<MistakeModel> getMistakesForWord(
+    int surah,
+    int ayah,
+    int wordPosition,
+  ) {
+    final mistakes = <MistakeModel>[];
     for (final scope in enabledScopes) {
-      final key = keyFor(
+      final mistake = getMistake(
         surah: surah,
         ayah: ayah,
         wordPosition: wordPosition,
@@ -287,9 +299,9 @@ class MushafMistakeService {
             ? activeStudent?.id
             : null,
       );
-      if (box.containsKey(key)) return true;
+      if (mistake != null) mistakes.add(mistake);
     }
-    return false;
+    return mistakes;
   }
 
   static List<MistakeModel> getAllMistakes() {

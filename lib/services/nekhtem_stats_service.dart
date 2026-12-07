@@ -275,8 +275,22 @@ class NekhtemStatsService {
   Future<bool> isOverlayEnabled() async =>
       CacheHelper.prefs.getBool(overlayEnabledKey) ?? false;
 
-  Future<void> setOverlayEnabled(bool value) async =>
-      CacheHelper.prefs.setBool(overlayEnabledKey, value);
+  /// Enables/disables the ayah overlay (opt-in, Rule 33).
+  ///
+  /// Enabling with no resume position saved yet seeds one from
+  /// [getCurrentPosition] (defaults to 1:1, Al-Fatiha): the native
+  /// overlay skips silently (`no_current_position`) without a
+  /// position, so a user who enables the toggle without ever opening
+  /// the Nekhtem screen would otherwise never see the overlay.
+  /// Enabling with an existing position leaves it untouched, and
+  /// disabling never touches the position.
+  Future<void> setOverlayEnabled(bool value) async {
+    await CacheHelper.prefs.setBool(overlayEnabledKey, value);
+    if (value && CacheHelper.prefs.getString(positionKey) == null) {
+      final (surah, ayah) = await getCurrentPosition();
+      await savePosition(surah: surah, ayah: ayah);
+    }
+  }
 
   Future<bool> isShowTafsir() async =>
       CacheHelper.prefs.getBool(showTafsirKey) ?? false;
