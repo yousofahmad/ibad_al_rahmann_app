@@ -79,20 +79,23 @@ class KhatmaCubit extends Cubit<KhatmaState> {
       if (loadedKhatmas.isEmpty) {
         final keys = prefs.getKeys();
         for (String key in keys) {
-          if (key.startsWith('khatma_')) {
+          // Alarm-slot bookkeeping keys hold ints, not khatma JSON —
+          // getString on one throws _TypeError (same class of bug as the
+          // background rebuild failure of 2026-12-06/07).
+          if (!key.startsWith('khatma_')) continue;
+          if (key.startsWith('khatma_alarm_slot')) continue;
+          try {
             final data = prefs.getString(key);
             if (data != null) {
-              try {
-                final k = KhatmaModel.fromJson(jsonDecode(data));
-                loadedKhatmas.add(k);
-                await box.put(key, data);
-              } catch (e) {
-                AppLogger.log(
-                  "KhatmaCubit",
-                  "Error parsing khatma from prefs ($key): $e",
-                );
-              }
+              final k = KhatmaModel.fromJson(jsonDecode(data));
+              loadedKhatmas.add(k);
+              await box.put(key, data);
             }
+          } catch (e) {
+            AppLogger.log(
+              "KhatmaCubit",
+              "Error parsing khatma from prefs ($key): $e",
+            );
           }
         }
 

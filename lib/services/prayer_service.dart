@@ -1146,6 +1146,27 @@ class PrayerService extends ChangeNotifier {
 
   static const String _ltr = '\u200E';
 
+  /// Minutes the gold countdown counts UP after a prayer before flipping
+  /// to the countdown to the next prayer. Single source of truth for BOTH
+  /// the count-up decision and the alarm-999 re-arm in
+  /// [updatePersistentElements]: they MUST agree. When the re-arm used a
+  /// shorter window (Maghrib: 20 min) than the count-up decision (half the
+  /// Maghrib->Isha gap, 41 min on 2026-12-06), the re-arm landed inside
+  /// the count-up window — in the past — and AndroidAlarmManager fires a
+  /// past exact alarm immediately, so the refresh re-armed the same past
+  /// time again: 121 refreshes in 12 min.
+  static int countUpWindowMinutesFor(Prayer prayer, PrayerTimes times) {
+    switch (prayer) {
+      case Prayer.fajr: // Fajr: 60-minute count-up window
+      case Prayer.isha: // Isha: 60-minute count-up window
+        return 60;
+      case Prayer.maghrib:
+        return times.isha.difference(times.maghrib).inMinutes ~/ 2;
+      default:
+        return 45;
+    }
+  }
+
   Future<void> updatePersistentElements({bool updateThirtyDays = false}) async {
     final times = getPrayerTimes();
     if (times == null) return;
@@ -1191,20 +1212,8 @@ class PrayerService extends ChangeNotifier {
 
     if (currentTime != null) {
       final elapsed = now.difference(currentTime);
-      final int countUpWindowMinutes;
-      switch (currentPrayer) {
-        case Prayer.fajr: // Fajr: 60-minute count-up window
-        case Prayer.isha: // Isha: 60-minute count-up window
-          countUpWindowMinutes = 60;
-          break;
-        case Prayer.maghrib:
-          final ishaTime = times.isha;
-          final diff = ishaTime.difference(currentTime);
-          countUpWindowMinutes = diff.inMinutes ~/ 2;
-          break;
-        default:
-          countUpWindowMinutes = 45;
-      }
+      final int countUpWindowMinutes =
+          countUpWindowMinutesFor(currentPrayer, times);
       if (elapsed.inMinutes >= 0 && elapsed.inMinutes < countUpWindowMinutes) {
         goldTargetEpoch = currentTime.millisecondsSinceEpoch;
         goldIsCountUp = true;
@@ -1265,17 +1274,23 @@ class PrayerService extends ChangeNotifier {
 
     DateTime nextTriggerTime;
     if (goldIsCountUp && currentTime != null) {
-      final int windowMins;
-      switch (currentPrayer) {
-        case Prayer.maghrib:
-          windowMins = 20;
-          break;
-        default:
-          windowMins = 60;
-      }
-      nextTriggerTime = currentTime.add(Duration(minutes: windowMins));
+      // Same window as the count-up decision (countUpWindowMinutesFor):
+      // the re-arm must land at/after the end of the count-up window,
+      // never inside it.
+      nextTriggerTime = currentTime.add(
+        Duration(
+          minutes: countUpWindowMinutesFor(currentPrayer, times),
+        ),
+      );
     } else {
       nextTriggerTime = countdownTargetTime;
+    }
+    // Never arm alarm 999 in the past: a past exact alarm fires at once
+    // and the refresh would re-arm the same past time forever.
+    if (!nextTriggerTime.isAfter(now)) {
+      nextTriggerTime = countdownTargetTime.isAfter(now)
+          ? countdownTargetTime
+          : now.add(const Duration(minutes: 1));
     }
 
     await AndroidAlarmManager.oneShotAt(

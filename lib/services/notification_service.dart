@@ -1045,9 +1045,13 @@ class NotificationService {
 
       // Start/Sync the native foreground service to ensure persistent notification & widgets are updated
       await _invokeNative('updatePrayerNotification', {});
-    } catch (e) {
+    } catch (e, stack) {
+      // Log the message AND the stack: error_type alone (_TypeError) cost
+      // a full day of diagnosis on the 2026-12-06/07 report.
       AppLogger.logEvent('NotificationService', 'schedule_all_failed', {
         'error_type': e.runtimeType.toString(),
+        'error': e.toString(),
+        'stack': stack.toString().split('\n').take(6).join(' | '),
       });
       debugPrint("Error in scheduleAll: $e");
     } finally {
@@ -1167,18 +1171,24 @@ class NotificationService {
       }
     }
 
-    // Fallback: read from SharedPreferences (pre-migration or edge cases)
+    // Fallback: read from SharedPreferences (pre-migration or edge cases).
+    // Only khatma JSON entries count: the alarm-slot bookkeeping keys
+    // (khatma_alarm_slot_<id> / khatma_alarm_slot_next) hold ints, and
+    // getString on an int throws _TypeError — which used to abort the whole
+    // background rebuild (171x schedule_all_failed in one day on
+    // 2026-12-06/07). A bad entry must never abort the rebuild, so the
+    // read itself is guarded too.
     if (khatmas.isEmpty) {
       final keys = prefs.getKeys();
       for (String key in keys) {
-        if (key.startsWith('khatma_')) {
+        if (!key.startsWith('khatma_')) continue;
+        if (key.startsWith('khatma_alarm_slot')) continue;
+        try {
           final data = prefs.getString(key);
           if (data != null) {
-            try {
-              khatmas.add(KhatmaModel.fromJson(jsonDecode(data)));
-            } catch (_) {}
+            khatmas.add(KhatmaModel.fromJson(jsonDecode(data)));
           }
-        }
+        } catch (_) {}
       }
     }
 
