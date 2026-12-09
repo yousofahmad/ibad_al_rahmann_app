@@ -68,4 +68,32 @@ class BackgroundService {
       return null;
     }
   }
+
+  // ── Battery diagnostics (Dec 9 2026, Yousef) ──────────────────────────
+  // Battery level + charging state, so a diagnostic report can tell a dead
+  // phone apart from an app bug. Same "Battery: 23% charging=false" format
+  // the native log lines use (see BatteryInfo.kt).
+
+  /// The one battery format, shared by the report header and log lines.
+  @visibleForTesting
+  static String formatBatteryInfo(Map<String, dynamic>? info) {
+    final level = info?['level'];
+    final charging = info?['charging'];
+    if (level is! int || level < 0 || level > 100 || charging is! bool) {
+      return 'Battery: unknown';
+    }
+    return 'Battery: $level% charging=$charging';
+  }
+
+  /// يُعيد نص البطارية بصيغة موحّدة، أو "Battery: unknown" عند تعذّر القراءة.
+  static Future<String> getBatteryInfo() async {
+    try {
+      final info = await _channel
+          .invokeMapMethod<String, dynamic>('getBatteryInfo')
+          .timeout(const Duration(seconds: 3));
+      return formatBatteryInfo(info);
+    } catch (_) {
+      return 'Battery: unknown';
+    }
+  }
 }

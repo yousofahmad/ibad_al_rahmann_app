@@ -48,6 +48,9 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         if (action == Intent.ACTION_BOOT_COMPLETED || action == "android.intent.action.QUICKBOOT_POWERON") {
+            // Diagnostics (Dec 9 2026, Yousef): battery level at boot, so a
+            // later report can tell whether the phone died overnight.
+            NativeLogger.log(context, "AlarmReceiver: BOOT_COMPLETED — ${BatteryInfo.summary(context)}")
             if (!intent.getBooleanExtra("app_reschedule_only", false)) {
                 val flutterPrefs = context.getSharedPreferences(
                     "FlutterSharedPreferences",
@@ -360,6 +363,9 @@ class AlarmReceiver : BroadcastReceiver() {
             } else {
                 NativeLogger.log(context, "Adhan fired: alarmId=$alarmId firedAt=$firedAtMs (no scheduled epoch recorded)")
             }
+            // Diagnostics (Dec 9 2026, Yousef): battery level at every adhan
+            // firing, so a missed prayer can be told apart from a dead phone.
+            NativeLogger.log(context, "Adhan fired: ${BatteryInfo.summary(context)}")
             context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
                 .putLong("alarm_${alarmId}_last_fired_ms", firedAtMs).apply()
 
@@ -586,6 +592,12 @@ class AlarmReceiver : BroadcastReceiver() {
 
             if (!skipNotif) {
                 NativeLogger.log(context, "Notification Fired! AlarmId: $alarmId")
+                // Diagnostics (Dec 9 2026, Yousef): battery level at every
+                // pre-adhan reminder (3000-3004), the last proof the phone
+                // was alive before a prayer.
+                if (alarmId in 3000..3004) {
+                    NativeLogger.log(context, "Pre-adhan fired: ${BatteryInfo.summary(context)}")
+                }
                 showNotification(context, alarmId, title, body, finalSoundName, finalPayload, audioPath, finalCustomSoundName)
             } else {
                 NativeLogger.log(context, "Notification Skipped (disabled or in quiet hours). AlarmId: $alarmId")

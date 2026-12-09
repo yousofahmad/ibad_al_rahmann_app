@@ -66,6 +66,21 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                 "getNativeLogPath" -> {
                     result.success(NativeLogger.getLogFile(context).absolutePath)
                 }
+                // ── Battery diagnostics (Dec 9 2026, Yousef) ───────────────
+                // Battery level + charging state for the diagnostic report
+                // header and the app-open log line, so a future report can
+                // tell a dead phone apart from an app bug. Returns
+                // {"level": 23, "charging": false} or null when unreadable;
+                // Dart formats it with the same "Battery: 23% charging=false"
+                // format the native log lines use.
+                "getBatteryInfo" -> {
+                    val info = BatteryInfo.read(context)
+                    if (info.level == null || info.charging == null) {
+                        result.success(null)
+                    } else {
+                        result.success(mapOf("level" to info.level, "charging" to info.charging))
+                    }
+                }
                 // ────────────────────────────────────────────────────────────
                 "getLaunchPayload" -> {
                     result.success(MainActivity.getAndClearLaunchPayload())

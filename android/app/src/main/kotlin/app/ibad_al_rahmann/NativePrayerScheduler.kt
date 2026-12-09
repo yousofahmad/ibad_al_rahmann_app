@@ -148,6 +148,9 @@ object NativePrayerScheduler {
         var tomorrowFajrEpoch: Long? = null
 
         NativeLogger.log(context, "--- Starting scheduleToday ---")
+        // Diagnostics (Dec 9 2026, Yousef): battery level at the nightly
+        // refresh, so a missed prayer can be told apart from a dead phone.
+        NativeLogger.log(context, "scheduleToday: ${BatteryInfo.summary(context)}")
 
 
         // Try to calculate natively first (highest priority and freshest)

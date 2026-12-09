@@ -56,4 +56,43 @@ void main() {
       },
     );
   });
+
+  group('AppLogger log rotation on app update', () {
+    test('rotates only when a stored version differs', () {
+      // First install: nothing stored yet — no rotation, just store.
+      expect(
+        AppLogger.shouldRotateLog(
+          storedVersion: null,
+          currentVersion: '1.2.0+14',
+        ),
+        isFalse,
+      );
+      // Same version: no rotation.
+      expect(
+        AppLogger.shouldRotateLog(
+          storedVersion: '1.2.0+14',
+          currentVersion: '1.2.0+14',
+        ),
+        isFalse,
+      );
+      // Updated/rebuilt: rotate (archive the old build's log).
+      expect(
+        AppLogger.shouldRotateLog(
+          storedVersion: '1.2.0+13',
+          currentVersion: '1.2.0+14',
+        ),
+        isTrue,
+      );
+    });
+
+    test('archive file name carries the old version and the date', () {
+      expect(
+        AppLogger.archiveFileName(
+          '1.2.0+13',
+          DateTime(2026, 12, 9, 14, 57, 27),
+        ),
+        'ibad_app_log_1.2.0+13_2026_12_09_145727.txt',
+      );
+    });
+  });
 }

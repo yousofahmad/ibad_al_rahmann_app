@@ -24,6 +24,14 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        // Diagnostics (Dec 9 2026, Yousef): rotate the native log when the
+        // app was updated — BEFORE any other NativeLogger call in this
+        // process, so the fresh log holds only the current build's lines —
+        // and record the battery level at startup, so a later report can
+        // tell a dead phone apart from an app bug.
+        NativeLogger.rotateOnUpdateIfNeeded(this)
+        NativeLogger.log(this, "MainApplication: app started — ${BatteryInfo.summary(this)}")
+
         // Ensure prayer epoch data is always available for widgets & notification
         Thread {
             try {

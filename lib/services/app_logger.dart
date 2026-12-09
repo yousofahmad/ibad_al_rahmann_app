@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import 'package:ibad_al_rahmann/services/background_service.dart';
 
 /// AppLogger — سجل شامل للتطبيق يعمل بدون اتصال بالكمبيوتر
 ///
@@ -71,9 +73,14 @@ class AppLogger {
     if (_initialized) return;
     try {
       final dir = await getApplicationDocumentsDirectory();
+      final rotationNote = await _rotateLogOnUpdate(dir);
       _logFile = File('${dir.path}/$_fileName');
       _initialized = true;
       log('AppLogger', 'initialized — log file: ${_logFile!.path}');
+      if (rotationNote != null) log('AppLogger', rotationNote);
+      // Battery at app open (Dec 9 2026, Yousef) — best effort, never blocks
+      // startup: fire-and-forget, the channel may be unavailable early.
+      _logStartupBattery();
       // Flush buffered messages written before init
       if (_buffer.isNotEmpty) {
         await _write(_buffer.toString());
@@ -82,6 +89,62 @@ class AppLogger {
     } catch (e) {
       debugPrint('AppLogger.init error type: ${e.runtimeType}');
     }
+  }
+
+  // ── Log rotation on app update (Dec 9 2026, Yousef) ────────────────────
+  // A diagnostic report must contain ONLY the current build's lines: old
+  // reports mixed in lines from older builds, which confused which build
+  // produced them. When the installed version/build changes, the old log
+  // is ARCHIVED (ibad_app_log_<oldVersion>_<date>.txt) — never deleted, so
+  // history is not lost — and a fresh log starts. First install (no stored
+  // version) just stores the version; an unreadable version skips rotation
+  // (a background isolate without package info must never archive the log).
+  static const String _lastVersionKey = 'app_logger_last_version';
+
+  @visibleForTesting
+  static bool shouldRotateLog({
+    required String? storedVersion,
+    required String currentVersion,
+  }) =>
+      storedVersion != null && storedVersion != currentVersion;
+
+  @visibleForTesting
+  static String archiveFileName(String oldVersion, DateTime now) {
+    final timeStr = DateFormat('yyyy_MM_dd_HHmmss').format(now);
+    return 'ibad_app_log_${oldVersion}_$timeStr.txt';
+  }
+
+  /// Returns a note for the fresh log when a rotation happened, else null.
+  static Future<String?> _rotateLogOnUpdate(Directory dir) async {
+    try {
+      final current = await _getInstalledVersionLabel();
+      if (current == 'unknown') return null;
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString(_lastVersionKey);
+      String? note;
+      if (shouldRotateLog(storedVersion: stored, currentVersion: current)) {
+        final file = File('${dir.path}/$_fileName');
+        if (await file.exists()) {
+          final archived = File(
+            '${dir.path}/${archiveFileName(stored!, DateTime.now())}',
+          );
+          await file.rename(archived.path);
+          note =
+              'Log rotated for app update $stored -> $current (old log archived as ${archived.path.split('/').last})';
+        }
+      }
+      await prefs.setString(_lastVersionKey, current);
+      return note;
+    } catch (_) {
+      // Rotation must never break startup; keep the current log as-is.
+      return null;
+    }
+  }
+
+  static void _logStartupBattery() {
+    BackgroundService.getBatteryInfo().then((info) {
+      log('AppLogger', 'app started — $info');
+    }).catchError((_) {});
   }
 
   /// يكتب رسالة في الملف
@@ -411,6 +474,9 @@ class AppLogger {
     await _flushBuffer();
     try {
       final appVersion = await _getInstalledVersionLabel();
+      // Battery at report time (Dec 9 2026, Yousef): a future report must
+      // let the reader tell a dead phone apart from an app bug.
+      final battery = await BackgroundService.getBatteryInfo();
       final path = await getLogPath();
       if (path == null) return;
 
@@ -420,7 +486,8 @@ class AppLogger {
       // رأس الملف
       combined += '═══════════ عباد الرحمن — سجل التطبيق ═══════════\n';
       combined += 'الوقت: ${DateTime.now()}\n\n';
-      combined += 'الإصدار المثبت: $appVersion\n\n';
+      combined += 'الإصدار المثبت: $appVersion\n';
+      combined += 'البطارية وقت التقرير: $battery\n\n';
 
       // Flutter logs
       combined += '────── Flutter/Dart Logs ──────\n';
@@ -460,6 +527,9 @@ class AppLogger {
     try {
       await _flushBuffer();
       final appVersion = await _getInstalledVersionLabel();
+      // Battery at report time (Dec 9 2026, Yousef): a future report must
+      // let the reader tell a dead phone apart from an app bug.
+      final battery = await BackgroundService.getBatteryInfo();
       final timeStr = DateFormat('yyyy_MM_dd_HHmmss').format(DateTime.now());
       final path = await getLogPath();
       final flutterFile = path != null ? File(path) : null;
@@ -467,6 +537,7 @@ class AppLogger {
       String combined = '';
       combined += '═══════════ تقرير تشخيص مشكلة — عباد الرحمن ═══════════\n';
       combined += 'إصدار التطبيق المثبت: $appVersion\n';
+      combined += 'البطارية وقت التقرير: $battery\n';
       combined +=
           'تاريخ التقرير: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now())}\n';
       combined += 'إصدار التطبيق: $appVersion\n';
