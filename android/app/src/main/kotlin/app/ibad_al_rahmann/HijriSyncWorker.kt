@@ -134,8 +134,32 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             applicationContext,
             "HijriSyncWorker: COMPARISON source=dar_alifta_daily_comparison_only civilDate=$todayKey outcome=$comparisonOutcome comparisonDate=${darDate?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"} selectedSource=${selection.source} selectedDate=${selection.date.day}/${selection.date.month}/${selection.date.year}",
         )
-        outcome = "success"
-        reason = "date_applied_source_${selection.source}_dar_comparison_$comparisonOutcome"
+        if (selection.source != "user_confirmation" &&
+            darDate != null &&
+            !darDate.sameAs(selection.date)
+        ) {
+            // Dar Al-Ifta issues the crescent sighting: for the Egyptian
+            // system a fresh Dar value is authoritative when it differs
+            // from the cached Survey row (Yousef, Dec 9 2026). Apply it
+            // as a correction so the boot catch-up also fixes a missed
+            // month boundary without opening the app. A manual user
+            // confirmation is never overridden here.
+            NativeLogger.log(
+                applicationContext,
+                "HijriSyncWorker: DAR_OVERRIDE civilDate=$todayKey darDate=${darDate.day}/${darDate.month}/${darDate.year} previousSource=${selection.source} previousDate=${selection.date.day}/${selection.date.month}/${selection.date.year}",
+            )
+            applySelectedDate(
+                prefs,
+                today,
+                todayKey,
+                HijriSyncDatePolicy.Selection(darDate, "dar_alifta"),
+            )
+            outcome = "success"
+            reason = "date_corrected_to_dar_alifta_dar_overrides_esa"
+        } else {
+            outcome = "success"
+            reason = "date_applied_source_${selection.source}_dar_comparison_$comparisonOutcome"
+        }
         Result.success()
             }
         } catch (error: Exception) {
@@ -420,10 +444,10 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val correctionKey = "$todayKey:${date.day}-${date.month}-${date.year}"
         val preferenceKey = key(KEY_LAST_NOTIFIED_CORRECTION)
         if (prefs.getString(preferenceKey, null) == correctionKey) return
-        val body = if (source == "user_confirmation") {
-            "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق التأكيد اليدوي المحفوظ."
-        } else {
-            "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق جدول هيئة المساحة السنوي."
+        val body = when (source) {
+            "user_confirmation" -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق التأكيد اليدوي المحفوظ."
+            "dar_alifta" -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق دار الإفتاء المصرية."
+            else -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق جدول هيئة المساحة السنوي."
         }
         prefs.edit().putString(preferenceKey, correctionKey).apply()
         showSystemNotification(

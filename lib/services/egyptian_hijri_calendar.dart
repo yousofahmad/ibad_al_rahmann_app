@@ -131,10 +131,18 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   EgyptianHijriCalendar._();
   static const assetPath = 'assets/data/egyptian_hijri_calendar.json';
   static const sourceName = 'الهيئة المصرية العامة للمساحة';
+  static const darSourceName = 'دار الإفتاء المصرية';
   static const sourceUrl = 'https://www.esa.gov.eg/monthlymwaket.aspx';
   static const city = 'القاهرة';
   static final instance = EgyptianHijriCalendar._();
   Map<String, EgyptianHijriDate> _survey = const {};
+  // Fresh Dar Al-Ifta values that override the Survey row for their civil
+  // day. Dar Al-Ifta issues the crescent sighting, so for the Egyptian
+  // system a fresh Dar value is authoritative when it differs from the
+  // precomputed Survey row (Yousef, Dec 9 2026). Overrides are in-memory
+  // only: they are re-derived on every sync and never written into [_survey],
+  // so the Survey table itself stays pure.
+  Map<String, EgyptianHijriDate> _darOverrides = const {};
   EgyptianHijriUserConfirmation? _confirmation;
   PendingHijriConfirmation? _pending;
   String? _deferredOn, _status, _error;
@@ -162,6 +170,7 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   String? get verificationStatus => _status;
   String? get lastError => _error;
   Map<String, EgyptianHijriDate> get surveyDates => _survey;
+  Map<String, EgyptianHijriDate> get darOverrides => _darOverrides;
   EgyptianHijriUserConfirmation? get userConfirmation => _confirmation;
   PendingHijriConfirmation? get pendingConfirmation => _pending;
   bool get shouldPromptConfirmation =>
@@ -171,6 +180,9 @@ class EgyptianHijriCalendar extends ChangeNotifier {
     final bundled =
         parseJson(await (bundle ?? rootBundle).loadString(assetPath));
     _survey = bundled;
+    // A Dar override from a previous run is stale until the first sync
+    // after this start re-derives it; never display it before then.
+    _darOverrides = const {};
     _bundleLastDate = _maxCivilDate(bundled);
     _initialized = true;
     _pending = null;
@@ -268,9 +280,13 @@ class EgyptianHijriCalendar extends ChangeNotifier {
   }
 
   EgyptianHijriDate? lookup(DateTime date) =>
-      _confirmation?.lookup(date) ?? _survey[civilKey(date)];
+      _confirmation?.lookup(date) ??
+      _darOverrides[civilKey(date)] ??
+      _survey[civilKey(date)];
   String dateSourceLabel(DateTime date) => _confirmation?.lookup(date) != null
       ? 'بتأكيد المستخدم'
+      : _darOverrides.containsKey(civilKey(date))
+      ? darSourceName
       : (_survey.containsKey(civilKey(date)) ? sourceName : 'غير متاح');
 
   EgyptianHijriDate? choiceForAdjustment(
@@ -323,8 +339,10 @@ class EgyptianHijriCalendar extends ChangeNotifier {
     PendingHijriConfirmation? pending,
     String? status,
     String? error,
+    Map<String, EgyptianHijriDate>? darOverrides,
   }) {
     _survey = Map.unmodifiable(survey);
+    _darOverrides = Map.unmodifiable(darOverrides ?? const {});
     _pending = pending;
     _initialized = true;
     _status = status;
@@ -334,6 +352,7 @@ class EgyptianHijriCalendar extends ChangeNotifier {
 
   void resetForTesting() {
     _survey = const {};
+    _darOverrides = const {};
     _bundleLastDate = null;
     _confirmation = null;
     _pending = null;

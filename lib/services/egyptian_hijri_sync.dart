@@ -8,8 +8,11 @@ import 'egyptian_hijri_calendar.dart';
 import 'egyptian_hijri_sources.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
-/// Compares observations; a disagreement is NOT proof that ESA is wrong.
-/// Only an explicit user confirmation can override the displayed ESA date.
+/// Dar Al-Ifta issues the crescent sighting, so for the Egyptian system a
+/// fresh Dar value for the civil day is authoritative: when it differs from
+/// the precomputed Survey row, the displayed date follows Dar (Yousef,
+/// Dec 9 2026). The Survey table is the backup when Dar is unavailable.
+/// Only an explicit user confirmation outranks Dar, until day 29.
 ///
 /// Result of one fixed night-update run (00:30, retry 01:30): whether the
 /// 01:30 retry is still needed. [needsRetry] is true when no fresh Dar
@@ -292,6 +295,10 @@ class EgyptianHijriSync {
         if (baseline == null) return null;
         final recheck = user?.recheckDue(today) ?? false;
         if (manual != null && !recheck) return null;
+        // Dar Al-Ifta already wins a source disagreement (Yousef, Dec 9
+        // 2026), so a prompt is only ever raised to re-check a manual
+        // confirmation at day 29 — never to ask which source is right.
+        if (!recheck) return null;
         if (!_confirmedDisagreement(
           state['disagreement'],
           key,
@@ -306,7 +313,7 @@ class EgyptianHijriSync {
           displayedDate: baseline,
           surveyDate: survey[key],
           darDate: dar,
-          reason: recheck ? 'manual_recheck' : 'sources_disagree',
+          reason: 'manual_recheck',
         );
       }
 
@@ -324,15 +331,18 @@ class EgyptianHijriSync {
           return 'تاريخ المساحة مطابق لآخر قراءة اليوم من دار الإفتاء.';
         }
         if (dar != null && survey[key] != null && survey[key] != dar) {
-          return 'قد يكون أحد المصدرين متأخرًا؛ نحتفظ بجدول المساحة ونعيد التحقق في مزامنة لاحقة.';
+          return 'تاريخ دار الإفتاء هو المعتمد؛ جدول المساحة يختلف عنه اليوم.';
         }
         return 'جدول المساحة محفوظ؛ لم تكتمل مراجعة المصدر الآخر لهذا اليوم.';
       }
 
+      // Fresh Dar override for today, filled in after the fetches below.
+      var darOverrides = <String, EgyptianHijriDate>{};
       void publish() => calendar.replaceSnapshot(
         survey,
         pending: pending(),
         status: status(),
+        darOverrides: darOverrides,
         error: errors.isNotEmpty
             ? errors.join('; ')
             : (attempted
@@ -554,6 +564,15 @@ class EgyptianHijriSync {
         now,
         freshPair: freshDar && freshSurvey,
       );
+      // Dar Al-Ifta is authoritative for the Egyptian system (Yousef,
+      // Dec 9 2026): a fresh Dar value for today overrides the Survey row
+      // for display. The disagreement is still observed above (diagnostics
+      // and the manual-confirmation recheck), but it no longer prompts.
+      // The Survey table itself is never rewritten; the override lives in
+      // the calendar snapshot and is re-derived on every sync.
+      final darOverride =
+          dar != null && survey[key] != null && survey[key] != dar;
+      if (darOverride) darOverrides = {key: dar};
       canPrompt =
           freshDar && freshSurvey ||
           !attempted &&
@@ -578,18 +597,25 @@ class EgyptianHijriSync {
       completionReason = errors.isEmpty
           ? (attempted ? 'source_checks_completed' : 'no_source_due')
           : 'source_errors_${errors.length}';
+      // The date actually displayed after this refresh.
+      final effectiveDate =
+          calendar.userConfirmation?.lookup(today) ??
+          darOverrides[key] ??
+          survey[key];
       AppLogger.logEvent('EgyptianHijriSync', 'sync_decision', {
         'civilDate': key,
         'outcome': outcome,
         'reason': completionReason,
         'selectedSource': calendar.userConfirmation?.lookup(today) != null
             ? 'user_confirmation'
+            : darOverride
+            ? 'dar_alifta'
             : survey[key] != null
             ? 'survey_authority_annual_calendar'
             : dar != null
             ? 'dar_alifta_daily_comparison_only'
             : 'unavailable',
-        if (survey[key] != null) 'selectedDate': survey[key]!.toJson(),
+        if (effectiveDate != null) 'selectedDate': effectiveDate.toJson(),
         'attemptedSources': attempted,
         'darAvailable': dar != null,
         'surveyAvailable': survey[key] != null,

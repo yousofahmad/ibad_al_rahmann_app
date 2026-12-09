@@ -187,7 +187,10 @@ Future<Map<String, dynamic>> _savedState() async {
       as Map<String, dynamic>;
 }
 
-Future<void> _makePending(FakeSources source) async {
+Future<void> _makeDisagreement(FakeSources source) async {
+  // Two observations one hour apart. Since Dec 9 2026 (Yousef's decision)
+  // a source disagreement no longer raises a confirmation prompt — Dar
+  // Al-Ifta already applies — so this only records the disagreement.
   await _seed(_state());
   await _refreshAt(source, _now);
   await _refreshAt(source, _now.add(EgyptianHijriSync.minConfirmationInterval));
@@ -201,13 +204,17 @@ void main() {
   });
 
   test(
-    'first ESA=8 and Dar=7 observation is not immediately actionable',
+    'first Dar=7 vs ESA=8 observation applies Dar at once, no prompt',
     () async {
       final source = FakeSources();
       await _seed(_state());
       await _refresh(source);
       final calendar = EgyptianHijriCalendar.instance;
-      expect(calendar.lookup(_now)?.hDay, 8);
+      expect(calendar.lookup(_now)?.hDay, 7);
+      expect(
+        calendar.dateSourceLabel(_now),
+        EgyptianHijriCalendar.darSourceName,
+      );
       expect(calendar.pendingConfirmation, isNull);
       expect(calendar.shouldPromptConfirmation, isFalse);
       expect((await _savedState())['disagreement']['checks'], 1);
@@ -215,10 +222,10 @@ void main() {
   );
 
   test(
-    'confirm displayed 8 with adjustment 0 stores 8 and manual lookup wins',
+    'confirm displayed 7 with adjustment 0 stores 7 and manual lookup wins',
     () async {
       final source = FakeSources();
-      await _makePending(source);
+      await _makeDisagreement(source);
       final engine = EgyptianHijriSync(
         sources: source,
         clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
@@ -229,7 +236,7 @@ void main() {
         displayedDate: calendar.lookup(_now)!,
         adjustment: 0,
       );
-      expect(calendar.lookup(_now)?.hDay, 8);
+      expect(calendar.lookup(_now)?.hDay, 7);
       expect(calendar.dateSourceLabel(_now), 'بتأكيد المستخدم');
       expect(calendar.userConfirmation, isNotNull);
       final prefs = await SharedPreferences.getInstance();
@@ -239,30 +246,31 @@ void main() {
   );
 
   test(
-    'adjustments -1/+1 choose 7/9, but manual continuation stops at 29',
+    'adjustments -1/+1 choose 6/8, but manual continuation stops at 29',
     () async {
       final source = FakeSources();
-      await _makePending(source);
+      await _makeDisagreement(source);
       final engine = EgyptianHijriSync(
         sources: source,
         clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
       );
       final c = EgyptianHijriCalendar.instance;
-      final displayed = c.pendingConfirmation!.displayedDate;
-      expect(c.choiceForAdjustment(_now, displayed, -1)!.hDay, 7);
-      expect(c.choiceForAdjustment(_now, displayed, 1)!.hDay, 9);
+      final displayed = c.lookup(_now)!;
+      expect(c.choiceForAdjustment(_now, displayed, -1)!.hDay, 6);
+      expect(c.choiceForAdjustment(_now, displayed, 1)!.hDay, 8);
       await engine.confirmDate(
         civilDate: _now,
         displayedDate: displayed,
         adjustment: 0,
       );
-      expect(c.userConfirmation!.lookup(DateTime.utc(2026, 11, 9))!.hDay, 29);
-      expect(c.userConfirmation!.lookup(DateTime.utc(2026, 11, 10)), isNull);
+      expect(c.userConfirmation!.lookup(DateTime.utc(2026, 11, 9))!.hDay, 28);
+      expect(c.userConfirmation!.lookup(DateTime.utc(2026, 11, 10))!.hDay, 29);
+      expect(c.userConfirmation!.lookup(DateTime.utc(2026, 11, 11)), isNull);
     },
   );
 
   test(
-    'day 29 confirmation does not repeat today; expiry waits for persistent disagreement',
+    'day 29 manual confirmation holds until expiry; recheck follows persistent disagreement',
     () async {
       final source = FakeSources(annualDay: 29, darDay: 28, monthDay: 29);
       await _seed(_state());
@@ -272,10 +280,12 @@ void main() {
         _now.add(EgyptianHijriSync.minConfirmationInterval),
       );
       final c = EgyptianHijriCalendar.instance;
-      expect(c.pendingConfirmation, isNotNull);
+      // Dar (28) already applies; no prompt is raised for the disagreement.
+      expect(c.lookup(_now)?.hDay, 28);
+      expect(c.pendingConfirmation, isNull);
       await engine.confirmDate(
         civilDate: _now,
-        displayedDate: c.pendingConfirmation!.displayedDate,
+        displayedDate: c.lookup(_now)!,
         adjustment: 0,
       );
       expect(c.pendingConfirmation, isNull);
@@ -332,7 +342,7 @@ void main() {
   );
 
   test(
-    'forced refresh reloads a successful annual ESA table and keeps it primary',
+    'forced refresh reloads a successful annual ESA table; Dar still decides the displayed day',
     () async {
       await _seed(
         _state(
@@ -348,10 +358,10 @@ void main() {
         force: true,
       );
       expect(source.annualCalls, 1);
-      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 9);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
       expect(
         EgyptianHijriCalendar.instance.dateSourceLabel(_now),
-        EgyptianHijriCalendar.sourceName,
+        EgyptianHijriCalendar.darSourceName,
       );
       expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
       expect((await _savedState())['survey'].length, 365);
@@ -418,7 +428,7 @@ void main() {
     'confirmation survives restart before network and annual state cannot overwrite independent manual key',
     () async {
       final source = FakeSources();
-      await _makePending(source);
+      await _makeDisagreement(source);
       final first = EgyptianHijriSync(
         sources: source,
         clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
@@ -439,34 +449,54 @@ void main() {
       state['annualYear'] = 2025;
       await prefs.setString(EgyptianHijriSync.stateKey, jsonEncode(state));
       await _refresh(FakeSources());
-      expect(c.lookup(_now)?.hDay, 8);
+      expect(c.lookup(_now)?.hDay, 7);
     },
   );
 
   test(
-    'manual confirmation expired never extrapolates and defer persists the civil date',
+    'manual recheck pending can be deferred; defer persists the civil date',
     () async {
-      final source = FakeSources();
-      await _makePending(source);
+      // Build a manual confirmation, then advance to its day-29 recheck.
+      final source = FakeSources(annualDay: 29, darDay: 28, monthDay: 29);
+      await _seed(_state());
+      await _refreshAt(source, _now);
       final engine = EgyptianHijriSync(
         sources: source,
-        clock: () => _now.add(const Duration(hours: 1)),
+        clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
       );
       final c = EgyptianHijriCalendar.instance;
-      await engine.deferConfirmation();
+      await engine.confirmDate(
+        civilDate: _now,
+        displayedDate: c.lookup(_now)!,
+        adjustment: 0,
+      );
+      final tomorrow = DateTime.utc(2026, 10, 20);
+      final tomorrowSource = FakeSources(
+        annualDay: 30,
+        darDay: 30,
+        monthDay: 30,
+      );
+      await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 12)));
+      await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 13)));
+      expect(c.pendingConfirmation?.reason, 'manual_recheck');
+      final deferEngine = EgyptianHijriSync(
+        sources: tomorrowSource,
+        clock: () => tomorrow.add(const Duration(hours: 13)),
+      );
+      await deferEngine.deferConfirmation();
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(egyptianHijriDeferredKey), _key(_now));
+      expect(prefs.getString(egyptianHijriDeferredKey), _key(tomorrow));
       expect(c.shouldPromptConfirmation, isFalse);
-      expect(c.userConfirmation, isNull);
     },
   );
   test(
-    'same disagreement needs two fresh observations one hour apart',
+    'same disagreement still needs two fresh observations, but Dar already applies and no prompt appears',
     () async {
       final source = FakeSources();
       await _seed(_state());
       await _refreshAt(source, _now);
       expect((await _savedState())['disagreement']['checks'], 1);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
       await _refreshAt(
         source,
         _now.add(const Duration(minutes: 59)),
@@ -476,10 +506,8 @@ void main() {
       await _refreshAt(source, _now.add(const Duration(hours: 1)), force: true);
       final state = await _savedState();
       expect(state['disagreement']['checks'], 2);
-      expect(
-        EgyptianHijriCalendar.instance.pendingConfirmation?.reason,
-        'sources_disagree',
-      );
+      expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
     },
   );
 
@@ -607,7 +635,7 @@ void main() {
     'restart does not publish old confirmed disagreement before a fresh match',
     () async {
       final source = FakeSources();
-      await _makePending(source);
+      await _makeDisagreement(source);
       final calendar = EgyptianHijriCalendar.instance;
       calendar.resetForTesting();
       await calendar.initialize();

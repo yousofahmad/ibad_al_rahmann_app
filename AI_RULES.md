@@ -146,13 +146,13 @@
 - If a user records, toggles, or confirms Isha between 00:00:00 (midnight) and today's Fajr: the prayer MUST be recorded under yesterday's log (`prayer_focus_log_$yesterdayKey`), NEVER under the upcoming unarrived Isha of the new civil day — preserving streak, stats, and today's upcoming Isha.
 - The daily accountability reset transitions at Fajr, never at midnight and never at Maghrib.
 
-## 27. **التاريخ المصري في النتيجة وصفحة المواقيت — تأكيد المستخدم**:
-    - لهذا النطاق تحديدًا، جدول الهيئة المصرية العامة للمساحة هو الأساس الوطني الموحد، ولا يوجد اختيار محافظة ولا جلب مواقيت من المصدر.
-    - اختلاف قراءة دار الإفتاء لا يثبت خطأ الهيئة: قد تتأخر أي خدمة في التحديث، ولا تُفترض ساعة تحديث موثقة دون دليل.
-    - الاختلاف الأول لا يغير التاريخ ولا يحفظ تصحيحًا ولا يطلب تأكيدًا؛ تعاد مقارنة المصدرين لاحقًا. لا يُطلب التأكيد إلا بعد نجاح مقارنتين مستقلتين لنفس اليوم وزوج القيم بفاصل ساعة على الأقل؛ الذاكرة والضغط المتكرر وفشل الشبكة لا تثبت الاستمرار، وزوال الاختلاف يمسح الاشتباه.
-    - عند استمرار الاختلاف فقط يُطلب تأكيد المعروض أو أقل/أكثر بيوم بالقيم الصريحة. يُحفظ الاختيار مستقلاً ويُتبع حتى يوم 29، وعنده يعاد التحقق؛ التأكيد الجديد مشروط باستمرار الاختلاف لا بمجرد بلوغ 29. لا يُمدد التصحيح عبر حد شهر مفترض ولا تستعمل مكتبة هجري لهذا النطاق.
-    - هذه القاعدة تعلو قواعد ICU والإزاحات العامة للشاشتين فقط؛ لا تتغير حسابات الصلاة والإشعارات وودجت أندرويد.
-    - هذه القاعدة تخص نطاق عرض النتيجة وصفحة المواقيت فقط. أما تواريخ الإشعارات الهجرية فدار الإفتاء هي الأساس عند الاتصال بالإنترنت — انظر القاعدة 31.
+## 27. **التاريخ المصري في النتيجة وصفحة المواقيت — دار الإفتاء هي الأساس**:
+    - لهذا النطاق تحديدًا، دار الإفتاء المصرية هي الأساس: هي التي تصدر رؤية الهلال، فإذا اختلفت قراءتها عن جدول الهيئة المصرية العامة للمساحة فقراءة دار الإفتاء هي الصحيحة وجدول المساحة هو المخطئ (قرار يوسف، 9 ديسمبر 2026). جدول المساحة هو النسخة الاحتياطية المحسوبة مسبقًا، ويُعتمد فقط عند تعذر الوصول لدار الإفتاء.
+    - لا يوجد اختيار محافظة ولا جلب مواقيت من المصدر.
+    - عند اختلاف المصدرين، يُطبق تاريخ دار الإفتاء فورًا على المعروض دون انتظار تأكيد المستخدم؛ يُسجل الاختلاف في اللوج (sourcesDisagree) ويُعاد التحقق في المزامنة التالية. لا تُطلب شاشة تأكيد بسبب اختلاف المصدرين.
+    - تأكيد المستخدم اليدوي فقط يعلو دار الإفتاء: يُحفظ الاختيار مستقلاً ويُتبع حتى يوم 29، وعنده يعاد التحقق؛ التأكيد الجديد مشروط باستمرار الاختلاف لا بمجرد بلوغ 29. لا يُمدد التصحيح عبر حد شهر مفترض ولا تستعمل مكتبة هجري لهذا النطاق.
+    - هذه القاعدة تعلو قواعد ICU والإزاحات العامة للشاشتين فقط؛ لا تتغير حسابات الصلاة وودجت أندرويد.
+    - هذه القاعدة تخص نطاق عرض النتيجة وصفحة المواقيت وتواريخ الإشعارات الهجرية معًا — انظر القاعدة 31.
 
 ## 28. Background Diagnostics, Privacy & Worktree Preservation (تأكيد المستخدم)
 - Any important scheduled, background, asynchronous, network, download, sync, image-export, widget, notification, or recovery operation that can be delayed, interrupted, retried, or fail MUST write useful diagnostic events to the app log. At minimum, record the operation/source and trigger, the requested/expected schedule time when one exists, actual start and finish times, elapsed duration, outcome, a safe failure reason, and retry/backoff information when applicable. Distinguish a requested schedule from the platform's actual delivery time; never imply an exact run time where Android only provides best-effort scheduling.
@@ -172,14 +172,15 @@
 - If the screen is off when an overlay fires, the overlay is armed (window added with `FLAG_SHOW_WHEN_LOCKED`, retained by WindowManager) and appears when the user turns the screen on; a pending-overlay record (60-minute expiry) is consumed by `ScreenUnlockReceiver` on screen-on as a safety net.
 - The phone may be in a pocket — a self-waking screen is a defect, not a feature.
 
-## 31. Dar Al-Ifta Primary for NOTIFICATION Hijri Dates Only
-- For notification Hijri dates only, Dar Al-Ifta is primary when online: a fresh Dar value for the exact civil day overrides the Survey Authority row. The Survey table is the backup.
+## 31. Dar Al-Ifta Primary for Egyptian Hijri Dates (Display + Notifications)
+- Dar Al-Ifta is primary when online, for display AND notification Hijri dates: a fresh Dar value for the exact civil day overrides the Survey Authority row. The Survey table is the backup.
 - Past the end of the loaded table only, continue the month's days from the latest verified Dar observation (`dar_bridge`), never assuming a 30-day month — a day-29 anchor leaves the next day unknown (strict null). Interior gaps stay strict null.
-- This does NOT change the calendar / prayer-times display scope (Rule 27: the Survey table remains authoritative there).
+- (Dec 9 2026, Yousef's decision: Dar issues the crescent sighting, so a disagreement means Dar is right and Survey is wrong. This supersedes the old Rule 27 behaviour where Survey stayed displayed and the user was asked to confirm.)
 
 ## 32. Fixed Night Update from BOTH Sources, 00:30 + 01:30 Retry
 - A fixed night update runs at 00:30 with a 01:30 retry, refreshing from BOTH Dar Al-Ifta (daily date) and the Survey Authority (annual/monthly table) and writing both into the Dart sync state, so the midnight notification-scheduling run sees fresh values.
 - The 00:30 fetch decides day 30 vs the new month (day-29 check); the 01:30 retry covers a late Dar update or a failed first fetch.
+- On device boot (BOOT_COMPLETED), the native Hijri worker runs in the background without opening the app and applies the same Dar-wins rule, so a phone that was off overnight still shows the correct date in the morning (verified in the Dec 9 log: the worker ran 1 second after boot).
 
 ## 33. Nekhtem Ayah Overlay — Opt-in, Never Wakes the Screen, Manual ✓ Only
 - The ayah overlay (Nekhtem / الحفظ والتسميع) is OPT-IN and OFF by default (`nekhtem_overlay_enabled`, default false). It must NEVER wake the screen: it arms while the screen is off and appears when the user opens the screen himself, same as the صلاتي overlay.
