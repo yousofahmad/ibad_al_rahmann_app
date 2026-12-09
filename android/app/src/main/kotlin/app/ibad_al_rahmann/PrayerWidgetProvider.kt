@@ -102,7 +102,7 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
 
         isCountingUp = now >= targetEpoch
 
-        val statusText = if (isCountingUp) "مضى على $nextPrayerName" else "الصلاة القادمة: $nextPrayerName"
+        val statusText = if (isCountingUp) "مضى على $nextPrayerName" else "متبقي على $nextPrayerName"
         views.setTextViewText(R.id.tv_prayer_name, toArabicDigits(statusText))
 
         val timeDifference = targetEpoch - now

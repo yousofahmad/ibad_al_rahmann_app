@@ -757,7 +757,7 @@ class PrayerNotificationService : Service() {
         }
 
         val isCountingUp = now >= targetEpoch
-        val statusName = if (isCountingUp) "مضى على $targetName" else "الصلاة القادمة: $targetName"
+        val statusName = if (isCountingUp) "مضى على $targetName" else "متبقي على $targetName"
         
         val hijriStr = NativePrayerManager.getHijriDate(this)
         val flutterPrefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)

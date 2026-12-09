@@ -5,10 +5,15 @@
      second row — the Hijri date — was clipped away entirely. A collapsed
      notification simply has no room for a second row.
      This single row keeps everything visible: the prayer name takes the
-     remaining space (0dp + weight=1, ellipsizes), the countdown has a
-     guaranteed minWidth (104dp fits the longest "-10:00:00") so it can
-     NEVER clip, and the Hijri date stays on the same row (wrap_content,
-     ellipsizes only if the row is very tight). The countdown is the
+     remaining space (0dp + weight=1, ellipsizes), the countdown takes only
+     its own text width (wrap_content, NO minWidth — a fixed minWidth
+     reserved dead space next to short numbers and squeezed the name),
+     and the Hijri date stays on the same row (wrap_content, ellipsizes
+     only if the row is very tight). The countdown still never clips: in
+     this row it is measured at its natural text width first and the name
+     (weight=1) absorbs whatever is left. Root padding and gaps are kept
+     tight (8dp / 2dp / 4dp) so the countdown has the widest possible
+     room when its text is long ("-10:00:00"). The countdown is the
      priority; name and date may ellipsize, but nothing may disappear. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
@@ -17,7 +22,7 @@
     android:minHeight="64dp"
     android:background="@drawable/bg_notification_rounded"
     android:layoutDirection="rtl"
-    android:paddingHorizontal="12dp"
+    android:paddingHorizontal="8dp"
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
     android:orientation="horizontal"
@@ -39,13 +44,12 @@
         android:id="@+id/tv_next_prayer_countdown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="2dp"
         android:countDown="true"
         android:textColor="#D0A871"
         android:textDirection="ltr"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:minWidth="104dp"
         android:maxLines="1"
         android:gravity="center" />
 
@@ -53,7 +57,7 @@
         android:id="@+id/tv_hijri_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="4dp"
         android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#D0A871"
         android:textDirection="locale"

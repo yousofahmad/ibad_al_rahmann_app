@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="الفجر متبقي:"
+                android:text="متبقي على الفجر"
                 android:textColor="@color/widget_text_primary"
                 android:textDirection="locale"
                 android:textSize="16sp"
@@ -41,14 +41,13 @@
                 android:id="@+id/tv_next_prayer_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="2dp"
                 android:countDown="true"
                 android:gravity="center"
                 android:textColor="@color/widget_text_primary"
                 android:textDirection="ltr"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:minWidth="110dp"
                 android:maxLines="1" />
         </LinearLayout>
 
