@@ -210,14 +210,23 @@ class AlarmReceiver : BroadcastReceiver() {
         // ── Post-Fajr verify ─────────────────────────────────────────────
         // ~2 min after the Fajr that 100 covers: if the "Fajr adhan fired"
         // marker is absent (or older than this Fajr), the adhan was silently
-        // dropped — fire it late instead of missing Fajr entirely (Dec 9
-        // 2026: 100 armed + verified at 00:01, never fired, no cancel or
-        // reboot). No notification — this alarm is purely a verification.
-        // The expected Fajr epoch rides in the payload
+        // dropped (Dec 9 2026: 100 armed + verified at 00:01, never fired,
+        // no cancel or reboot). The adhan is NEVER fired late — Yousef's
+        // decision Dec 9 2026: a late adhan could be mistaken for the next
+        // prayer. Instead, show the صلاتي prayer-focus overlay for Fajr
+        // SILENTLY: the same PrayerFocusOverlay.show() call the adhan
+        // branch makes (same overlay, same صلّيت / snooze buttons, same
+        // 60-min expiry + watchdog) — no adhan audio, no notification.
+        // If the adhan DID fire, do nothing: the normal overlay +
+        // watchdog already cover it. Guarded by the Fajr mode: if the
+        // user disabled the Fajr adhan after the verify was armed, no
+        // overlay shows. The expected Fajr epoch rides in the payload
         // ("postfajr_verify:<epochMs>"). The marker is the existing
         // "alarm_100_last_fired_ms" (AzkarNativePrefs), written by the
-        // adhan branch whenever 100 fires. Diagnostics: the check time is
-        // persisted for the صلاتي diagnostics, like the pre-Fajr check.
+        // adhan branch whenever 100 fires — the fallback deliberately does
+        // NOT write it, so a later check can still see the adhan missing.
+        // Diagnostics: the check time is persisted for the صلاتي
+        // diagnostics, like the pre-Fajr check.
         if (alarmId == NativePrayerScheduler.POST_FAJR_VERIFY_ALARM_ID) {
             try {
                 val expectedFajr = payload.substringAfter("postfajr_verify:", "").toLongOrNull()
@@ -228,13 +237,14 @@ class AlarmReceiver : BroadcastReceiver() {
                 val fired = expectedFajr != null && lastFired >= expectedFajr - 60_000L
                 if (fired) {
                     NativeLogger.log(context, "Post-Fajr verify: Fajr adhan fired OK (expected $expectedFajr, marker $lastFired).")
+                } else if (expectedFajr == null) {
+                    NativeLogger.log(context, "Post-Fajr verify: cannot verify — expected Fajr epoch missing from payload")
+                } else if (NativePrayerScheduler.adhanMode(context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE), "Fajr") == "none") {
+                    NativeLogger.log(context, "Post-Fajr verify: Fajr adhan (100) did NOT fire for $expectedFajr, but Fajr adhan is disabled (mode none) — no overlay")
                 } else {
-                    NativeLogger.log(context, "Post-Fajr verify: Fajr adhan (100) did NOT fire (expected $expectedFajr, marker $lastFired) — firing late")
-                    if (expectedFajr != null) {
-                        NativePrayerScheduler.fireFajrAdhanLate(context, expectedFajr)
-                    } else {
-                        NativeLogger.log(context, "Post-Fajr verify: cannot fire late — expected Fajr epoch missing from payload")
-                    }
+                    NativeLogger.log(context, "Post-Fajr verify: Fajr adhan (100) did NOT fire (expected $expectedFajr, marker $lastFired) — showing صلاتي overlay (no audio)")
+                    try { PrayerFocusOverlay.show(context, "الفجر", 100) }
+                    catch (e: Exception) { NativeLogger.log(context, "Post-Fajr verify overlay ERROR: $e") }
                 }
             } catch (e: Exception) {
                 NativeLogger.log(context, "Post-Fajr verify failed: ${e.javaClass.simpleName}: ${e.message}")
