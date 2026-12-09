@@ -207,6 +207,41 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         
+        // ── Post-Fajr verify ─────────────────────────────────────────────
+        // ~2 min after the Fajr that 100 covers: if the "Fajr adhan fired"
+        // marker is absent (or older than this Fajr), the adhan was silently
+        // dropped — fire it late instead of missing Fajr entirely (Dec 9
+        // 2026: 100 armed + verified at 00:01, never fired, no cancel or
+        // reboot). No notification — this alarm is purely a verification.
+        // The expected Fajr epoch rides in the payload
+        // ("postfajr_verify:<epochMs>"). The marker is the existing
+        // "alarm_100_last_fired_ms" (AzkarNativePrefs), written by the
+        // adhan branch whenever 100 fires. Diagnostics: the check time is
+        // persisted for the صلاتي diagnostics, like the pre-Fajr check.
+        if (alarmId == NativePrayerScheduler.POST_FAJR_VERIFY_ALARM_ID) {
+            try {
+                val expectedFajr = payload.substringAfter("postfajr_verify:", "").toLongOrNull()
+                val lastFired = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                    .getLong("alarm_100_last_fired_ms", 0L)
+                context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                    .edit().putLong("flutter.last_postfajr_check_ms", System.currentTimeMillis()).apply()
+                val fired = expectedFajr != null && lastFired >= expectedFajr - 60_000L
+                if (fired) {
+                    NativeLogger.log(context, "Post-Fajr verify: Fajr adhan fired OK (expected $expectedFajr, marker $lastFired).")
+                } else {
+                    NativeLogger.log(context, "Post-Fajr verify: Fajr adhan (100) did NOT fire (expected $expectedFajr, marker $lastFired) — firing late")
+                    if (expectedFajr != null) {
+                        NativePrayerScheduler.fireFajrAdhanLate(context, expectedFajr)
+                    } else {
+                        NativeLogger.log(context, "Post-Fajr verify: cannot fire late — expected Fajr epoch missing from payload")
+                    }
+                }
+            } catch (e: Exception) {
+                NativeLogger.log(context, "Post-Fajr verify failed: ${e.javaClass.simpleName}: ${e.message}")
+            }
+            return
+        }
+        
         // ── Prayer Focus Snooze Overlay (Doze-proof wakeup) ──
         if (intent.getBooleanExtra("is_snooze_overlay", false) || payload == "snooze_focus_overlay") {
             val prayerName = intent.getStringExtra("snooze_prayer_name") ?: "الصلاة"

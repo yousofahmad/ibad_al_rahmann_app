@@ -40,6 +40,16 @@ object NativePrayerScheduler {
     const val PRE_FAJR_SELF_CHECK_ALARM_ID = 874332
     private const val PRE_FAJR_CHECK_BEFORE_MS = 30 * 60 * 1000L
 
+    // Post-Fajr verify (Dec 9 2026: alarm 100 was armed and verified at
+    // 00:01 yet never fired, while 3000/6000 and Dhuhr 101 fired normally;
+    // no cancel/reboot in between — a silent AlarmManager drop). ~2 min
+    // after the Fajr that 100 covers, AlarmReceiver checks the existing
+    // "alarm_100_last_fired_ms" marker and fires the adhan late if it
+    // is absent. ID 874333 sits next to the pre-Fajr check (874332) and
+    // collides with nothing (same list as above).
+    const val POST_FAJR_VERIFY_ALARM_ID = 874333
+    private const val POST_FAJR_VERIFY_AFTER_MS = 2 * 60 * 1000L
+
     // Coalescing debounce: never discard a settings change. The delayed call reads
     // SharedPreferences at execution time, so it always schedules the latest config.
     @Volatile private var lastScheduleMs = 0L
@@ -413,18 +423,25 @@ object NativePrayerScheduler {
         }
 
         // ── PRE-FAJR SELF-CHECK (Proposal #15) ───────────────────────────
-        // A verification ~30 min before the next Fajr that re-runs
+        // A verification ~30 min before the Fajr that 100 covers, re-running
         // scheduleToday if alarm 100 is missing, so a lost midnight
         // refresh is healed before Fajr instead of only being noticed
         // afterwards (banner). Armed on every engine run — FLAG_UPDATE_CURRENT
-        // replaces the previous day's check — and handled in AlarmReceiver
+        // replaces the previous check — and handled in AlarmReceiver
         // (no notification, just the check). Skipped when the Fajr adhan
         // is disabled (mode "none"): there is nothing to heal. A stale
         // boot-restore is harmless: MainActivity.scheduleAlarmInternal
         // drops specific-date alarms more than 1 min past, and the boot
         // path runs scheduleToday, which re-arms a fresh check.
-        if (tomorrowFajrEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
-            val checkEpoch = (tomorrowFajrEpoch / 60_000L) * 60_000L - PRE_FAJR_CHECK_BEFORE_MS
+        // BUG FIX (Dec 9 2026): the check used to arm for tomorrowFajrEpoch
+        // (the NEXT day's Fajr), so the 00:01 midnight refresh replaced the
+        // same-day check with the next day's before it ever fired — on Dec 9
+        // it was armed 3x for Dec 10 04:37 and never for Dec 9 04:37, and no
+        // "Pre-Fajr self-check: Fajr adhan (100) armed." line exists. It now
+        // tracks fajrAdhanEpoch (the Fajr 100 is actually scheduled for), so
+        // a midnight refresh can only replace a check that already fired.
+        if (fajrAdhanEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
+            val checkEpoch = (fajrAdhanEpoch / 60_000L) * 60_000L - PRE_FAJR_CHECK_BEFORE_MS
             if (checkEpoch > now) {
                 safeSchedule(
                     context, alarmManager,
@@ -437,7 +454,39 @@ object NativePrayerScheduler {
                     payload         = "prefajr_self_check",
                     audioPath       = null
                 )
-                NativeLogger.log(context, "Pre-Fajr self-check armed for $checkEpoch (next Fajr $tomorrowFajrEpoch)")
+                NativeLogger.log(context, "Pre-Fajr self-check armed for $checkEpoch (Fajr $fajrAdhanEpoch)")
+            }
+        }
+
+        // ── POST-FAJR VERIFY ─────────────────────────────────────────────
+        // Defense-in-depth for a silently dropped Fajr adhan (Dec 9 2026:
+        // 100 armed + verified at 00:01, never fired, no cancel/reboot;
+        // the pre-Fajr check above cannot catch this — its probe only
+        // proves the PendingIntent exists, not that AlarmManager delivers
+        // it). ~2 min after the Fajr that 100 covers, AlarmReceiver checks
+        // the "alarm_100_last_fired_ms" marker and fires the adhan late
+        // if it is absent (better late than missed). Armed on every engine
+        // run next to the pre-Fajr check; it always tracks fajrAdhanEpoch,
+        // so the midnight refresh can only replace a verify that already
+        // fired. Skipped when the Fajr adhan is disabled (mode "none").
+        // The expected Fajr epoch rides in the payload
+        // ("postfajr_verify:<epochMs>") so the handler knows which Fajr
+        // to verify without a prefs lookup.
+        if (fajrAdhanEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
+            val verifyEpoch = (fajrAdhanEpoch / 60_000L) * 60_000L + POST_FAJR_VERIFY_AFTER_MS
+            if (verifyEpoch > now) {
+                safeSchedule(
+                    context, alarmManager,
+                    id              = POST_FAJR_VERIFY_ALARM_ID,
+                    epochMs         = verifyEpoch,
+                    title           = "تحقق من أذان الفجر",
+                    body            = "تحقق من إطلاق أذان الفجر بعد موعده",
+                    soundName       = "silent_notif",
+                    customSoundName = null,
+                    payload         = "postfajr_verify:${(fajrAdhanEpoch / 60_000L) * 60_000L}",
+                    audioPath       = null
+                )
+                NativeLogger.log(context, "Post-Fajr verify armed for $verifyEpoch (Fajr $fajrAdhanEpoch)")
             }
         }
 
@@ -725,6 +774,47 @@ object NativePrayerScheduler {
             false
         } catch (_: Exception) {
             false
+        }
+    }
+
+    /**
+     * Late Fajr adhan: called by the post-Fajr verify (AlarmReceiver) when
+     * the Fajr adhan (100) demonstrably did not fire. Re-arms 100 for ~2
+     * seconds from now through the normal setAlarmClock path, so the
+     * receiver runs the full adhan flow (log, overlay, watchdog, widgets,
+     * notification + audio) — just late. Guarded by the Fajr mode: if the
+     * user disabled the Fajr adhan after the verify was armed, nothing
+     * fires. The rotating Fajr text and the user's adhan sound are reused
+     * so the late adhan sounds like the on-time one.
+     */
+    fun fireFajrAdhanLate(context: Context, expectedFajrEpoch: Long) {
+        try {
+            val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val mode = adhanMode(flutterPrefs, "Fajr")
+            if (mode == "none") {
+                NativeLogger.log(context, "Post-Fajr verify: Fajr adhan disabled (mode none) — not firing late")
+                return
+            }
+            val globalDefault = flutterPrefs.getString("flutter.adhan_muezzin_id", "nafis") ?: "nafis"
+            val adhanDirPath = context.getDir("flutter", Context.MODE_PRIVATE).absolutePath + "/adhan/"
+            val sound = flutterPrefs.getString("flutter.adhan_sound_Fajr", null) ?: globalDefault
+            val rotatingAdhan = PrayerNotificationTexts.rotatingText(context, "fajr")
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val fireAt = System.currentTimeMillis() + 2_000L
+            NativeLogger.log(context, "Post-Fajr verify: Fajr adhan (100) did NOT fire for $expectedFajrEpoch — firing late at $fireAt")
+            safeSchedule(
+                context, alarmManager,
+                id              = 100,
+                epochMs         = fireAt,
+                title           = rotatingAdhan?.first ?: "أذان الفجر",
+                body            = rotatingAdhan?.second ?: "من صلى الفجر في جماعة فهو في ذمة الله",
+                soundName       = if (mode == "silent_notif") "silent_notif" else sound,
+                customSoundName = sound,
+                payload         = "prayer",
+                audioPath       = adhanDirPath + sound + ".mp3"
+            )
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Post-Fajr verify: late Fajr adhan failed: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
