@@ -4,18 +4,18 @@
      did not fit the collapsed notification's fixed height (~64dp), so the
      second row — the Hijri date — was clipped away entirely. A collapsed
      notification simply has no room for a second row.
-     This single row keeps everything visible: the prayer name takes the
-     remaining space (0dp + weight=1, ellipsizes), the countdown takes only
-     its own text width (wrap_content, NO minWidth — a fixed minWidth
-     reserved dead space next to short numbers and squeezed the name),
-     and the Hijri date stays on the same row (wrap_content, ellipsizes
-     only if the row is very tight). The countdown still never clips: in
-     this row it is measured at its natural text width first and the name
-     (weight=1) absorbs whatever is left. Root padding and gaps are kept
-     tight (8dp / 2dp / 4dp) so the countdown has the widest possible
-     room when its text is long ("-10:00:00"). The countdown is the
-     priority; name and date may ellipsize, but nothing may disappear. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     Layout is a RelativeLayout on purpose: the countdown sits DEAD CENTER
+     (layout_centerInParent), the prayer name takes the start side and the
+     Hijri date the end side, each stretching from its parent edge to the
+     countdown with an 8dp gap — so the numbers are never stuck to the
+     date, and a long date (e.g. جمادى الآخرة) still has its own room.
+     The countdown still never clips: it is wrap_content at its natural
+     text width, and the side views ellipsize first. Sizes are kept small
+     on purpose (name 15sp / countdown 17sp / date 12sp) so the row fits
+     just right (مظبوط يدوبك) even with the longest date. The countdown
+     is the priority; name and date may ellipsize, but nothing may
+     disappear. -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -23,19 +23,19 @@
     android:background="@drawable/bg_notification_rounded"
     android:layoutDirection="rtl"
     android:paddingHorizontal="8dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp"
-    android:orientation="horizontal"
-    android:gravity="center_vertical">
+    android:paddingTop="9dp"
+    android:paddingBottom="9dp">
 
     <TextView
         android:id="@+id/tv_next_prayer_name"
-        android:layout_width="0dp"
-        android:layout_weight="1"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_alignParentStart="true"
+        android:layout_toStartOf="@id/tv_next_prayer_countdown"
+        android:layout_centerVertical="true"
         android:text="متبقي على الفجر"
         android:textColor="#D0A871"
-        android:textSize="14sp"
+        android:textSize="15sp"
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end" />
@@ -44,11 +44,13 @@
         android:id="@+id/tv_next_prayer_countdown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="2dp"
+        android:layout_centerInParent="true"
+        android:layout_marginStart="8dp"
+        android:layout_marginEnd="8dp"
         android:countDown="true"
         android:textColor="#D0A871"
         android:textDirection="ltr"
-        android:textSize="16sp"
+        android:textSize="17sp"
         android:textStyle="bold"
         android:maxLines="1"
         android:gravity="center" />
@@ -57,11 +59,13 @@
         android:id="@+id/tv_hijri_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
+        android:layout_alignParentEnd="true"
+        android:layout_toEndOf="@id/tv_next_prayer_countdown"
+        android:layout_centerVertical="true"
         android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#D0A871"
         android:textDirection="locale"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:maxLines="1"
         android:ellipsize="end" />
-</LinearLayout>
+</RelativeLayout>
