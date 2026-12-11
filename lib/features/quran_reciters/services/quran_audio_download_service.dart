@@ -204,6 +204,107 @@ class QuranAudioDownloadService extends ChangeNotifier {
     return count;
   }
 
+  /// Estimates the remaining whole-reciter download for [reciterId]:
+  /// how many surahs are still missing and approximately how many
+  /// bytes they will take. Shown to the user with a confirmation
+  /// before a bulk download starts (a whole reciter is hundreds of
+  /// MB; it must never start silently).
+  ///
+  /// The estimate is measured, not invented: up to three missing
+  /// surahs (preferring long ones, for a stable ratio) are HEAD-
+  /// requested and their real Content-Length is scaled by the bundled
+  /// index durations of all missing surahs. When HEAD is unavailable
+  /// it falls back to the average size of already-downloaded surahs.
+  /// `estimatedBytes` is null only when neither measurement worked —
+  /// the caller must then say the size is unknown, not guess.
+  Future<({int remaining, int? estimatedBytes})>
+  estimateWholeReciterDownload(String reciterId) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final missing = <int>[];
+    var downloadedBytes = 0;
+    var downloadedCount = 0;
+    for (var surah = 1; surah <= totalSurahs; surah++) {
+      final file = File(
+        '${dir.path}/quran_offline/$reciterId/${surah.toString().padLeft(3, '0')}.mp3',
+      );
+      if (await file.exists() && await file.length() > 0) {
+        downloadedBytes += await file.length();
+        downloadedCount++;
+      } else {
+        missing.add(surah);
+      }
+    }
+    if (missing.isEmpty) return (remaining: 0, estimatedBytes: 0);
+
+    // Durations from the bundled index (built-in reciters). Remote
+    // reciters have no index durations; the per-surah average below
+    // covers them.
+    final index = QuranAudioIndex.surahData[reciterId];
+    int durationOf(int surah) {
+      final raw = index?[surah.toString()]?['duration'];
+      return raw is num ? raw.toInt() : 0;
+    }
+
+    final missingDuration = missing.fold<int>(
+      0,
+      (sum, surah) => sum + durationOf(surah),
+    );
+
+    // Sample HEAD requests on the longest missing surahs.
+    if (missingDuration > 0) {
+      final byDuration = [...missing]
+        ..sort((a, b) => durationOf(b).compareTo(durationOf(a)));
+      var sampledBytes = 0;
+      var sampledDuration = 0;
+      for (final surah in byDuration.take(3)) {
+        final url = await _resolveSurahAudioUrl(reciterId, surah);
+        if (url == null) continue;
+        final length = await _headContentLength(url);
+        if (length != null && length > 0 && durationOf(surah) > 0) {
+          sampledBytes += length;
+          sampledDuration += durationOf(surah);
+        }
+      }
+      if (sampledBytes > 0 && sampledDuration > 0) {
+        final bytesPerSecond = sampledBytes / sampledDuration;
+        return (
+          remaining: missing.length,
+          estimatedBytes: (bytesPerSecond * missingDuration).round(),
+        );
+      }
+    }
+
+    // Fallback: average size of the surahs already on disk.
+    if (downloadedCount > 0) {
+      final average = downloadedBytes / downloadedCount;
+      return (
+        remaining: missing.length,
+        estimatedBytes: (average * missing.length).round(),
+      );
+    }
+
+    return (remaining: missing.length, estimatedBytes: null);
+  }
+
+  Future<int?> _headContentLength(String url) async {
+    final client = HttpClient();
+    try {
+      final request = await client
+          .headUrl(Uri.parse(url))
+          .timeout(const Duration(seconds: 10));
+      final response = await request.close().timeout(
+        const Duration(seconds: 10),
+      );
+      await response.drain<void>();
+      final length = response.contentLength;
+      return length > 0 ? length : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   /// Downloads all 114 surahs for [reciterId], sequentially, reusing the
   /// existing per-surah download ([downloadSurah] + the background
   /// download service, so each surah keeps its own notification and the

@@ -20,6 +20,7 @@ import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
+import 'package:ibad_al_rahmann/screens/widgets/nekhtem_settings_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -830,6 +831,12 @@ class _SettingsScreenState extends State<SettingsScreen>
               ],
             ),
           ),
+
+          // Nekhtem (ayah overlay) — the old «الحفظ والتسميع» screen
+          // was deleted 2026-12-11; the feature is the overlay only
+          // and its stats/downloads/settings live here.
+          _buildSectionHeader("نختم — آية عند فتح الهاتف"),
+          const NekhtemSettingsSection(),
 
           // 5. Backup & Data
           _buildSectionHeader("النسخ الاحتياطي والبيانات"),

@@ -82,6 +82,16 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     }
                 }
                 // ────────────────────────────────────────────────────────────
+                // ── Nekhtem overlay play state (Dec 11 2026) ────────────────
+                // Dart forwards verse-player state (loading / playing /
+                // idle / error) so the overlay play button is never
+                // silent: spinner while loading, pause icon while
+                // playing, red ring + Toast on error.
+                "nekhtemOverlayPlayState" -> {
+                    val state = call.argument<String>("state") ?: "idle"
+                    NekhtemOverlay.onPlayState(state)
+                    result.success(null)
+                }
                 "getLaunchPayload" -> {
                     result.success(MainActivity.getAndClearLaunchPayload())
                 }

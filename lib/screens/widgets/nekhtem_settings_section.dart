@@ -5,65 +5,37 @@ import 'package:quran/quran.dart' as quran;
 
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/repo/quran_repo.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/audio/reciter_dropdown.dart';
-import 'package:ibad_al_rahmann/features/quran/ui/widgets/audio/verse_player.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/verse_details_bottom_sheet.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/services/quran_audio_download_service.dart';
 import 'package:ibad_al_rahmann/screens/nekhtem_help_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/overlay_permission_tile.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_stats_service.dart';
 
-/// "الحفظ والتسميع" — the Nekhtem-style Wird section.
+/// Nekhtem settings section (2026-12-11 redesign).
 ///
-/// Gold theme ([AppColors.primaryGold]), [Navigator.push] navigation
-/// (no GoRouter in this app). Structure:
-/// * top "ابدأ من…" card with the last saved position + a big gold play
-///   button (plays from that position via the existing verse player);
-/// * surah + ayah pickers, reciter picker ([ReciterDropdown]), a
-///   per-surah download button and a "تحميل القارئ كاملاً" bulk button;
-/// * stats: today / week / month / since-start ayah counts, a letters
-///   card and the khatma progress bar (X / 6,236);
-/// * a manual "قرأت ✓" button — the ONLY thing that counts an ayah as
-///   read (not display, not audio playback, not scrolling);
-/// * settings: ayah-overlay opt-in (default off), the
-///   SYSTEM_ALERT_WINDOW permission tile, tafsir display, autoplay-next
-///   and after-ayah behaviour (stop / repeat / next — all three already
-///   supported by [VersePlayerCubit]: loop mode + auto-play-next).
-///
-/// NOTE (integration): [OverlayPermissionTile] is created by the overlay
-/// agent and [QuranAudioDownloadService.downloadWholeReciter] /
-/// [QuranAudioDownloadService.downloadedSurahCount] by the audio agent —
-/// they do not exist yet in this worktree, so `flutter analyze` flags
-/// them until those pieces land. They are used here exactly per the
-/// cross-agent contract and are NOT stubbed.
-class NekhtemScreen extends StatefulWidget {
-  const NekhtemScreen({
-    super.key,
-    this.initialSurah,
-    this.initialAyah,
-    this.autoPlay = false,
-  });
-
-  /// Open at this ayah instead of the saved position (used by the
-  /// `nekhtem_play:` queued payload from the native ayah overlay).
-  final int? initialSurah;
-  final int? initialAyah;
-
-  /// Play [initialSurah]:[initialAyah] as soon as the screen loads
-  /// (used by the `nekhtem_play:` queued payload).
-  final bool autoPlay;
+/// The «الحفظ والتسميع» screen was deleted by Yousef's decision:
+/// Nekhtem is the ayah overlay only, and everything that used to live
+/// on that screen — overlay enable + time window, position pickers,
+/// reciter + downloads (bulk download shows its size and asks for
+/// confirmation first), reading stats, tafsir book, after-ayah
+/// behaviour — lives here in Settings instead. Nothing was dropped.
+class NekhtemSettingsSection extends StatefulWidget {
+  const NekhtemSettingsSection({super.key});
 
   @override
-  State<NekhtemScreen> createState() => _NekhtemScreenState();
+  State<NekhtemSettingsSection> createState() =>
+      _NekhtemSettingsSectionState();
 }
 
 enum _AfterAyah { stop, repeat, next }
 
-class _NekhtemScreenState extends State<NekhtemScreen> {
+class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
   final NekhtemStatsService _statsService = NekhtemStatsService();
   late final VersePlayerCubit _cubit;
 
@@ -72,13 +44,18 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
   NekhtemStats? _stats;
   bool _loading = true;
   bool _overlayEnabled = false;
+  bool _windowEnabled = false;
+  int _windowStartMin = 7 * 60;
+  int _windowEndMin = 23 * 60;
   bool _showTafsir = false;
+  String _tafsirBookName = '';
   int _downloadedSurahs = 0;
 
   bool _bulkDownloading = false;
   bool _bulkCancelled = false;
   int _bulkDone = 0;
   int _bulkTotal = 0;
+  bool _estimatingSize = false;
 
   /// The id the audio download service keys files by: the reciter
   /// model's folder name (the service resolves URLs by `folderName`).
@@ -102,28 +79,17 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
   }
 
   Future<void> _load() async {
-    int surah;
-    int ayah;
-    if (widget.initialSurah != null && widget.initialAyah != null) {
-      surah = widget.initialSurah!;
-      ayah = widget.initialAyah!;
-      // Clamp defensively: a stale queued payload must not crash the screen.
-      if (surah < 1 || surah > 114) surah = 1;
-      final maxAyah = quran.getVerseCount(surah);
-      if (ayah < 1 || ayah > maxAyah) ayah = 1;
-      await _statsService.savePosition(surah: surah, ayah: ayah);
-    } else {
-      (surah, ayah) = await _statsService.getCurrentPosition();
-    }
+    final (surah, ayah) = await _statsService.getCurrentPosition();
     final stats = await _statsService.getStats();
     final overlayEnabled = await _statsService.isOverlayEnabled();
+    final window = await _statsService.getOverlayWindow();
     final showTafsir = await _statsService.isShowTafsir();
     int downloaded = 0;
     try {
-      downloaded = await QuranAudioDownloadService()
-          .downloadedSurahCount(_reciterDownloadId);
+      downloaded = await QuranAudioDownloadService().downloadedSurahCount(
+        _reciterDownloadId,
+      );
     } catch (_) {
-      // Storage unreadable (e.g. no offline dir yet): show 0, not a crash.
       downloaded = 0;
     }
     if (!mounted) return;
@@ -132,64 +98,124 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
       _ayah = ayah;
       _stats = stats;
       _overlayEnabled = overlayEnabled;
+      _windowEnabled = window.enabled;
+      _windowStartMin = window.startMin;
+      _windowEndMin = window.endMin;
       _showTafsir = showTafsir;
+      _tafsirBookName = _currentTafsirBookName();
       _downloadedSurahs = downloaded;
       _loading = false;
     });
-    if (widget.autoPlay) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _playFromPosition();
-      });
-    }
   }
 
-  Future<void> _refreshStats() async {
-    final stats = await _statsService.getStats();
-    if (!mounted) return;
-    setState(() => _stats = stats);
+  String _currentTafsirBookName() {
+    final id = TafsirHelper.getSelectedBookId();
+    for (final book in TafsirHelper.availableBooks) {
+      if (book.id == id) return book.displayName;
+    }
+    return TafsirHelper.defaultBooks.first.displayName;
   }
 
   Future<void> _changePosition(int surah, int ayah) async {
     await _statsService.savePosition(surah: surah, ayah: ayah);
+    if (!mounted) return;
     setState(() {
       _surah = surah;
       _ayah = ayah;
     });
   }
 
-  void _playFromPosition() {
-    _cubit.setVerse(
-      surahNumber: _surah,
-      verseNumber: _ayah,
-      fontFamily: 'UthmanicHafs',
-      verse: quran.getVerse(_surah, _ayah),
-    );
-    _cubit.showPlayer();
-    _cubit.initVerse(autoPlay: true);
+  String _formatMinutes(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    final period = h < 12 ? 'صباحاً' : 'مساءً';
+    final hour12 = h % 12 == 0 ? 12 : h % 12;
+    return '$hour12:${m.toString().padLeft(2, '0')} $period';
   }
 
-  Future<void> _onReadPressed() async {
-    final surah = _surah;
-    final ayah = _ayah;
-    await _statsService.markAyahRead(surah: surah, ayah: ayah);
-    // markAyahRead advances the saved position to the next ayah.
-    final (nextSurah, nextAyah) = await _statsService.getCurrentPosition();
-    if (!mounted) return;
+  Future<void> _pickWindowTime({required bool isStart}) async {
+    final current = isStart ? _windowStartMin : _windowEndMin;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked == null || !mounted) return;
+    final minutes = picked.hour * 60 + picked.minute;
     setState(() {
-      _surah = nextSurah;
-      _ayah = nextAyah;
+      if (isStart) {
+        _windowStartMin = minutes;
+      } else {
+        _windowEndMin = minutes;
+      }
     });
-    await _refreshStats();
+    await _statsService.setOverlayWindow(
+      enabled: _windowEnabled,
+      startMin: _windowStartMin,
+      endMin: _windowEndMin,
+    );
+  }
+
+  /// Bulk download: show the (estimated) size and ask for confirmation
+  /// BEFORE starting — Yousef's decision; a whole reciter is hundreds
+  /// of MB and must never start silently.
+  Future<void> _confirmBulkDownload() async {
+    if (_bulkDownloading || _estimatingSize) return;
+    setState(() => _estimatingSize = true);
+    ({int remaining, int? estimatedBytes}) estimate;
+    try {
+      estimate = await QuranAudioDownloadService()
+          .estimateWholeReciterDownload(_reciterDownloadId);
+    } catch (_) {
+      estimate = (remaining: 114 - _downloadedSurahs, estimatedBytes: null);
+    }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم تسجيل سورة ${quran.getSurahNameArabic(surah)}، آية $ayah كمقروءة ✓',
+    setState(() => _estimatingSize = false);
+    if (estimate.remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('القارئ منزّل كاملاً بالفعل ✓'),
+          backgroundColor: AppColors.primaryGold,
         ),
-        backgroundColor: AppColors.primaryGold,
-        duration: const Duration(seconds: 2),
+      );
+      return;
+    }
+    final sizeText = estimate.estimatedBytes == null
+        ? 'الحجم غير معروف بدقة (تعذّر تقديره)'
+        : 'الحجم التقريبي: ${_formatBytes(estimate.estimatedBytes!)}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تحميل القارئ كاملاً'),
+        content: Text(
+          'سيتم تحميل ${estimate.remaining} سورة متبقية لهذا القارئ.\n'
+          '$sizeText\n\n'
+          'قد يستهلك ذلك من باقة الإنترنت ومساحة الهاتف. يمكنك إيقاف '
+          'التحميل في أي وقت، والسور المنزّلة لن تُحمَّل من جديد.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryGold,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('بدء التحميل'),
+          ),
+        ],
       ),
     );
+    if (confirmed == true && mounted) await _downloadBulk();
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes >= 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} جيجابايت';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} ميجابايت';
   }
 
   Future<void> _downloadBulk() async {
@@ -214,7 +240,6 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
         isCancelled: () async => _bulkCancelled,
       );
     } catch (_) {
-      // E.g. a bulk download started from elsewhere is already running.
       errored = true;
     }
     if (!mounted) return;
@@ -246,8 +271,8 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
       verse: quran.getVerse(_surah, _ayah),
       fontFamily: 'UthmanicHafs',
     );
-    // The existing tafsir sheet also reads QuranCubit (paper colour),
-    // so it is provided here exactly as QuranScreen builds it.
+    // The tafsir sheet shows the selected/downloaded book and lets the
+    // user switch between downloaded books (and download more).
     final quranCubit = QuranCubit(QuranRepo(tablet: true));
     showModalBottomSheet(
       context: context,
@@ -259,7 +284,14 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
         ],
         child: VerseDetailsBottomSheet(currentVerse: verse),
       ),
-    ).whenComplete(quranCubit.close);
+    ).whenComplete(() async {
+      quranCubit.close();
+      // The book may have changed inside the sheet: refresh the name
+      // and the overlay's tafsir text for the current position.
+      if (!mounted) return;
+      setState(() => _tafsirBookName = _currentTafsirBookName());
+      await _statsService.savePosition(surah: _surah, ayah: _ayah);
+    });
   }
 
   _AfterAyah get _afterAyah {
@@ -269,9 +301,8 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
   }
 
   void _setAfterAyah(_AfterAyah value) {
-    // stop  = neither loop nor auto-play-next.
-    // repeat = player LoopMode.one (cubit's toggleLoop).
-    // next  = auto-play-next (cubit's toggleAutoPlayNext).
+    // stop (default) = play once and stop, like original Nekhtem.
+    // repeat / next happen ONLY when the user explicitly picks them.
     if (value == _AfterAyah.repeat) {
       if (!_cubit.isLooping) _cubit.toggleLoop();
       if (_cubit.autoPlayNext) _cubit.toggleAutoPlayNext();
@@ -287,46 +318,25 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _cubit,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('الحفظ والتسميع'),
-          centerTitle: true,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.help_outline_rounded),
-              tooltip: 'مساعدة',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const NekhtemHelpScreen(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: EdgeInsets.all(16.w),
-                children: [
-                  _buildResumeCard(),
-                  SizedBox(height: 12.h),
-                  const VersePlayer(),
-                  SizedBox(height: 12.h),
-                  _buildPickersCard(),
-                  SizedBox(height: 12.h),
-                  _buildReciterCard(),
-                  SizedBox(height: 12.h),
-                  _buildStatsSection(),
-                  SizedBox(height: 12.h),
-                  _buildReadButton(),
-                  SizedBox(height: 12.h),
-                  _buildSettingsSection(),
-                ],
-              ),
-      ),
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildOverlayCard(),
+        SizedBox(height: 12.h),
+        _buildPickersCard(),
+        SizedBox(height: 12.h),
+        _buildReciterCard(),
+        SizedBox(height: 12.h),
+        _buildStatsSection(),
+        SizedBox(height: 12.h),
+        _buildBehaviourCard(),
+      ],
     );
   }
 
@@ -356,9 +366,7 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: AppColors.primaryGold.withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(20),
@@ -371,98 +379,94 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
     );
   }
 
-  /// Top card: "ابدأ من…" — last saved position + big gold play button.
-  Widget _buildResumeCard() {
-    final ayahText = quran.getVerse(_surah, _ayah);
+  Widget _buildOverlayCard() {
     return _goldCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'ابدأ من…',
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 15.sp,
-              color: AppColors.primaryGold,
-              fontWeight: FontWeight.bold,
+          _sectionTitle('آية عند فتح الهاتف', Icons.lock_open_rounded),
+          SwitchListTile(
+            title: const Text('إظهار آية عند فتح الهاتف'),
+            subtitle: const Text(
+              'مستطيل في منتصف الشاشة فيه آية من وردك — لا يوقظ الشاشة '
+              'أبداً، واللمس خارجه يعدي للتطبيقات اللي تحته. '
+              '(اختياري، مغلقة افتراضياً)',
             ),
+            value: _overlayEnabled,
+            activeThumbColor: AppColors.primaryGold,
+            onChanged: (value) async {
+              await _statsService.setOverlayEnabled(value);
+              if (!mounted) return;
+              setState(() => _overlayEnabled = value);
+            },
           ),
-          SizedBox(height: 6.h),
-          Text(
-            'سورة ${quran.getSurahNameArabic(_surah)} — الآية $_ayah',
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 19.sp,
-              fontWeight: FontWeight.bold,
+          const OverlayPermissionTile(),
+          SwitchListTile(
+            title: const Text('نافذة زمنية'),
+            subtitle: Text(
+              _windowEnabled
+                  ? 'الآية تظهر فقط من ${_formatMinutes(_windowStartMin)} '
+                        'إلى ${_formatMinutes(_windowEndMin)}'
+                  : 'مغلقة: الآية تظهر في أي وقت. فعّلها لتحديد ساعات معينة.',
             ),
+            value: _windowEnabled,
+            activeThumbColor: AppColors.primaryGold,
+            onChanged: (value) async {
+              setState(() => _windowEnabled = value);
+              await _statsService.setOverlayWindow(
+                enabled: value,
+                startMin: _windowStartMin,
+                endMin: _windowEndMin,
+              );
+            },
           ),
-          SizedBox(height: 10.h),
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: AppColors.primaryGold.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Text(
-              ayahText,
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: AppConsts.amiri,
-                fontSize: 22.sp,
-                height: 1.9,
-              ),
-            ),
-          ),
-          SizedBox(height: 12.h),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: AppColors.goldGradient,
-              borderRadius: BorderRadius.circular(16.r),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primaryGold.withValues(alpha: 0.4),
-                  blurRadius: 12.r,
-                  offset: Offset(0, 4.h),
+          if (_windowEnabled)
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _pickWindowTime(isStart: true),
+                    icon: const Icon(Icons.schedule_rounded),
+                    label: Text('من ${_formatMinutes(_windowStartMin)}'),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _pickWindowTime(isStart: false),
+                    icon: const Icon(Icons.schedule_rounded),
+                    label: Text('إلى ${_formatMinutes(_windowEndMin)}'),
+                  ),
                 ),
               ],
             ),
-            child: ElevatedButton.icon(
-              onPressed: _playFromPosition,
-              icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
-              label: Text(
-                'ابدأ من سورة ${quran.getSurahNameArabic(_surah)} آية $_ayah',
-                style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                padding: EdgeInsets.symmetric(vertical: 14.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-              ),
+          SizedBox(height: 8.h),
+          TextButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NekhtemHelpScreen()),
             ),
+            icon: const Icon(Icons.help_outline_rounded),
+            label: const Text('مساعدة وأسئلة شائعة عن نختم'),
           ),
         ],
       ),
     );
   }
 
-  /// Surah + ayah pickers (quran package data — the same source the
-  /// Mushaf pickers use).
   Widget _buildPickersCard() {
     final ayahCount = quran.getVerseCount(_surah);
     return _goldCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sectionTitle('اختر موضع البداية', Icons.menu_book_rounded),
+          _sectionTitle('موضع الآية الحالية', Icons.menu_book_rounded),
+          Text(
+            'الآية اللي هتظهر لك عند فتح الهاتف: سورة '
+            '${quran.getSurahNameArabic(_surah)} — الآية $_ayah',
+            style: TextStyle(fontSize: 13.sp, color: Colors.grey),
+          ),
+          SizedBox(height: 10.h),
           DropdownButtonFormField<int>(
             initialValue: _surah,
             decoration: const InputDecoration(labelText: 'السورة'),
@@ -487,12 +491,7 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
             initialValue: _ayah,
             decoration: const InputDecoration(labelText: 'الآية'),
             items: List.generate(ayahCount, (i) => i + 1)
-                .map(
-                  (n) => DropdownMenuItem(
-                    value: n,
-                    child: Text('الآية $n'),
-                  ),
-                )
+                .map((n) => DropdownMenuItem(value: n, child: Text('الآية $n')))
                 .toList(),
             onChanged: (value) {
               if (value == null) return;
@@ -504,7 +503,6 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
     );
   }
 
-  /// Reciter picker + per-surah download + bulk whole-reciter download.
   Widget _buildReciterCard() {
     final downloadService = QuranAudioDownloadService();
     return _goldCard(
@@ -562,9 +560,7 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
                   _surah,
                 ),
                 icon: const Icon(Icons.download_rounded),
-                label: Text(
-                  'تحميل سورة ${quran.getSurahNameArabic(_surah)}',
-                ),
+                label: Text('تحميل سورة ${quran.getSurahNameArabic(_surah)}'),
               );
             },
           ),
@@ -588,9 +584,22 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
             SizedBox(height: 6.h),
           ],
           ElevatedButton.icon(
-            onPressed: _bulkDownloading ? null : _downloadBulk,
-            icon: const Icon(Icons.download_for_offline_rounded),
-            label: const Text('تحميل القارئ كاملاً'),
+            onPressed: (_bulkDownloading || _estimatingSize)
+                ? null
+                : _confirmBulkDownload,
+            icon: _estimatingSize
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.download_for_offline_rounded),
+            label: Text(
+              _estimatingSize ? 'جارٍ حساب حجم التحميل…' : 'تحميل القارئ كاملاً',
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGold,
               foregroundColor: Colors.white,
@@ -607,7 +616,6 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
     );
   }
 
-  /// Stats: 4 cards + letters card + khatma progress bar.
   Widget _buildStatsSection() {
     final stats = _stats;
     return Column(
@@ -698,8 +706,9 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
                   child: LinearProgressIndicator(
                     value: stats.khatmaCurrent / stats.khatmaTotal,
                     minHeight: 12.h,
-                    backgroundColor:
-                        AppColors.primaryGold.withValues(alpha: 0.2),
+                    backgroundColor: AppColors.primaryGold.withValues(
+                      alpha: 0.2,
+                    ),
                     color: AppColors.primaryGold,
                   ),
                 ),
@@ -731,100 +740,44 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
               color: AppColors.primaryGold,
             ),
           ),
-          Text(
-            '$label • $unit',
-            style: TextStyle(fontSize: 13.sp),
-          ),
+          Text('$label • $unit', style: TextStyle(fontSize: 13.sp)),
         ],
       ),
     );
   }
 
-  /// The manual "قرأت ✓" button — the only thing that counts an ayah.
-  Widget _buildReadButton() {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: AppColors.goldGradient,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryGold.withValues(alpha: 0.4),
-            blurRadius: 12.r,
-            offset: Offset(0, 4.h),
-          ),
-        ],
-      ),
-      child: ElevatedButton.icon(
-        onPressed: _onReadPressed,
-        icon: const Icon(Icons.check_rounded, color: Colors.white, size: 28),
-        label: Text(
-          'قرأت ✓',
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            fontSize: 20.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: EdgeInsets.symmetric(vertical: 16.h),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.r),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsSection() {
+  Widget _buildBehaviourCard() {
     return _goldCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sectionTitle('الإعدادات', Icons.settings_rounded),
+          _sectionTitle('التفسير والتشغيل', Icons.settings_rounded),
           SwitchListTile(
-            title: const Text('إظهار آية عند فتح الهاتف'),
-            subtitle: const Text(
-              'آية تظهر لك كل مرة تفتح فيها هاتفك — مستطيل في منتصف الشاشة، لا يوقظ الشاشة أبداً. (اختياري، مغلقة افتراضياً)',
+            title: const Text('إظهار التفسير مع الآية'),
+            subtitle: Text(
+              _showTafsir
+                  ? 'الكتاب الحالي: $_tafsirBookName — يظهر تفسيره تحت الآية'
+                  : 'عرض تفسير الآية تحتها من الكتاب المختار/المنزّل',
             ),
-            value: _overlayEnabled,
-            activeThumbColor: AppColors.primaryGold,
-            onChanged: (value) async {
-              await _statsService.setOverlayEnabled(value);
-              setState(() => _overlayEnabled = value);
-            },
-          ),
-          // SYSTEM_ALERT_WINDOW permission state (overlay agent's widget).
-          const OverlayPermissionTile(),
-          SwitchListTile(
-            title: const Text('إظهار التفسير'),
-            subtitle: const Text('عرض تفسير الآية الحالية من كتب التفسير'),
             value: _showTafsir,
             activeThumbColor: AppColors.primaryGold,
             onChanged: (value) async {
               await _statsService.setShowTafsir(value);
-              setState(() => _showTafsir = value);
+              // Refresh the overlay's tafsir text for the current ayah.
+              await _statsService.savePosition(surah: _surah, ayah: _ayah);
+              if (!mounted) return;
+              setState(() {
+                _showTafsir = value;
+                _tafsirBookName = _currentTafsirBookName();
+              });
             },
           ),
-          if (_showTafsir)
-            OutlinedButton.icon(
-              onPressed: _openTafsir,
-              icon: const Icon(Icons.menu_book_rounded),
-              label: const Text('عرض تفسير الآية الحالية'),
-            ),
-          SwitchListTile(
-            title: const Text('تشغيل الآية التالية تلقائياً'),
-            subtitle: const Text('بعد انتهاء الآية، ينتقل للآية التالية'),
-            value: _cubit.autoPlayNext,
-            activeThumbColor: AppColors.primaryGold,
-            onChanged: (_) {
-              _cubit.toggleAutoPlayNext();
-              setState(() {});
-            },
+          OutlinedButton.icon(
+            onPressed: _openTafsir,
+            icon: const Icon(Icons.menu_book_rounded),
+            label: const Text('تفسير الآية الحالية والتبديل بين الكتب'),
           ),
-          SizedBox(height: 8.h),
+          SizedBox(height: 12.h),
           Text(
             'بعد انتهاء الآية:',
             style: TextStyle(
@@ -854,6 +807,12 @@ class _NekhtemScreenState extends State<NekhtemScreen> {
             ],
             selected: {_afterAyah},
             onSelectionChanged: (selected) => _setAfterAyah(selected.first),
+          ),
+          SizedBox(height: 6.h),
+          const Text(
+            'الافتراضي: التشغيل مرة واحدة ويقف. التكرار أو الانتقال '
+            'للتالية لا يحدثان إلا لو اخترتهما بنفسك هنا.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
           SizedBox(height: 8.h),
           const Text(

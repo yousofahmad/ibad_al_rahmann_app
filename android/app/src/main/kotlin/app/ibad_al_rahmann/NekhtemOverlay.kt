@@ -4,86 +4,136 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 import org.json.JSONArray
+import java.util.Calendar
 
 /**
  * NekhtemOverlay — أوفرلاي آية الحفظ (على طريقة نختم) Native Kotlin Overlay.
  *
- * Same mechanism as PrayerFocusOverlay (WindowManager + TYPE_APPLICATION_OVERLAY
- * + FLAG_SHOW_WHEN_LOCKED + SYSTEM_ALERT_WINDOW + arm-while-screen-off /
- * consume-on-screen-on via ScreenUnlockReceiver, 60-min expiry) — but a
- * DIFFERENT touch model, per Yousef's decision:
- *   - VisualsView: full-screen TRANSPARENT, FLAG_NOT_TOUCHABLE. ALL touches
- *     pass through to the apps underneath.
- *   - ControlsView: a centred gold card (MATCH_PARENT width with margins,
- *     WRAP_CONTENT height) with FLAG_NOT_TOUCH_MODAL | FLAG_NOT_FOCUSABLE.
- *     It intercepts touches ONLY on the card itself; taps outside the card
- *     pass through (unlike Nekhtem, which blocks the whole phone until ✓).
+ * Redesign approved by Yousef 2026-12-11 (decisions 2026-12-10 + the
+ * safety package). The «الحفظ والتسميع» screen is DELETED: Nekhtem is
+ * this overlay only; stats, reciter download, the time window and the
+ * tafsir book live in Settings (NekhtemSettingsSection).
  *
- * The overlay NEVER wakes the screen: it is shown when the user turns the
- * screen on himself (ScreenUnlockReceiver → showOnUnlock), and the pending
- * record + watchdog (+2 / +10 min, AlarmReceiver payload
- * "nekhtem_overlay_watchdog", request codes 8885/8884) re-show it if the
- * OEM drops the window — same safety net as صلاتي.
+ * Mechanism (unchanged): WindowManager + TYPE_APPLICATION_OVERLAY +
+ * FLAG_SHOW_WHEN_LOCKED + SYSTEM_ALERT_WINDOW + arm-while-screen-off /
+ * consume-on-screen-on via ScreenUnlockReceiver, 60-min expiry,
+ * watchdog (+2 / +10 min, request codes 8885/8884). The overlay NEVER
+ * wakes the screen.
+ *
+ * Touch model (unchanged):
+ *   - VisualsView: full-screen flat light dark scrim, FLAG_NOT_TOUCHABLE.
+ *     ALL touches pass through to the apps underneath.
+ *   - ControlsView: a centred card (MATCH_PARENT width with margins,
+ *     WRAP_CONTENT height) with FLAG_NOT_TOUCH_MODAL | FLAG_NOT_FOCUSABLE.
+ *     It intercepts touches ONLY on the card itself.
+ *
+ * Card (2026-12-11 design):
+ *   - Dark 0xEE1E1C1A, gold border 2dp, radius 28dp.
+ *   - App logo top-centre (~40dp). `drawable/logo.png` is a gold circle
+ *     with «عباد الرحمن» gold calligraphy on TRANSPARENT background
+ *     (measured 2026-12-11: 0 opaque near-white pixels) — the name IS
+ *     the logo, so it is used directly, no transparent variant needed.
+ *   - One gold reference line «سورة X • آية N» with ‹ › chevrons at its
+ *     ends (44×44dp touch targets) for browsing without marking read.
+ *   - Ayah white, 26sp / line-height 1.7, auto-shrinking to a 22sp
+ *     floor for long ayahs, inside a scroll area capped at ~42% of the
+ *     screen height. Quran text is NEVER truncated.
+ *   - Optional tafsir line (only when `nekhtem_show_tafsir` is on and
+ *     Dart wrote `nekhtem_current_tafsir_text` from the selected /
+ *     downloaded book), muted, under a transparent hairline.
+ *   - Three circular ICON-ONLY buttons (no text, no ✕ — cancelled):
+ *     ▶ play 56dp dark-gold fill, ✓ hero 60dp green 0xFF2E7D32 with a
+ *     gold ring, «لاحقًا» 56dp clock-with-curved-arrow on translucent
+ *     gold. Arabic contentDescription on every button.
+ *   - Gold appears in two carriers only: the card border and the ✓
+ *     ring (the reference line is gold text; the divider is a
+ *     transparent hairline).
+ *
+ * Safety (2026-12-11):
+ *   - ✓ does NOT record immediately: the card flips to a «تم ✓» state
+ *     with a «تراجع» (undo) button for 3 seconds. Undo cancels the
+ *     recording and returns to the same ayah; no undo → the read is
+ *     recorded and the position advances, exactly as before. The
+ *     pending-overlay record is cleared only on commit, so process
+ *     death inside the 3 seconds records nothing and the same ayah
+ *     re-shows next unlock (safe failure).
+ *   - The play button has visual states — loading (spinner), playing
+ *     (pause icon; tap stops), error (red ring + Toast
+ *     «تعذّر تشغيل الصوت»). Silence is forbidden: Dart forwards player
+ *     state via the `nekhtemOverlayPlayState` method call, and a 25s
+ *     loading timeout forces the error state if Dart never answers.
+ *   - Play fallback (Flutter engine dead) opens the app HOME and plays
+ *     the ayah there (payload `nekhtem_play:<pos>`; Dart plays without
+ *     navigating — the old screen no longer exists), with a Toast so
+ *     it is never silent.
+ *   - Play once and stop. Repeat happens only when the user explicitly
+ *     enabled it in Settings (verse-player loop / auto-play-next).
+ *
+ * Time window (Yousef's decision): always-on, OR a user-set window
+ * (`nekhtem_overlay_window_enabled` + start/end minutes of day). The
+ * gate applies to fresh shows on unlock only — an already-armed
+ * pending overlay and in-card browsing are never blocked by it.
  *
  * Opt-in, OFF by default: nothing is shown unless the Dart pref
- * `nekhtem_overlay_enabled` is true AND Settings.canDrawOverlays() is true.
- * The permission is the SAME SYSTEM_ALERT_WINDOW permission صلاتي uses:
- * if صلاتي already granted it, this overlay shows as enabled and never
- * asks again (see OverlayPermissionService / OverlayPermissionTile).
+ * `nekhtem_overlay_enabled` is true AND Settings.canDrawOverlays() is
+ * true. The permission is the SAME SYSTEM_ALERT_WINDOW permission
+ * صلاتي uses.
  *
- * Prefs (written by the Nekhtem screen, read here — Dart's
- * shared_preferences stores them with the "flutter." prefix, plain keys
- * are accepted as fallback):
+ * Prefs (written by Dart, read here — shared_preferences stores them
+ * with the "flutter." prefix, plain keys accepted as fallback):
  *   - nekhtem_overlay_enabled (bool, default false)
+ *   - nekhtem_overlay_window_enabled (bool, default false)
+ *   - nekhtem_overlay_window_start_min / _end_min (int, minutes of day)
  *   - nekhtem_current_position (String "surah_ayah")
  *   - nekhtem_current_ayah_text (String, Unicode ayah text)
  *   - nekhtem_current_surah_name (String)
  *   - nekhtem_current_ayah_number (int)
+ *   - nekhtem_show_tafsir (bool, default false)
+ *   - nekhtem_current_tafsir_text / nekhtem_current_tafsir_book
  * Prefs written here:
- *   - nekhtem_overlay_read_queue (String, JSON array of "surah_ayah" —
- *     appended on ✓; the stats service drains it)
- *   - nekhtem_current_position (+ text/name/number are cleared on ✓ /
- *     navigation and re-derived by Dart: native code cannot derive the
- *     next ayah's Unicode text, so after a ✓ / arrow navigation the
- *     overlay asks Dart to refresh the text prefs via the method
- *     channel — see play/navigate below).
- *
- * Buttons on the card:
- *   - ▶ تشغيل: plays the ayah with the selected reciter. Primary path: a
- *     method-channel call "nekhtem_overlay_play" {surah, ayah, position}
- *     into Dart's existing verse player (VersePlayerCubit.setVerse +
- *     initVerse). Fallback when the Flutter engine is not alive: opens
- *     MainActivity with target_page "nekhtem_play:<surah>_<ayah>" so the
- *     Nekhtem screen opens at that ayah and plays there.
- *   - ✓ "قرأت": records the read (append to nekhtem_overlay_read_queue),
- *     advances nekhtem_current_position to the next ayah, then dismisses.
- *   - 🕐 "لاحقًا": dismiss WITHOUT recording or advancing — the same ayah
- *     shows again next unlock.
- *   - ← / → arrows: browse ayahs without marking read (position pref is
- *     updated; Dart is asked to refresh the text prefs; the overlay
- *     re-shows with the new ayah).
- *   - ✕ close: dismiss without recording or advancing (same ayah next
- *     unlock, like "لاحقًا").
+ *   - nekhtem_overlay_read_queue (JSON array of "surah_ayah", appended
+ *     on ✓ commit; the stats service drains it)
+ *   - nekhtem_current_position (advanced/browsed; text fields cleared
+ *     and re-derived by Dart — native has no Quran text source).
  */
 object NekhtemOverlay {
 
     // ─── Prefs ───────────────────────────────────────────────────────────────
     private const val PREFS_FILE = "FlutterSharedPreferences"
     private const val KEY_ENABLED = "nekhtem_overlay_enabled"
+    private const val KEY_WINDOW_ENABLED = "nekhtem_overlay_window_enabled"
+    private const val KEY_WINDOW_START_MIN = "nekhtem_overlay_window_start_min"
+    private const val KEY_WINDOW_END_MIN = "nekhtem_overlay_window_end_min"
     private const val KEY_POSITION = "nekhtem_current_position"
     private const val KEY_AYAH_TEXT = "nekhtem_current_ayah_text"
     private const val KEY_SURAH_NAME = "nekhtem_current_surah_name"
     private const val KEY_AYAH_NUMBER = "nekhtem_current_ayah_number"
     private const val KEY_READ_QUEUE = "nekhtem_overlay_read_queue"
+    private const val KEY_SHOW_TAFSIR = "nekhtem_show_tafsir"
+    private const val KEY_TAFSIR_TEXT = "nekhtem_current_tafsir_text"
+    private const val KEY_TAFSIR_BOOK = "nekhtem_current_tafsir_book"
 
     // ─── Pending overlay (screen-off arming, صلاتي pattern) ──────────────────
     private const val PENDING_OVERLAY_KEY = "nekhtem_pending_overlay_armed"
@@ -97,10 +147,28 @@ object NekhtemOverlay {
 
     private const val TAG = "NekhtemOverlay"
 
+    /** How long the «تم ✓ / تراجع» state stays before the read commits. */
+    private const val UNDO_WINDOW_MS = 3000L
+
+    /** Play loading longer than this with no Dart answer = error state. */
+    private const val PLAY_LOADING_TIMEOUT_MS = 25_000L
+
     private var visualsView: View? = null
     private var controlsView: View? = null
     private var lastShowTimestamp: Long = 0L
     private var lastShownPosition: String = ""
+
+    // ─── Live card state (main thread only) ──────────────────────────────────
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var mainContentView: View? = null
+    private var confirmContentView: View? = null
+    private var pendingCommit: Runnable? = null
+    private var playButtonView: FrameLayout? = null
+    private var playIconView: ImageView? = null
+    private var playSpinnerView: ProgressBar? = null
+    private var playState: String = "idle"
+    private var playTimeout: Runnable? = null
+    private var appContext: Context? = null
 
     // ─── Quran tables (Hafs, 6,236 ayahs) ────────────────────────────────────
     // Ayah counts per surah (1..114). Used for prev/next navigation only.
@@ -202,7 +270,7 @@ object NekhtemOverlay {
         return AyahRef(surah, ayah)
     }
 
-    /** Next ayah in mushaf order; wraps 114:6 → 1:1 (khatma completed, start over). */
+    /** Next ayah in mushaf order; wraps 114:6 → 1:1 (khatma completed, start over — Yousef's decision). */
     private fun nextAyah(ref: AyahRef): AyahRef {
         return if (ref.ayah < SURAH_AYAH_COUNTS[ref.surah - 1]) {
             AyahRef(ref.surah, ref.ayah + 1)
@@ -234,20 +302,31 @@ object NekhtemOverlay {
         } catch (_: Exception) { true }
     }
 
-    private fun isKeyguardLocked(context: Context): Boolean {
-        return try {
-            val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
-            km?.isKeyguardLocked ?: false
-        } catch (_: Exception) { false }
-    }
-
     fun isShowing(): Boolean = controlsView?.isAttachedToWindow == true
+
+    // ─── Time window ─────────────────────────────────────────────────────────
+    /**
+     * True when a fresh show is allowed by the user's time window.
+     * Window disabled = always allowed. start < end = same-day window
+     * [start, end); start > end = overnight window (e.g. 22:00 → 06:00);
+     * start == end = always allowed (degenerate, treated as no window).
+     */
+    private fun isWithinTimeWindow(context: Context): Boolean {
+        if (!getPrefBool(context, KEY_WINDOW_ENABLED, false)) return true
+        val start = getPrefInt(context, KEY_WINDOW_START_MIN, 7 * 60).coerceIn(0, 1439)
+        val end = getPrefInt(context, KEY_WINDOW_END_MIN, 23 * 60).coerceIn(0, 1439)
+        if (start == end) return true
+        val cal = Calendar.getInstance()
+        val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        return if (start < end) nowMin in start until end
+        else nowMin >= start || nowMin < end
+    }
 
     // ─── Pending overlay (screen-off arming) ──────────────────────────────────
     // Mirrors PrayerFocusOverlay: the record lives until the ayah is
-    // resolved (✓ / لاحقًا / ✕) or expires (60 min), and is NEVER cleared
-    // just because the window was added — an OEM-dropped window is
-    // re-shown from this record by the watchdog / screen-on check.
+    // resolved (✓ commit / لاحقًا) or expires (60 min), and is NEVER
+    // cleared just because the window was added — an OEM-dropped window
+    // is re-shown from this record by the watchdog / screen-on check.
     private fun armPendingOverlay(context: Context, armedMs: Long = System.currentTimeMillis()): Long {
         if (isScreenInteractive(context)) return 0L
         prefs(context).edit()
@@ -319,7 +398,8 @@ object NekhtemOverlay {
      * Watchdog: verifies a pending overlay's window is actually alive and
      * re-shows it when it is not. Runs from the watchdog alarms (+2 / +10
      * min after arming, attempt 1/2) and from ScreenUnlockReceiver on
-     * screen-on (attempt 0). Never wakes the screen.
+     * screen-on (attempt 0). Never wakes the screen. The time window
+     * does NOT gate this: the ayah was already armed inside the window.
      */
     fun watchdogCheck(context: Context, attempt: Int = 0) {
         val armedMs = peekPendingOverlay(context)
@@ -352,7 +432,7 @@ object NekhtemOverlay {
      * If a pending record exists, the watchdog decides (re-show if the
      * window was dropped, no-op if it is alive). Otherwise, show the
      * current ayah fresh — every unlock shows an ayah until it is marked
-     * read with ✓.
+     * read with ✓ — unless the user's time window excludes now.
      */
     fun showOnUnlock(context: Context) {
         try {
@@ -361,6 +441,10 @@ object NekhtemOverlay {
                 return
             }
             if (isShowing()) return
+            if (!isWithinTimeWindow(context)) {
+                NativeLogger.log(context, "$TAG event=show_skipped reason=outside_time_window")
+                return
+            }
             show(context)
         } catch (e: Exception) {
             NativeLogger.log(context, "$TAG showOnUnlock ERROR: ${e.javaClass.simpleName}: ${e.message}")
@@ -370,9 +454,20 @@ object NekhtemOverlay {
     // ─── Dismiss ──────────────────────────────────────────────────────────────
     fun dismiss(context: Context) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { dismiss(context) }
+            mainHandler.post { dismiss(context) }
             return
         }
+        // A pending ✓ commit belongs to the card being dismissed; if the
+        // card goes away for any reason other than the commit itself,
+        // the read must NOT be recorded behind the user's back.
+        cancelPendingCommit()
+        cancelPlayTimeout()
+        playState = "idle"
+        mainContentView = null
+        confirmContentView = null
+        playButtonView = null
+        playIconView = null
+        playSpinnerView = null
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         visualsView?.let {
             try { wm.removeView(it) } catch (_: Exception) {}
@@ -392,6 +487,7 @@ object NekhtemOverlay {
         preserveArmedMs: Long = 0L,
         scheduleWatchdogAlarms: Boolean = true,
     ) {
+        appContext = context.applicationContext
         // Opt-in, OFF by default: never show when disabled.
         if (!isPreview && !getPrefBool(context, KEY_ENABLED, false)) {
             NativeLogger.log(context, "$TAG event=show_skipped reason=feature_disabled")
@@ -417,6 +513,13 @@ object NekhtemOverlay {
         val surahName = getPrefString(context, KEY_SURAH_NAME)?.trim().orEmpty()
             .ifEmpty { surahName(ref.surah) }
         val ayahNumber = getPrefInt(context, KEY_AYAH_NUMBER, ref.ayah)
+        val showTafsir = getPrefBool(context, KEY_SHOW_TAFSIR, false)
+        val tafsirText = if (showTafsir) {
+            getPrefString(context, KEY_TAFSIR_TEXT)?.trim().orEmpty()
+        } else ""
+        val tafsirBook = if (showTafsir) {
+            getPrefString(context, KEY_TAFSIR_BOOK)?.trim().orEmpty()
+        } else ""
 
         val now = System.currentTimeMillis()
         if (!bypassDebounce && !isPreview && ref.position == lastShownPosition && (now - lastShowTimestamp) < 1500L) {
@@ -435,7 +538,7 @@ object NekhtemOverlay {
         )
         if (!isPreview && armedAt != 0L && scheduleWatchdogAlarms) scheduleWatchdog(context)
 
-        Handler(Looper.getMainLooper()).post {
+        mainHandler.post {
             try {
                 dismiss(context)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -445,85 +548,261 @@ object NekhtemOverlay {
                 val goldBorder = 0xFFD0A871.toInt()
                 val cardBg = 0xEE1E1C1A.toInt()
 
-                // ── 1. Visuals View (Full-Screen, Touch-Passthrough) ─────────
-                // Fully transparent + FLAG_NOT_TOUCHABLE: every tap outside
-                // the card passes through to the app underneath.
-                val visualsLayout = android.widget.FrameLayout(context).apply {
-                    setBackgroundColor(Color.TRANSPARENT)
+                // ── 1. Visuals View (full-screen scrim, touch-passthrough) ──
+                // Flat light dark scrim (no gradient) + FLAG_NOT_TOUCHABLE:
+                // every tap outside the card passes through underneath.
+                val visualsLayout = FrameLayout(context).apply {
+                    setBackgroundColor(0x5912100E.toInt())
                 }
 
-                // ── 2. Controls View (Centred card, intercepts its own touches)
-                val card = android.widget.LinearLayout(context).apply {
-                    orientation = android.widget.LinearLayout.VERTICAL
+                // ── 2. Card ──────────────────────────────────────────────────
+                val card = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
-                    background = android.graphics.drawable.GradientDrawable().apply {
+                    background = GradientDrawable().apply {
                         setColor(cardBg)
                         cornerRadius = 28f * dm.density
                         setStroke((2 * dm.density).toInt(), goldBorder)
                     }
-                    setPadding(dpToPx(dm, 20), dpToPx(dm, 20), dpToPx(dm, 20), dpToPx(dm, 16))
+                    setPadding(dpToPx(dm, 20), dpToPx(dm, 16), dpToPx(dm, 20), dpToPx(dm, 16))
                 }
 
-                val headerView = android.widget.TextView(context).apply {
+                // Main content (logo / reference / ayah / buttons). Hidden
+                // while the «تم ✓ / تراجع» confirm state is up.
+                val mainContent = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                }
+
+                // Logo top-centre (~40dp). logo.png already has a
+                // transparent background with the name in the artwork.
+                val logoView = ImageView(context).apply {
+                    setImageResource(R.drawable.logo)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = "عباد الرحمن"
+                }
+                mainContent.addView(
+                    logoView,
+                    LinearLayout.LayoutParams(dpToPx(dm, 40), dpToPx(dm, 40)),
+                )
+
+                // Reference line with chevrons at its ends. RTL: previous
+                // ayah on the right («‹»), next on the left («›») — same
+                // semantics as the old browse row.
+                val referenceRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val prevBtn = buildChevronButton(context, "‹", "الآية السابقة", goldColor)
+                val nextBtn = buildChevronButton(context, "›", "الآية التالية", goldColor)
+                val referenceView = TextView(context).apply {
                     text = "سورة $surahName • آية $ayahNumber"
                     textSize = 15f
                     gravity = Gravity.CENTER
                     setTextColor(goldColor)
-                    typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    setPadding(0, 0, 0, dpToPx(dm, 12))
+                    typeface = Typeface.DEFAULT_BOLD
                 }
+                referenceRow.addView(prevBtn)
+                referenceRow.addView(
+                    referenceView,
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+                )
+                referenceRow.addView(nextBtn)
+                mainContent.addView(
+                    referenceRow,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dpToPx(dm, 4) },
+                )
 
-                val ayahView = android.widget.TextView(context).apply {
+                // Transparent hairline divider (gold stays in the border
+                // and the ✓ ring only).
+                mainContent.addView(
+                    View(context).apply { setBackgroundColor(0x33D0A871.toInt()) },
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(dm, 1),
+                    ).apply {
+                        topMargin = dpToPx(dm, 8)
+                        bottomMargin = dpToPx(dm, 12)
+                    },
+                )
+
+                // Ayah (+ optional tafsir) in a scroll area capped at
+                // ~42% of the screen height: long ayahs scroll, the text
+                // is never truncated, and the buttons stay reachable.
+                val ayahTextSizeSp = when {
+                    ayahText.length <= 150 -> 26f
+                    ayahText.length <= 260 -> 24f
+                    else -> 22f
+                }
+                val scrollContent = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                }
+                val ayahView = TextView(context).apply {
                     text = ayahText
-                    textSize = 22f
+                    textSize = ayahTextSizeSp
                     gravity = Gravity.CENTER
                     setTextColor(Color.WHITE)
-                    setLineSpacing(0f, 1.5f)
-                    setPadding(0, 0, 0, dpToPx(dm, 16))
+                    setLineSpacing(0f, 1.7f)
                 }
+                scrollContent.addView(ayahView)
+                if (tafsirText.isNotEmpty()) {
+                    scrollContent.addView(
+                        View(context).apply { setBackgroundColor(0x33D0A871.toInt()) },
+                        LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(dm, 1),
+                        ).apply {
+                            topMargin = dpToPx(dm, 12)
+                            bottomMargin = dpToPx(dm, 10)
+                        },
+                    )
+                    if (tafsirBook.isNotEmpty()) {
+                        scrollContent.addView(TextView(context).apply {
+                            text = tafsirBook
+                            textSize = 12f
+                            gravity = Gravity.CENTER
+                            setTextColor(goldColor)
+                            typeface = Typeface.DEFAULT_BOLD
+                        })
+                    }
+                    scrollContent.addView(TextView(context).apply {
+                        text = tafsirText
+                        textSize = 14f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFFCBB894.toInt())
+                        setLineSpacing(0f, 1.6f)
+                        setPadding(0, dpToPx(dm, 4), 0, 0)
+                    })
+                }
+                val scrollView = ScrollView(context).apply {
+                    isVerticalScrollBarEnabled = false
+                    addView(
+                        scrollContent,
+                        FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                        ),
+                    )
+                }
+                val cardMargin = dpToPx(dm, 20)
+                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 20)
+                val maxScrollHeightPx = (dm.heightPixels * 0.42f).toInt()
+                val measuredHeightPx = measureTextHeightPx(
+                    ayahText, ayahTextSizeSp, 1.7f, contentWidthPx, dm,
+                ) + if (tafsirText.isNotEmpty()) {
+                    dpToPx(dm, 34) + measureTextHeightPx(
+                        tafsirText, 14f, 1.6f, contentWidthPx, dm,
+                    )
+                } else 0
+                mainContent.addView(
+                    scrollView,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        minOf(measuredHeightPx, maxScrollHeightPx),
+                    ),
+                )
 
-                card.addView(headerView)
-                card.addView(ayahView)
-
-                // Row 1: ▶ تشغيل | ✓ قرأت | 🕐 لاحقًا
-                val row1 = android.widget.LinearLayout(context).apply {
-                    orientation = android.widget.LinearLayout.HORIZONTAL
+                // Three circular icon-only buttons: ▶ / ✓ hero / لاحقًا.
+                // RTL row order: play first (right), ✓ centre, later last.
+                val buttonsRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
                 }
-                val playBtn = buildThirdButton(context, "▶ تشغيل", goldDark, Color.WHITE, 15f)
-                val readBtn = buildThirdButton(context, "✓ قرأت", 0xFF2E7D32.toInt(), Color.WHITE, 15f)
-                val laterBtn = buildThirdButton(context, "🕐 لاحقًا", 0x33D0A871.toInt(), goldColor, 15f)
-                val thirdParams = { first: Boolean ->
-                    android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        .apply { setMargins(if (first) 0 else dpToPx(dm, 6), 0, 0, 0) }
-                }
-                playBtn.layoutParams = thirdParams(true)
-                readBtn.layoutParams = thirdParams(false)
-                laterBtn.layoutParams = thirdParams(false)
-                row1.addView(playBtn)
-                row1.addView(readBtn)
-                row1.addView(laterBtn)
-                card.addView(row1)
+                val playBtn = buildCircleButton(
+                    context, 56, goldDark, null,
+                    R.drawable.ic_nekhtem_play, "تشغيل الآية",
+                )
+                val readBtn = buildCircleButton(
+                    context, 60, 0xFF2E7D32.toInt(), goldBorder,
+                    R.drawable.ic_nekhtem_check, "قرأت الآية",
+                )
+                val laterBtn = buildCircleButton(
+                    context, 56, 0x33D0A871.toInt(), null,
+                    R.drawable.ic_nekhtem_later, "لاحقًا",
+                )
+                playButtonView = playBtn
+                playIconView = playBtn.getChildAt(0) as? ImageView
+                playSpinnerView = playBtn.getChildAt(1) as? ProgressBar
+                playState = "idle"
+                buttonsRow.addView(playBtn)
+                buttonsRow.addView(readBtn, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    marginStart = dpToPx(dm, 16)
+                    marginEnd = dpToPx(dm, 16)
+                })
+                buttonsRow.addView(laterBtn)
+                mainContent.addView(
+                    buttonsRow,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dpToPx(dm, 16) },
+                )
+                card.addView(mainContent)
+                mainContentView = mainContent
 
-                // Row 2: السابق | التالي | ✕ إغلاق
-                val row2 = android.widget.LinearLayout(context).apply {
-                    orientation = android.widget.LinearLayout.HORIZONTAL
+                // Confirm content: «تم ✓» + تراجع (undo), shown for 3s
+                // after ✓ before the read commits.
+                val confirmContent = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    visibility = View.GONE
+                    setPadding(0, dpToPx(dm, 8), 0, dpToPx(dm, 8))
+                }
+                val confirmIcon = ImageView(context).apply {
+                    setImageResource(R.drawable.ic_nekhtem_check)
+                    setColorFilter(0xFF2E7D32.toInt())
+                    contentDescription = "تم تسجيل القراءة"
+                }
+                confirmContent.addView(
+                    confirmIcon,
+                    LinearLayout.LayoutParams(dpToPx(dm, 44), dpToPx(dm, 44)),
+                )
+                confirmContent.addView(TextView(context).apply {
+                    text = "تم تسجيل القراءة ✓"
+                    textSize = 17f
                     gravity = Gravity.CENTER
-                    setPadding(0, dpToPx(dm, 10), 0, 0)
+                    setTextColor(Color.WHITE)
+                    typeface = Typeface.DEFAULT_BOLD
+                    setPadding(0, dpToPx(dm, 10), 0, dpToPx(dm, 4))
+                })
+                confirmContent.addView(TextView(context).apply {
+                    text = "سورة $surahName • آية $ayahNumber"
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(goldColor)
+                })
+                val undoBtn = TextView(context).apply {
+                    text = "تراجع"
+                    textSize = 16f
+                    gravity = Gravity.CENTER
+                    setTextColor(goldColor)
+                    typeface = Typeface.DEFAULT_BOLD
+                    contentDescription = "تراجع عن تسجيل القراءة"
+                    background = GradientDrawable().apply {
+                        setColor(0x33D0A871.toInt())
+                        cornerRadius = 24f * dm.density
+                    }
+                    setPadding(dpToPx(dm, 32), dpToPx(dm, 12), dpToPx(dm, 32), dpToPx(dm, 12))
+                    isClickable = true
+                    isFocusable = true
                 }
-                val prevBtn = buildThirdButton(context, "‹ السابق", 0x22FFFFFF.toInt(), Color.WHITE, 14f)
-                val nextBtn = buildThirdButton(context, "التالي ›", 0x22FFFFFF.toInt(), Color.WHITE, 14f)
-                val closeBtn = buildThirdButton(context, "✕", 0x22FFFFFF.toInt(), 0xFFCCCCCC.toInt(), 14f)
-                prevBtn.layoutParams = thirdParams(true)
-                nextBtn.layoutParams = thirdParams(false)
-                closeBtn.layoutParams = thirdParams(false)
-                row2.addView(prevBtn)
-                row2.addView(nextBtn)
-                row2.addView(closeBtn)
-                card.addView(row2)
+                confirmContent.addView(
+                    undoBtn,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dpToPx(dm, 14) },
+                )
+                card.addView(confirmContent)
+                confirmContentView = confirmContent
 
-                playBtn.setOnClickListener { playCurrentAyah(context, ref) }
-                readBtn.setOnClickListener { onRead(context, ref) }
+                playBtn.setOnClickListener { onPlayPressed(context, ref) }
+                readBtn.setOnClickListener { onReadPressed(context, ref) }
                 laterBtn.setOnClickListener {
                     // Snooze: dismiss WITHOUT recording or advancing — the
                     // same ayah shows again next unlock.
@@ -531,15 +810,9 @@ object NekhtemOverlay {
                     dismiss(context)
                     NativeLogger.log(context, "$TAG: ${ref.position} snoozed (لاحقًا) — same ayah next unlock")
                 }
-                closeBtn.setOnClickListener {
-                    // Close: same as لاحقًا — dismiss without recording or
-                    // advancing; the same ayah shows again next unlock.
-                    clearPendingOverlay(context)
-                    dismiss(context)
-                    NativeLogger.log(context, "$TAG: ${ref.position} closed — same ayah next unlock")
-                }
                 prevBtn.setOnClickListener { navigate(context, ref, -1) }
                 nextBtn.setOnClickListener { navigate(context, ref, +1) }
+                undoBtn.setOnClickListener { onUndoPressed(context, ref) }
 
                 val lType = overlayLayerType()
 
@@ -575,21 +848,18 @@ object NekhtemOverlay {
                     x = 0
                     y = 0
                 }
-                // Horizontal margins so the card never touches the screen edges.
-                val cardMargin = dpToPx(dm, 20)
-                ctrlParams.width = WindowManager.LayoutParams.MATCH_PARENT
                 // Wrap the card in a padded container: the window itself is
                 // full-width so outside taps still pass through, the card
                 // sits centred with margins via the container padding.
-                val controlsRoot = android.widget.FrameLayout(context).apply {
+                val controlsRoot = FrameLayout(context).apply {
                     setBackgroundColor(Color.TRANSPARENT)
                     setPadding(cardMargin, 0, cardMargin, 0)
                 }
                 controlsRoot.addView(
                     card,
-                    android.widget.FrameLayout.LayoutParams(
-                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                        android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
                     ).apply { gravity = Gravity.CENTER },
                 )
 
@@ -621,24 +891,58 @@ object NekhtemOverlay {
         }
     }
 
-    // ─── ✓ قرأت ───────────────────────────────────────────────────────────────
-    private fun onRead(context: Context, ref: AyahRef) {
+    // ─── ✓ قرأت + تراجع (undo) ────────────────────────────────────────────────
+    /**
+     * ✓ pressed: flip the card to the «تم ✓ / تراجع» state for
+     * [UNDO_WINDOW_MS]. Nothing is recorded yet — the commit runnable
+     * does the recording + advance when the window expires, and
+     * «تراجع» cancels it. The pending-overlay record stays armed until
+     * commit, so process death inside the window records nothing.
+     */
+    private fun onReadPressed(context: Context, ref: AyahRef) {
+        if (pendingCommit != null) return // already in the confirm state
+        mainContentView?.visibility = View.GONE
+        confirmContentView?.visibility = View.VISIBLE
+        val commit = Runnable {
+            pendingCommit = null
+            onReadCommit(context, ref)
+        }
+        pendingCommit = commit
+        mainHandler.postDelayed(commit, UNDO_WINDOW_MS)
+        NativeLogger.log(context, "$TAG: ${ref.position} ✓ pressed — undo window ${UNDO_WINDOW_MS}ms")
+    }
+
+    private fun onUndoPressed(context: Context, ref: AyahRef) {
+        cancelPendingCommit()
+        confirmContentView?.visibility = View.GONE
+        mainContentView?.visibility = View.VISIBLE
+        NativeLogger.log(context, "$TAG: ${ref.position} undo — nothing recorded, same ayah")
+    }
+
+    private fun cancelPendingCommit() {
+        pendingCommit?.let { mainHandler.removeCallbacks(it) }
+        pendingCommit = null
+    }
+
+    /** The ✓ commit: record the read, advance, dismiss (incumbent behaviour). */
+    private fun onReadCommit(context: Context, ref: AyahRef) {
         // Resolution: the ayah is read — the pending-overlay record (and
         // the watchdog with it) is done.
         clearPendingOverlay(context)
         appendToReadQueue(context, ref.position)
-        // Advance to the next ayah. The Unicode text / surah name / ayah
-        // number for it are derived by Dart (native code has no Quran
-        // text source): clear the OLD ayah's text fields so the overlay
-        // can never show them under the new position, and ask Dart to
-        // write the new ones (nekhtem_overlay_advanced). If the engine
-        // is not alive, show() skips the overlay until the app is opened
-        // and the screen agent refreshes the text prefs.
+        // Advance to the next ayah (wraps 114:6 → 1:1). The Unicode text
+        // / surah name / ayah number / tafsir for it are derived by Dart
+        // (native code has no Quran text source): clear the OLD ayah's
+        // text fields so the overlay can never show them under the new
+        // position, and ask Dart to write the new ones
+        // (nekhtem_overlay_advanced).
         val next = nextAyah(ref)
         putPrefString(context, KEY_POSITION, next.position)
         removePrefString(context, KEY_AYAH_TEXT)
         removePrefString(context, KEY_SURAH_NAME)
         removePrefString(context, KEY_AYAH_NUMBER)
+        removePrefString(context, KEY_TAFSIR_TEXT)
+        removePrefString(context, KEY_TAFSIR_BOOK)
         if (next == AyahRef(1, 1) && ref != AyahRef(1, 1)) {
             NativeLogger.log(context, "$TAG: ${ref.position} read — khatma complete, wrapping to 1:1")
         }
@@ -663,7 +967,7 @@ object NekhtemOverlay {
         }
     }
 
-    // ─── ← / → browse (no read recorded) ──────────────────────────────────────
+    // ─── ‹ / › browse (no read recorded) ──────────────────────────────────────
     private fun navigate(context: Context, current: AyahRef, direction: Int) {
         val target = if (direction < 0) prevAyah(current) else nextAyah(current)
         if (target == current) {
@@ -678,6 +982,8 @@ object NekhtemOverlay {
         removePrefString(context, KEY_AYAH_TEXT)
         removePrefString(context, KEY_SURAH_NAME)
         removePrefString(context, KEY_AYAH_NUMBER)
+        removePrefString(context, KEY_TAFSIR_TEXT)
+        removePrefString(context, KEY_TAFSIR_BOOK)
         NativeLogger.log(context, "$TAG: navigated ${current.position} → ${target.position} (no read recorded)")
         val channelAlive = BackgroundMethodChannelPlugin.currentChannel != null
         if (channelAlive) {
@@ -685,12 +991,12 @@ object NekhtemOverlay {
             // Give Dart ~800ms to write the new ayah text prefs, then
             // re-show with the new ayah. show() skips (and logs) if the
             // text still has not arrived.
-            Handler(Looper.getMainLooper()).postDelayed({
+            mainHandler.postDelayed({
                 try { show(context, bypassDebounce = true) } catch (_: Exception) {}
             }, 800L)
         } else {
             // Flutter engine is not alive: queue the navigation so the
-            // Nekhtem screen opens at the new ayah next time the app opens.
+            // position/text prefs refresh next time the app opens.
             try {
                 MainActivity.deliverPayloadToFlutter(context, "nekhtem:${target.position}")
             } catch (_: Exception) {}
@@ -699,15 +1005,41 @@ object NekhtemOverlay {
         }
     }
 
-    // ─── ▶ play ──────────────────────────────────────────────────────────────
+    // ─── ▶ play + visual states ──────────────────────────────────────────────
+    private fun onPlayPressed(context: Context, ref: AyahRef) {
+        when (playState) {
+            "loading" -> {
+                // Already loading; a second tap must not queue a second play.
+                NativeLogger.log(context, "$TAG: play tap ignored while loading (${ref.position})")
+            }
+            "playing" -> {
+                // Tap while playing stops playback (play once and stop).
+                try {
+                    BackgroundMethodChannelPlugin.currentChannel?.invokeMethod(
+                        "nekhtem_overlay_stop",
+                        mapOf("surah" to ref.surah, "ayah" to ref.ayah, "position" to ref.position),
+                    )
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "$TAG stop channel ERROR: ${e.javaClass.simpleName}: ${e.message}")
+                }
+                setPlayState(context, "idle")
+                NativeLogger.log(context, "$TAG: stop requested for ${ref.position}")
+            }
+            else -> playCurrentAyah(context, ref)
+        }
+    }
+
     private fun playCurrentAyah(context: Context, ref: AyahRef) {
         val channel = BackgroundMethodChannelPlugin.currentChannel
         if (channel != null) {
             // Primary path: method-channel call into Dart's existing verse
             // player (VersePlayerCubit.setVerse + initVerse, selected
-            // reciter). The overlay stays up; the user presses ✓ after
-            // listening. Dart must handle "nekhtem_overlay_play" on the
-            // app.ibad_al_rahmann/native_notifications channel.
+            // reciter). The overlay stays up and shows the loading state;
+            // Dart forwards loading/playing/error back via
+            // nekhtemOverlayPlayState. Play once and stop — repeat only
+            // if the user explicitly enabled it in Settings.
+            setPlayState(context, "loading")
+            armPlayTimeout(context, ref)
             try {
                 channel.invokeMethod(
                     "nekhtem_overlay_play",
@@ -716,13 +1048,16 @@ object NekhtemOverlay {
                 NativeLogger.log(context, "$TAG: play requested via method channel for ${ref.position}")
             } catch (e: Exception) {
                 NativeLogger.log(context, "$TAG play channel ERROR: ${e.javaClass.simpleName}: ${e.message}")
+                setPlayState(context, "error")
             }
             return
         }
-        // Fallback: the engine is not alive — open the Nekhtem screen at
-        // this ayah and play there (same navigation path as a notification
-        // tap: from_notification + target_page).
+        // Fallback: the engine is not alive — open the app HOME and play
+        // the ayah there (payload nekhtem_play:<pos>; Dart plays without
+        // navigating — the old «الحفظ والتسميع» screen is deleted).
+        // Never silent: a Toast says what is happening.
         try {
+            Toast.makeText(context, "جارٍ فتح التطبيق لتشغيل الآية", Toast.LENGTH_SHORT).show()
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 putExtra("from_notification", true)
@@ -730,10 +1065,94 @@ object NekhtemOverlay {
             }
             context.startActivity(intent)
             dismiss(context)
-            NativeLogger.log(context, "$TAG: engine not alive — opening Nekhtem screen to play ${ref.position}")
+            NativeLogger.log(context, "$TAG: engine not alive — opening app home to play ${ref.position}")
         } catch (e: Exception) {
             NativeLogger.log(context, "$TAG play open-app ERROR: ${e.javaClass.simpleName}: ${e.message}")
+            setPlayState(context, "error")
         }
+    }
+
+    /**
+     * Dart → native play-state forwarding (`nekhtemOverlayPlayState`).
+     * States: "loading" / "playing" / "idle" / "error". Called from
+     * BackgroundMethodChannelPlugin on the platform thread.
+     */
+    fun onPlayState(state: String) {
+        mainHandler.post {
+            val context = appContext ?: return@post
+            if (controlsView == null) return@post
+            setPlayState(context, state)
+            NativeLogger.log(context, "$TAG: play state → $state")
+        }
+    }
+
+    private fun setPlayState(context: Context, state: String) {
+        playState = state
+        val icon = playIconView
+        val spinner = playSpinnerView
+        val button = playButtonView
+        when (state) {
+            "loading" -> {
+                icon?.visibility = View.INVISIBLE
+                spinner?.visibility = View.VISIBLE
+                button?.contentDescription = "جارٍ تحميل الصوت"
+                setPlayButtonRing(context, null)
+            }
+            "playing" -> {
+                cancelPlayTimeout()
+                icon?.setImageResource(R.drawable.ic_nekhtem_pause)
+                icon?.visibility = View.VISIBLE
+                spinner?.visibility = View.GONE
+                button?.contentDescription = "إيقاف التشغيل"
+                setPlayButtonRing(context, null)
+            }
+            "error" -> {
+                cancelPlayTimeout()
+                icon?.setImageResource(R.drawable.ic_nekhtem_play)
+                icon?.visibility = View.VISIBLE
+                spinner?.visibility = View.GONE
+                button?.contentDescription = "تعذّر تشغيل الصوت — اضغط للمحاولة مرة أخرى"
+                setPlayButtonRing(context, 0xFFC62828.toInt())
+                // Silence is forbidden (live silent failure 2026-12-10).
+                Toast.makeText(context, "تعذّر تشغيل الصوت", Toast.LENGTH_SHORT).show()
+            }
+            else -> { // idle
+                cancelPlayTimeout()
+                icon?.setImageResource(R.drawable.ic_nekhtem_play)
+                icon?.visibility = View.VISIBLE
+                spinner?.visibility = View.GONE
+                button?.contentDescription = "تشغيل الآية"
+                setPlayButtonRing(context, null)
+            }
+        }
+    }
+
+    private fun setPlayButtonRing(context: Context, ringColor: Int?) {
+        val button = playButtonView ?: return
+        val dm = context.resources.displayMetrics
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xFF9E6E2E.toInt())
+            if (ringColor != null) setStroke((2 * dm.density).toInt(), ringColor)
+        }
+    }
+
+    private fun armPlayTimeout(context: Context, ref: AyahRef) {
+        cancelPlayTimeout()
+        val timeout = Runnable {
+            playTimeout = null
+            if (playState == "loading") {
+                NativeLogger.log(context, "$TAG: play loading timeout for ${ref.position} — forcing error state")
+                setPlayState(context, "error")
+            }
+        }
+        playTimeout = timeout
+        mainHandler.postDelayed(timeout, PLAY_LOADING_TIMEOUT_MS)
+    }
+
+    private fun cancelPlayTimeout() {
+        playTimeout?.let { mainHandler.removeCallbacks(it) }
+        playTimeout = null
     }
 
     /** Fire-and-forget native → Dart call (no result expected). No-op when the engine is not alive. */
@@ -753,7 +1172,7 @@ object NekhtemOverlay {
         }
     }
 
-    // ─── View helpers (same shapes as PrayerFocusOverlay) ────────────────────
+    // ─── View helpers ─────────────────────────────────────────────────────────
     private fun overlayLayerType(): Int {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -765,27 +1184,103 @@ object NekhtemOverlay {
         return (dp * dm.density).toInt()
     }
 
-    private fun buildThirdButton(
+    /** Chevron browse button: 44×44dp touch target, 24sp glyph. */
+    private fun buildChevronButton(
         context: Context,
-        text: String,
-        bgColor: Int,
+        glyph: String,
+        description: String,
         textColor: Int,
-        textSizeSp: Float,
-        cornerRadiusDp: Float = 22f,
-    ): android.widget.Button {
+    ): TextView {
         val dm = context.resources.displayMetrics
-        val bg = android.graphics.drawable.GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadius = cornerRadiusDp * dm.density
-        }
-        return android.widget.Button(context).apply {
-            this.text = text
-            this.textSize = textSizeSp
+        return TextView(context).apply {
+            text = glyph
+            textSize = 24f
+            gravity = Gravity.CENTER
             setTextColor(textColor)
-            background = bg
-            setPadding(dpToPx(dm, 8), dpToPx(dm, 12), dpToPx(dm, 8), dpToPx(dm, 12))
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            isAllCaps = false
+            typeface = Typeface.DEFAULT_BOLD
+            contentDescription = description
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(dpToPx(dm, 44), dpToPx(dm, 44))
+        }
+    }
+
+    /**
+     * Circular icon-only button: oval fill (+ optional ring), centred
+     * icon, and a hidden spinner child (used by the play button's
+     * loading state; harmless for the others).
+     */
+    private fun buildCircleButton(
+        context: Context,
+        sizeDp: Int,
+        fillColor: Int,
+        ringColor: Int?,
+        iconRes: Int,
+        description: String,
+    ): FrameLayout {
+        val dm = context.resources.displayMetrics
+        val sizePx = dpToPx(dm, sizeDp)
+        val iconPx = dpToPx(dm, (sizeDp * 0.46f).toInt())
+        return FrameLayout(context).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(fillColor)
+                if (ringColor != null) setStroke((2 * dm.density).toInt(), ringColor)
+            }
+            contentDescription = description
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
+            addView(
+                ImageView(context).apply {
+                    setImageResource(iconRes)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                },
+                FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
+            )
+            addView(
+                ProgressBar(context).apply {
+                    isIndeterminate = true
+                    indeterminateTintList = ColorStateList.valueOf(Color.WHITE)
+                    visibility = View.GONE
+                },
+                FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
+            )
+        }
+    }
+
+    /**
+     * Measured height (px) of [text] at [textSizeSp] with [lineSpacing]
+     * in [widthPx], so the scroll area hugs short ayahs and caps long
+     * ones. Falls back to a character-count estimate pre-API 23.
+     */
+    private fun measureTextHeightPx(
+        text: String,
+        textSizeSp: Float,
+        lineSpacing: Float,
+        widthPx: Int,
+        dm: android.util.DisplayMetrics,
+    ): Int {
+        if (text.isEmpty() || widthPx <= 0) return 0
+        return try {
+            val paint = TextPaint().apply {
+                textSize = textSizeSp * dm.scaledDensity
+                typeface = Typeface.DEFAULT
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val layout = StaticLayout.Builder
+                    .obtain(text, 0, text.length, paint, widthPx)
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                    .setLineSpacing(0f, lineSpacing)
+                    .build()
+                layout.height
+            } else {
+                val charsPerLine = maxOf(10, (widthPx / (textSizeSp * dm.scaledDensity * 0.55f)).toInt())
+                val lines = (text.length + charsPerLine - 1) / charsPerLine
+                (lines * textSizeSp * dm.scaledDensity * lineSpacing).toInt()
+            }
+        } catch (_: Exception) {
+            (textSizeSp * dm.scaledDensity * lineSpacing * 2).toInt()
         }
     }
 }

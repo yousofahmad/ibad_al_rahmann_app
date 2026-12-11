@@ -399,7 +399,9 @@ Future<void> handleGlobalNavigation(
     default:
       // Queued ayah-overlay payloads (engine was dead when the overlay
       // acted): nekhtem:<surah>_<ayah> persists the position, and
-      // nekhtem_play:<surah>_<ayah> opens the Nekhtem screen and plays.
+      // nekhtem_play:<surah>_<ayah> plays the ayah once WITHOUT
+      // navigating (Nekhtem is overlay-only since 2026-12-11; the old
+      // screen is deleted, home stays showing).
       if (await NekhtemOverlayHandler.handleNavigationPayload(payload, nav)) {
         break;
       }

@@ -306,6 +306,13 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
         CacheHelper.prefs.getString('reciter') ??
         defaultReciters.keys.first;
     autoPlayNext = CacheHelper.prefs.getBool('verse_player_auto_play') ?? false;
+    // Repeat is an explicit user choice (Nekhtem overlay plays once and
+    // stops by default); persist it like autoPlayNext so the choice
+    // survives engine restarts instead of silently resetting.
+    isLooping = CacheHelper.prefs.getBool('verse_player_loop') ?? false;
+    if (isLooping) {
+      unawaited(player.setLoopMode(LoopMode.one));
+    }
     currentReciterModel = _resolveReciter(reciter!);
     if (currentReciterModel != null && !supportsWordByWord) {
       isHighlightWordByWord = false;
@@ -343,8 +350,21 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
 
   void toggleLoop() {
     isLooping = !isLooping;
+    CacheHelper.prefs.setBool('verse_player_loop', isLooping);
     unawaited(player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off));
     _emitPlayback();
+  }
+
+  /// Stops playback and rewinds (overlay tap-while-playing). The verse
+  /// stays selected so pressing play again replays it once.
+  Future<void> stopPlayback() async {
+    try {
+      await player.pause();
+      await player.seek(Duration.zero);
+    } catch (_) {
+      // Stopping must never throw into the overlay handler.
+    }
+    _emitPlayback(loading: false);
   }
 
   void setHighlightMode(bool wordByWord) {

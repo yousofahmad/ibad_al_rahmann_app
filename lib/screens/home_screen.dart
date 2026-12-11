@@ -29,7 +29,6 @@ import 'accountability_screen.dart';
 import '../features/qadaa/ui/qadaa_screen.dart';
 import 'prayer_focus_screen.dart';
 import '../features/quran/ui/quran_screen.dart';
-import 'nekhtem_screen.dart';
 import 'package:ibad_al_rahmann/widgets/whats_new_dialog.dart';
 import '../features/wird/ui/wird_dashboard_screen.dart';
 import '../features/wird/ui/isolated_wird_screen.dart';
@@ -912,11 +911,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     imagePath: "assets/images/nawawi_card.png",
                     hideTitle: true,
                   ),
-                  _buildGridItem(
-                    "الحفظ والتسميع",
-                    Icons.menu_book_rounded,
-                    const NekhtemScreen(),
-                  ),
+                  // «الحفظ والتسميع» tile removed 2026-12-11: Nekhtem is
+                  // the ayah overlay only; its settings/stats/downloads
+                  // live in Settings («نختم — آية عند فتح الهاتف»).
                 ],
               ),
             ),

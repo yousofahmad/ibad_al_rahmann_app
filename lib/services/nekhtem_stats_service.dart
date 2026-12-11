@@ -6,6 +6,7 @@ import 'package:quran/quran.dart' as quran;
 
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 
 /// Nekhtem (الحفظ والتسميع) reading statistics.
 ///
@@ -33,6 +34,14 @@ import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
 ///   screen; read by the native ayah overlay).
 /// * `nekhtem_overlay_enabled` — bool, opt-in for the ayah overlay
 ///   (default false).
+/// * `nekhtem_overlay_window_enabled` / `_start_min` / `_end_min` —
+///   optional time window for the overlay (minutes of day). Disabled
+///   (default) = always-on; enabled = fresh shows only inside the
+///   window (start > end means an overnight window).
+/// * `nekhtem_show_tafsir` + `nekhtem_current_tafsir_text` /
+///   `nekhtem_current_tafsir_book` — when tafsir display is on,
+///   [savePosition] also writes the current ayah's tafsir from the
+///   selected/downloaded book for the native overlay to show.
 /// * `nekhtem_overlay_read_queue` — JSON array of `'<surah>_<ayah>'`
 ///   written by the native overlay when the user presses ✓ there;
 ///   drained (read + cleared) by this service whenever stats are read.
@@ -51,8 +60,16 @@ class NekhtemStatsService {
   static const String surahNameKey = 'nekhtem_current_surah_name';
   static const String ayahNumberKey = 'nekhtem_current_ayah_number';
   static const String overlayEnabledKey = 'nekhtem_overlay_enabled';
+  static const String overlayWindowEnabledKey =
+      'nekhtem_overlay_window_enabled';
+  static const String overlayWindowStartMinKey =
+      'nekhtem_overlay_window_start_min';
+  static const String overlayWindowEndMinKey =
+      'nekhtem_overlay_window_end_min';
   static const String overlayReadQueueKey = 'nekhtem_overlay_read_queue';
   static const String showTafsirKey = 'nekhtem_show_tafsir';
+  static const String tafsirTextKey = 'nekhtem_current_tafsir_text';
+  static const String tafsirBookKey = 'nekhtem_current_tafsir_book';
 
   static const String _khatmaReadKey = 'nekhtem_khatma_read';
   static const String _khatmaCompletedKey = 'nekhtem_khatma_completed';
@@ -169,8 +186,8 @@ class NekhtemStatsService {
       (prefs.getInt(_totalLettersKey) ?? 0) + letters,
     );
 
-    // Advance the resume position to the next ayah, so the screen and
-    // the overlay both continue from where the user left off.
+    // Advance the resume position to the next ayah, so the overlay
+    // continues from where the user left off.
     final (nextSurah, nextAyah) = nextAyahAfter(surah, ayah);
     await savePosition(surah: nextSurah, ayah: nextAyah);
     return true;
@@ -258,6 +275,14 @@ class NekhtemStatsService {
   /// Saves the resume position and the display fields the native
   /// overlay reads (`nekhtem_current_ayah_text`,
   /// `nekhtem_current_surah_name`, `nekhtem_current_ayah_number`).
+  ///
+  /// When tafsir display is on, also writes the ayah's tafsir from the
+  /// selected book (`nekhtem_current_tafsir_text` + book display name)
+  /// — but only from the built-in book or a DOWNLOADED book; a book
+  /// that is not downloaded yields empty text (the overlay then shows
+  /// no tafsir line) instead of triggering a network fetch. Switching
+  /// books happens in the tafsir sheet; the next savePosition picks
+  /// the new book up.
   Future<void> savePosition({required int surah, required int ayah}) async {
     final prefs = CacheHelper.prefs;
     String text = '';
@@ -270,6 +295,45 @@ class NekhtemStatsService {
     await prefs.setString(ayahTextKey, text);
     await prefs.setString(surahNameKey, quran.getSurahNameArabic(surah));
     await prefs.setInt(ayahNumberKey, ayah);
+    await _refreshTafsirPrefs(surah, ayah);
+  }
+
+  Future<void> _refreshTafsirPrefs(int surah, int ayah) async {
+    final prefs = CacheHelper.prefs;
+    try {
+      if (!(prefs.getBool(showTafsirKey) ?? false)) {
+        await prefs.remove(tafsirTextKey);
+        await prefs.remove(tafsirBookKey);
+        return;
+      }
+      final bookId = TafsirHelper.getSelectedBookId();
+      final book = TafsirHelper.availableBooks.firstWhere(
+        (b) => b.id == bookId,
+        orElse: () => TafsirHelper.defaultBooks.first,
+      );
+      final usable = book.isBuiltIn ||
+          await TafsirHelper.isBookDownloaded(book.id);
+      if (!usable) {
+        await prefs.remove(tafsirTextKey);
+        await prefs.remove(tafsirBookKey);
+        return;
+      }
+      await TafsirHelper.loadSurahTafsir(book.id, surah);
+      final tafsir = TafsirHelper.getVerseTafsir(surah, ayah, bookId: book.id)
+          .trim();
+      if (tafsir.isEmpty) {
+        await prefs.remove(tafsirTextKey);
+        await prefs.remove(tafsirBookKey);
+        return;
+      }
+      await prefs.setString(tafsirTextKey, tafsir);
+      await prefs.setString(tafsirBookKey, book.displayName);
+    } catch (_) {
+      // Tafsir is decoration on the overlay; a failure here must never
+      // break saving the position itself.
+      await prefs.remove(tafsirTextKey);
+      await prefs.remove(tafsirBookKey);
+    }
   }
 
   Future<bool> isOverlayEnabled() async =>
@@ -281,7 +345,7 @@ class NekhtemStatsService {
   /// [getCurrentPosition] (defaults to 1:1, Al-Fatiha): the native
   /// overlay skips silently (`no_current_position`) without a
   /// position, so a user who enables the toggle without ever opening
-  /// the Nekhtem screen would otherwise never see the overlay.
+  /// Settings would otherwise never see the overlay.
   /// Enabling with an existing position leaves it untouched, and
   /// disabling never touches the position.
   Future<void> setOverlayEnabled(bool value) async {
@@ -297,6 +361,36 @@ class NekhtemStatsService {
 
   Future<void> setShowTafsir(bool value) async =>
       CacheHelper.prefs.setBool(showTafsirKey, value);
+
+  /// The overlay time window (Yousef's decision: always-on OR a
+  /// user-set window, like original Nekhtem). Minutes of day;
+  /// defaults 07:00–23:00, disabled = always-on.
+  Future<({bool enabled, int startMin, int endMin})>
+  getOverlayWindow() async {
+    final prefs = CacheHelper.prefs;
+    return (
+      enabled: prefs.getBool(overlayWindowEnabledKey) ?? false,
+      startMin: (prefs.getInt(overlayWindowStartMinKey) ?? 7 * 60).clamp(
+        0,
+        1439,
+      ),
+      endMin: (prefs.getInt(overlayWindowEndMinKey) ?? 23 * 60).clamp(
+        0,
+        1439,
+      ),
+    );
+  }
+
+  Future<void> setOverlayWindow({
+    required bool enabled,
+    required int startMin,
+    required int endMin,
+  }) async {
+    final prefs = CacheHelper.prefs;
+    await prefs.setBool(overlayWindowEnabledKey, enabled);
+    await prefs.setInt(overlayWindowStartMinKey, startMin.clamp(0, 1439));
+    await prefs.setInt(overlayWindowEndMinKey, endMin.clamp(0, 1439));
+  }
 }
 
 /// Snapshot of Nekhtem reading statistics.

@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
-import 'package:ibad_al_rahmann/screens/nekhtem_screen.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_overlay_handler.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_stats_service.dart';
 import 'package:just_audio/just_audio.dart';
@@ -87,8 +86,8 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await CacheHelper.init();
-    // NekhtemScreen._load() reads the offline-surah count via
-    // path_provider; point it at a temp dir in tests.
+    // Tafsir/download helpers read path_provider; point it at a temp
+    // dir in tests.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
@@ -244,6 +243,55 @@ void main() {
       expect(player.stopCalls, greaterThanOrEqualTo(1));
     });
 
+    test('stop stops playback and forwards idle state', () async {
+      final forwarded = <Object?>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('app.ibad_al_rahmann/native_notifications'),
+            (MethodCall call) async {
+              if (call.method == 'nekhtemOverlayPlayState') {
+                forwarded.add((call.arguments as Map)['state']);
+              }
+              return null;
+            },
+          );
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              const MethodChannel('app.ibad_al_rahmann/native_notifications'),
+              null,
+            );
+      });
+      final player = _FakeOverlayPlayer();
+      final cubit = VersePlayerCubit(
+        audioPlayer: player,
+        timingLoader: (_) async => const {},
+        surahLoader: (_) async =>
+            (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
+        offlineSurahPath: (_, _) async => null,
+        loadTimeout: const Duration(seconds: 5),
+      );
+      addTearDown(cubit.close);
+      await NekhtemOverlayHandler.handleMethodCall(
+        const MethodCall('nekhtem_overlay_play', {
+          'surah': 1,
+          'ayah': 1,
+          'position': '1_1',
+        }),
+        player: cubit,
+      );
+      // Loading is forwarded first so the overlay button never sits
+      // silent while audio loads.
+      expect(forwarded, contains('loading'));
+      final handled = await NekhtemOverlayHandler.handleMethodCall(
+        const MethodCall('nekhtem_overlay_stop', {'position': '1_1'}),
+        player: cubit,
+      );
+      expect(handled, isTrue);
+      expect(player.playing, isFalse);
+      expect(forwarded.last, 'idle');
+    });
+
     test('unknown methods are not handled', () async {
       expect(
         await NekhtemOverlayHandler.handleMethodCall(
@@ -304,27 +352,36 @@ void main() {
       );
       // Still on the home screen — no route was pushed.
       expect(find.text('home'), findsOneWidget);
-      expect(find.byType(NekhtemScreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('nekhtem_play: opens the Nekhtem screen at that ayah',
+    testWidgets(
+        'nekhtem_play: plays the ayah without navigating (screen deleted)',
         (tester) async {
       final (:nav, :key) = await pumpApp(tester);
+      final player = _FakeOverlayPlayer();
+      final cubit = VersePlayerCubit(
+        audioPlayer: player,
+        timingLoader: (_) async => const {},
+        surahLoader: (_) async =>
+            (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
+        offlineSurahPath: (_, _) async => null,
+        loadTimeout: const Duration(seconds: 5),
+      );
+      addTearDown(cubit.close);
       expect(
         await NekhtemOverlayHandler.handleNavigationPayload(
           'nekhtem_play:2_255',
           nav,
+          player: cubit,
         ),
         isTrue,
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(NekhtemScreen), findsOneWidget);
-      final screen = tester.widget<NekhtemScreen>(find.byType(NekhtemScreen));
-      expect(screen.initialSurah, 2);
-      expect(screen.initialAyah, 255);
-      expect(screen.autoPlay, isTrue);
+      // No navigation: home is still showing, the ayah plays in place.
+      expect(find.text('home'), findsOneWidget);
+      expect(cubit.currnetVerse?.surahNumber, 2);
+      expect(cubit.currnetVerse?.verseNumber, 255);
       expect(
         CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
         '2_255',
