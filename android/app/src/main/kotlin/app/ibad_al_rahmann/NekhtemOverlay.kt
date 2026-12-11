@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -50,26 +51,38 @@ import java.util.Calendar
  *     It intercepts touches ONLY on the card itself.
  *
  * Card (2026-12-11 design):
- *   - Dark 0xEE1E1C1A, gold border 2dp, radius 28dp.
+ *   - Background follows the APP THEME (Yousef, 2026-12-11: «خلفية
+ *     النافذة حسب ثيم البرنامج»): Dart (NekhtemOverlayThemeSync)
+ *     writes the light AND dark palettes of the selected theme family
+ *     plus the mode into prefs; native resolves at show time (system
+ *     mode via UI_MODE_NIGHT, since brightness can flip while the app
+ *     is closed). Missing/incomplete prefs → the previous fixed
+ *     dark-gold card (0xEE1E1C1A, gold border) as a safe fallback —
+ *     the overlay never fails because of a theme. Border 2dp,
+ *     radius 28dp. The ✓ button stays green (status colour) and the
+ *     logo stays gold in every theme.
  *   - App logo top-centre (~40dp). `drawable/logo.png` is a gold circle
  *     with «عباد الرحمن» gold calligraphy on TRANSPARENT background
  *     (measured 2026-12-11: 0 opaque near-white pixels) — the name IS
  *     the logo, so it is used directly, no transparent variant needed.
- *   - One gold reference line «سورة X • آية N» with ‹ › chevrons at its
- *     ends (44×44dp touch targets) for browsing without marking read.
- *   - Ayah white, 26sp / line-height 1.7, auto-shrinking to a 22sp
+ *   - One theme-accent reference line «سورة X • آية N» with ‹ ›
+ *     chevrons at its ends (44×44dp touch targets) for browsing
+ *     without marking read.
+ *   - Ayah in the theme's onSurface, 26sp / line-height 1.7,
+ *     auto-shrinking to a 22sp
  *     floor for long ayahs, inside a scroll area capped at ~42% of the
  *     screen height. Quran text is NEVER truncated.
  *   - Optional tafsir line (only when `nekhtem_show_tafsir` is on and
  *     Dart wrote `nekhtem_current_tafsir_text` from the selected /
  *     downloaded book), muted, under a transparent hairline.
  *   - Three circular ICON-ONLY buttons (no text, no ✕ — cancelled):
- *     ▶ play 56dp dark-gold fill, ✓ hero 60dp green 0xFF2E7D32 with a
- *     gold ring, «لاحقًا» 56dp clock-with-curved-arrow on translucent
- *     gold. Arabic contentDescription on every button.
- *   - Gold appears in two carriers only: the card border and the ✓
- *     ring (the reference line is gold text; the divider is a
- *     transparent hairline).
+ *     ▶ play 56dp theme-accent fill, ✓ hero 60dp green 0xFF2E7D32
+ *     (status colour, every theme) with a theme-accent ring, «لاحقًا»
+ *     56dp clock-with-curved-arrow on translucent theme accent.
+ *     Arabic contentDescription on every button.
+ *   - The theme accent appears in two carriers only: the card border
+ *     and the ✓ ring (the reference line is accent text; the divider
+ *     is a hairline).
  *
  * Safety (2026-12-11):
  *   - ✓ does NOT record immediately: the card flips to a «تم ✓» state
@@ -112,6 +125,10 @@ import java.util.Calendar
  *   - nekhtem_current_ayah_number (int)
  *   - nekhtem_show_tafsir (bool, default false)
  *   - nekhtem_current_tafsir_text / nekhtem_current_tafsir_book
+ *   - nekhtem_overlay_theme_mode ("light"/"dark"/"system") +
+ *     nekhtem_overlay_theme_<light|dark>_<card_bg|ayah_text|muted_text|
+ *     accent|reference|play_bg|on_play|divider|scrim> (ARGB ints,
+ *     written by Dart from the selected app theme)
  * Prefs written here:
  *   - nekhtem_overlay_read_queue (JSON array of "surah_ayah", appended
  *     on ✓ commit; the stats service drains it)
@@ -134,6 +151,8 @@ object NekhtemOverlay {
     private const val KEY_SHOW_TAFSIR = "nekhtem_show_tafsir"
     private const val KEY_TAFSIR_TEXT = "nekhtem_current_tafsir_text"
     private const val KEY_TAFSIR_BOOK = "nekhtem_current_tafsir_book"
+    private const val KEY_THEME_MODE = "nekhtem_overlay_theme_mode"
+    private const val KEY_THEME_PREFIX = "nekhtem_overlay_theme_"
 
     // ─── Pending overlay (screen-off arming, صلاتي pattern) ──────────────────
     private const val PENDING_OVERLAY_KEY = "nekhtem_pending_overlay_armed"
@@ -169,6 +188,41 @@ object NekhtemOverlay {
     private var playState: String = "idle"
     private var playTimeout: Runnable? = null
     private var appContext: Context? = null
+
+    // ─── Theme palette (app theme, resolved at show time) ────────────────────
+    /**
+     * Colours for one show, resolved from the Dart-written palettes.
+     * [label] is for the diagnostic log ("light"/"dark"/"fallback").
+     */
+    private data class OverlayPalette(
+        val label: String,
+        val cardBg: Int,
+        val ayahText: Int,
+        val mutedText: Int,
+        val accent: Int,
+        val reference: Int,
+        val playBg: Int,
+        val onPlay: Int,
+        val divider: Int,
+        val scrim: Int,
+    )
+
+    /** Previous fixed dark-gold card — used whenever theme prefs are absent/incomplete. */
+    private val FALLBACK_PALETTE = OverlayPalette(
+        label = "fallback",
+        cardBg = 0xEE1E1C1A.toInt(),
+        ayahText = Color.WHITE,
+        mutedText = 0xFFCBB894.toInt(),
+        accent = 0xFFD0A871.toInt(),
+        reference = 0xFFE2BA84.toInt(),
+        playBg = 0xFF9E6E2E.toInt(),
+        onPlay = Color.WHITE,
+        divider = 0x33D0A871.toInt(),
+        scrim = 0x5912100E.toInt(),
+    )
+
+    /** Palette of the currently shown card (play-button ring redraws). */
+    private var currentPalette: OverlayPalette = FALLBACK_PALETTE
 
     // ─── Quran tables (Hafs, 6,236 ayahs) ────────────────────────────────────
     // Ayah counts per surah (1..114). Used for prev/next navigation only.
@@ -243,6 +297,75 @@ object NekhtemOverlay {
             else -> def
         }
     }
+
+    /**
+     * ARGB colour pref written by Dart via SharedPreferences.setInt
+     * (stored as a Long; toInt() wraps back to the signed ARGB int).
+     * Null when absent or unreadable.
+     */
+    private fun getPrefColorOrNull(context: Context, key: String): Int? {
+        val p = prefs(context)
+        val raw = if (p.contains("flutter.$key")) p.all["flutter.$key"] else p.all[key]
+        return when (raw) {
+            is Long -> raw.toInt()
+            is Int -> raw
+            is Double -> raw.toLong().toInt()
+            is String -> raw.toLongOrNull()?.toInt()
+            else -> null
+        }
+    }
+
+    /**
+     * Resolves the card palette from the Dart-written theme prefs.
+     * Mode "system" is decided HERE, at show time, from the current
+     * UI_MODE_NIGHT — the system brightness can flip while the app is
+     * closed, so Dart cannot bake the answer in. Any missing colour
+     * (first run, incomplete prefs) → [FALLBACK_PALETTE] whole, never
+     * a half-themed card.
+     */
+    private fun resolvePalette(context: Context): OverlayPalette {
+        return try {
+            val brightness = when (getPrefString(context, KEY_THEME_MODE)) {
+                "light" -> "light"
+                "dark" -> "dark"
+                "system" -> {
+                    val night = context.resources.configuration.uiMode and
+                        Configuration.UI_MODE_NIGHT_MASK
+                    if (night == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
+                }
+                else -> return FALLBACK_PALETTE
+            }
+            fun color(suffix: String): Int? =
+                getPrefColorOrNull(context, "$KEY_THEME_PREFIX${brightness}_$suffix")
+            val cardBg = color("card_bg") ?: return FALLBACK_PALETTE
+            val ayahText = color("ayah_text") ?: return FALLBACK_PALETTE
+            val mutedText = color("muted_text") ?: return FALLBACK_PALETTE
+            val accent = color("accent") ?: return FALLBACK_PALETTE
+            val reference = color("reference") ?: return FALLBACK_PALETTE
+            val playBg = color("play_bg") ?: return FALLBACK_PALETTE
+            val onPlay = color("on_play") ?: return FALLBACK_PALETTE
+            val divider = color("divider") ?: return FALLBACK_PALETTE
+            val scrim = color("scrim") ?: return FALLBACK_PALETTE
+            OverlayPalette(
+                label = brightness,
+                cardBg = cardBg,
+                ayahText = ayahText,
+                mutedText = mutedText,
+                accent = accent,
+                reference = reference,
+                playBg = playBg,
+                onPlay = onPlay,
+                divider = divider,
+                scrim = scrim,
+            )
+        } catch (_: Exception) {
+            FALLBACK_PALETTE
+        }
+    }
+
+    /** Accent at 0x33 alpha (translucent fill for «لاحقًا» / undo). */
+    private fun softColor(color: Int): Int =
+        (color and 0x00FFFFFF) or 0x33000000
 
     /** Writes a String pref under BOTH keys (flutter.-prefixed + plain), like PrayerFocusOverlay does for its logs. */
     private fun putPrefString(context: Context, key: String, value: String) {
@@ -543,16 +666,16 @@ object NekhtemOverlay {
                 dismiss(context)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
-                val goldColor = 0xFFE2BA84.toInt()
-                val goldDark = 0xFF9E6E2E.toInt()
-                val goldBorder = 0xFFD0A871.toInt()
-                val cardBg = 0xEE1E1C1A.toInt()
+                // Card colours follow the selected app theme (resolved
+                // now, incl. system brightness); fallback = dark gold.
+                val palette = resolvePalette(context)
+                currentPalette = palette
 
                 // ── 1. Visuals View (full-screen scrim, touch-passthrough) ──
                 // Flat light dark scrim (no gradient) + FLAG_NOT_TOUCHABLE:
                 // every tap outside the card passes through underneath.
                 val visualsLayout = FrameLayout(context).apply {
-                    setBackgroundColor(0x5912100E.toInt())
+                    setBackgroundColor(palette.scrim)
                 }
 
                 // ── 2. Card ──────────────────────────────────────────────────
@@ -560,9 +683,9 @@ object NekhtemOverlay {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     background = GradientDrawable().apply {
-                        setColor(cardBg)
+                        setColor(palette.cardBg)
                         cornerRadius = 28f * dm.density
-                        setStroke((2 * dm.density).toInt(), goldBorder)
+                        setStroke((2 * dm.density).toInt(), palette.accent)
                     }
                     setPadding(dpToPx(dm, 20), dpToPx(dm, 16), dpToPx(dm, 20), dpToPx(dm, 16))
                 }
@@ -593,13 +716,13 @@ object NekhtemOverlay {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                val prevBtn = buildChevronButton(context, "‹", "الآية السابقة", goldColor)
-                val nextBtn = buildChevronButton(context, "›", "الآية التالية", goldColor)
+                val prevBtn = buildChevronButton(context, "‹", "الآية السابقة", palette.reference)
+                val nextBtn = buildChevronButton(context, "›", "الآية التالية", palette.reference)
                 val referenceView = TextView(context).apply {
                     text = "سورة $surahName • آية $ayahNumber"
                     textSize = 15f
                     gravity = Gravity.CENTER
-                    setTextColor(goldColor)
+                    setTextColor(palette.reference)
                     typeface = Typeface.DEFAULT_BOLD
                 }
                 referenceRow.addView(prevBtn)
@@ -616,10 +739,10 @@ object NekhtemOverlay {
                     ).apply { topMargin = dpToPx(dm, 4) },
                 )
 
-                // Transparent hairline divider (gold stays in the border
-                // and the ✓ ring only).
+                // Hairline divider (accent stays in the border and the
+                // ✓ ring only).
                 mainContent.addView(
-                    View(context).apply { setBackgroundColor(0x33D0A871.toInt()) },
+                    View(context).apply { setBackgroundColor(palette.divider) },
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(dm, 1),
                     ).apply {
@@ -644,13 +767,13 @@ object NekhtemOverlay {
                     text = ayahText
                     textSize = ayahTextSizeSp
                     gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
+                    setTextColor(palette.ayahText)
                     setLineSpacing(0f, 1.7f)
                 }
                 scrollContent.addView(ayahView)
                 if (tafsirText.isNotEmpty()) {
                     scrollContent.addView(
-                        View(context).apply { setBackgroundColor(0x33D0A871.toInt()) },
+                        View(context).apply { setBackgroundColor(palette.divider) },
                         LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(dm, 1),
                         ).apply {
@@ -663,7 +786,7 @@ object NekhtemOverlay {
                             text = tafsirBook
                             textSize = 12f
                             gravity = Gravity.CENTER
-                            setTextColor(goldColor)
+                            setTextColor(palette.reference)
                             typeface = Typeface.DEFAULT_BOLD
                         })
                     }
@@ -671,7 +794,7 @@ object NekhtemOverlay {
                         text = tafsirText
                         textSize = 14f
                         gravity = Gravity.CENTER
-                        setTextColor(0xFFCBB894.toInt())
+                        setTextColor(palette.mutedText)
                         setLineSpacing(0f, 1.6f)
                         setPadding(0, dpToPx(dm, 4), 0, 0)
                     })
@@ -711,16 +834,18 @@ object NekhtemOverlay {
                     gravity = Gravity.CENTER
                 }
                 val playBtn = buildCircleButton(
-                    context, 56, goldDark, null,
-                    R.drawable.ic_nekhtem_play, "تشغيل الآية",
+                    context, 56, palette.playBg, null,
+                    R.drawable.ic_nekhtem_play, "تشغيل الآية", palette.onPlay,
                 )
+                // ✓ stays green in every theme (status colour); only
+                // its ring follows the theme accent.
                 val readBtn = buildCircleButton(
-                    context, 60, 0xFF2E7D32.toInt(), goldBorder,
-                    R.drawable.ic_nekhtem_check, "قرأت الآية",
+                    context, 60, 0xFF2E7D32.toInt(), palette.accent,
+                    R.drawable.ic_nekhtem_check, "قرأت الآية", Color.WHITE,
                 )
                 val laterBtn = buildCircleButton(
-                    context, 56, 0x33D0A871.toInt(), null,
-                    R.drawable.ic_nekhtem_later, "لاحقًا",
+                    context, 56, softColor(palette.accent), null,
+                    R.drawable.ic_nekhtem_later, "لاحقًا", palette.reference,
                 )
                 playButtonView = playBtn
                 playIconView = playBtn.getChildAt(0) as? ImageView
@@ -766,7 +891,7 @@ object NekhtemOverlay {
                     text = "تم تسجيل القراءة ✓"
                     textSize = 17f
                     gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
+                    setTextColor(palette.ayahText)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(0, dpToPx(dm, 10), 0, dpToPx(dm, 4))
                 })
@@ -774,17 +899,17 @@ object NekhtemOverlay {
                     text = "سورة $surahName • آية $ayahNumber"
                     textSize = 13f
                     gravity = Gravity.CENTER
-                    setTextColor(goldColor)
+                    setTextColor(palette.reference)
                 })
                 val undoBtn = TextView(context).apply {
                     text = "تراجع"
                     textSize = 16f
                     gravity = Gravity.CENTER
-                    setTextColor(goldColor)
+                    setTextColor(palette.reference)
                     typeface = Typeface.DEFAULT_BOLD
                     contentDescription = "تراجع عن تسجيل القراءة"
                     background = GradientDrawable().apply {
-                        setColor(0x33D0A871.toInt())
+                        setColor(softColor(palette.accent))
                         cornerRadius = 24f * dm.density
                     }
                     setPadding(dpToPx(dm, 32), dpToPx(dm, 12), dpToPx(dm, 32), dpToPx(dm, 12))
@@ -874,6 +999,7 @@ object NekhtemOverlay {
                 NativeLogger.log(
                     context,
                     "$TAG event=shown position=${ref.position} isPreview=$isPreview " +
+                        "themePalette=${palette.label} " +
                         "screenInteractive=${powerManager?.isInteractive ?: false} " +
                         "keyguardLocked=${keyguardManager?.isKeyguardLocked ?: false}",
                 )
@@ -1132,7 +1258,7 @@ object NekhtemOverlay {
         val dm = context.resources.displayMetrics
         button.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(0xFF9E6E2E.toInt())
+            setColor(currentPalette.playBg)
             if (ringColor != null) setStroke((2 * dm.density).toInt(), ringColor)
         }
     }
@@ -1217,6 +1343,7 @@ object NekhtemOverlay {
         ringColor: Int?,
         iconRes: Int,
         description: String,
+        iconTint: Int,
     ): FrameLayout {
         val dm = context.resources.displayMetrics
         val sizePx = dpToPx(dm, sizeDp)
@@ -1234,6 +1361,9 @@ object NekhtemOverlay {
             addView(
                 ImageView(context).apply {
                     setImageResource(iconRes)
+                    // Tint overrides the vector's baked tint so the icon
+                    // follows the theme (play/later) or stays white (✓).
+                    setColorFilter(iconTint)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 },
                 FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
@@ -1241,7 +1371,7 @@ object NekhtemOverlay {
             addView(
                 ProgressBar(context).apply {
                     isIndeterminate = true
-                    indeterminateTintList = ColorStateList.valueOf(Color.WHITE)
+                    indeterminateTintList = ColorStateList.valueOf(iconTint)
                     visibility = View.GONE
                 },
                 FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
