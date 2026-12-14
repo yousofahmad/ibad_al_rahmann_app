@@ -33,13 +33,18 @@ class MistakeModelAdapter extends TypeAdapter<MistakeModel> {
       studentId: fields[10] as String?,
       createdAt: fields[11] as DateTime?,
       updatedAt: fields[12] as DateTime?,
+      // Fields 13/14 added 2026-12-14 (per-letter/tashkeel marking).
+      // Records written before that have no 13/14 keys -> null =
+      // whole word, exactly as they rendered before.
+      letterIndex: fields[13] as int?,
+      markIndex: fields[14] as int?,
     );
   }
 
   @override
   void write(BinaryWriter writer, MistakeModel obj) {
     writer
-      ..writeByte(13)
+      ..writeByte(15)
       ..writeByte(0)
       ..write(obj.surah)
       ..writeByte(1)
@@ -65,7 +70,11 @@ class MistakeModelAdapter extends TypeAdapter<MistakeModel> {
       ..writeByte(11)
       ..write(obj.createdAt)
       ..writeByte(12)
-      ..write(obj.updatedAt);
+      ..write(obj.updatedAt)
+      ..writeByte(13)
+      ..write(obj.letterIndex)
+      ..writeByte(14)
+      ..write(obj.markIndex);
   }
 
   @override

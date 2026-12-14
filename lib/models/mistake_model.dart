@@ -38,9 +38,7 @@ extension MistakeTypeLabel on MistakeType {
   }
 
   static MistakeType fromIndex(int? index) {
-    if (index == null ||
-        index < 0 ||
-        index >= MistakeType.values.length) {
+    if (index == null || index < 0 || index >= MistakeType.values.length) {
       return MistakeType.tashkeel;
     }
     return MistakeType.values[index];
@@ -74,9 +72,7 @@ extension MistakeContextLabel on MistakeContext {
   }
 
   static MistakeContext fromIndex(int? index) {
-    if (index == null ||
-        index < 0 ||
-        index >= MistakeContext.values.length) {
+    if (index == null || index < 0 || index >= MistakeContext.values.length) {
       return MistakeContext.reading;
     }
     return MistakeContext.values[index];
@@ -174,6 +170,22 @@ class MistakeModel extends HiveObject {
   @HiveField(12)
   final DateTime updatedAt;
 
+  /// موضع الحرف داخل الكلمة باليونيكود (يبدأ من 0، كل حرف مع تشكيله
+  /// وحدة واحدة) — يحدد الحرف الذي وقع عليه الخطأ بالضبط (يوسف،
+  /// 2026-12-14: «كل تشكيل لوحده ممكن اختاره في الكلمة ونفس الكلام
+  /// للحروف»). null = الخطأ على الكلمة كلها (السجلات القديمة وخطأ
+  /// تبديل كلمة). لخطأ التشكيل يتلوّن تشكيل هذا الحرف فقط، ولأنواع
+  /// الحروف يتلوّن الحرف نفسه فقط — في التنسيقات اليونيكود؛ في خطوط
+  /// PUA الكلمة رمز واحد فتبقى الخلفية الحمراء للكلمة كلها.
+  @HiveField(13)
+  final int? letterIndex;
+
+  /// موضع علامة التشكيل داخل تشكيل الحرف المختار (يبدأ من 0) —
+  /// لتعليم علامة واحدة بعينها (مثل الشدة دون الفتحة). null = كل
+  /// تشكيل الحرف. له معنى فقط مع خطأ تشكيل و[letterIndex] غير null.
+  @HiveField(14)
+  final int? markIndex;
+
   MistakeModel({
     required this.surah,
     required this.ayah,
@@ -188,6 +200,8 @@ class MistakeModel extends HiveObject {
     this.studentId,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.letterIndex,
+    this.markIndex,
   }) : createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
@@ -224,6 +238,10 @@ class MistakeModel extends HiveObject {
     String? studentId,
     DateTime? createdAt,
     DateTime? updatedAt,
+    int? letterIndex,
+    int? markIndex,
+    bool clearLetterIndex = false,
+    bool clearMarkIndex = false,
   }) {
     return MistakeModel(
       surah: surah ?? this.surah,
@@ -239,6 +257,8 @@ class MistakeModel extends HiveObject {
       studentId: studentId ?? this.studentId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      letterIndex: clearLetterIndex ? null : (letterIndex ?? this.letterIndex),
+      markIndex: clearMarkIndex ? null : (markIndex ?? this.markIndex),
     );
   }
 
@@ -257,6 +277,10 @@ class MistakeModel extends HiveObject {
       'studentId': studentId,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      // Optional (2026-12-14): absent/null in older backups = whole
+      // word. Older app versions ignore unknown keys on restore.
+      'letterIndex': letterIndex,
+      'markIndex': markIndex,
     };
   }
 
@@ -268,17 +292,23 @@ class MistakeModel extends HiveObject {
       wordId: (json['wordId'] as num?)?.toInt(),
       wordText: json['wordText']?.toString() ?? '',
       wordTextUnicode: json['wordTextUnicode']?.toString() ?? '',
-      mistakeTypeIndex:
-          MistakeTypeLabel.fromName(json['mistakeType']?.toString()).index,
+      mistakeTypeIndex: MistakeTypeLabel.fromName(
+        json['mistakeType']?.toString(),
+      ).index,
       note: json['note']?.toString() ?? '',
-      contextIndex:
-          MistakeContextLabel.fromName(json['context']?.toString()).index,
+      contextIndex: MistakeContextLabel.fromName(
+        json['context']?.toString(),
+      ).index,
       scopeIndex: MistakeScopeLabel.fromName(json['scope']?.toString()).index,
       studentId: json['studentId']?.toString(),
-      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
+      updatedAt:
+          DateTime.tryParse(json['updatedAt']?.toString() ?? '') ??
           DateTime.now(),
+      letterIndex: (json['letterIndex'] as num?)?.toInt(),
+      markIndex: (json['markIndex'] as num?)?.toInt(),
     );
   }
 
@@ -305,18 +335,15 @@ class MushafStudent {
     : createdAt = createdAt ?? DateTime.now();
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'createdAt': createdAt.toIso8601String(),
-    };
+    return {'id': id, 'name': name, 'createdAt': createdAt.toIso8601String()};
   }
 
   factory MushafStudent.fromJson(Map<String, dynamic> json) {
     return MushafStudent(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
-      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
           DateTime.now(),
     );
   }

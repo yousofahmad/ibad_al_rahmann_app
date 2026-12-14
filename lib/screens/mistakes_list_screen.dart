@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_spans.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_screen.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
@@ -122,6 +123,27 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
     return 'الكلمة رقم ${m.wordPosition}';
   }
 
+  /// الكلمة مع تلوين الجزء المخطئ فقط بالأحمر (الحرف أو تشكيله) إن
+  /// كان محددًا؛ وإلا الكلمة كلها حمراء كما كانت.
+  Widget _wordDisplayWidget(MistakeModel m) {
+    const style = TextStyle(
+      fontFamily: 'cairo',
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+    );
+    final word = m.wordTextUnicode;
+    if (word.isEmpty ||
+        !mistakeColorsTextOnly(m, splitWordGraphemes(word))) {
+      return Text(
+        _wordDisplay(m),
+        style: style.copyWith(color: Colors.red),
+      );
+    }
+    return Text.rich(
+      TextSpan(style: style, children: buildMistakeSpans(word, [m])),
+    );
+  }
+
   String _dateDisplay(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
   String _studentName(MistakeModel m) {
@@ -137,7 +159,11 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => QuranScreen(
-          initialPage: MushafPagination.pageForAyah(m.surah, m.ayah),
+          // QuranScreen.initialPage is a ZERO-based page index (the
+          // PageController convention; last_quran_page stores the same),
+          // while pageForAyah returns the 1-based page NUMBER. Passing
+          // the number unadjusted opened the NEXT page (2026-12-14).
+          initialPage: MushafPagination.pageForAyah(m.surah, m.ayah) - 1,
         ),
       ),
     );
@@ -452,17 +478,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      _wordDisplay(m),
-                      style: const TextStyle(
-                        fontFamily: 'cairo',
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                  ),
+                  Expanded(child: _wordDisplayWidget(m)),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

@@ -18,6 +18,9 @@ import 'widgets/core/quran_screen_body.dart';
 import '../../../widgets/app_skeleton.dart';
 
 class QuranScreen extends StatefulWidget {
+  /// ZERO-based page index to open on (PageController convention,
+  /// same as the saved last_quran_page) — NOT the 1-based page
+  /// number. Callers with a page number must subtract 1.
   final int? initialPage;
   final bool isWirdMode;
   final bool isKahfMode;
@@ -85,6 +88,10 @@ class _QuranScreenState extends State<QuranScreen> {
         wirdStartPage: widget.targetStartPage,
         targetEndPage: widget.targetEndPage,
         wirdIndex: widget.wirdIndex,
+        // Explicit target (zero-based) must also win inside the cubit,
+        // whose async last-page load otherwise overwrites currentPage
+        // with the saved last-read page (jump-to-mistake bug).
+        initialPageIndex: widget.initialPage,
       );
       _versePlayerCubit = VersePlayerCubit();
       _quranThemeCubit = QuranThemeCubit();

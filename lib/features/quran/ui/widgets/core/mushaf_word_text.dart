@@ -10,11 +10,13 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 ///
 /// Highlight priority (same as the page widget always used):
 /// active playing word (strong gold) > marked mistake (red) > playing
-/// verse / selected / navigation word (gold). A tashkeel-only mistake
-/// renders with red diacritics only and NO red background (see
-/// [shouldShowTashkeelDiacritics]); the red background is kept for
-/// every other mistake type, for PUA (page-glyph) mode, for the six
-/// split-exception ayahs, and for mark-less words.
+/// verse / selected / navigation word (gold). A mistake that targets
+/// a letter or its tashkeel renders with ONLY that part red and NO
+/// red background (see [shouldShowTashkeelDiacritics] /
+/// [buildMistakeSpans]); the red background is kept for whole-word
+/// mistakes (تبديل كلمة, letter types with no chosen letter), for PUA
+/// (page-glyph) mode, for the six split-exception ayahs, and for
+/// mark-less targets.
 class MushafWordText extends StatelessWidget {
   const MushafWordText({
     super.key,
@@ -75,22 +77,16 @@ class MushafWordText extends StatelessWidget {
 
     final showHighlight =
         (isWordActive ||
-                isVerseHighlighted ||
-                isSelectedOrNav ||
-                (isMarkedMistake && !showTashkeelDiacritics)) &&
-            isVisible;
+            isVerseHighlighted ||
+            isSelectedOrNav ||
+            (isMarkedMistake && !showTashkeelDiacritics)) &&
+        isVisible;
 
     final Color highlightColor = isWordActive
-        ? const Color(0xFFE5A93C).withValues(
-            alpha: isDarkPaper ? 0.85 : 0.70,
-          )
+        ? const Color(0xFFE5A93C).withValues(alpha: isDarkPaper ? 0.85 : 0.70)
         : isMarkedMistake
-        ? const Color(0xFFE53935).withValues(
-            alpha: isDarkPaper ? 0.75 : 0.55,
-          )
-        : const Color(0xFFE5A93C).withValues(
-            alpha: isDarkPaper ? 0.55 : 0.45,
-          );
+        ? const Color(0xFFE53935).withValues(alpha: isDarkPaper ? 0.75 : 0.55)
+        : const Color(0xFFE5A93C).withValues(alpha: isDarkPaper ? 0.55 : 0.45);
 
     return Container(
       decoration: BoxDecoration(
@@ -101,7 +97,7 @@ class MushafWordText extends StatelessWidget {
           ? Text.rich(
               TextSpan(
                 style: baseStyle,
-                children: buildTashkeelSpans(wordText),
+                children: buildMistakeSpans(wordText, mistakes),
               ),
             )
           : Text(wordText, style: baseStyle),

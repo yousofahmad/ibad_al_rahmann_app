@@ -962,24 +962,20 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                                 .isInitialized &&
                                             MushafMistakeService
                                                 .isMarkingEnabled
-                                        ? MushafMistakeService
-                                              .getMistakesForWord(
-                                                currentWSura,
-                                                currentWAyah,
-                                                word.position!,
-                                              )
+                                        ? MushafMistakeService.getMistakesForWord(
+                                            currentWSura,
+                                            currentWAyah,
+                                            word.position!,
+                                          )
                                         : const <MistakeModel>[];
                                     // The Unicode word is only looked up for
-                                    // tashkeel-marked words in Unicode font
-                                    // mode — it gates the diacritic rendering
-                                    // (null in the six split-exception ayahs).
+                                    // marked words in Unicode font mode — it
+                                    // gates the per-letter/tashkeel red
+                                    // rendering (null in the six
+                                    // split-exception ayahs, where the
+                                    // whole-word background stays).
                                     final bool unicodeWordKnown =
                                         wordMistakes.isNotEmpty &&
-                                        wordMistakes.every(
-                                          (m) =>
-                                              m.mistakeType ==
-                                              MistakeType.tashkeel,
-                                        ) &&
                                         isUnicodeFont &&
                                         MushafMistakeService.unicodeWordFor(
                                               currentWSura,
@@ -989,8 +985,8 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                             null;
                                     return MushafWordText(
                                       wordText: word.text,
-                                      baseStyle:
-                                          const TextStyle(height: 1.0).copyWith(
+                                      baseStyle: const TextStyle(height: 1.0)
+                                          .copyWith(
                                             fontFamily: _fontFamily,
                                             fontSize: canvasFontSize,
                                             color: textColor,

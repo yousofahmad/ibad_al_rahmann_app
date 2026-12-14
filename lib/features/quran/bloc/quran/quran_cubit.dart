@@ -35,6 +35,14 @@ class QuranCubit extends Cubit<QuranState> {
     return pageKeys.putIfAbsent(key, () => GlobalKey());
   }
 
+  /// Explicit zero-based page to open on (e.g. jump-to-mistake from the
+  /// mistakes list). When set, it wins over the saved last-read page:
+  /// _loadLastPage used to emit the saved page regardless, so the
+  /// body handed the WRONG page to the min/full layout — the jump
+  /// landed on the last-read page or teleported there on the next
+  /// layout switch (2026-12-14).
+  final int? initialPageIndex;
+
   QuranCubit(
     this._repo, {
     this.isWirdMode = false,
@@ -43,6 +51,7 @@ class QuranCubit extends Cubit<QuranState> {
     this.wirdStartPage,
     this.targetEndPage,
     this.wirdIndex,
+    this.initialPageIndex,
   }) : super(
          QuranState(
            layout: QuranLayout.min,
@@ -108,7 +117,17 @@ class QuranCubit extends Cubit<QuranState> {
 
   /// Initialize cache and load the last page
   Future<void> _initializeCache() async {
-    await MushafFormatRepository.instance.initialize();
+    try {
+      await MushafFormatRepository.instance.initialize();
+    } catch (e) {
+      // A format-repository failure (e.g. documents dir unavailable)
+      // must not block loading the page: pagination falls back to
+      // the builtin index and the reader still opens.
+      AppLogger.log(
+        'Quran',
+        'Mushaf format initialize failed, continuing builtin: $e',
+      );
+    }
     await CacheHelper.init();
     await _loadLastPage();
   }
@@ -117,7 +136,12 @@ class QuranCubit extends Cubit<QuranState> {
   Future<void> _loadLastPage() async {
     int? lastPage;
 
-    if (isKahfMode) {
+    if (initialPageIndex != null) {
+      // Explicit navigation target (jump-to-mistake): never override
+      // it with the saved last-read page. Colors/layout below still
+      // load normally.
+      lastPage = initialPageIndex!.clamp(0, MushafPagination.pageCount - 1);
+    } else if (isKahfMode) {
       lastPage = await DailyTrackerService.getKahfProgress();
     } else if (isWirdMode && khatmaId != null && wirdIndex != null) {
       final int relative =
@@ -300,9 +324,11 @@ class QuranCubit extends Cubit<QuranState> {
 
   // Called when Quran PageView page changes (zero-based index)
   Future<void> onQuranPageChanged(int pageIndex) async {
-    // Immediate UI updates - must keep these fast
-    await _repo.onQuranPageChanged(pageIndex);
-
+    // Publish the visible page FIRST, before the repo sync below:
+    // that sync is queued behind 300-400ms controller animations, so
+    // emitting after it left state.currentPage lagging the page on
+    // screen — a min/full layout switch in that window reopened the
+    // PREVIOUS page (2026-12-14).
     final pageNumber = pageIndex + 1;
     final pageData = MushafPagination.pageData(pageNumber);
     int juzNum = getCurrentJuzNumber(
@@ -313,6 +339,8 @@ class QuranCubit extends Cubit<QuranState> {
     AppLogger.log('Quran', 'Page changed to $pageNumber (Juz $juzNum)');
     emit(state.copyWith(juzNumber: juzNum, currentPage: pageIndex));
     clearHighlightedVerse();
+
+    await _repo.onQuranPageChanged(pageIndex);
 
     // Stop auto scrolling if manually changed or if new page requires pausing
     if (!state.isAutoScrolling) {
@@ -413,26 +441,37 @@ class QuranCubit extends Cubit<QuranState> {
     emit(state.copyWith(juzNumber: juzNum, currentPage: pageIndex));
   }
 
+  /// The page actually on screen right now, from the visible
+  /// layout's controller. state.currentPage can lag it (async page
+  /// -change handling, auto-scroll), and the incoming layout mounts
+  /// at state.currentPage — trusting the stale value made min/full
+  /// switches jump to a wrong page (2026-12-14). Falls back to
+  /// state.currentPage when no controller is attached (auto-scroll
+  /// list, wird mode).
+  int? _livePageIndex() {
+    final controller = state.layout == QuranLayout.min
+        ? _repo.minQuranController
+        : _repo.fullQuranController;
+    if (controller.hasClients) {
+      final page = controller.page;
+      if (page != null) {
+        return page.round().clamp(0, MushafPagination.pageCount - 1);
+      }
+    }
+    return state.currentPage;
+  }
+
   void changeLayout() {
     final nextLayout = state.layout == QuranLayout.min
         ? QuranLayout.full
         : QuranLayout.min;
     AppLogger.log('Quran', 'Double-tap layout switched to ${nextLayout.name}');
 
-    if (state.layout == QuranLayout.min) {
-      emit(
-        state.copyWith(
-          layout: QuranLayout.full,
-          currentPage: state.currentPage,
-        ),
-      );
-      _saveCurrentLayout(QuranLayout.full);
-    } else {
-      emit(
-        state.copyWith(layout: QuranLayout.min, currentPage: state.currentPage),
-      );
-      _saveCurrentLayout(QuranLayout.min);
-    }
+    // Carry the LIVE page across the switch, not the possibly stale
+    // state value, so both layouts show the same page.
+    final livePage = _livePageIndex();
+    emit(state.copyWith(layout: nextLayout, currentPage: livePage));
+    _saveCurrentLayout(nextLayout);
   }
 
   void jumpToWird({

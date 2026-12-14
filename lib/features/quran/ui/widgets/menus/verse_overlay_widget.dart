@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/core/helpers/alert_helper.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_spans.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
@@ -383,6 +384,8 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
 /// شيت تعليم خطأ على كلمة (المصحف الشخصي).
 ///
 /// يُفتح من زر "علّم خطأ" في VerseBottomSheet. يعرض نوع الخطأ (الستة)
+/// + اختيار الحرف/التشكيل الذي وقع عليه الخطأ بالضبط (يوسف،
+/// 2026-12-14: كل تشكيل لوحده وكل حرف لوحده، ولا يتلوّن إلا هو)
 /// + ملاحظة حرة + السياق (تسميع/مراجعة/قراءة). إن كانت الكلمة معلَّمة
 /// أصلًا في النطاق الأساسي يعرض قيمها مع زر حذف.
 /// يرجع true عند الحفظ أو الحذف، وnull عند الإلغاء.
@@ -421,6 +424,11 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
   MistakeModel? _existing;
   bool _saving = false;
 
+  /// الحرف المختار داخل الكلمة (null = الكلمة كلها) وعلامة التشكيل
+  /// المختارة داخل تشكيله (null = كل تشكيل الحرف).
+  int? _letterIndex;
+  int? _markIndex;
+
   @override
   void initState() {
     super.initState();
@@ -438,6 +446,8 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
     _selectedType = _existing?.mistakeType ?? MistakeType.tashkeel;
     _selectedContext = _existing?.context ?? widget.defaultContext;
     _noteController = TextEditingController(text: _existing?.note ?? '');
+    _letterIndex = _existing?.letterIndex;
+    _markIndex = _existing?.markIndex;
   }
 
   @override
@@ -451,19 +461,167 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
       MushafMistakeService.isTeacherMode &&
       MushafMistakeService.getStudents().isEmpty;
 
-  String get _wordDisplay {
+  /// الكلمة باليونيكود (null في الآيات الست الاستثنائية — عندها لا
+  /// يمكن اختيار حرف بعينه بثقة، فيبقى التعليم على الكلمة كلها).
+  String? get _unicodeWord {
     final word = widget.word;
-    final unicode = (word.suraNumber != null &&
-            word.ayahNumber != null &&
-            word.position != null)
-        ? MushafMistakeService.unicodeWordFor(
-            word.suraNumber!,
-            word.ayahNumber!,
-            word.position!,
-          )
-        : null;
-    if (unicode != null && unicode.isNotEmpty) return unicode;
-    return 'الكلمة رقم ${word.position ?? '؟'} من الآية';
+    if (word.suraNumber == null ||
+        word.ayahNumber == null ||
+        word.position == null) {
+      return null;
+    }
+    final unicode = MushafMistakeService.unicodeWordFor(
+      word.suraNumber!,
+      word.ayahNumber!,
+      word.position!,
+    );
+    return (unicode == null || unicode.isEmpty) ? null : unicode;
+  }
+
+  List<WordGrapheme> get _graphemes {
+    final unicode = _unicodeWord;
+    return unicode == null ? const [] : splitWordGraphemes(unicode);
+  }
+
+  /// اختيار حرف بعينه متاح لكل الأنواع إلا تبديل كلمة (خطأ على
+  /// الكلمة كلها بطبيعته).
+  bool get _canPickLetter =>
+      _selectedType != MistakeType.wordSwap && _graphemes.length > 1;
+
+  String get _wordDisplay {
+    final unicode = _unicodeWord;
+    if (unicode != null) return unicode;
+    return 'الكلمة رقم ${widget.word.position ?? '؟'} من الآية';
+  }
+
+  /// معاينة الكلمة كما ستظهر في المصحف اليونيكود: الجزء المختار
+  /// فقط أحمر. بدون اختيار حرف: تشكيل = كل التشكيل أحمر، وغيره =
+  /// الكلمة كلها حمراء (الخلفية في المصحف).
+  Widget _buildWordPreview() {
+    const style = TextStyle(
+      fontFamily: 'cairo',
+      fontSize: 24,
+      fontWeight: FontWeight.bold,
+    );
+    final unicode = _unicodeWord;
+    if (unicode == null) {
+      return Text(
+        _wordDisplay,
+        textAlign: TextAlign.center,
+        style: style.copyWith(color: Colors.red),
+      );
+    }
+    final preview = MistakeModel(
+      surah: widget.word.suraNumber ?? 1,
+      ayah: widget.word.ayahNumber ?? 1,
+      wordPosition: widget.word.position ?? 1,
+      mistakeTypeIndex: _selectedType.index,
+      contextIndex: _selectedContext.index,
+      scopeIndex: MistakeScope.general.index,
+      letterIndex: _canPickLetter ? _letterIndex : null,
+      markIndex: _selectedType == MistakeType.tashkeel ? _markIndex : null,
+    );
+    final graphemes = _graphemes;
+    if (!mistakeColorsTextOnly(preview, graphemes)) {
+      return Text(
+        unicode,
+        textAlign: TextAlign.center,
+        style: style.copyWith(color: Colors.red),
+      );
+    }
+    return Text.rich(
+      TextSpan(style: style, children: buildMistakeSpans(unicode, [preview])),
+      textAlign: TextAlign.center,
+    );
+  }
+
+  /// صف الحروف القابلة للضغط: كل حرف مع تشكيله في زر واحد. الضغط
+  /// على الحرف المختار يلغي الاختيار (الكلمة كلها).
+  Widget _buildLetterPicker() {
+    final graphemes = _graphemes;
+    final isTashkeel = _selectedType == MistakeType.tashkeel;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          isTashkeel
+              ? 'اختر الحرف الذي أخطأت في تشكيله (أو اتركه لتشكيل الكلمة كلها)'
+              : 'اختر الحرف الذي وقع عليه الخطأ (أو اتركه للكلمة كلها)',
+          style: const TextStyle(fontFamily: 'cairo', fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (var i = 0; i < graphemes.length; i++)
+              ChoiceChip(
+                label: Text(
+                  graphemeText(graphemes[i]),
+                  style: const TextStyle(fontFamily: 'cairo', fontSize: 20),
+                ),
+                selected: _letterIndex == i,
+                selectedColor: Colors.red.shade100,
+                onSelected: (_) => setState(() {
+                  if (_letterIndex == i) {
+                    _letterIndex = null;
+                    _markIndex = null;
+                  } else {
+                    _letterIndex = i;
+                    _markIndex = null;
+                  }
+                }),
+              ),
+          ],
+        ),
+        if (isTashkeel &&
+            _letterIndex != null &&
+            _letterIndex! < graphemes.length &&
+            graphemes[_letterIndex!].marks.where(isTashkeelMark).length >
+                1) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'وعلامة التشكيل بعينها إن أردت',
+            style: TextStyle(fontFamily: 'cairo', fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              ChoiceChip(
+                label: const Text(
+                  'كل تشكيل الحرف',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
+                selected: _markIndex == null,
+                selectedColor: Colors.red.shade100,
+                onSelected: (_) => setState(() => _markIndex = null),
+              ),
+              for (var m = 0;
+                  m < graphemes[_letterIndex!].marks.length;
+                  m++)
+                if (isTashkeelMark(graphemes[_letterIndex!].marks[m]))
+                  ChoiceChip(
+                    // ◌ dotted circle so the mark renders visibly alone.
+                    label: Text(
+                      '◌${String.fromCharCode(graphemes[_letterIndex!].marks[m])}',
+                      style: const TextStyle(
+                        fontFamily: 'cairo',
+                        fontSize: 20,
+                      ),
+                    ),
+                    selected: _markIndex == m,
+                    selectedColor: Colors.red.shade100,
+                    onSelected: (_) => setState(() => _markIndex = m),
+                  ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 
   String get _scopeLabel {
@@ -510,6 +668,10 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
             : null,
         createdAt: _existing?.createdAt ?? now,
         updatedAt: now,
+        letterIndex: _canPickLetter ? _letterIndex : null,
+        markIndex: _selectedType == MistakeType.tashkeel && _letterIndex != null
+            ? _markIndex
+            : null,
       );
       await MushafMistakeService.saveMistake(model);
       if (mounted) Navigator.pop(context, true);
@@ -555,16 +717,7 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              _wordDisplay,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'cairo',
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.red,
-              ),
-            ),
+            _buildWordPreview(),
             Text(
               'سورة ${quran.getSurahNameArabic(word.suraNumber ?? 1)} — آية ${word.ayahNumber ?? '؟'} • $_scopeLabel',
               textAlign: TextAlign.center,
@@ -591,10 +744,21 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
                   ),
                   selected: selected,
                   selectedColor: Colors.red.shade100,
-                  onSelected: (_) => setState(() => _selectedType = type),
+                  onSelected: (_) => setState(() {
+                    _selectedType = type;
+                    if (type == MistakeType.wordSwap) {
+                      _letterIndex = null;
+                      _markIndex = null;
+                    }
+                    if (type != MistakeType.tashkeel) _markIndex = null;
+                  }),
                 );
               }).toList(),
             ),
+            if (_canPickLetter) ...[
+              const SizedBox(height: 16),
+              _buildLetterPicker(),
+            ],
             const SizedBox(height: 16),
             const Text(
               'السياق',
