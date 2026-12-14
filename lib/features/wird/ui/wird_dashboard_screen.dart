@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/screens/nekhtem_screen.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import '../bloc/khatma_cubit.dart';
 import '../data/khatma_model.dart';
@@ -340,8 +341,16 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             ),
           ],
         ),
-        body: ValueListenableBuilder(
-          valueListenable: Hive.box('appDataBox').listenable(),
+        body: Column(
+          children: [
+            // نختم entry (Yousef, 2026-12-14): Nekhtem is a khatma read
+            // ayah-by-ayah on unlock, so its door sits here in the الورد
+            // tab, above the khatmas — visible in every state (empty,
+            // one khatma, list). Settings keeps the same section too.
+            _buildNekhtemCard(context, isDark),
+            Expanded(
+              child: ValueListenableBuilder(
+                valueListenable: Hive.box('appDataBox').listenable(),
           builder: (context, box, _) {
             // Force reload in case the cubit missed the update
             final localState = context.read<KhatmaCubit>().state;
@@ -376,7 +385,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 return const SizedBox.shrink();
               },
             );
-          },
+                },
+              ),
+            ),
+          ],
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         floatingActionButton: BlocBuilder<KhatmaCubit, KhatmaState>(
@@ -453,6 +465,78 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             }
             return const SizedBox.shrink();
           },
+        ),
+      ),
+    );
+  }
+
+  /// نختم door in the الورد tab: opens [NekhtemScreen] (the same
+  /// settings section Settings shows — overlay enable, position,
+  /// stats, downloads). Gold card matching this dashboard's style.
+  Widget _buildNekhtemCard(BuildContext context, bool isDark) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+      child: Material(
+        color: isDark ? Colors.grey[900] : Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16.r),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NekhtemScreen()),
+            );
+          },
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(
+                color: const Color(0xFFD0A871).withValues(alpha: 0.6),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              children: [
+                const FaIcon(
+                  FontAwesomeIcons.bookOpenReader,
+                  color: Color(0xFFD0A871),
+                  size: 26,
+                ),
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'نختم — آية عند فتح الهاتف',
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16.sp,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'ختمة آية آية تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontSize: 12.sp,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  color: Color(0xFFD0A871),
+                  size: 16,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

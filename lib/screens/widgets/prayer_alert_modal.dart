@@ -214,8 +214,14 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
 
   @override
   Widget build(BuildContext context) {
-    const goldColor = Color(0xFFD0A871);
-    const goldDark = Color(0xFF8B5E1A);
+    // صلاتي follows the app theme (Yousef, 2026-12-14), like the native
+    // overlay and Nekhtem: accent/button from colorScheme.primary (never
+    // the near-black raw seed), text on it from onPrimary. Status
+    // colours (green في وقتها / orange متأخراً) never change.
+    final scheme = Theme.of(context).colorScheme;
+    final goldColor = scheme.primary;
+    final goldDark = scheme.primary;
+    final onGold = scheme.onPrimary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Root widget: Transparent Material with centered modal card (dimming handled by WindowManager / showDialog)
@@ -232,10 +238,15 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 28.h),
               decoration: const BoxDecoration(color: Colors.transparent),
               child: _isAchievementStep
-                  ? _buildAchievementStep(goldColor, goldDark, isDark)
+                  ? _buildAchievementStep(goldColor, goldDark, onGold, isDark)
                   : (_isConfirmStep
-                        ? _buildConfirmStep(goldColor, goldDark, isDark)
-                        : _buildMainAlertContent(goldColor, goldDark, isDark)),
+                        ? _buildConfirmStep(goldColor, goldDark, onGold, isDark)
+                        : _buildMainAlertContent(
+                            goldColor,
+                            goldDark,
+                            onGold,
+                            isDark,
+                          )),
             ),
           ),
         ),
@@ -243,7 +254,12 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     );
   }
 
-  Widget _buildMainAlertContent(Color goldColor, Color goldDark, bool isDark) {
+  Widget _buildMainAlertContent(
+    Color goldColor,
+    Color goldDark,
+    Color onGold,
+    bool isDark,
+  ) {
     final subColor = isDark ? Colors.white70 : const Color(0xFF6E655C);
     final (remainingTimeText, progressValue) =
         _calculateRemainingTimeAndProgress();
@@ -398,8 +414,8 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
             style: ElevatedButton.styleFrom(
               backgroundColor: goldDark,
               disabledBackgroundColor: goldDark.withValues(alpha: 0.4),
-              foregroundColor: Colors.white,
-              disabledForegroundColor: Colors.white70,
+              foregroundColor: onGold,
+              disabledForegroundColor: onGold.withValues(alpha: 0.7),
               elevation: 4,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.r),
@@ -465,7 +481,12 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     );
   }
 
-  Widget _buildConfirmStep(Color goldColor, Color goldDark, bool isDark) {
+  Widget _buildConfirmStep(
+    Color goldColor,
+    Color goldDark,
+    Color onGold,
+    bool isDark,
+  ) {
     final subColor = isDark ? Colors.white70 : const Color(0xFF6E655C);
 
     return Column(
@@ -511,7 +532,9 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: goldDark,
+              // Status colour, not a theme element (Rule 9): في وقتها
+              // stays green in every theme, like the native overlay.
+              backgroundColor: const Color(0xFF2E7D32),
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.r),
@@ -573,7 +596,12 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     );
   }
 
-  Widget _buildAchievementStep(Color goldColor, Color goldDark, bool isDark) {
+  Widget _buildAchievementStep(
+    Color goldColor,
+    Color goldDark,
+    Color onGold,
+    bool isDark,
+  ) {
     final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
     final streak = widget.streak + 1;
 
@@ -649,7 +677,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: goldDark,
-              foregroundColor: Colors.white,
+              foregroundColor: onGold,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.r),
               ),

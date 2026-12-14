@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
@@ -37,6 +38,134 @@ object PrayerFocusOverlay {
     private var liveTimer: CountDownTimer? = null
     private var lastShowTimestamp: Long = 0L
     private var lastShownPrayer: String = ""
+
+    // ─── Theme palette (app theme, resolved at show time) ───────────────────
+    // Yousef, 2026-12-14: the صلاتي overlay follows the app theme like the
+    // Nekhtem overlay. It reads the SAME Dart-written prefs
+    // (nekhtem_overlay_theme_* — both palettes of the selected family +
+    // mode, written by NekhtemOverlayThemeSync from ThemeCubit; the theme
+    // table is never copied into Kotlin) and resolves "system" here, at
+    // show time, from the current UI_MODE_NIGHT — the system brightness
+    // can flip while the app is closed. Missing/incomplete prefs → the
+    // previous fixed dark-gold look, whole, never a half-themed overlay;
+    // the overlay must never fail because of a theme.
+    // Status colours are NOT theme elements and never change: green
+    // 0xFF2E7D32 (في وقتها), orange 0xFFD84315 (متأخراً), amber streak
+    // flame 0xFFFFB300.
+    private const val KEY_THEME_MODE = "nekhtem_overlay_theme_mode"
+    private const val KEY_THEME_PREFIX = "nekhtem_overlay_theme_"
+
+    /**
+     * Colours for one show. [label] is for the diagnostic log
+     * ("light"/"dark"/"fallback").
+     */
+    private data class OverlayPalette(
+        val label: String,
+        val backdrop: Int,
+        val backdropStrong: Int,
+        val cardBg: Int,
+        val text: Int,
+        val mutedText: Int,
+        val accent: Int,
+        val buttonBg: Int,
+        val onButton: Int,
+        val softAccent: Int,
+        val streakChipBg: Int,
+        val timerBg: Int,
+        val progressTrack: Int,
+    )
+
+    /** Previous fixed dark-gold look — used whenever theme prefs are absent/incomplete. */
+    private val FALLBACK_PALETTE = OverlayPalette(
+        label = "fallback",
+        backdrop = Color.argb(195, 12, 10, 8),
+        backdropStrong = Color.argb(210, 12, 10, 8),
+        cardBg = 0xEE1E1C1A.toInt(),
+        text = Color.WHITE,
+        mutedText = 0xFFCCCCCC.toInt(),
+        accent = 0xFFE2BA84.toInt(),
+        buttonBg = 0xFF9E6E2E.toInt(),
+        onButton = Color.WHITE,
+        softAccent = 0x33D0A871.toInt(),
+        streakChipBg = 0x30E2BA84.toInt(),
+        timerBg = 0x22FFFFFF.toInt(),
+        progressTrack = 0x33FFFFFF.toInt(),
+    )
+
+    /** [color] with its alpha replaced by [alpha] (0x00..0xFF). */
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        (color and 0x00FFFFFF) or (alpha shl 24)
+
+    /**
+     * ARGB colour pref written by Dart via SharedPreferences.setInt
+     * (stored as a Long; toInt() wraps back to the signed ARGB int).
+     * Null when absent or unreadable.
+     */
+    private fun getPrefColorOrNull(context: Context, key: String): Int? {
+        val p = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        val raw = if (p.contains("flutter.$key")) p.all["flutter.$key"] else p.all[key]
+        return when (raw) {
+            is Long -> raw.toInt()
+            is Int -> raw
+            is Double -> raw.toLong().toInt()
+            is String -> raw.toLongOrNull()?.toInt()
+            else -> null
+        }
+    }
+
+    private fun resolvePalette(context: Context): OverlayPalette {
+        return try {
+            val p = context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            )
+            val mode = p.getString("flutter.$KEY_THEME_MODE", null)
+                ?: p.getString(KEY_THEME_MODE, null)
+            val brightness = when (mode) {
+                "light" -> "light"
+                "dark" -> "dark"
+                "system" -> {
+                    val night = context.resources.configuration.uiMode and
+                        Configuration.UI_MODE_NIGHT_MASK
+                    if (night == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
+                }
+                else -> return FALLBACK_PALETTE
+            }
+            fun color(suffix: String): Int? =
+                getPrefColorOrNull(context, "$KEY_THEME_PREFIX${brightness}_$suffix")
+            // card_bg = surfaceContainerHigh @ EE, ayah_text = onSurface,
+            // muted_text = onSurfaceVariant, accent/reference =
+            // colorScheme.primary (never the near-black raw seed),
+            // play_bg = primary, on_play = onPrimary (see
+            // nekhtem_overlay_theme_sync.dart paletteFor).
+            val cardBg = color("card_bg") ?: return FALLBACK_PALETTE
+            val text = color("ayah_text") ?: return FALLBACK_PALETTE
+            val mutedText = color("muted_text") ?: return FALLBACK_PALETTE
+            val accent = color("reference") ?: return FALLBACK_PALETTE
+            val buttonBg = color("play_bg") ?: return FALLBACK_PALETTE
+            val onButton = color("on_play") ?: return FALLBACK_PALETTE
+            OverlayPalette(
+                label = brightness,
+                // Full-screen backdrop: the themed card colour at the
+                // same alphas the fixed dark tint used (195 / 210).
+                backdrop = withAlpha(cardBg, 195),
+                backdropStrong = withAlpha(cardBg, 210),
+                cardBg = cardBg,
+                text = text,
+                mutedText = mutedText,
+                accent = accent,
+                buttonBg = buttonBg,
+                onButton = onButton,
+                softAccent = withAlpha(accent, 0x33),
+                streakChipBg = withAlpha(accent, 0x30),
+                timerBg = withAlpha(text, 0x22),
+                progressTrack = withAlpha(text, 0x33),
+            )
+        } catch (_: Exception) {
+            FALLBACK_PALETTE
+        }
+    }
 
     // ─── Pending-snooze persistence ──────────────────────────────────────────
     // The snooze alarm is re-created after a reboot by AlarmReceiver
@@ -468,10 +597,11 @@ object PrayerFocusOverlay {
                 dismiss(context)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
-                val goldDark  = 0xFF9E6E2E.toInt()
-                val goldColor = 0xFFE2BA84.toInt()
-                val subColor  = 0xFFCCCCCC.toInt()
-                val backdropBg = Color.argb(195, 12, 10, 8)
+                val palette = resolvePalette(context)
+                val goldDark  = palette.buttonBg
+                val goldColor = palette.accent
+                val subColor  = palette.mutedText
+                val backdropBg = palette.backdrop
 
                 // ── 1. Visuals View (Full-Screen, Touch-Passthrough) ──────────────────────────
                 val visualsLayout = android.widget.FrameLayout(context).apply {
@@ -523,7 +653,7 @@ object PrayerFocusOverlay {
                 val timeView = android.widget.TextView(context).apply {
                     text = "باقي $minutesBefore دقيقة على موعد الأذان"
                     textSize = 16f; gravity = Gravity.CENTER
-                    setTextColor(Color.WHITE)
+                    setTextColor(palette.text)
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                     setPadding(0, 0, 0, dpToPx(dm, 16))
                 }
@@ -550,7 +680,7 @@ object PrayerFocusOverlay {
                 }
 
                 val dismissBtn = buildFullWidthButton(
-                    context, "تم — جزاك الله خيراً", goldDark, Color.WHITE, 16f, 0, 26f
+                    context, "تم — جزاك الله خيراً", goldDark, palette.onButton, 16f, 0, 26f
                 )
                 dismissBtn.setOnClickListener {
                     // User explicitly closed the pre-adhan overlay: the
@@ -613,7 +743,7 @@ object PrayerFocusOverlay {
                         "pre_adhan", prayerName, alarmId, false,
                         powerManager?.isInteractive ?: false,
                         keyguardManager?.isKeyguardLocked ?: false,
-                    ) + " minutesBefore=$minutesBefore",
+                    ) + " minutesBefore=$minutesBefore themePalette=${palette.label}",
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -696,12 +826,13 @@ object PrayerFocusOverlay {
                 dismiss(context)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
-                val goldColor  = 0xFFE2BA84.toInt()
-                val goldDark   = 0xFF9E6E2E.toInt()
-                val subColor   = 0xFFCCCCCC.toInt()
-                val snoozeBg   = 0x33D0A871.toInt()
-                val snoozeText = 0xFFE2BA84.toInt()
-                val backdropBg = Color.argb(195, 12, 10, 8) // Full screen dark tint
+                val palette = resolvePalette(context)
+                val goldColor  = palette.accent
+                val goldDark   = palette.buttonBg
+                val subColor   = palette.mutedText
+                val snoozeBg   = palette.softAccent
+                val snoozeText = palette.accent
+                val backdropBg = palette.backdrop // Full screen themed tint
 
                 // ── 1. Visuals View (Full-Screen, Touch-Passthrough) ──────────────────────────
                 val visualsLayout = android.widget.FrameLayout(context).apply {
@@ -762,7 +893,7 @@ object PrayerFocusOverlay {
                     orientation = android.widget.LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0x30E2BA84.toInt())
+                        setColor(palette.streakChipBg)
                         cornerRadius = 14f * dm.density
                     }
                     setPadding(dpToPx(dm, 16), dpToPx(dm, 6), dpToPx(dm, 16), dpToPx(dm, 6))
@@ -787,7 +918,7 @@ object PrayerFocusOverlay {
                     orientation = android.widget.LinearLayout.VERTICAL
                     setPadding(dpToPx(dm, 16), dpToPx(dm, 12), dpToPx(dm, 16), dpToPx(dm, 14))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0x22FFFFFF.toInt())
+                        setColor(palette.timerBg)
                         cornerRadius = 16f * dm.density
                     }
                     layoutParams = android.widget.LinearLayout.LayoutParams(
@@ -815,7 +946,7 @@ object PrayerFocusOverlay {
                         android.widget.LinearLayout.LayoutParams.MATCH_PARENT, h
                     )
                     val bgDrawable = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0x33FFFFFF.toInt())
+                        setColor(palette.progressTrack)
                         cornerRadius = 8f * dm.density
                     }
                     val progressDrawable = android.graphics.drawable.GradientDrawable().apply {
@@ -889,7 +1020,7 @@ object PrayerFocusOverlay {
                 }
 
                 val prayedButton = buildFullWidthButton(
-                    context, "صليتُ والله ✓ (10)", goldDark, Color.WHITE, 17f, dpToPx(dm, 12), 26f
+                    context, "صليتُ والله ✓ (10)", goldDark, palette.onButton, 17f, dpToPx(dm, 12), 26f
                 )
                 prayedButton.isEnabled = false
                 prayedButton.alpha = 0.5f
@@ -953,7 +1084,7 @@ object PrayerFocusOverlay {
                     countdownHandler.removeCallbacks(countdownRunnable)
                     countdownHandler.removeCallbacks(snoozeCountdownRunnable)
                     showConfirmationButtons(context, controlsLayout, prayedButton, snoozeButton, prayerName, alarmId,
-                        goldColor, goldDark, subColor, isPreview)
+                        palette, isPreview)
                 }
 
                 controlsLayout.addView(prayedButton)
@@ -1012,7 +1143,7 @@ object PrayerFocusOverlay {
                         "prayer_focus", prayerName, alarmId, isPreview,
                         powerManager?.isInteractive ?: false,
                         keyguardManager?.isKeyguardLocked ?: false,
-                    ),
+                    ) + " themePalette=${palette.label}",
                 )
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -1101,9 +1232,7 @@ object PrayerFocusOverlay {
         snoozeButton: android.widget.Button,
         prayerName: String,
         alarmId: Int,
-        goldColor: Int,
-        goldDark: Int,
-        subColor: Int,
+        palette: OverlayPalette,
         isPreview: Boolean
     ) {
         prayedButton.visibility = View.GONE
@@ -1113,7 +1242,7 @@ object PrayerFocusOverlay {
         val confirmLabel = android.widget.TextView(context).apply {
             text = "هل كانت في وقتها؟"
             textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(subColor)
+            setTextColor(palette.mutedText)
             setPadding(0, 0, 0, dpToPx(dm, 12))
         }
 
@@ -1134,8 +1263,8 @@ object PrayerFocusOverlay {
         onTimeBtn.layoutParams = halfP1
         lateBtn.layoutParams   = halfP2
 
-        onTimeBtn.setOnClickListener { onPrayed(context, prayerName, alarmId, isOnTime = true, goldColor = goldColor, isPreview = isPreview) }
-        lateBtn.setOnClickListener   { onPrayed(context, prayerName, alarmId, isOnTime = false, goldColor = goldColor, isPreview = isPreview) }
+        onTimeBtn.setOnClickListener { onPrayed(context, prayerName, alarmId, isOnTime = true, palette = palette, isPreview = isPreview) }
+        lateBtn.setOnClickListener   { onPrayed(context, prayerName, alarmId, isOnTime = false, palette = palette, isPreview = isPreview) }
 
         row.addView(onTimeBtn)
         row.addView(lateBtn)
@@ -1150,7 +1279,7 @@ object PrayerFocusOverlay {
         prayerName: String,
         alarmId: Int,
         isOnTime: Boolean,
-        goldColor: Int,
+        palette: OverlayPalette,
         isPreview: Boolean
     ) {
         cancelSnooze(context)
@@ -1231,23 +1360,24 @@ object PrayerFocusOverlay {
         }
         NativeLogger.log(context, "PrayerFocus: $prayerName ✓ onTime=$isOnTime streak=$newStreak isPreview=$isPreview")
 
-        showAchievementScreen(context, prayerName, newStreak, goldColor)
+        showAchievementScreen(context, prayerName, newStreak, palette)
     }
 
     private fun showAchievementScreen(
         context: Context,
         prayerName: String,
         streak: Int,
-        goldColor: Int
+        palette: OverlayPalette
     ) {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        
+
         dismiss(context)
         cancelSnooze(context)
-        
+
         val dm = context.resources.displayMetrics
-        val goldDark = 0xFF9E6E2E.toInt()
-        val backdropBg = Color.argb(210, 12, 10, 8)
+        val goldColor = palette.accent
+        val goldDark = palette.buttonBg
+        val backdropBg = palette.backdropStrong
 
         val root = android.widget.FrameLayout(context).apply {
             setBackgroundColor(backdropBg)
@@ -1257,7 +1387,7 @@ object PrayerFocusOverlay {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xEE1E1C1A.toInt())
+                setColor(palette.cardBg)
                 cornerRadius = 28f * dm.density
             }
             setPadding(dpToPx(dm, 24), dpToPx(dm, 28), dpToPx(dm, 24), dpToPx(dm, 28))
@@ -1274,7 +1404,7 @@ object PrayerFocusOverlay {
         val descView = android.widget.TextView(context).apply {
             text = "أتممت صلاة $prayerName تقبل الله منا ومنكم صالح الأعمال"
             textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(palette.text)
             setPadding(0, 0, 0, dpToPx(dm, 16))
         }
 
@@ -1283,7 +1413,7 @@ object PrayerFocusOverlay {
             gravity = Gravity.CENTER
             setPadding(dpToPx(dm, 16), dpToPx(dm, 12), dpToPx(dm, 16), dpToPx(dm, 16))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0x33D0A871.toInt())
+                setColor(palette.softAccent)
                 cornerRadius = 16f * dm.density
             }
         }
@@ -1298,7 +1428,7 @@ object PrayerFocusOverlay {
         val streakLabel = android.widget.TextView(context).apply {
             text = "صلوات متتالية دون انقطاع"
             textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(palette.text)
             setPadding(0, dpToPx(dm, 4), 0, 0)
         }
 
@@ -1314,7 +1444,7 @@ object PrayerFocusOverlay {
         streakCard.layoutParams = streakCardParams
 
         val continueBtn = buildFullWidthButton(
-            context, "متابعة", goldDark, Color.WHITE, 16f, 0, 26f
+            context, "متابعة", goldDark, palette.onButton, 16f, 0, 26f
         )
         continueBtn.setOnClickListener { 
             cancelSnooze(context)
