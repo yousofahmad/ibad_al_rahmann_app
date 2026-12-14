@@ -200,7 +200,37 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
       listener: (context, state) {
         if (state.currentPage != null && state.currentPage != _currentIndex) {
           _currentIndex = state.currentPage!;
-          if (_pageController.hasClients) {
+          if (state.isAutoScrolling) {
+            // External navigation (fehres/search/bookmark) during
+            // auto-scroll: the PageView is replaced by the auto-scroll
+            // ListView, so move the LIST to the target page and keep
+            // auto-scrolling from there. Without this the ticker
+            // recomputes the index from the old offset on its next
+            // tick and reverts the navigation (2026-12-15). Ticker-
+            // driven page changes never reach here: the ticker sets
+            // _currentIndex before publishing, so they compare equal.
+            if (_cachedPageHeight > 0 && _autoScrollController.hasClients) {
+              _autoScrollController.jumpTo(
+                (_currentIndex * _cachedPageHeight).clamp(
+                  0.0,
+                  _autoScrollController.position.maxScrollExtent,
+                ),
+              );
+            } else {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted &&
+                    _cachedPageHeight > 0 &&
+                    _autoScrollController.hasClients) {
+                  _autoScrollController.jumpTo(
+                    (_currentIndex * _cachedPageHeight).clamp(
+                      0.0,
+                      _autoScrollController.position.maxScrollExtent,
+                    ),
+                  );
+                }
+              });
+            }
+          } else if (_pageController.hasClients) {
             _pageController.jumpToPage(_currentIndex);
           }
         }

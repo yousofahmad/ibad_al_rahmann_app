@@ -291,8 +291,52 @@ class QuranCubit extends Cubit<QuranState> {
   // Navigate Quran main pager to the given zero-based page index
   Timer? _highlightTimer;
 
+  /// Target page of an in-flight explicit navigation (fehres / search /
+  /// bookmark), with a generation so overlapping navigations do not
+  /// clear each other's guard. While set, [onQuranPageChanged] ignores
+  /// intermediate pages the pager passes through on its way to the
+  /// target: the target was already published by [_beginNavigation],
+  /// and re-publishing an intermediate page would move
+  /// state.currentPage backwards (2026-12-15).
+  int? _pendingNavigationPage;
+  int _navigationGeneration = 0;
+
+  /// Publish an explicit navigation target BEFORE moving any
+  /// controller. The old flow relied on the PageView's onPageChanged
+  /// round-trip to update state.currentPage — during auto-scroll the
+  /// PageView is replaced by a ListView, the controller jump has no
+  /// clients, onPageChanged never fires, and fehres navigation
+  /// silently did nothing while the ticker kept the old page
+  /// (2026-12-15). Publishing first also preserves the 2026-12-14
+  /// ping-pong invariant: every later emit (highlight included)
+  /// already carries the target page, never a stale one.
+  ({int generation, int target}) _beginNavigation(int pageIndex) {
+    final target = pageIndex.clamp(0, MushafPagination.pageCount - 1);
+    final generation = ++_navigationGeneration;
+    _pendingNavigationPage = target;
+    final pageData = MushafPagination.pageData(target + 1);
+    final juzNum = getCurrentJuzNumber(
+      surahNumber: pageData[0]['surah'],
+      verseNumber: pageData[0]['start'],
+    );
+    AppLogger.log('Quran', 'Navigating to page ${target + 1} (Juz $juzNum)');
+    emit(state.copyWith(juzNumber: juzNum, currentPage: target));
+    return (generation: generation, target: target);
+  }
+
+  void _endNavigation(int generation) {
+    if (generation == _navigationGeneration) {
+      _pendingNavigationPage = null;
+    }
+  }
+
   Future<void> navigateToPage(int pageIndex, {String? highligthedVerse}) async {
-    await _repo.navigateToPage(pageIndex);
+    final nav = _beginNavigation(pageIndex);
+    try {
+      await _repo.navigateToPage(nav.target);
+    } finally {
+      _endNavigation(nav.generation);
+    }
 
     if (highligthedVerse != null) {
       // Cancel any previous auto-clear timer
@@ -324,6 +368,13 @@ class QuranCubit extends Cubit<QuranState> {
 
   // Called when Quran PageView page changes (zero-based index)
   Future<void> onQuranPageChanged(int pageIndex) async {
+    // Intermediate pages passed through during an explicit navigation
+    // must not move state.currentPage backwards from the published
+    // target (see _beginNavigation). The target page itself is let
+    // through so the repo sync and last-page save still run for it.
+    final pendingTarget = _pendingNavigationPage;
+    if (pendingTarget != null && pageIndex != pendingTarget) return;
+
     // Publish the visible page FIRST, before the repo sync below:
     // that sync is queued behind 300-400ms controller animations, so
     // emitting after it left state.currentPage lagging the page on
@@ -406,7 +457,21 @@ class QuranCubit extends Cubit<QuranState> {
     required int surahNumber,
     required int verseNumber,
   }) async {
-    await _repo.navigateToVerse(surahNumber, verseNumber);
+    // Publish the target page first (see _beginNavigation): during
+    // auto-scroll there is no PageView to round-trip through, and the
+    // highlight emit below must already carry the target page or the
+    // full-layout listener would jump back to the stale page
+    // (2026-12-14 ping-pong). The highlight itself is still emitted
+    // AFTER the controller jump, so the jump's onPageChanged callback
+    // (which clears the highlight) cannot erase it.
+    final targetPage =
+        MushafPagination.pageForAyah(surahNumber, verseNumber) - 1;
+    final nav = _beginNavigation(targetPage);
+    try {
+      await _repo.navigateToVerse(surahNumber, verseNumber);
+    } finally {
+      _endNavigation(nav.generation);
+    }
     // Store coordinates — text-based matching is unreliable
     // because a single word's text can't contain the full verse string.
     emit(

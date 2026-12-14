@@ -2,16 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/features/quran/data/repo/quran_repo.dart';
 
 /// P1-8: repo sync guards used to be shared plain bools held across awaits,
-/// so overlapping syncs could clear each other's guard or silently drop an
-/// event arriving while a guard was set. Sync operations are now serialized
-/// through a queue; these tests pin the observable behaviour (call order
-/// wins, nothing dropped, guards never stick).
+/// so overlapping syncs could clear each other's guard. Sync operations are
+/// serialized through a queue and page-sync events are latest-wins
+/// (2026-12-15: a fast fling must not animate controllers through stale
+/// intermediate pages, and animation feedback is dropped at call time).
+/// These tests pin the observable behaviour (latest event wins, explicit
+/// navigations always run, guards never stick).
 void main() {
-  test('overlapping page/surah events serialize in call order, none dropped',
-      () async {
+  test('overlapping page/surah events coalesce, latest wins', () async {
     final repo = QuranRepo();
-    // Fire both without awaiting: the second must wait for the first and
-    // still apply (previously it could early-return on a held guard).
+    // Fire both without awaiting: the stale first sync is dropped and
+    // the latest event applies.
     final first = repo.onQuranPageChanged(100);
     final second = repo.onPagesListChanged(0);
     await Future.wait([first, second]);
@@ -35,7 +36,7 @@ void main() {
     expect(repo.currentSurah, 1);
   });
 
-  test('onSurahListChanged is not dropped by a concurrent sync', () async {
+  test('onSurahListChanged after a navigation still applies', () async {
     final repo = QuranRepo();
     final first = repo.navigateToVerse(2, 255);
     final second = repo.onSurahListChanged(0);

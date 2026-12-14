@@ -52,25 +52,54 @@ class QuranRepo {
     );
   }
 
-  // Guards to avoid feedback loops when syncing controllers.
-  // They are only ever held inside queued operations (see [_enqueue]),
-  // so overlapping calls can no longer interleave and clear each
-  // other's guard, and an event arriving while a guard is set is
-  // queued behind the running sync instead of being dropped.
+  // Guards to avoid feedback loops when syncing controllers. They are
+  // only ever held inside queued operations (see [_enqueue]), so
+  // overlapping calls can no longer interleave and clear each other's
+  // guard. The public sync entry points check their guard
+  // SYNCHRONOUSLY, at call time: an onPageChanged fired by a
+  // repo-driven animation is feedback and is dropped on the spot.
+  // Checking only at execution time (the old behaviour) let feedback
+  // events queue behind the running sync and execute after the guard
+  // cleared — a fast fling in min layout enqueued a 300ms strip-sync
+  // per page, the strip's intermediate pages enqueued ops animating
+  // the main pager backwards, and the two fought for seconds
+  // (2026-12-15).
   bool _suppressQuranChanged = false;
   bool _suppressPagesChanged = false;
   bool _suppressSurahsChanged = false;
 
-  // Serial queue for all sync operations. Every public sync entry point
-  // runs through this chain, in call order, so two overlapping syncs
-  // (fast swiping, overlapping navigations) execute one after the other
-  // instead of interleaving across awaits.
+  // Serial queue for all sync operations. Every public entry point
+  // runs through this chain so overlapping syncs never interleave
+  // across awaits. Page-sync events (main pager / pages strip / surah
+  // strip) are additionally LATEST-WINS: each carries a generation,
+  // and a queued sync whose generation has been superseded by a
+  // newer event (or by an explicit navigation) is dropped instead of
+  // animating controllers through stale intermediate pages. Explicit
+  // navigations always run, and invalidate syncs queued before them.
   Future<void> _syncQueue = Future.value();
+  int _syncGeneration = 0;
 
   Future<T> _enqueue<T>(Future<T> Function() op) {
     final run = _syncQueue.then((_) => op());
     _syncQueue = run.then((_) {}, onError: (_) {});
     return run;
+  }
+
+  /// Enqueue a page-sync event that only runs if it is still the
+  /// latest sync intent when its turn comes.
+  Future<void> _enqueueSync(Future<void> Function() op) {
+    final generation = ++_syncGeneration;
+    return _enqueue(() async {
+      if (generation != _syncGeneration) return; // superseded: drop
+      await op();
+    });
+  }
+
+  /// Enqueue an explicit navigation: always runs, and any page-sync
+  /// queued before it is stale by definition.
+  Future<void> _enqueueNavigation(Future<void> Function() op) {
+    _syncGeneration++;
+    return _enqueue(op);
   }
 
   /// Surah currently tracked as the sync anchor (test hook).
@@ -81,10 +110,11 @@ class QuranRepo {
   int _currentSurah = 1;
 
   Future<void> jumpToPage(int pageIndex) =>
-      _enqueue(() => _jumpToPage(pageIndex));
+      _enqueueNavigation(() => _jumpToPage(pageIndex));
 
   Future<void> _jumpToPage(int pageIndex) async {
     _suppressQuranChanged = true;
+    _suppressPagesChanged = true;
     try {
       if (minQuranController.hasClients) {
         minQuranController.jumpToPage(pageIndex);
@@ -98,16 +128,24 @@ class QuranRepo {
       _updateSurahsControllerIfChanged(pageIndex + 1);
     } finally {
       _suppressQuranChanged = false;
+      _suppressPagesChanged = false;
     }
   }
 
   // Navigation and sync logic
   Future<void> navigateToPage(int pageIndex) =>
-      _enqueue(() => _navigateToPage(pageIndex));
+      _enqueueNavigation(() => _navigateToPage(pageIndex));
 
   Future<void> _navigateToPage(int pageIndex) async {
     _suppressQuranChanged = true;
+    _suppressPagesChanged = true;
     try {
+      // Sync the pages strip directly: the pager's onPageChanged
+      // feedback is dropped at call time while suppressed, so it can
+      // no longer be relied on to drag the strip along (2026-12-15).
+      if (pagesController.hasClients) {
+        pagesController.jumpToPage(pageIndex);
+      }
       final List<Future<void>> anims = [];
       if (minQuranController.hasClients) {
         anims.add(
@@ -127,16 +165,18 @@ class QuranRepo {
           ),
         );
       }
+      anims.add(_updateSurahsControllerIfChanged(pageIndex + 1));
       if (anims.isNotEmpty) {
         await Future.wait(anims);
       }
     } finally {
       _suppressQuranChanged = false;
+      _suppressPagesChanged = false;
     }
   }
 
   Future<void> navigateToVerse(int surahNumber, int verseNumber) =>
-      _enqueue(() => _navigateToVerse(surahNumber, verseNumber));
+      _enqueueNavigation(() => _navigateToVerse(surahNumber, verseNumber));
 
   Future<void> _navigateToVerse(int surahNumber, int verseNumber) async {
     // Compute target 0-based page for the verse
@@ -169,7 +209,7 @@ class QuranRepo {
   }
 
   Future<void> navigateToSurah(int surahNumber) =>
-      _enqueue(() => _navigateToSurah(surahNumber));
+      _enqueueNavigation(() => _navigateToSurah(surahNumber));
 
   Future<void> _navigateToSurah(int surahNumber) async {
     final List<int> surahPages = [MushafPagination.pageForAyah(surahNumber, 1)];
@@ -201,8 +241,12 @@ class QuranRepo {
     }
   }
 
-  Future<void> onQuranPageChanged(int pageIndex) =>
-      _enqueue(() => _onQuranPageChanged(pageIndex));
+  Future<void> onQuranPageChanged(int pageIndex) {
+    // Feedback from a repo-driven jump/animation: drop at call time,
+    // before it can queue behind the running sync (see guard comment).
+    if (_suppressQuranChanged) return Future.value();
+    return _enqueueSync(() => _onQuranPageChanged(pageIndex));
+  }
 
   Future<void> _onQuranPageChanged(int pageIndex) async {
     if (_suppressQuranChanged) return;
@@ -255,8 +299,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> onPagesListChanged(int pageIndex) =>
-      _enqueue(() => _onPagesListChanged(pageIndex));
+  Future<void> onPagesListChanged(int pageIndex) {
+    if (_suppressPagesChanged) return Future.value();
+    return _enqueueSync(() => _onPagesListChanged(pageIndex));
+  }
 
   Future<void> _onPagesListChanged(int pageIndex) async {
     if (_suppressPagesChanged) return;
@@ -283,8 +329,10 @@ class QuranRepo {
     }
   }
 
-  Future<void> onSurahListChanged(int surahIndex) =>
-      _enqueue(() => _onSurahListChanged(surahIndex));
+  Future<void> onSurahListChanged(int surahIndex) {
+    if (_suppressSurahsChanged) return Future.value();
+    return _enqueueSync(() => _onSurahListChanged(surahIndex));
+  }
 
   Future<void> _onSurahListChanged(int surahIndex) async {
     if (_suppressSurahsChanged) return;
@@ -319,7 +367,7 @@ class QuranRepo {
   //! Used to initialize all controllers after switching from full to mini layout
   //! Also used to initialize with cached page on app start
   void initControllers(int pageNumber) {
-    unawaited(_enqueue(() => _initControllers(pageNumber)));
+    unawaited(_enqueueNavigation(() => _initControllers(pageNumber)));
   }
 
   Future<void> _initControllers(int pageNumber) async {
