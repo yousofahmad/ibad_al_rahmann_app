@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/services/backup_service.dart';
+import 'package:ibad_al_rahmann/services/backup_verification.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_notification_platform_channel.dart';
@@ -1065,6 +1067,12 @@ class _SettingsScreenState extends State<SettingsScreen>
             },
           ),
           _buildListTile(
+            "تحقق من النسخة",
+            "عرض ملخص نسخة جوجل درايف دون تطبيق أي تغيير على بياناتك",
+            Icons.fact_check_outlined,
+            onTap: _verifyDriveBackup,
+          ),
+          _buildListTile(
             "المزامنة التلقائية يومياً",
             "حفظ الإعدادات تلقائياً في السحاب يومياً بعد صلاة العشاء بساعة",
             Icons.sync_rounded,
@@ -1349,6 +1357,171 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// «تحقق من النسخة» — downloads the Drive backup and shows a summary
+  /// only. Read-only: nothing is applied and no live data is written
+  /// (see BackupService.verifyDriveBackup).
+  Future<void> _verifyDriveBackup() async {
+    if (BackupService.isSyncing || _isSyncingToDrive) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(
+          content: Text('يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.'),
+        ),
+      );
+      return;
+    }
+    AppLoadingDialog.show(context, message: 'جاري تنزيل النسخة للتحقق منها...');
+    final result = await BackupService.verifyDriveBackup();
+    if (!mounted) return;
+    AppLoadingDialog.hide(context);
+    final summary = result.summary;
+    if (summary == null) {
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(result.errorMessage ?? 'تعذر التحقق من النسخة')),
+      );
+      return;
+    }
+    _showBackupVerificationDialog(summary);
+  }
+
+  void _showBackupVerificationDialog(BackupVerificationSummary summary) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Darkened gold in light mode for >= 4.5:1 text contrast.
+    final gold = isDark ? AppColors.primaryGold : AppColors.goldOnLight;
+    String fmtDate(DateTime? dt) {
+      if (dt == null) return 'غير معروف';
+      final local = dt.toLocal();
+      String two(int n) => n.toString().padLeft(2, '0');
+      return '${two(local.day)}/${two(local.month)}/${local.year} '
+          '${two(local.hour)}:${two(local.minute)}';
+    }
+
+    Widget row(String label, String value) => Padding(
+      padding: EdgeInsets.symmetric(vertical: 8.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                fontSize: 14.sp,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.fact_check_outlined, color: gold, size: 24.w),
+            SizedBox(width: 8.w),
+            Text(
+              'ملخص النسخة الاحتياطية',
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontWeight: FontWeight.bold,
+                fontSize: 18.sp,
+                color: gold,
+              ),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              row('تاريخ النسخة', fmtDate(summary.backupDate)),
+              if (summary.remoteModifiedTime != null)
+                row('آخر تعديل على درايف', fmtDate(summary.remoteModifiedTime)),
+              if (summary.version != null)
+                row('إصدار النسخة', summary.version!),
+              row(
+                'سجلات صلاتي',
+                '${summary.salatiRecordCount} صلاة مسجلة '
+                    'في ${summary.salatiDayCount} يوم',
+              ),
+              row(
+                'سلسلة صلاتي (Streak)',
+                summary.streak == null
+                    ? 'غير موجودة في النسخة'
+                    : '${summary.streak} يوم',
+              ),
+              if (summary.khatmas.isEmpty)
+                row('الورد والختمات', 'لا توجد ختمات في النسخة')
+              else
+                for (final khatma in summary.khatmas)
+                  row(
+                    'ختمة: ${khatma.name}',
+                    'الورد ${khatma.completedWirds} من ${khatma.totalWirds} '
+                        '(${(khatma.progress * 100).round()}%)',
+                  ),
+              if (summary.completedKhatmasCount > 0)
+                row('ختمات مكتملة', '${summary.completedKhatmasCount}'),
+              SizedBox(height: 8.h),
+              Text(
+                'تحقق للقراءة فقط: لم يتم تطبيق أي تغيير على بياناتك الحالية.',
+                style: TextStyle(
+                  fontFamily: AppConsts.cairo,
+                  fontSize: 13.sp,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            height: 48.h,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primaryGold,
+                // Black on gold clears 4.5:1; white on gold does not.
+                foregroundColor: AppColors.black,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                'إغلاق',
+                style: TextStyle(
+                  fontFamily: AppConsts.cairo,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14.sp,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

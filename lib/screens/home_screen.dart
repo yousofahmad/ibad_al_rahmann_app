@@ -19,7 +19,7 @@ import 'prayer_times_screen.dart';
 import 'muslim_azkar_screen.dart';
 import 'azkar_page.dart';
 import '../features/qiblah/qiblah_screen.dart';
-import 'tasbeeh_screen.dart';
+import 'worship_hub_screen.dart';
 import 'hisn_muslim_screen.dart'; // Import Hisn Screen
 import 'nawawi_screen.dart';
 import 'ramadan_screen.dart';
@@ -877,12 +877,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     const AccountabilityScreen(),
                     imagePath: "assets/images/accountability_card.png",
                   ),
+                  // «عبادة» hub replaces the standalone السبحة tile; the
+                  // tasbih (and azkar) live inside it, together with the
+                  // worship entries moved out of المزيد.
                   _buildGridItem(
-                    "السبحة",
-                    Icons.radio_button_checked_rounded,
-                    const TasbeehScreen(),
-                    imagePath:
-                        "assets/images/pngtree-luxury-islamic-prayer-beads-macro-png-image_18712828.webp",
+                    "عبادة",
+                    Icons.mosque_rounded,
+                    const WorshipHubScreen(),
                   ),
                   _buildGridItem(
                     "القضاء",

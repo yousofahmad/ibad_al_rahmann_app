@@ -24,6 +24,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/backup_payload_validator.dart';
+import 'package:ibad_al_rahmann/services/backup_verification.dart';
 import 'package:ibad_al_rahmann/services/backup_sync_schedule.dart';
 import 'package:ibad_al_rahmann/services/drive_sync_diagnostics.dart';
 import 'package:ibad_al_rahmann/services/drive_sync_policy.dart';
@@ -1066,7 +1067,12 @@ class BackupService {
   ///    من الإعدادات. لو كل ده فشل في الخلفية، المزامنة التلقائية لازم
   ///    تميّز الحالة دي (auth_unavailable_background) وتوقف إعادة المحاولة
   ///    كل ساعة، وتسيب علم المزامنة المعلّقة لما المستخدم يفتح التطبيق.
-  static Future<_DriveSession?> _getDriveApi({bool allowUI = true}) async {
+  static Future<_DriveSession?> _getDriveApi({
+    bool allowUI = true,
+    // Read-only verification must not persist anything: the interactive
+    // sign-in normally caches the account email for background sync.
+    bool persistSyncEmail = true,
+  }) async {
     _lastAuthenticationFailureReason = null;
     AppLogger.logEvent('GoogleDrive', 'authentication_resolution_started', {
       'allowUI': allowUI,
@@ -1176,7 +1182,9 @@ class BackupService {
         AppLogger.logEvent('GoogleDrive', 'interactive_authentication_started');
         account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
         _cachedAccount = account;
-        await CacheHelper.prefs.setString('last_sync_email', account.email);
+        if (persistSyncEmail) {
+          await CacheHelper.prefs.setString('last_sync_email', account.email);
+        }
         final authHeaders = await account.authorizationClient
             .authorizationHeaders(scopes, promptIfNecessary: true);
         AppLogger.logEvent(
@@ -1613,6 +1621,84 @@ class BackupService {
         localLastSyncTime: _lastSyncContext['localLastSyncTime'],
       );
       return outcome;
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  /// «تحقق من النسخة» — read-only verification of the Drive backup.
+  ///
+  /// Downloads the backup JSON and returns a summary (backup date,
+  /// صلاتي records, streak, wird progress) WITHOUT applying anything:
+  /// no [_applyBackupData], no preference/Hive writes, no
+  /// `last_sync_time`/`last_sync_email` update, no diagnosis record.
+  /// The only state touched is the in-memory [_isSyncing] guard (so a
+  /// real sync cannot run concurrently) and the auth session itself.
+  static Future<BackupVerificationResult> verifyDriveBackup() async {
+    if (_isSyncing) {
+      return const BackupVerificationResult.failure(
+        'هناك عملية مزامنة قيد التنفيذ — انتظر حتى تنتهي ثم حاول مجددًا',
+      );
+    }
+    _isSyncing = true;
+    try {
+      final session = await _getDriveApi(
+        allowUI: true,
+        persistSyncEmail: false,
+      );
+      if (session == null) {
+        return const BackupVerificationResult.failure(
+          'تعذر تسجيل الدخول إلى Google Drive',
+        );
+      }
+      try {
+        final remote = await _findRemoteBackup(session);
+        if (remote == null) {
+          return const BackupVerificationResult.failure(
+            'لا توجد نسخة احتياطية على Google Drive بعد',
+          );
+        }
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: 'verify_download_backup',
+                  allowUI: true,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
+        final dataBytes = <int>[];
+        await for (final chunk in response.stream) {
+          dataBytes.addAll(chunk);
+        }
+        final decoded =
+            await compute(jsonDecode, utf8.decode(dataBytes))
+                as Map<String, dynamic>;
+        if (!BackupPayloadValidator.isValid(decoded)) {
+          return const BackupVerificationResult.failure(
+            'النسخة الموجودة على Google Drive غير صالحة أو تالفة',
+          );
+        }
+        return BackupVerificationResult.success(
+          BackupVerificationSummary.fromPayload(
+            decoded,
+            remoteModifiedTime: remote.modifiedTime,
+          ),
+        );
+      } finally {
+        session.close();
+      }
+    } catch (e) {
+      final result = DriveSyncPolicy.classifySyncError(e);
+      return BackupVerificationResult.failure(
+        result == SyncResult.noNetwork
+            ? 'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة'
+            : 'تعذر التحقق من النسخة (${e.runtimeType})',
+      );
     } finally {
       _isSyncing = false;
     }

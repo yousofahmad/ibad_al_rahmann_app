@@ -6,19 +6,16 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/background_service.dart';
 import 'package:ibad_al_rahmann/screens/alarms_screen.dart'; // As Alarms
 import 'package:ibad_al_rahmann/screens/settings_screen.dart';
-import 'occasions_screen.dart';
-import 'package:ibad_al_rahmann/screens/fasting_days_screen.dart';
-import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/features/share_cards/ui/share_cards_screen.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 import 'package:ibad_al_rahmann/features/quran_video/ui/quran_video_creator_screen.dart';
-import 'time_for_allah_screen.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter/services.dart';
@@ -78,58 +75,8 @@ class _MoreScreenState extends State<MoreScreen> {
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: [
-          _buildMenuButton(
-            context: context,
-            title: "دليل مميزات التطبيق",
-            icon: Icons.explore_rounded,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
-            ),
-          ),
-          // Personal Mushaf: modes (Teacher/Student/General) + student list.
-          // Reachable even when NO mode is enabled — otherwise the user
-          // could never turn a mode on (no marking UI shows then).
-          _buildMenuButton(
-            context: context,
-            title: "المصحف الشخصي",
-            subtitle: "تعليم الأخطاء — معلم / طالب / عام",
-            icon: Icons.edit_note_rounded,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MushafModesScreen()),
-            ),
-          ),
-          _buildMenuButton(
-            context: context,
-            title: "أيام الصيام",
-            imagePath: "assets/images/fasting_days_icon.png",
-            imageSize: 45.w,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const FastingDaysScreen()),
-            ),
-          ),
-          _buildMenuButton(
-            context: context,
-            title: "وقت لله",
-            imagePath: "assets/images/time_for_allah_card.png",
-            imageSize: 45.w,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TimeForAllahScreen()),
-            ),
-          ),
-          _buildMenuButton(
-            context: context,
-            title: "المناسبات",
-            imagePath: "assets/images/occasions_icon.png",
-            imageSize: 45.w,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const OccasionsScreen()),
-            ),
-          ),
+          // ── أدوات ──────────────────────────────────────────────────
+          _buildSectionHeader(context, 'أدوات'),
           _buildMenuButton(
             context: context,
             title: "المنبه",
@@ -139,24 +86,6 @@ class _MoreScreenState extends State<MoreScreen> {
               MaterialPageRoute(builder: (_) => const AlarmsScreen()),
             ),
           ),
-
-          _buildMenuButton(
-            context: context,
-            title: "تنبيهات الصلاة على النبي",
-            iconWidget: Text(
-              'ﷺ',
-              style: TextStyle(
-                fontSize: 30.sp,
-                color: const Color(0xFFD0A871),
-                height: 1.0,
-              ),
-            ),
-            onTap: () => showDialog(
-              context: context,
-              builder: (ctx) => const SalawatReminderDialog(),
-            ),
-          ),
-
           _buildMenuButton(
             context: context,
             title: "منشئ فيديو القرآن",
@@ -170,7 +99,6 @@ class _MoreScreenState extends State<MoreScreen> {
               ),
             ),
           ),
-
           _buildMenuButton(
             context: context,
             title: "بطاقات المشاركة",
@@ -180,7 +108,8 @@ class _MoreScreenState extends State<MoreScreen> {
               MaterialPageRoute(builder: (_) => const ShareCardsScreen()),
             ),
           ),
-
+          // ── الإعدادات (alone) ──────────────────────────────────────
+          _buildSectionHeader(context, 'الإعدادات'),
           _buildMenuButton(
             context: context,
             title: "الإعدادات",
@@ -190,7 +119,22 @@ class _MoreScreenState extends State<MoreScreen> {
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),
           ),
-          _buildSectionHeader(context, 'المساعدة والدعم'),
+          // ── الدعم (alone) ──────────────────────────────────────────
+          // دليل المميزات lives here: it is help/support content, not a
+          // tool. The worship entries that used to sit above (المصحف
+          // الشخصي، أيام الصيام، وقت لله، المناسبات، تنبيهات الصلاة على
+          // النبي) moved to the home «عبادة» hub — see
+          // worship_hub_screen.dart. No عبادة group remains in المزيد.
+          _buildSectionHeader(context, 'الدعم'),
+          _buildMenuButton(
+            context: context,
+            title: "دليل مميزات التطبيق",
+            icon: Icons.explore_rounded,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
+            ),
+          ),
           _buildMenuButton(
             context: context,
             title: 'الإبلاغ عن مشكلة ومشاركة السجل',
@@ -233,6 +177,8 @@ class _MoreScreenState extends State<MoreScreen> {
             icon: Icons.my_location_outlined,
             onTap: () => _showAccuracyDialog(context),
           ),
+          // ── عن التطبيق (alone) ─────────────────────────────────────
+          _buildSectionHeader(context, 'عن التطبيق'),
           _buildMenuButton(
             context: context,
             title: 'عن التطبيق',
@@ -248,12 +194,15 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
-      padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
+      padding: EdgeInsets.only(top: 16.h, bottom: 8.h),
       child: Text(
         title,
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
-          color: const Color(0xFFD0A871),
+          // Darkened gold in light mode for >= 4.5:1 text contrast.
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.primaryGold
+              : AppColors.goldOnLight,
           fontSize: 18.sp,
           fontWeight: FontWeight.bold,
         ),
@@ -441,11 +390,11 @@ class _MoreScreenState extends State<MoreScreen> {
     final double size = imageSize ?? 30.w;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
+      margin: EdgeInsets.only(bottom: 12.h),
       height: subtitle == null && trailing == null ? 80.h : 96.h,
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(15.r),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: borderColor),
         boxShadow: isDark
             ? []
@@ -460,7 +409,7 @@ class _MoreScreenState extends State<MoreScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(15.r),
+          borderRadius: BorderRadius.circular(16.r),
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -755,7 +704,6 @@ class _MoreScreenState extends State<MoreScreen> {
     if (method.contains('qatar')) return 'قطر';
     return 'الهيئة المصرية العامة للمساحة';
   }
-
 }
 
 class SalawatReminderDialog extends StatefulWidget {
