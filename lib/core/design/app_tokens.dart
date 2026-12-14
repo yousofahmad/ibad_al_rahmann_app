@@ -88,7 +88,9 @@ abstract final class AppSizes {
 /// Typography roles (proposal §7.3). ExpoArabic carries display/title,
 /// Cairo carries body/label. Reading text keeps the user-chosen azkar
 /// font and is styled at its call site with [reading] size/height.
-/// Weights are 400/700 only — the shipped font files have no medium.
+/// Cairo ships 400/500/700 (Medium is OFL-licensed and registered in
+/// pubspec); ExpoArabic stays 400/700 — no licensed Medium was available,
+/// so its headings keep Bold and Cairo headings/labels use Medium.
 abstract final class AppText {
   static TextStyle displaySmall(Color color) => TextStyle(
     fontFamily: AppConsts.expoArabic,
@@ -119,7 +121,7 @@ abstract final class AppText {
     fontFamily: AppConsts.cairo,
     fontSize: 16,
     height: 1.45,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w500,
     color: color,
   );
 
@@ -127,7 +129,7 @@ abstract final class AppText {
     fontFamily: AppConsts.cairo,
     fontSize: 14,
     height: 1.45,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w500,
     color: color,
   );
 
@@ -157,7 +159,7 @@ abstract final class AppText {
     fontFamily: AppConsts.cairo,
     fontSize: 14,
     height: 1.4,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w500,
     color: color,
   );
 
@@ -165,7 +167,7 @@ abstract final class AppText {
     fontFamily: AppConsts.cairo,
     fontSize: 12,
     height: 1.4,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w500,
     color: color,
   );
 

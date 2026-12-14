@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'app_styles.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'quran_theme_extension.dart';
 import 'custom_theme_model.dart';
 
@@ -235,7 +236,11 @@ class AppThemes {
     ),
   );
 
+  /// Mushaf-only custom accent theme. The exact user colour stays the
+  /// primary, but the foreground placed on it is contrast-derived so
+  /// header/button text remains readable for any chosen colour.
   static CustomTheme createCustomTheme(Color color) {
+    final onColor = QuranColors.readableOn(color);
     return CustomTheme(
       light: ThemeData(
         useMaterial3: true,
@@ -246,6 +251,7 @@ class AppThemes {
           seedColor: color,
           brightness: Brightness.light,
           primary: color,
+          onPrimary: onColor,
         ),
       ),
       dark: ThemeData(
@@ -258,6 +264,7 @@ class AppThemes {
           brightness: Brightness.dark,
           surface: Colors.black,
           primary: color,
+          onPrimary: onColor,
         ),
       ),
     );

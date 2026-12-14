@@ -4,6 +4,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 class ThemeChangerDialog extends StatefulWidget {
   const ThemeChangerDialog({super.key});
@@ -42,9 +43,12 @@ class _ThemeChangerDialogState extends State<ThemeChangerDialog> {
       builder: (sheetCtx) {
         return StatefulBuilder(
           builder: (sheetCtx, setSheetState) {
-            final textOnPicked = _isLight(picked)
-                ? Colors.black87
-                : Colors.white;
+            final textOnPicked = QuranColors.readableOn(picked);
+            final accent = Theme.of(ctx).colorScheme.primary;
+            final warn = QuranColors.needsContrastWarning(
+              accent: accent,
+              paper: picked,
+            );
 
             return Container(
               margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 16.h),
@@ -128,7 +132,7 @@ class _ThemeChangerDialogState extends State<ThemeChangerDialog> {
                       Icon(Icons.info_outline, size: 14.sp, color: Colors.grey),
                       SizedBox(width: 6.w),
                       Text(
-                        _isLight(picked)
+                        textOnPicked == Colors.black
                             ? 'لون فاتح — الخط سيكون أسود'
                             : 'لون غامق — الخط سيكون أبيض',
                         style: TextStyle(
@@ -139,12 +143,35 @@ class _ThemeChangerDialogState extends State<ThemeChangerDialog> {
                       ),
                     ],
                   ),
+                  if (warn) ...[
+                    SizedBox(height: 12.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.orange,
+                          size: 20.sp,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Text(
+                            'تنبيه: مع لون المصحف الحالي قد تكون بعض العناوين أو الأيقونات صعبة القراءة على هذه الخلفية. سيتم ضبط ألوان الخطوط تلقائيًا قدر الإمكان، ويمكنك تطبيق اللون رغم ذلك.',
+                            style: TextStyle(
+                              fontFamily: 'cairo',
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   SizedBox(height: 16.h),
 
                   // ── apply button
                   ElevatedButton(
                     onPressed: () {
-                      final mode = _isLight(picked)
+                      final mode = textOnPicked == Colors.black
                           ? ThemeMode.light
                           : ThemeMode.dark;
                       themeCubit.forceThemeMode(mode);
@@ -385,9 +412,7 @@ class _ThemeChangerDialogState extends State<ThemeChangerDialog> {
                             : FontWeight.normal,
                         fontSize: 13.sp,
                         color: isCustom
-                            ? (_isLight(effectivePaperColor)
-                                  ? Colors.black87
-                                  : Colors.white)
+                            ? QuranColors.readableOn(effectivePaperColor)
                             : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),

@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
 import 'package:ibad_al_rahmann/features/quran/bloc/theme/quran_theme_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 class QuranThemeSelectionDialog extends StatelessWidget {
   const QuranThemeSelectionDialog({super.key});
@@ -45,54 +46,107 @@ class QuranThemeSelectionDialog extends StatelessWidget {
       showDialog(
         context: ctx,
         builder: (context) {
-          return AlertDialog(
-            title: const Text(
-              'اختر لون التطبيق',
-              style: TextStyle(fontFamily: 'cairo', color: Colors.black),
-            ),
-            content: SingleChildScrollView(
-              child: ColorPicker(
-                pickerColor: pickerColor,
-                onColorChanged: (color) {
-                  pickerColor = color;
-                },
-                pickerAreaHeightPercent: 0.8,
-              ),
-            ),
-            actions: [
-              TextButton(
-                child: const Text(
-                  'إلغاء',
-                  style: TextStyle(
-                    fontFamily: 'cairo',
-                    color: Colors.blue,
-                    fontWeight: FontWeight.bold,
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              final warn = QuranColors.needsContrastWarning(
+                accent: pickerColor,
+                paper: Colors.white,
+              );
+              return AlertDialog(
+                title: const Text(
+                  'اختر لون المصحف',
+                  style: TextStyle(fontFamily: 'cairo', color: Colors.black),
+                ),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ColorPicker(
+                        pickerColor: pickerColor,
+                        onColorChanged: (color) {
+                          setDialogState(() => pickerColor = color);
+                        },
+                        pickerAreaHeightPercent: 0.8,
+                      ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: pickerColor,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'بِسْمِ اللَّهِ الرَّحْمَـٰنِ الرَّحِيمِ',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'uthmanic',
+                            fontSize: 16,
+                            color: QuranColors.readableOn(pickerColor),
+                          ),
+                        ),
+                      ),
+                      if (warn) ...[
+                        const SizedBox(height: 12),
+                        const Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              color: Colors.orange,
+                              size: 20,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'تنبيه: هذا اللون قد يجعل بعض النصوص صعبة القراءة. سيتم ضبط ألوان الخطوط تلقائيًا قدر الإمكان، ويمكنك حفظه رغم ذلك.',
+                                style: TextStyle(
+                                  fontFamily: 'cairo',
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-              ),
-              TextButton(
-                child: const Text(
-                  'حفظ',
-                  style: TextStyle(
-                    fontFamily: 'cairo',
-                    color: Colors.blue,
-                    fontWeight: FontWeight.bold,
+                actions: [
+                  TextButton(
+                    child: const Text(
+                      'إلغاء',
+                      style: TextStyle(
+                        fontFamily: 'cairo',
+                        color: Colors.blue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
                   ),
-                ),
-                onPressed: () {
-                  // ignore: deprecated_member_use
-                  final hex = pickerColor.value
-                      .toRadixString(16)
-                      .padLeft(8, '0');
-                  themeCubit.selectTheme('custom_$hex');
-                  Navigator.of(context).pop(); // close color picker
-                  Navigator.of(ctx).pop(); // close theme dialog
-                },
-              ),
-            ],
+                  TextButton(
+                    child: const Text(
+                      'حفظ',
+                      style: TextStyle(
+                        fontFamily: 'cairo',
+                        color: Colors.blue,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    onPressed: () {
+                      final hex = pickerColor
+                          .toARGB32()
+                          .toRadixString(16)
+                          .padLeft(8, '0');
+                      themeCubit.selectTheme('custom_$hex');
+                      Navigator.of(context).pop(); // close color picker
+                      Navigator.of(ctx).pop(); // close theme dialog
+                    },
+                  ),
+                ],
+              );
+            },
           );
         },
       );
@@ -117,7 +171,7 @@ class QuranThemeSelectionDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'ألوان التطبيق الأساسية',
+              'ألوان المصحف الأساسية',
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.bold,

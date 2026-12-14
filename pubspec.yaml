@@ -133,6 +133,7 @@ flutter:
     - assets/fonts/QPC V1 Font.ttf/
     - assets/audio/
     - assets/fonts/Cairo-Regular.ttf
+    - assets/fonts/Cairo-Medium.ttf
     - assets/fonts/Cairo-Bold.ttf
     - assets/fonts/AmiriQuran-Regular.ttf
     - assets/fonts/NotoNastaliqUrdu-Regular.ttf
@@ -153,6 +154,9 @@ flutter:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
         - asset: assets/fonts/Cairo-Bold.ttf
           weight: 700
     - family: uthmanic
