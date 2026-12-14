@@ -1,80 +1,75 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
+import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'azkar_page.dart';
-import 'ruqyah_screen.dart';
 import 'azkar_statistics_screen.dart';
-import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'ruqyah_screen.dart';
 
+/// Azkar hub — Stage 2c worked example (proposal §9.1): standard app
+/// bar, two tonal actions, flat list-tile categories. Navigation,
+/// alerts prefs and scheduling behaviour are unchanged.
 class MuslimAzkarScreen extends StatelessWidget {
   const MuslimAzkarScreen({super.key});
 
-  Widget _buildAzkarButton(
-    BuildContext context,
-    String title,
-    IconData icon,
-    Widget targetScreen,
-  ) {
-    return Container(
-      width: double.infinity,
-      margin: EdgeInsets.only(bottom: 16.h),
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Theme.of(context).cardColor, // Theme Card Color
-          padding: EdgeInsets.symmetric(vertical: 20.h, horizontal: 16.w),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.r),
-            side: const BorderSide(color: Color(0xFFD0A871), width: 1),
-          ),
-          elevation: 0,
-        ),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => targetScreen),
-          );
-        },
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon, color: const Color(0xFFD0A871), size: 28.w),
-            Text(
-              title,
-              style: TextStyle(
-                color: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.color, // Theme Text
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Cairo',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final categories = <({IconData icon, String title, Widget target})>[
+      (
+        icon: Icons.wb_sunny,
+        title: 'أذكار الصباح',
+        target: const AzkarPage(
+          title: 'أذكار الصباح',
+          jsonFile: 'morning.json',
+          image: 'assets/images/morning.jpg',
+        ),
+      ),
+      (
+        icon: Icons.nights_stay,
+        title: 'أذكار المساء',
+        target: const AzkarPage(
+          title: 'أذكار المساء',
+          jsonFile: 'evening.json',
+          image: 'assets/images/night.jpg',
+        ),
+      ),
+      (
+        icon: Icons.mosque,
+        title: 'الأذكار بعد الصلاة',
+        target: const AzkarPage(
+          title: 'الأذكار بعد الصلاة',
+          jsonFile: 'prayer.json',
+          image: 'assets/images/mosque.jpg',
+        ),
+      ),
+      (
+        icon: Icons.shield,
+        title: 'الرقية الشرعية',
+        target: const RuqyahScreen(),
+      ),
+    ];
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor, // Theme BG
+      appBar: const AppTopBar(title: 'الأذكار'),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header with Stats & Alerts
-              Row(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSpacing.page,
+                AppSpacing.page,
+                AppSpacing.page,
+                0,
+              ),
+              child: Row(
                 children: [
                   Expanded(
-                    child: _buildHeaderButton(
-                      context,
-                      "الإحصائيات",
-                      FontAwesomeIcons.chartBar.data,
-                      () => Navigator.push(
+                    child: _HubActionButton(
+                      icon: Icons.bar_chart,
+                      label: 'الإحصائيات',
+                      onPressed: () => Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => const AzkarStatisticsScreen(),
@@ -82,131 +77,39 @@ class MuslimAzkarScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SizedBox(width: 12.w),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: _buildHeaderButton(
-                      context,
-                      "التنبيهات",
-                      FontAwesomeIcons.solidBell.data,
-                      () => _showNotificationSettings(context),
+                    child: _HubActionButton(
+                      icon: Icons.notifications,
+                      label: 'التنبيهات',
+                      onPressed: () => _showNotificationSettings(context),
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: 20.h),
-
-              // Vertical List
-              Expanded(
-                child: ListView(
-                  children: [
-                    _buildAzkarButton(
-                      context,
-                      "أذكار الصباح",
-                      Icons.wb_sunny,
-                      const AzkarPage(
-                        title: "أذكار الصباح",
-                        jsonFile: "morning.json",
-                        image: "assets/images/morning.jpg",
-                      ),
-                    ),
-                    _buildAzkarButton(
-                      context,
-                      "أذكار المساء",
-                      Icons.nights_stay,
-                      const AzkarPage(
-                        title: "أذكار المساء",
-                        jsonFile: "evening.json",
-                        image: "assets/images/night.jpg",
-                      ),
-                    ),
-                    _buildAzkarButton(
-                      context,
-                      "الأذكار بعد الصلاة",
-                      Icons.mosque,
-                      const AzkarPage(
-                        title: "الأذكار بعد الصلاة",
-                        jsonFile: "prayer.json",
-                        image: "assets/images/mosque.jpg",
-                      ),
-                    ),
-                    _buildAzkarButton(
-                      context,
-                      "الرقية الشرعية",
-                      Icons.shield,
-                      const RuqyahScreen(),
-                    ),
-                    // _buildAzkarButton(
-                    //   context,
-                    //   "أذكار المسجد",
-                    //   Icons.location_city,
-                    //   const AzkarPage(title: "أذكار المسجد", jsonFile: "mosque.json", image: "assets/images/mosque.jpg"),
-                    // ),
-                    // _buildAzkarButton(
-                    //   context,
-                    //   "أذكار الوضوء",
-                    //   Icons.water_drop,
-                    //   const AzkarPage(title: "أذكار الوضوء", jsonFile: "wudu.json", image: "assets/images/mosque.jpg"),
-                    // ),
-                    // _buildAzkarButton(
-                    //   context,
-                    //   "أذكار النوم",
-                    //   Icons.bed,
-                    //   const AzkarPage(title: "أذكار النوم", jsonFile: "sleep.json", image: "assets/images/night.jpg"),
-                    // ),
-                    // _buildAzkarButton(
-                    //   context,
-                    //   "أذكار الاستيقاظ",
-                  ],
+            ),
+            const SizedBox(height: AppSpacing.section),
+            Expanded(
+              child: ListView.separated(
+                itemCount: categories.length,
+                separatorBuilder: (context, index) => Divider(
+                  height: 1,
+                  indent:
+                      AppSpacing.page + AppSizes.leadingSlot + AppSpacing.page,
+                  endIndent: AppSpacing.page,
+                  color: scheme.outlineVariant,
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeaderButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    VoidCallback onTap,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = isDark ? const Color(0xFF000000) : Colors.white;
-    final textColor = isDark ? Colors.white : Colors.black;
-    const borderColor = Color(0xFFD0A871);
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 10.h),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(30.r),
-          border: Border.all(color: borderColor, width: 1.w),
-          boxShadow: isDark
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.grey.withAlpha(20),
-                    blurRadius: 5.r,
-                    offset: Offset(0, 2.h),
-                  ),
-                ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: borderColor, size: 18.w),
-            SizedBox(width: 8.w),
-            Text(
-              label,
-              style: TextStyle(
-                color: textColor,
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.bold,
-                fontSize: 14.sp,
+                itemBuilder: (context, index) {
+                  final category = categories[index];
+                  return AppListTile(
+                    icon: category.icon,
+                    title: category.title,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => category.target),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -216,13 +119,41 @@ class MuslimAzkarScreen extends StatelessWidget {
   }
 
   void _showNotificationSettings(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
       builder: (context) => const _AzkarAlertsSheet(),
+    );
+  }
+}
+
+class _HubActionButton extends StatelessWidget {
+  const _HubActionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton.tonalIcon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, AppSizes.touchTarget),
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+        textStyle: AppText.labelLarge(scheme.onPrimaryContainer),
+      ),
+      icon: Icon(icon, size: AppSizes.iconSmall),
+      label: Text(label),
     );
   }
 }
@@ -297,118 +228,106 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.all(20.w),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            "تنبيهات الأذكار",
-            style: TextStyle(
-              color: const Color(0xFFD0A871),
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'Cairo',
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.page,
+          0,
+          AppSpacing.page,
+          AppSpacing.page + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'تنبيهات الأذكار',
+              style: AppText.titleLarge(scheme.onSurface),
             ),
-          ),
-          SizedBox(height: 20.h),
-          _buildModeItem(
-            "أذكار الصباح",
-            _morningMode,
-            (v) => setState(() => _morningMode = v),
-            _morningTime,
-            (t) => setState(() => _morningTime = t),
-          ),
-          Divider(height: 30.h),
-          _buildModeItem(
-            "أذكار المساء",
-            _eveningMode,
-            (v) => setState(() => _eveningMode = v),
-            _eveningTime,
-            (t) => setState(() => _eveningTime = t),
-          ),
-          Divider(height: 30.h),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            activeThumbColor: const Color(0xFFD0A871),
-            title: Text(
-              "تذكير الرقية صباحًا ومساءً",
-              style: TextStyle(
-                color:
-                    Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black,
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.bold,
-              ),
+            const SizedBox(height: AppSpacing.section),
+            _AzkarModeSection(
+              title: 'أذكار الصباح',
+              mode: _morningMode,
+              onModeChanged: (v) => setState(() => _morningMode = v),
+              time: _morningTime,
+              onTime: (t) => setState(() => _morningTime = t),
             ),
-            subtitle: Text(
-              "إشعار صامت في أوقات الأذكار المحددة، مستقل عن تفعيل أذكار الصباح والمساء",
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 11.sp,
-                fontFamily: 'Cairo',
-              ),
+            Divider(height: AppSpacing.xl, color: scheme.outlineVariant),
+            _AzkarModeSection(
+              title: 'أذكار المساء',
+              mode: _eveningMode,
+              onModeChanged: (v) => setState(() => _eveningMode = v),
+              time: _eveningTime,
+              onTime: (t) => setState(() => _eveningTime = t),
             ),
-            value: _ruqyahEnabled,
-            onChanged: (value) => setState(() => _ruqyahEnabled = value),
-          ),
-
-          SizedBox(height: 30.h),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
-                foregroundColor: Colors.black,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                padding: EdgeInsets.symmetric(vertical: 14.h),
+            Divider(height: AppSpacing.xl, color: scheme.outlineVariant),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'تذكير الرقية صباحًا ومساءً',
+                style: AppText.titleMedium(scheme.onSurface),
               ),
+              subtitle: Text(
+                'إشعار صامت في أوقات الأذكار المحددة، مستقل عن تفعيل أذكار الصباح والمساء',
+                style: AppText.bodyMedium(scheme.onSurfaceVariant),
+              ),
+              value: _ruqyahEnabled,
+              onChanged: (value) => setState(() => _ruqyahEnabled = value),
+            ),
+            const SizedBox(height: AppSpacing.section),
+            FilledButton(
               onPressed: () async {
                 await _savePrefs();
                 if (context.mounted) {
                   Navigator.pop(context);
                 }
               },
-              child: const Text(
-                "حفظ الإعدادات",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
-                ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, AppSizes.touchTarget),
+                shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+                textStyle: AppText.labelLarge(scheme.onPrimary),
               ),
+              child: const Text('حفظ الإعدادات'),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildModeItem(
-    String title,
-    String mode,
-    ValueChanged<String> onModeChanged,
-    TimeOfDay time,
-    ValueChanged<TimeOfDay> onTime,
-  ) {
-    final textColor =
-        Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+/// One category's alert mode: title + time, then a SegmentedButton for
+/// صوت / إشعار صامت / بدون (proposal §9.1). Same three stored values
+/// ('sound' | 'silent_notif' | 'none') as before — UI only.
+class _AzkarModeSection extends StatelessWidget {
+  const _AzkarModeSection({
+    required this.title,
+    required this.mode,
+    required this.onModeChanged,
+    required this.time,
+    required this.onTime,
+  });
 
+  final String title;
+  final String mode;
+  final ValueChanged<String> onModeChanged;
+  final TimeOfDay time;
+  final ValueChanged<TimeOfDay> onTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: textColor,
-                fontFamily: 'Cairo',
-                fontWeight: FontWeight.bold,
-              ),
+            Expanded(
+              child: Text(title, style: AppText.titleMedium(scheme.onSurface)),
             ),
-            const Spacer(),
             if (mode != 'none')
-              TextButton(
+              TextButton.icon(
                 onPressed: () async {
                   final t = await showTimePicker(
                     context: context,
@@ -416,66 +335,59 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
                   );
                   if (t != null) onTime(t);
                 },
-                child: Text(
-                  "${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}",
-                  style: const TextStyle(
-                    color: Color(0xFFD0A871),
-                    fontWeight: FontWeight.bold,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, AppSizes.touchTarget),
+                  foregroundColor: scheme.primary,
+                  textStyle: AppText.labelLarge(scheme.primary),
+                ),
+                icon: const Icon(Icons.schedule, size: AppSizes.iconSmall),
+                label: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    '${time.hour.toString().padLeft(2, '0')}:'
+                    '${time.minute.toString().padLeft(2, '0')}',
                   ),
                 ),
               ),
-            _buildModeToggle(mode, onModeChanged),
           ],
         ),
-        if (mode != 'none')
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              mode == 'sound' ? 'تنبيه مع صوت' : 'تنبيه صامت (إشعار فقط)',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 11.sp,
-                fontFamily: 'Cairo',
-              ),
+        const SizedBox(height: AppSpacing.sm),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(
+              value: 'sound',
+              icon: Icon(Icons.volume_up, size: AppSizes.iconSmall),
+              label: Text('صوت'),
             ),
+            ButtonSegment(
+              value: 'silent_notif',
+              icon: Icon(
+                Icons.notifications_outlined,
+                size: AppSizes.iconSmall,
+              ),
+              label: Text('صامت'),
+            ),
+            ButtonSegment(
+              value: 'none',
+              icon: Icon(Icons.block_outlined, size: AppSizes.iconSmall),
+              label: Text('بدون'),
+            ),
+          ],
+          selected: {mode},
+          onSelectionChanged: (selection) => onModeChanged(selection.first),
+          style: SegmentedButton.styleFrom(
+            minimumSize: const Size(0, AppSizes.touchTarget),
+            textStyle: AppText.labelMedium(scheme.onSurface),
           ),
+        ),
+        if (mode != 'none') ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            mode == 'sound' ? 'تنبيه مع صوت' : 'تنبيه صامت (إشعار فقط)',
+            style: AppText.bodySmall(scheme.onSurfaceVariant),
+          ),
+        ],
       ],
-    );
-  }
-
-  Widget _buildModeToggle(String current, ValueChanged<String> onChanged) {
-    final modes = [
-      ('sound', Icons.volume_up, const Color(0xFFD0A871)),
-      ('silent_notif', Icons.notifications_outlined, Colors.blueGrey),
-      ('none', Icons.block_outlined, Colors.red.shade300),
-    ];
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: modes.map((m) {
-        final selected = current == m.$1;
-        return GestureDetector(
-          onTap: () => onChanged(m.$1),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            width: 32.w,
-            height: 32.h,
-            margin: EdgeInsets.symmetric(horizontal: 4.w),
-            decoration: BoxDecoration(
-              color: selected ? m.$3 : Colors.transparent,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected ? m.$3 : Colors.grey.withAlpha(80),
-                width: selected ? 1.5 : 1,
-              ),
-            ),
-            child: Icon(
-              m.$2,
-              size: 16.w,
-              color: selected ? Colors.white : Colors.grey,
-            ),
-          ),
-        );
-      }).toList(),
     );
   }
 }

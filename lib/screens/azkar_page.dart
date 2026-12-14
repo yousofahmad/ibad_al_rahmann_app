@@ -1,18 +1,17 @@
 import 'dart:convert';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
-import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
-import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
-import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:audioplayers/audioplayers.dart';
-import '../services/notification_service.dart';
-import '../services/daily_tracker_service.dart';
-import '../services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:share_plus/share_plus.dart';
+import '../services/daily_tracker_service.dart';
+import '../services/notification_service.dart';
+import '../services/prayer_service.dart';
 
 class ZekrData {
   final String text;
@@ -54,6 +53,14 @@ class ZekrData {
   }
 }
 
+/// Azkar reader — Stage 2c worked example (proposal §9.2).
+///
+/// Presentation only: content, JSON, counting, streak, progress,
+/// audio and vibration logic are unchanged. The full-bleed photo
+/// background is dropped for a calm surface header (scrim contrast
+/// over the category image cannot be verified, and the reading
+/// surface must not depend on the photo); [image] stays in the API
+/// so every existing route keeps working unchanged.
 class AzkarPage extends StatefulWidget {
   final String title;
   final String jsonFile;
@@ -74,17 +81,19 @@ class _AzkarPageState extends State<AzkarPage> {
 
   List<ZekrData> _azkarList = [];
   bool _isLoading = true;
+  bool _loadError = false;
   int _currentIndex = 0;
   int _currentCount = 0;
   bool _isPlaying = false;
   Duration _duration = Duration.zero;
   Duration _position = Duration.zero;
   double _playbackSpeed = 1.0;
-  double _fontSize = 22.0; // حجم الخط الافتراضي
+  double _fontSize = AppText.readingDefaultSize; // حجم الخط الافتراضي
   bool _vibrationEnabled = true;
-  final Color _goldColor = const Color(0xFFD0A871);
   int _streakCount = 0;
   List<int> _currentCounts = [];
+
+  static const String _fontSizePrefsKey = 'azkar_font_size';
 
   @override
   void initState() {
@@ -178,6 +187,10 @@ class _AzkarPageState extends State<AzkarPage> {
     final prefs = CacheHelper.prefs;
     setState(() {
       _vibrationEnabled = prefs.getBool('vibrate_azkar') ?? true;
+      // Font size persists like the font family does (proposal §9.2).
+      _fontSize =
+          (prefs.getDouble(_fontSizePrefsKey) ?? AppText.readingDefaultSize)
+              .clamp(AppText.readingMinSize, AppText.readingMaxSize);
     });
     // Load Streak
     String key = _getCategoryKey();
@@ -186,6 +199,16 @@ class _AzkarPageState extends State<AzkarPage> {
       final streak = await DailyTrackerService.getStreak(key);
       if (mounted) setState(() => _streakCount = streak);
     }
+  }
+
+  void _changeFontSize(double delta) {
+    final next = (_fontSize + delta).clamp(
+      AppText.readingMinSize,
+      AppText.readingMaxSize,
+    );
+    if (next == _fontSize) return;
+    setState(() => _fontSize = next);
+    CacheHelper.prefs.setDouble(_fontSizePrefsKey, next);
   }
 
   void _setupAudioListeners() {
@@ -239,15 +262,30 @@ class _AzkarPageState extends State<AzkarPage> {
       debugPrint("AzkarPage: Loaded ${response.length} chars");
       final List<dynamic> data = json.decode(response);
       debugPrint("AzkarPage: Parsed ${data.length} items");
+      if (!mounted) return;
       setState(() {
         _azkarList = data.map((item) => ZekrData.fromJson(item)).toList();
         _isLoading = false;
+        _loadError = false;
       });
     } catch (e, s) {
       debugPrint("AzkarPage: ERROR loading ${widget.jsonFile}: $e");
       debugPrint("AzkarPage: STACK: $s");
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      // A load failure is an error state with retry, not "empty".
+      setState(() {
+        _isLoading = false;
+        _loadError = true;
+      });
     }
+  }
+
+  Future<void> _retryLoad() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = false;
+    });
+    await _loadProgressAndData();
   }
 
   void _toggleAudio() async {
@@ -282,893 +320,253 @@ class _AzkarPageState extends State<AzkarPage> {
     });
   }
 
-  String _formatTime(Duration duration) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final minutes = twoDigits(duration.inMinutes.remainder(60));
-    final seconds = twoDigits(duration.inSeconds.remainder(60));
-    return "$minutes:$seconds";
-  }
-
   /// Raddid #4: (i) info sheet for one dhikr — virtue (الفضل) + meaning
   /// (المعنى) when present, then the hadith source (تخريج الحديث).
   /// Virtue/meaning live here only, not under the dhikr text, so the card
   /// keeps its full space for the azkar.
   void _showZekrInfoDialog(ZekrData data) {
+    final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        final bgColor = isDark ? const Color(0xFF1A1A1A) : Colors.white;
-        final textColor = isDark ? Colors.white : Colors.black87;
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.6,
-          ),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
-            border: Border.all(
-              color: _goldColor.withValues(alpha: 0.3),
-              width: 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                margin: EdgeInsets.only(top: 10.h),
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: _goldColor.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2.r),
-                ),
-              ),
-              // Header
-              Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 15.h, 20.w, 10.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.auto_stories_rounded,
-                      color: _goldColor,
-                      size: 22.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      "معلومات الذكر",
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18.sp,
-                        color: _goldColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(color: _goldColor.withValues(alpha: 0.15), height: 1),
-              // Scrollable content
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 10.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (data.virtue != null) ...[
-                        _buildZekrMetaBlock(
-                          'الفضل',
-                          data.virtue!,
-                          isDark,
-                        ),
-                        SizedBox(height: 14.h),
-                      ],
-                      if (data.meaning != null) ...[
-                        _buildZekrMetaBlock(
-                          'المعنى',
-                          data.meaning!,
-                          isDark,
-                        ),
-                        SizedBox(height: 14.h),
-                      ],
-                      if (data.source.isNotEmpty) ...[
-                        Text(
-                          'تخريج الحديث',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: _goldColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.sp,
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          data.source,
-                          style: TextStyle(
-                            // Raddid #3: hadith-source text follows the
-                            // chosen azkar font (Amiri before this setting
-                            // existed).
-                            fontFamily: AzkarFontHelper.currentFamily(),
-                            fontSize: _fontSize.sp,
-                            height: 1.8,
-                            color: textColor,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              // Close button
-              Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 5.h, 20.w, 20.h),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      backgroundColor: _goldColor.withValues(alpha: 0.1),
-                      foregroundColor: _goldColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15.r),
-                      ),
-                      padding: EdgeInsets.symmetric(vertical: 12.h),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      "إغلاق",
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16.sp,
-                        color: _goldColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      showDragHandle: true,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
+      builder: (context) => _ZekrInfoSheet(data: data),
     );
+  }
+
+  void _onCounterTap() {
+    setState(() {
+      if (_currentCount < _azkarList[_currentIndex].count) {
+        _currentCount++;
+        _currentCounts[_currentIndex] = _currentCount;
+        // تحديث إجمالي تكرار هذا الذكر عبر التاريخ
+        final itemTotalKey =
+            'azkar_item_total_${widget.jsonFile}_$_currentIndex';
+        final currentItemTotal = CacheHelper.prefs.getInt(itemTotalKey) ?? 0;
+        CacheHelper.prefs.setInt(itemTotalKey, currentItemTotal + 1);
+
+        // فحص شرط الـ 50% للستريك
+        final key = _getCategoryKey();
+        if (key.isNotEmpty) {
+          final sumCurrent = _currentCounts.fold(0, (a, b) => a + b);
+          final sumRequired = _azkarList.fold(0, (a, b) => a + b.count);
+          DailyTrackerService.checkAndRecordAzkarStreak(
+            key,
+            sumCurrent,
+            sumRequired,
+          ).then((newStreak) {
+            if (mounted) {
+              setState(() => _streakCount = newStreak);
+            }
+          });
+        }
+      }
+
+      _saveProgress(_currentIndex);
+
+      if (_vibrationEnabled) {
+        NotificationService.vibrate(duration: 70);
+      }
+
+      if (_currentCount == _azkarList[_currentIndex].count &&
+          _currentIndex < _azkarList.length - 1) {
+        if (_vibrationEnabled) {
+          NotificationService.vibrate(duration: 500);
+        }
+        final reducedMotion = MediaQuery.disableAnimationsOf(context);
+        Future.delayed(reducedMotion ? Duration.zero : AppDurations.ui, () {
+          if (!mounted || !_pageController.hasClients) return;
+          _pageController.nextPage(
+            duration: reducedMotion ? Duration.zero : AppDurations.ui,
+            curve: Curves.easeOutCubic,
+          );
+        });
+      } else if (_currentCount == _azkarList[_currentIndex].count &&
+          _currentIndex == _azkarList.length - 1) {
+        if (_vibrationEnabled) {
+          NotificationService.vibrate(duration: 500);
+        }
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    // Fix: Handle empty list or loading state safer
-    if (_azkarList.isEmpty && !_isLoading) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-            onPressed: () => Navigator.pop(context),
+    final scheme = Theme.of(context).colorScheme;
+
+    if (_azkarList.isNotEmpty && _currentIndex >= _azkarList.length) {
+      _currentIndex = 0;
+    }
+
+    final hasSound =
+        !_isLoading &&
+        _azkarList.isNotEmpty &&
+        _azkarList[_currentIndex].sound.isNotEmpty;
+
+    return Scaffold(
+      appBar: AppTopBar(
+        title: widget.title,
+        actions: [
+          _StreakPill(count: _streakCount),
+          IconButton(
+            icon: const Icon(Icons.text_increase),
+            tooltip: 'تكبير الخط (الحالي ${_fontSize.round()})',
+            onPressed: _fontSize >= AppText.readingMaxSize
+                ? null
+                : () => _changeFontSize(AppText.readingStep),
           ),
-        ),
-        backgroundColor: Colors.black,
-        body: const Center(
-          child: Text(
-            "لا توجد أذكار متاحة",
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              color: Colors.white,
+          IconButton(
+            icon: const Icon(Icons.text_decrease),
+            tooltip: 'تصغير الخط (الحالي ${_fontSize.round()})',
+            onPressed: _fontSize <= AppText.readingMinSize
+                ? null
+                : () => _changeFontSize(-AppText.readingStep),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: _isLoading
+            ? const _AzkarLoadingSkeleton()
+            : _loadError
+            ? AppErrorState(
+                title: 'تعذّر تحميل الأذكار',
+                message:
+                    'حدثت مشكلة أثناء قراءة الأذكار. حاول مرة أخرى، '
+                    'أو ارجع وافتح الصفحة من جديد.',
+                onRetry: _retryLoad,
+                onBack: () => Navigator.pop(context),
+              )
+            : _azkarList.isEmpty
+            ? AppEmptyState(
+                icon: Icons.menu_book_outlined,
+                title: 'لا توجد أذكار متاحة',
+                message: 'لا توجد أذكار في هذا القسم حاليًا.',
+                actionLabel: 'رجوع',
+                onAction: () => Navigator.pop(context),
+              )
+            : Column(
+                children: [
+                  _AzkarProgressHeader(
+                    current: _currentIndex + 1,
+                    total: _azkarList.length,
+                    repeat: _azkarList[_currentIndex].count,
+                  ),
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: _azkarList.length,
+                      onPageChanged: (index) {
+                        _player.stop();
+                        _saveProgress(index);
+                        setState(() {
+                          _currentIndex = index;
+                          _currentCount = _currentCounts[index];
+                          _isPlaying = false;
+                          _position = Duration.zero;
+                          _duration = Duration.zero;
+                        });
+                      },
+                      itemBuilder: (context, index) => _ReadingCard(
+                        data: _azkarList[index],
+                        fontSize: _fontSize,
+                        isComplete:
+                            index < _currentCounts.length &&
+                            _currentCounts[index] >= _azkarList[index].count,
+                        onInfo: () => _showZekrInfoDialog(_azkarList[index]),
+                      ),
+                    ),
+                  ),
+                  _buildCounterArea(scheme),
+                  if (hasSound)
+                    _AzkarAudioBar(
+                      isPlaying: _isPlaying,
+                      position: _position,
+                      duration: _duration,
+                      playbackSpeed: _playbackSpeed,
+                      onToggle: _toggleAudio,
+                      onSeekBy: _seekAudio,
+                      onSeekTo: (seconds) =>
+                          _player.seek(Duration(seconds: seconds)),
+                      onChangeSpeed: _changeSpeed,
+                    )
+                  else
+                    const SizedBox(height: AppSpacing.page),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _buildCounterArea(ColorScheme scheme) {
+    final isLastItemMaxed =
+        _currentIndex == _azkarList.length - 1 &&
+        _currentCount == _azkarList[_currentIndex].count;
+    var isCompletedAll = false;
+    if (isLastItemMaxed) {
+      isCompletedAll = _currentCounts.asMap().entries.every(
+        (e) => e.value >= _azkarList[e.key].count,
+      );
+    }
+
+    if (isCompletedAll) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.page),
+        child: FilledButton.tonalIcon(
+          onPressed: _finishAzkarSession,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, AppSizes.touchTarget),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.section,
             ),
+            shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+            textStyle: AppText.labelLarge(scheme.onPrimaryContainer),
           ),
+          icon: const Icon(Icons.check, size: AppSizes.iconSmall),
+          label: const Text('العودة للصفحة الرئيسية'),
+        ),
+      );
+    }
+    if (isLastItemMaxed) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.page),
+        child: OutlinedButton.icon(
+          onPressed: () {
+            final incompleteIdx = _currentCounts
+                .asMap()
+                .entries
+                .firstWhere((e) => e.value < _azkarList[e.key].count)
+                .key;
+            _pageController.animateToPage(
+              incompleteIdx,
+              duration: AppDurations.motion(context),
+              curve: Curves.easeOutCubic,
+            );
+          },
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, AppSizes.touchTarget),
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.section,
+            ),
+            shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+            side: BorderSide(color: scheme.outline),
+            textStyle: AppText.labelLarge(scheme.primary),
+          ),
+          // arrow_back has matchTextDirection: points back in RTL.
+          icon: const Icon(Icons.arrow_back, size: AppSizes.iconSmall),
+          label: const Text('إكمال الأذكار المتبقية'),
         ),
       );
     }
 
-    // Safety check for index
-    if (_currentIndex >= _azkarList.length) {
-      _currentIndex = 0;
-    }
-
-    bool hasSound =
-        !_isLoading &&
-        _azkarList.isNotEmpty &&
-        _azkarList[_currentIndex].sound.isNotEmpty;
-    // Dark mode check just for container background logic if needed,
-    // though we use black/white explicitly in some places.
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          widget.title,
-          style: const TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          // Settings Icon
-          Center(
-            child: Container(
-              margin: EdgeInsets.symmetric(horizontal: 8.w),
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(15.r),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.local_fire_department,
-                    color: Colors.orange,
-                    size: 20.sp,
-                  ),
-                  SizedBox(width: 4.w),
-                  Text(
-                    "$_streakCount",
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.sp,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.text_increase, color: Colors.white),
-            onPressed: () {
-              setState(() {
-                if (_fontSize < 40) _fontSize += 2;
-              });
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.text_decrease, color: Colors.white),
-            onPressed: () {
-              setState(() {
-                if (_fontSize > 14) _fontSize -= 2;
-              });
-            },
-          ),
-        ],
-      ),
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(widget.image),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.6),
-                Colors.black.withValues(alpha: 0.3),
-              ],
-            ),
-          ),
-          child: _isLoading
-              ? Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24.w),
-                    child: AppSkeleton.card(height: 300.h),
-                  ),
-                )
-              : Column(
-                  children: [
-                    // مسافة علوية ديناميكية عشان نراعي الـ Notch والـ Header
-                    SizedBox(height: MediaQuery.of(context).padding.top + 60.h),
-                    LinearProgressIndicator(
-                      value: (_currentIndex + 1) / _azkarList.length,
-                      backgroundColor: Colors.white30,
-                      color: _goldColor,
-                      minHeight: 4.h,
-                    ),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _pageController,
-                        itemCount: _azkarList.length,
-                        onPageChanged: (index) {
-                          _player.stop();
-                          _saveProgress(index);
-                          setState(() {
-                            _currentIndex = index;
-                            _currentCount = _currentCounts[index];
-                            _isPlaying = false;
-                            _position = Duration.zero;
-                            _duration = Duration.zero;
-                          });
-                        },
-                        itemBuilder: (context, index) =>
-                            _buildZekrCard(_azkarList[index]),
-                      ),
-                    ),
-                    Builder(
-                      builder: (context) {
-                        bool isLastItemMaxed =
-                            _currentIndex == _azkarList.length - 1 &&
-                            _currentCount == _azkarList[_currentIndex].count;
-                        bool isCompletedAll = false;
-
-                        if (isLastItemMaxed) {
-                          isCompletedAll = _currentCounts.asMap().entries.every(
-                            (e) => e.value >= _azkarList[e.key].count,
-                          );
-                        }
-
-                        if (isCompletedAll) {
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 20.h),
-                            child: ElevatedButton.icon(
-                              onPressed: _finishAzkarSession,
-                              icon: const Icon(Icons.home, color: Colors.white),
-                              label: Text(
-                                "العودة للصفحة الرئيسية",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD0A871),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 30.w,
-                                  vertical: 15.h,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30.r),
-                                ),
-                              ),
-                            ),
-                          );
-                        } else if (isLastItemMaxed && !isCompletedAll) {
-                          return Padding(
-                            padding: EdgeInsets.only(bottom: 20.h),
-                            child: ElevatedButton.icon(
-                              onPressed: () {
-                                int incompleteIdx = _currentCounts
-                                    .asMap()
-                                    .entries
-                                    .firstWhere(
-                                      (e) => e.value < _azkarList[e.key].count,
-                                    )
-                                    .key;
-                                _pageController.animateToPage(
-                                  incompleteIdx,
-                                  duration: const Duration(milliseconds: 600),
-                                  curve: Curves.easeInOut,
-                                );
-                              },
-                              icon: const Icon(
-                                Icons.arrow_back,
-                                color: Colors.white,
-                              ),
-                              label: Text(
-                                "إكمال الأذكار المتبقية",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red[800],
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 30.w,
-                                  vertical: 15.h,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(30.r),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              if (_currentCount <
-                                  _azkarList[_currentIndex].count) {
-                                _currentCount++;
-                                _currentCounts[_currentIndex] = _currentCount;
-                                // تحديث إجمالي تكرار هذا الذكر عبر التاريخ
-                                final itemTotalKey =
-                                    'azkar_item_total_${widget.jsonFile}_$_currentIndex';
-                                final currentItemTotal =
-                                    CacheHelper.prefs.getInt(itemTotalKey) ?? 0;
-                                CacheHelper.prefs.setInt(
-                                  itemTotalKey,
-                                  currentItemTotal + 1,
-                                );
-
-                                // فحص شرط الـ 50% للستريك
-                                final key = _getCategoryKey();
-                                if (key.isNotEmpty) {
-                                  final sumCurrent = _currentCounts.fold(
-                                    0,
-                                    (a, b) => a + b,
-                                  );
-                                  final sumRequired = _azkarList.fold(
-                                    0,
-                                    (a, b) => a + b.count,
-                                  );
-                                  DailyTrackerService.checkAndRecordAzkarStreak(
-                                    key,
-                                    sumCurrent,
-                                    sumRequired,
-                                  ).then((newStreak) {
-                                    if (mounted) {
-                                      setState(() => _streakCount = newStreak);
-                                    }
-                                  });
-                                }
-                              }
-
-                              _saveProgress(_currentIndex);
-
-                              if (_vibrationEnabled) {
-                                NotificationService.vibrate(duration: 70);
-                              }
-
-                              if (_currentCount ==
-                                      _azkarList[_currentIndex].count &&
-                                  _currentIndex < _azkarList.length - 1) {
-                                if (_vibrationEnabled) {
-                                  NotificationService.vibrate(duration: 500);
-                                }
-                                Future.delayed(
-                                  const Duration(milliseconds: 500),
-                                  () => _pageController.nextPage(
-                                    duration: const Duration(milliseconds: 600),
-                                    curve: Curves.easeInOut,
-                                  ),
-                                );
-                              } else if (_currentCount ==
-                                      _azkarList[_currentIndex].count &&
-                                  _currentIndex == _azkarList.length - 1) {
-                                if (_vibrationEnabled) {
-                                  NotificationService.vibrate(duration: 500);
-                                }
-                              }
-                            });
-                          },
-                          child: Container(
-                            width: 90.w,
-                            height: 90.w,
-                            margin: EdgeInsets.only(bottom: 20.h),
-                            decoration: BoxDecoration(
-                              color: _goldColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 3.w,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                "${_azkarList[_currentIndex].count - _currentCount}",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  fontSize: 32.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  shadows: [
-                                    Shadow(
-                                      offset: const Offset(1, 1),
-                                      blurRadius: 2.r,
-                                      color: Colors.black.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    if (hasSound)
-                      SafeArea(
-                        top: false,
-                        child: Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: (isDark ? Colors.black : Colors.white)
-                                .withValues(alpha: 0.95),
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(25.r),
-                            ),
-                            border: Border(
-                              top: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
-                              ),
-                              left: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
-                              ),
-                              right: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
-                              ),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black12,
-                                blurRadius: 10.r,
-                                spreadRadius: 2.r,
-                                offset: Offset(0, -2.h),
-                              ),
-                            ],
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 15.w,
-                              vertical: 10.h,
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      "الاستماع للذكر",
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        color: Colors.grey,
-                                        fontSize: 12.sp,
-                                      ),
-                                    ),
-                                    InkWell(
-                                      onTap: _changeSpeed,
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w,
-                                          vertical: 2.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(color: _goldColor),
-                                          borderRadius: BorderRadius.circular(
-                                            5.r,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          "${_playbackSpeed}x",
-                                          style: TextStyle(
-                                            fontFamily: AppConsts.expoArabic,
-                                            color: _goldColor,
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SliderTheme(
-                                  data: SliderTheme.of(context).copyWith(
-                                    thumbShape: RoundSliderThumbShape(
-                                      enabledThumbRadius: 6.r,
-                                    ),
-                                    trackHeight: 2.h,
-                                    thumbColor: _goldColor,
-                                    activeTrackColor: _goldColor,
-                                    inactiveTrackColor: Colors.grey.shade700,
-                                  ),
-                                  child: Slider(
-                                    min: 0,
-                                    max: _duration.inSeconds.toDouble() > 0
-                                        ? _duration.inSeconds.toDouble()
-                                        : 1.0,
-                                    value: _position.inSeconds.toDouble().clamp(
-                                      0,
-                                      _duration.inSeconds.toDouble(),
-                                    ),
-                                    onChanged: (value) {
-                                      _player.seek(
-                                        Duration(seconds: value.toInt()),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      _formatTime(_position),
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        fontSize: 12.sp,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                    Row(
-                                      children: [
-                                        IconButton(
-                                          icon: Icon(
-                                            Icons.replay_10,
-                                            color: Colors.grey,
-                                            size: 24.sp,
-                                          ),
-                                          onPressed: () => _seekAudio(-10),
-                                        ),
-                                        SizedBox(width: 10.w),
-                                        GestureDetector(
-                                          onTap: _toggleAudio,
-                                          child: Container(
-                                            padding: EdgeInsets.all(8.w),
-                                            decoration: BoxDecoration(
-                                              color: _goldColor,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Icon(
-                                              _isPlaying
-                                                  ? Icons.pause
-                                                  : Icons.play_arrow,
-                                              color: Colors.white,
-                                              size: 28.sp,
-                                            ),
-                                          ),
-                                        ),
-                                        SizedBox(width: 10.w),
-                                        IconButton(
-                                          icon: Icon(
-                                            Icons.forward_10,
-                                            color: Colors.grey,
-                                            size: 24.sp,
-                                          ),
-                                          onPressed: () => _seekAudio(10),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      _formatTime(_duration),
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        fontSize: 12.sp,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      SizedBox(height: 20.h),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  /// Raddid #4: secondary virtue/meaning block, shown in the (i) info
-  /// sheet only (not under the dhikr text).
-  /// Gold label, smaller + dimmer text (grey already used on this screen),
-  /// so the dhikr text stays primary. No new colors (Rule 9).
-  Widget _buildZekrMetaBlock(String label, String text, bool isDark) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            color: _goldColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 13.sp,
-          ),
-        ),
-        SizedBox(height: 4.h),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            fontSize: (_fontSize - 6).clamp(13.0, 30.0).sp,
-            height: 1.7,
-            color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildZekrCard(ZekrData data) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Header slot: the JSON 'description' category when present, otherwise
-    // the print-edition dhikr number (Raddid #8) in Arabic numerals.
-    final String headerText = data.category.isNotEmpty
-        ? data.category
-        : (data.number != null
-              ? 'الذكر رقم ${data.number!.toArabicNums}'
-              : '');
-    return Center(
-      // إزالة SingleChildScrollView الخارجي لضمان ثبات الكارت في المنتصف واحترام القيود
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 10.h),
-        child: Container(
-          constraints: BoxConstraints(
-            // أقصى ارتفاع للكارت 70% من الشاشة عشان يسيب مسافة فوق وتحت
-            maxHeight: MediaQuery.of(context).size.height * 0.70,
-          ),
-          decoration: BoxDecoration(
-            color: (isDark ? Colors.black : Colors.white).withValues(
-              alpha: 0.95,
-            ),
-            borderRadius: BorderRadius.circular(25.r),
-            border: Border.all(
-              color: _goldColor.withValues(alpha: 0.5),
-              width: 1.5.w,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 10.r,
-                spreadRadius: 2.r,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min, // الكارت ينكمش لو الكلام قليل
-            children: [
-              if (headerText.isNotEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: _goldColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(23.r),
-                      topRight: Radius.circular(23.r),
-                    ),
-                  ),
-                  child: Text(
-                    headerText,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: _goldColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15.sp,
-                    ),
-                  ),
-                ),
-              Flexible(
-                fit: FlexFit.loose, // يسمح للنص يكون أصغر من المساحة المتاحة
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(20.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        data.text,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          // Raddid #3: dhikr text follows the font chosen
-                          // in settings (Amiri before this setting existed).
-                          fontFamily: AzkarFontHelper.currentFamily(),
-                          fontSize: _fontSize.sp,
-                          height: 1.8,
-                          color: (isDark
-                              ? Colors.white
-                              : const Color(0xFF2D2D2D)),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Divider(color: _goldColor.withValues(alpha: 0.2), height: 1),
-              Padding(
-                padding: EdgeInsets.fromLTRB(15.w, 10.h, 15.w, 15.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.copy,
-                            color: _goldColor,
-                            size: 26.sp,
-                          ),
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: data.text));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text("تم النسخ"),
-                                duration: Duration(milliseconds: 500),
-                              ),
-                            );
-                          },
-                        ),
-                        // Raddid #4: (i) opens the info sheet (virtue +
-                        // meaning + source). Shown when any of them exists,
-                        // so the sheet is never empty.
-                        if (data.source.isNotEmpty ||
-                            data.virtue != null ||
-                            data.meaning != null)
-                          IconButton(
-                            icon: Icon(
-                              Icons.info_outline,
-                              color: _goldColor,
-                              size: 26.sp,
-                            ),
-                            onPressed: () => _showZekrInfoDialog(data),
-                          ),
-                      ],
-                    ),
-                    Flexible(
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 4.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _goldColor,
-                          borderRadius: BorderRadius.circular(15.r),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            "التكرار: ${data.count}",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              shadows: [
-                                Shadow(
-                                  offset: const Offset(1, 1),
-                                  blurRadius: 2.r,
-                                  color: Colors.black.withValues(alpha: 0.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.share, color: _goldColor, size: 26.sp),
-                      onPressed: () => SharePlus.instance.share(
-                        ShareParams(text: data.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    final total = _azkarList[_currentIndex].count;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: AppSpacing.page),
+      child: _AzkarCounter(
+        remaining: total - _currentCount,
+        total: total,
+        onTap: _onCounterTap,
       ),
     );
   }
@@ -1191,13 +589,7 @@ class _AzkarPageState extends State<AzkarPage> {
     // Suggest leaving or show completion
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            "تقبل الله! تم تسجيل الإنجاز ✅",
-            style: TextStyle(fontFamily: AppConsts.expoArabic),
-          ),
-          backgroundColor: _goldColor,
-        ),
+        const SnackBar(content: Text('تقبل الله! تم تسجيل الإنجاز')),
       );
       // Check mounted again before navigation
       Future.delayed(const Duration(seconds: 2), () {
@@ -1211,5 +603,767 @@ class _AzkarPageState extends State<AzkarPage> {
     if (widget.title.contains('المساء')) return 'evening_azkar';
     if (widget.title.contains('الصلاة')) return 'prayer_azkar';
     return '';
+  }
+}
+
+/// Progress bar + text label, so position is never colour/length only.
+class _AzkarProgressHeader extends StatelessWidget {
+  const _AzkarProgressHeader({
+    required this.current,
+    required this.total,
+    required this.repeat,
+  });
+
+  final int current;
+  final int total;
+  final int repeat;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        0,
+      ),
+      child: Column(
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: total == 0 ? 0 : current / total),
+            duration: AppDurations.motion(context),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) => LinearProgressIndicator(
+              value: value,
+              minHeight: AppSpacing.xs,
+              color: scheme.primary,
+              backgroundColor: scheme.surfaceContainerHigh,
+              borderRadius: AppRadii.chipRadius,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                'الذكر $current من $total',
+                style: AppText.bodySmall(scheme.onSurfaceVariant),
+              ),
+              Text(
+                'التكرار $repeat',
+                style: AppText.bodySmall(scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StreakPill extends StatelessWidget {
+  const _StreakPill({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'سلسلة الأيام $count',
+      child: ExcludeSemantics(
+        child: Container(
+          margin: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.xs,
+          ),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: AppRadii.stadium,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.local_fire_department,
+                size: AppSizes.iconSmall,
+                color: scheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                '$count',
+                style: AppText.labelLarge(scheme.onPrimaryContainer),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-height reading card: optional header band, dhikr text (user
+/// font, centred when short / start-aligned when long, internal
+/// scroll only when it exceeds the card), divider, footer actions.
+class _ReadingCard extends StatelessWidget {
+  const _ReadingCard({
+    required this.data,
+    required this.fontSize,
+    required this.isComplete,
+    required this.onInfo,
+  });
+
+  final ZekrData data;
+  final double fontSize;
+  final bool isComplete;
+  final VoidCallback onInfo;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Header slot: the JSON 'description' category when present, otherwise
+    // the print-edition dhikr number (Raddid #8) in Arabic numerals.
+    final headerText = data.category.isNotEmpty
+        ? data.category
+        : (data.number != null ? 'الذكر رقم ${data.number!.toArabicNums}' : '');
+    final hasInfo =
+        data.source.isNotEmpty || data.virtue != null || data.meaning != null;
+
+    return Container(
+      margin: const EdgeInsetsDirectional.symmetric(
+        horizontal: AppSpacing.page,
+        vertical: AppSpacing.md,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: AppRadii.cardRadius,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: ClipRRect(
+        borderRadius: AppRadii.cardRadius,
+        child: Column(
+          children: [
+            if (headerText.isNotEmpty)
+              Container(
+                width: double.infinity,
+                color: scheme.primaryContainer,
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.page,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text(
+                  headerText,
+                  textAlign: TextAlign.center,
+                  style: AppText.titleSmall(scheme.onPrimaryContainer),
+                ),
+              ),
+            Expanded(
+              child: _DhikrText(text: data.text, fontSize: fontSize),
+            ),
+            Divider(height: 1, color: scheme.outlineVariant),
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.copy),
+                        iconSize: AppSizes.icon,
+                        color: scheme.primary,
+                        tooltip: 'نسخ الذكر',
+                        constraints: const BoxConstraints.tightFor(
+                          width: AppSizes.touchTarget,
+                          height: AppSizes.touchTarget,
+                        ),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: data.text));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('تم النسخ'),
+                              duration: Duration(milliseconds: 500),
+                            ),
+                          );
+                        },
+                      ),
+                      // Raddid #4: (i) opens the info sheet (virtue +
+                      // meaning + source). Shown when any of them exists,
+                      // so the sheet is never empty.
+                      if (hasInfo)
+                        IconButton(
+                          icon: const Icon(Icons.info_outline),
+                          iconSize: AppSizes.icon,
+                          color: scheme.primary,
+                          tooltip: 'معلومات الذكر',
+                          constraints: const BoxConstraints.tightFor(
+                            width: AppSizes.touchTarget,
+                            height: AppSizes.touchTarget,
+                          ),
+                          onPressed: onInfo,
+                        ),
+                    ],
+                  ),
+                  _RepeatChip(count: data.count, isComplete: isComplete),
+                  IconButton(
+                    icon: const Icon(Icons.share),
+                    iconSize: AppSizes.icon,
+                    color: scheme.primary,
+                    tooltip: 'مشاركة الذكر',
+                    constraints: const BoxConstraints.tightFor(
+                      width: AppSizes.touchTarget,
+                      height: AppSizes.touchTarget,
+                    ),
+                    onPressed: () =>
+                        SharePlus.instance.share(ShareParams(text: data.text)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DhikrText extends StatelessWidget {
+  const _DhikrText({required this.text, required this.fontSize});
+
+  final String text;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = TextStyle(
+      // Raddid #3: dhikr text follows the font chosen in settings
+      // (Amiri before this setting existed).
+      fontFamily: AzkarFontHelper.currentFamily(),
+      fontSize: fontSize,
+      height: AppText.readingHeight,
+      color: scheme.onSurface,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textWidth = constraints.maxWidth - AppSpacing.readingCard * 2;
+        // Short adhkar read centred; long ones start-aligned so both
+        // edges are not ragged. Measured, not guessed by length.
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: textWidth);
+        final isShort = painter.computeLineMetrics().length <= 3;
+        return SingleChildScrollView(
+          padding: const EdgeInsetsDirectional.all(AppSpacing.readingCard),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: constraints.maxHeight - AppSpacing.readingCard * 2,
+            ),
+            child: Align(
+              alignment: isShort
+                  ? AlignmentDirectional.center
+                  : AlignmentDirectional.topStart,
+              child: Text(
+                text,
+                textAlign: isShort ? TextAlign.center : TextAlign.start,
+                style: style,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RepeatChip extends StatelessWidget {
+  const _RepeatChip({required this.count, required this.isComplete});
+
+  final int count;
+  final bool isComplete;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: isComplete ? 'التكرار $count، اكتمل' : 'التكرار $count',
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            borderRadius: AppRadii.chipRadius,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isComplete) ...[
+                Icon(Icons.check, size: 16, color: scheme.onPrimaryContainer),
+                const SizedBox(width: AppSpacing.xs),
+              ],
+              Flexible(
+                child: Text(
+                  'التكرار: $count',
+                  style: AppText.labelLarge(scheme.onPrimaryContainer),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The signature counter: 96dp, primary fill, onPrimary remaining
+/// count, progress ring, button semantics, ripple, press scale.
+class _AzkarCounter extends StatefulWidget {
+  const _AzkarCounter({
+    required this.remaining,
+    required this.total,
+    required this.onTap,
+  });
+
+  final int remaining;
+  final int total;
+  final VoidCallback onTap;
+
+  @override
+  State<_AzkarCounter> createState() => _AzkarCounterState();
+}
+
+class _AzkarCounterState extends State<_AzkarCounter> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final done = widget.total - widget.remaining;
+    final numberStyle = widget.remaining > 99
+        ? AppText.headlineSmall(scheme.onPrimary)
+        : AppText.displaySmall(scheme.onPrimary);
+    return Semantics(
+      button: true,
+      label: 'عدّاد الذكر، تبقّى ${widget.remaining} من ${widget.total}',
+      child: ExcludeSemantics(
+        child: AnimatedScale(
+          scale: _pressed ? 0.97 : 1,
+          duration: AppDurations.motion(context, AppDurations.press),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
+            width: AppSizes.counter,
+            height: AppSizes.counter,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: AppSizes.counter,
+                  height: AppSizes.counter,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      end: widget.total == 0 ? 0 : done / widget.total,
+                    ),
+                    duration: AppDurations.motion(context),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) =>
+                        CircularProgressIndicator(
+                          value: value,
+                          strokeWidth: 6,
+                          color: scheme.primary,
+                          backgroundColor: scheme.primaryContainer,
+                        ),
+                  ),
+                ),
+                Material(
+                  color: scheme.primary,
+                  shape: const CircleBorder(),
+                  elevation: 4,
+                  shadowColor: scheme.shadow.withValues(alpha: 0.25),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onTap,
+                    onTapDown: (_) => setState(() => _pressed = true),
+                    onTapUp: (_) => setState(() => _pressed = false),
+                    onTapCancel: () => setState(() => _pressed = false),
+                    child: SizedBox(
+                      width: AppSizes.counter - 16,
+                      height: AppSizes.counter - 16,
+                      child: Center(
+                        child: Text('${widget.remaining}', style: numberStyle),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AzkarAudioBar extends StatelessWidget {
+  const _AzkarAudioBar({
+    required this.isPlaying,
+    required this.position,
+    required this.duration,
+    required this.playbackSpeed,
+    required this.onToggle,
+    required this.onSeekBy,
+    required this.onSeekTo,
+    required this.onChangeSpeed,
+  });
+
+  final bool isPlaying;
+  final Duration position;
+  final Duration duration;
+  final double playbackSpeed;
+  final VoidCallback onToggle;
+  final ValueChanged<int> onSeekBy;
+  final ValueChanged<int> onSeekTo;
+  final VoidCallback onChangeSpeed;
+
+  static String _formatTime(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final minutes = twoDigits(duration.inMinutes.remainder(60));
+    final seconds = twoDigits(duration.inSeconds.remainder(60));
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final maxSeconds = duration.inSeconds.toDouble() > 0
+        ? duration.inSeconds.toDouble()
+        : 1.0;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: AppRadii.sheetTopRadius,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.page,
+          AppSpacing.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'الاستماع للذكر',
+                  style: AppText.titleSmall(scheme.onSurface),
+                ),
+                const Spacer(),
+                Tooltip(
+                  message: 'سرعة التشغيل',
+                  child: OutlinedButton(
+                    onPressed: onChangeSpeed,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(64, AppSizes.touchTarget),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppRadii.chipRadius,
+                      ),
+                      side: BorderSide(color: scheme.outline),
+                      textStyle: AppText.labelLarge(scheme.primary),
+                    ),
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text('${playbackSpeed}x'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: scheme.primary,
+                inactiveTrackColor: scheme.surfaceContainerHigh,
+                thumbColor: scheme.primary,
+                overlayColor: scheme.primary.withValues(alpha: 0.12),
+              ),
+              child: Slider(
+                min: 0,
+                max: maxSeconds,
+                value: position.inSeconds.toDouble().clamp(0, maxSeconds),
+                semanticFormatterCallback: (value) =>
+                    _formatTime(Duration(seconds: value.toInt())),
+                onChanged: (value) => onSeekTo(value.toInt()),
+              ),
+            ),
+            Row(
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    _formatTime(position),
+                    style: AppText.bodySmall(scheme.onSurfaceVariant),
+                  ),
+                ),
+                Expanded(
+                  // Media controls are not mirrored in RTL.
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.replay_10),
+                          iconSize: AppSizes.icon,
+                          color: scheme.onSurface,
+                          tooltip: 'رجوع 10 ثوانٍ',
+                          constraints: const BoxConstraints.tightFor(
+                            width: AppSizes.touchTarget,
+                            height: AppSizes.touchTarget,
+                          ),
+                          onPressed: () => onSeekBy(-10),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        IconButton.filledTonal(
+                          icon: Icon(
+                            isPlaying ? Icons.pause : Icons.play_arrow,
+                          ),
+                          iconSize: 28,
+                          tooltip: isPlaying ? 'إيقاف مؤقت' : 'تشغيل',
+                          constraints: const BoxConstraints.tightFor(
+                            width: AppSizes.playButton,
+                            height: AppSizes.playButton,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: scheme.primaryContainer,
+                            foregroundColor: scheme.onPrimaryContainer,
+                          ),
+                          onPressed: onToggle,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        IconButton(
+                          icon: const Icon(Icons.forward_10),
+                          iconSize: AppSizes.icon,
+                          color: scheme.onSurface,
+                          tooltip: 'تقديم 10 ثوانٍ',
+                          constraints: const BoxConstraints.tightFor(
+                            width: AppSizes.touchTarget,
+                            height: AppSizes.touchTarget,
+                          ),
+                          onPressed: () => onSeekBy(10),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    _formatTime(duration),
+                    style: AppText.bodySmall(scheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Themed info sheet: الفضل / المعنى / تخريج الحديث, start-aligned.
+class _ZekrInfoSheet extends StatelessWidget {
+  const _ZekrInfoSheet({required this.data});
+
+  final ZekrData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final sections = <Widget>[
+      if (data.virtue != null) _InfoSection(title: 'الفضل', text: data.virtue!),
+      if (data.meaning != null)
+        _InfoSection(title: 'المعنى', text: data.meaning!),
+      if (data.source.isNotEmpty)
+        _InfoSection(
+          title: 'تخريج الحديث',
+          text: data.source,
+          // Raddid #3: hadith-source text follows the chosen azkar
+          // font, at body size rather than full dhikr size.
+          fontFamily: AzkarFontHelper.currentFamily(),
+        ),
+    ];
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: AppSpacing.page,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.auto_stories_rounded,
+                    color: scheme.primary,
+                    size: AppSizes.icon,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Text(
+                    'معلومات الذكر',
+                    style: AppText.titleLarge(scheme.onSurface),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.page),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSpacing.page,
+                ),
+                child: sections.isEmpty
+                    ? Text(
+                        'لا توجد معلومات إضافية عن هذا الذكر.',
+                        style: AppText.bodyLarge(scheme.onSurface),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < sections.length; i++) ...[
+                            if (i > 0)
+                              const SizedBox(height: AppSpacing.section),
+                            sections[i],
+                          ],
+                        ],
+                      ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+              child: FilledButton.tonal(
+                onPressed: () => Navigator.pop(context),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, AppSizes.touchTarget),
+                  shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+                  textStyle: AppText.labelLarge(scheme.onPrimaryContainer),
+                ),
+                child: const Text('إغلاق'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({
+    required this.title,
+    required this.text,
+    this.fontFamily,
+  });
+
+  final String title;
+  final String text;
+  final String? fontFamily;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          textAlign: TextAlign.start,
+          style: AppText.titleSmall(scheme.primary),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          text,
+          textAlign: TextAlign.start,
+          style: AppText.bodyLarge(
+            scheme.onSurface,
+          ).copyWith(fontFamily: fontFamily, height: 1.7),
+        ),
+      ],
+    );
+  }
+}
+
+/// Skeleton reading-card on surface (static, so reduced motion is
+/// honoured by construction), announced to screen readers.
+class _AzkarLoadingSkeleton extends StatelessWidget {
+  const _AzkarLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'جارٍ تحميل الأذكار',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(AppSpacing.page),
+          child: Column(
+            children: [
+              Container(
+                height: AppSpacing.xs,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: AppRadii.chipRadius,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.section),
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: AppRadii.cardRadius,
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.page),
+              Container(
+                width: AppSizes.counter,
+                height: AppSizes.counter,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
