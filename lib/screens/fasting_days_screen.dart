@@ -143,7 +143,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
@@ -424,7 +424,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        backgroundColor: isDark ? Colors.black : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24.r),
         ),
@@ -549,7 +549,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: isDark ? Colors.black : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
@@ -1035,7 +1035,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
@@ -1159,7 +1159,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
@@ -1295,7 +1295,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
       ),
       color: isPast
           ? (isDark ? Colors.black26 : Colors.grey.shade100)
-          : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
+          : (isDark ? Colors.black : Colors.white),
       child: InkWell(
         onTap: () {
           setState(() {
@@ -1431,7 +1431,7 @@ class _FastingShareDesign extends StatelessWidget {
     final textColor = isDarkBg
         ? Colors.white.withValues(alpha: 0.95)
         : const Color(0xFF3E2723);
-    final cardBg = isDarkBg ? const Color(0xFF1E1E1E) : Colors.white;
+    final cardBg = isDarkBg ? Colors.black : Colors.white;
     final cardTitleColor = isDarkBg
         ? const Color(0xFFFFF8E7)
         : const Color(0xFF3E2723);

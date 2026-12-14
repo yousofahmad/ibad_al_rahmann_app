@@ -86,7 +86,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               maxHeight: MediaQuery.of(context).size.height * 0.9,
             ),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+              color: isDark ? Colors.black : Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
             ),
             child: Column(
@@ -132,7 +132,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 color: isSel
                                     ? const Color(0xFFD0A871)
                                     : (isDark
-                                        ? Colors.white12
+                                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                                         : Colors.black.withValues(alpha: 0.05)),
                                 borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(
@@ -281,7 +281,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF141414) : Colors.grey[100],
+                    color: isDark ? Colors.black : Colors.grey[100],
                     border: Border(
                       top: BorderSide(
                         color: Colors.grey.withValues(alpha: 0.2),
@@ -403,7 +403,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF9F9F9);
-    final cardColor = isDark ? const Color(0xFF141414) : Colors.white;
+    final cardColor = isDark ? Colors.black : Colors.white;
 
     return Directionality(
       textDirection: TextDirection.rtl,

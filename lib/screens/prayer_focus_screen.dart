@@ -700,7 +700,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const gold = Color(0xFFD0A871);
-    final cardBg = isDark ? const Color(0xFF111111) : Colors.white;
+    final cardBg = isDark ? Colors.black : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
     return Scaffold(
@@ -1068,7 +1068,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               child: DropdownButton<int>(
                 value: _preAdhanMinutes,
                 underline: const SizedBox(),
-                dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 13.sp,
@@ -1161,7 +1161,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               child: DropdownButton<int>(
                 value: _snoozeDuration,
                 underline: const SizedBox(),
-                dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 13.sp,
@@ -1226,7 +1226,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   DropdownButton<int>(
                     value: _previewPrayerIndex,
                     underline: const SizedBox(),
-                    dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                    dropdownColor: isDark ? Colors.black : Colors.white,
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 13.sp,
@@ -1684,7 +1684,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         ? gold.withValues(alpha: 0.2)
                         : (selectedDoneCount > 0
                               ? gold.withValues(alpha: 0.15)
-                              : Colors.grey.withValues(alpha: 0.15)),
+                              : const Color(0xFFD0A871).withValues(alpha: 0.08)),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
@@ -2945,7 +2945,7 @@ class WeeklyCompletionSplinePainter extends CustomPainter {
 
     final dotPaint = Paint()..color = primaryColor;
     final dotBorderPaint = Paint()
-      ..color = isDark ? const Color(0xFF1E1E1E) : Colors.white
+      ..color = isDark ? Colors.black : Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 

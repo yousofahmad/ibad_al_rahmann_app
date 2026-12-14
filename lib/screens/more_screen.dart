@@ -385,7 +385,7 @@ class _MoreScreenState extends State<MoreScreen> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = Theme.of(context).colorScheme.surface;
-    final borderColor = isDark ? Colors.white10 : Colors.grey.withAlpha(50);
+    final borderColor = isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(50);
     final textColor = Theme.of(context).colorScheme.onSurface;
     final double size = imageSize ?? 30.w;
 
@@ -538,7 +538,7 @@ class _MoreScreenState extends State<MoreScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+        backgroundColor: isDark ? Colors.black : Colors.white,
         title: Row(
           children: [
             const Icon(Icons.gps_fixed, color: gold),
@@ -942,7 +942,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
           decoration: BoxDecoration(
-            color: isDark ? Colors.grey[900] : Colors.grey[100],
+            color: isDark ? Colors.black : Colors.grey[100],
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
               color: const Color(0xFFD0A871).withValues(alpha: 0.3),
@@ -960,7 +960,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 Icons.keyboard_arrow_down,
                 color: Color(0xFFD0A871),
               ),
-              dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+              dropdownColor: isDark ? Colors.black : Colors.white,
               items: [
                 if (showNone)
                   DropdownMenuItem(
@@ -1140,7 +1140,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             decoration: BoxDecoration(
-              color: isDark ? Colors.grey[800] : Colors.grey[200],
+              color: isDark ? Colors.black : Colors.grey[200],
               borderRadius: BorderRadius.circular(10.r),
             ),
             child: Text(
@@ -1160,7 +1160,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
   Widget build(BuildContext context) {
     bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
-      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      backgroundColor: isDark ? Colors.black : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
       child: Container(
         constraints: BoxConstraints(
@@ -1446,7 +1446,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                color: isDark ? Colors.black : Colors.white,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.05),

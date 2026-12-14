@@ -240,13 +240,13 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                             color: isFasted
                                 ? const Color(0xFFD0A871)
                                 : (isFuture
-                                      ? Colors.grey[900]
+                                      ? Colors.black
                                       : const Color(0xFF000000)),
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isFasted
                                   ? Colors.transparent
-                                  : Colors.grey[800]!,
+                                  : const Color(0xFFD0A871).withValues(alpha: 0.3),
                             ),
                           ),
                           child: Center(
@@ -256,7 +256,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                                 color: isFasted
                                     ? Colors.black
                                     : (isFuture
-                                          ? Colors.grey[700]
+                                          ? Colors.white54
                                           : Colors.white),
                                 fontWeight: FontWeight.bold,
                               ),

@@ -621,7 +621,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isDark
-                    ? [const Color(0xFF2A2418), const Color(0xFF1E1E1E)]
+                    ? [const Color(0xFF2A2418), Colors.black]
                     : [const Color(0xFFFFF9EE), const Color(0xFFFCF5E5)],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
@@ -711,13 +711,13 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
-                    color: isDark ? Colors.white12 : Colors.black12,
+                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
-                    color: isDark ? Colors.white12 : Colors.black12,
+                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -759,7 +759,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                   side: BorderSide(
                     color: isSelected
                         ? goldColor
-                        : (isDark ? Colors.white12 : Colors.black12),
+                        : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20.r),
@@ -831,7 +831,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
           ),
         ],
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.06),
           width: 1,
         ),
       ),
@@ -930,11 +930,11 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF262626)
+                    ? Colors.black
                     : const Color(0xFFF7F7F7),
                 borderRadius: BorderRadius.circular(10.r),
                 border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.black12,
+                  color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                 ),
               ),
               child: Row(

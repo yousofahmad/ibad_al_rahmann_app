@@ -60,7 +60,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -477,7 +477,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
       child: Material(
-        color: isDark ? Colors.grey[900] : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(16.r),
         child: InkWell(
           borderRadius: BorderRadius.circular(16.r),

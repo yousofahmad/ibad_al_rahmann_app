@@ -490,7 +490,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               final textColor = isDark ? Colors.white : Colors.black87;
               return AlertDialog(
                 backgroundColor: isDark
-                    ? const Color(0xFF1E1E1E)
+                    ? Colors.black
                     : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.r),
@@ -598,7 +598,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     Map<String, bool> dataMap,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+    final cardColor = isDark ? Colors.black : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
     final textController = TextEditingController();
 
@@ -1115,7 +1115,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             child: LinearProgressIndicator(
               value: (_todayTotalScore / 100.0).clamp(0.0, 1.0),
               minHeight: 10.h,
-              backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+              backgroundColor: isDark ? Colors.black : Colors.grey[200],
               valueColor: const AlwaysStoppedAnimation<Color>(
                 Color(0xFFD0A871),
               ),
@@ -1353,7 +1353,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF141414)
+                            ? Colors.black
                             : const Color(0xFFFBF8F3),
                         borderRadius: BorderRadius.circular(14.r),
                         border: Border.all(

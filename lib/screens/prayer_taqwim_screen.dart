@@ -187,7 +187,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
@@ -669,7 +669,7 @@ class _TaqwimPage extends StatelessWidget {
 
     // Use forced color if provided, otherwise theme-based default
     final cardBg =
-        forcedBgColor ?? (isDark ? const Color(0xFF161B22) : Colors.white);
+        forcedBgColor ?? (isDark ? Colors.black : Colors.white);
 
     // Smart text color adjustment based on background luminance
     final bool isLightBg = cardBg.computeLuminance() > 0.5;

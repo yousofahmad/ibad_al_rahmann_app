@@ -33,12 +33,13 @@ void main() {
     );
   }
 
-  testWidgets('sync writes both palettes + mode for the selected family', (
-    tester,
-  ) async {
+  testWidgets('sync writes both gold palettes + mode, ignoring any '
+      'legacy selectedTheme pref', (tester) async {
     await pumpScreenUtil(tester);
     await tester.runAsync(
       () => _initPrefs({
+        // Legacy value from an old build / restored data: the app is
+        // gold-only now, so this must not recolour anything.
         CacheKeys.selectedTheme: 'blue',
         CacheKeys.themeMode: CacheKeys.darkTheme,
       }),
@@ -52,17 +53,22 @@ void main() {
     // no Dart run before native can resolve it.
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('light', 'card_bg')),
-      AppThemes.lightBlue.colorScheme.surfaceContainerHigh
+      AppThemes.goldLight.colorScheme.surfaceContainerHigh
           .withAlpha(0xEE)
           .toARGB32(),
     );
+    // Dark card is pure black (grey backgrounds rejected entirely).
+    expect(
+      prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'card_bg')),
+      Colors.black.withAlpha(0xEE).toARGB32(),
+    );
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'accent')),
-      AppThemes.darkBlue.colorScheme.primary.toARGB32(),
+      AppThemes.goldDark.colorScheme.primary.toARGB32(),
     );
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'ayah_text')),
-      AppThemes.darkBlue.colorScheme.onSurface.toARGB32(),
+      AppThemes.goldDark.colorScheme.onSurface.toARGB32(),
     );
     for (final brightness in ['light', 'dark']) {
       for (final suffix in NekhtemOverlayThemeSync.colorSuffixes) {
@@ -75,7 +81,7 @@ void main() {
     }
   });
 
-  testWidgets('no saved mode means system; unknown family falls back to gold', (
+  testWidgets('no saved mode means system; garbage legacy pref is ignored', (
     tester,
   ) async {
     await pumpScreenUtil(tester);
@@ -115,14 +121,12 @@ void main() {
     );
   });
 
-  testWidgets('every family palette is readable on its card', (tester) async {
+  testWidgets('gold palette is readable on its card in both modes', (
+    tester,
+  ) async {
     await pumpScreenUtil(tester);
     final families = <String, (ThemeData, ThemeData)>{
       'gold': (AppThemes.goldLight, AppThemes.goldDark),
-      'blue': (AppThemes.lightBlue, AppThemes.darkBlue),
-      'red': (AppThemes.red, AppThemes.darkRed),
-      'cyan': (AppThemes.cyan, AppThemes.darkCyan),
-      'green': (AppThemes.green, AppThemes.darkGreen),
     };
     for (final entry in families.entries) {
       for (final theme in [entry.value.$1, entry.value.$2]) {
@@ -164,16 +168,12 @@ void main() {
 
     final prefs = CacheHelper.prefs;
     expect(prefs.getString(NekhtemOverlayThemeSync.modeKey), 'light');
+    // Legacy 'blue' pref ignored: app theme and overlay stay gold.
+    expect(cubit.state.theme.light, same(AppThemes.goldLight));
+    expect(cubit.state.theme.dark, same(AppThemes.goldDark));
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('light', 'accent')),
-      AppThemes.lightBlue.colorScheme.primary.toARGB32(),
-    );
-
-    cubit.selectTheme('cyan');
-    await tester.runAsync(pumpEventQueue);
-    expect(
-      prefs.getInt(NekhtemOverlayThemeSync.colorKey('light', 'accent')),
-      AppThemes.cyan.colorScheme.primary.toARGB32(),
+      AppThemes.goldLight.colorScheme.primary.toARGB32(),
     );
 
     cubit.forceThemeMode(ThemeMode.dark);

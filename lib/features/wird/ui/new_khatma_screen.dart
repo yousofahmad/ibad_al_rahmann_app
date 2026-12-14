@@ -471,7 +471,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             DropdownButton<WirdUnit>(
                               value: _selectedUnit,
                               dropdownColor: isDark
-                                  ? Colors.grey[900]
+                                  ? Colors.black
                                   : Colors.white,
                               style: TextStyle(
                                 color: textColor,
@@ -622,7 +622,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         DropdownButton<int>(
                           value: _startJuz,
                           dropdownColor: isDark
-                              ? Colors.grey[900]
+                              ? Colors.black
                               : Colors.white,
                           style: TextStyle(
                             color: textColor,
@@ -861,7 +861,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF141414)
+                            ? Colors.black
                             : const Color(0xFFFAF6EE),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
@@ -1389,7 +1389,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                     ? '+ بند جديد بنفس اسم الختمة'
                     : _selectedAccountabilityLabel,
                 isExpanded: true,
-                dropdownColor: isDark ? Colors.grey[900] : Colors.white,
+                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   color: textColor,
                   fontFamily: AppConsts.cairo,
@@ -1525,7 +1525,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1621,7 +1621,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(

@@ -200,9 +200,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
               Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: Shimmer.fromColors(
-                  baseColor: isDark ? Colors.grey[900]! : Colors.grey[300]!,
+                  baseColor: isDark ? Colors.black : Colors.grey[300]!,
                   highlightColor: isDark
-                      ? Colors.grey[800]!
+                      ? const Color(0xFF2A2418)
                       : Colors.grey[100]!,
                   child: Container(
                     height: 140.h,
@@ -548,10 +548,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final textColor = isDark ? Colors.white : Colors.black87;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -599,7 +599,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: Colors.grey.withAlpha(30), height: 1.h),
+          Divider(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.2) : Colors.grey.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             activeColor: _gold,
             contentPadding: EdgeInsets.symmetric(
@@ -634,7 +634,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: Colors.grey.withAlpha(30), height: 1.h),
+          Divider(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.2) : Colors.grey.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             activeColor: _gold,
             contentPadding: EdgeInsets.symmetric(
@@ -696,10 +696,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -938,10 +938,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []

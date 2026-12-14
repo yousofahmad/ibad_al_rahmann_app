@@ -90,7 +90,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                 hintStyle: const TextStyle(fontFamily: AppConsts.expoArabic),
                 prefixIcon: const Icon(Icons.search, color: goldColor),
                 filled: true,
-                fillColor: isDark ? Colors.white10 : Colors.white,
+                fillColor: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   borderSide: BorderSide.none,
@@ -110,11 +110,11 @@ class _FiqhScreenState extends State<FiqhScreen> {
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               child: Card(
                 elevation: 0,
-                color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+                color: isDark ? Colors.black : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   side: BorderSide(
-                    color: isDark ? Colors.white10 : Colors.black12,
+                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                   ),
                 ),
                 child: ExpansionTile(

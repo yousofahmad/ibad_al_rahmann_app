@@ -100,7 +100,7 @@ class WirdListScreen extends StatelessWidget {
                             border: Border.all(
                               color: wird.isCompleted
                                   ? Colors.green.withValues(alpha: 0.5)
-                                  : (isDark ? Colors.white10 : Colors.black12),
+                                  : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
                               width: wird.isCompleted ? 2 : 1,
                             ),
                             boxShadow: isDark

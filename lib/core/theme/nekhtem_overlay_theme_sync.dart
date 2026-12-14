@@ -9,15 +9,17 @@ import 'package:ibad_al_rahmann/core/theme/custom_theme_model.dart';
 /// (Yousef, 2026-12-11: «خلفية النافذة حسب ثيم البرنامج»).
 ///
 /// Dart is the single source of truth: it derives BOTH the light and the
-/// dark palette of the selected theme family from [AppThemes] plus the
-/// selected mode, and native only picks between them at show time
-/// (resolving "system" via UI_MODE_NIGHT, since the system brightness can
-/// flip while the app is closed). The theme table is deliberately NOT
-/// copied into Kotlin, where it would drift from app_themes.dart.
+/// dark palette of the one fixed app theme family — gold — from
+/// [AppThemes] plus the selected mode, and native only picks between
+/// them at show time (resolving "system" via UI_MODE_NIGHT, since the
+/// system brightness can flip while the app is closed). The theme table
+/// is deliberately NOT copied into Kotlin, where it would drift from
+/// app_themes.dart.
 ///
-/// This reads the MAIN app theme keys ([CacheKeys.selectedTheme] /
-/// [CacheKeys.themeMode]) only — never the isolated Quran/Mushaf theme
-/// keys — so changing the Mushaf theme cannot recolour the overlay.
+/// This reads the MAIN app mode key ([CacheKeys.themeMode]) only —
+/// never the isolated Quran/Mushaf theme keys — so changing the Mushaf
+/// colour (blue/red/cyan/green/custom) cannot recolour the overlay.
+/// Any legacy `selectedTheme` pref is ignored: the app is gold-only.
 ///
 /// If these prefs are absent or incomplete (first run before Dart ever
 /// wrote them), native falls back to the fixed dark-gold card; the
@@ -47,26 +49,17 @@ class NekhtemOverlayThemeSync {
   static String colorKey(String brightness, String suffix) =>
       '$_prefix${brightness}_$suffix';
 
-  static final Map<String, CustomTheme> _families = {
-    'gold': CustomTheme(light: AppThemes.goldLight, dark: AppThemes.goldDark),
-    'blue': CustomTheme(light: AppThemes.lightBlue, dark: AppThemes.darkBlue),
-    'red': CustomTheme(light: AppThemes.red, dark: AppThemes.darkRed),
-    'cyan': CustomTheme(light: AppThemes.cyan, dark: AppThemes.darkCyan),
-    'green': CustomTheme(light: AppThemes.green, dark: AppThemes.darkGreen),
-  };
-
-  /// Palette for one brightness of a theme family, derived from the
-  /// Material colour scheme (seed-derived tones), NOT from the raw
-  /// `primaryColor`: for blue/red/cyan/green the raw primary is a
-  /// near-black seed (e.g. red 0xFF290000) that would vanish on a dark
-  /// card, while `colorScheme.primary` is the readable tone of the same
-  /// family in both brightnesses (measured contrast vs the card:
-  /// ayah text > 11:1, accent/reference > 5.2:1, every family).
+  /// Palette for one brightness of the gold app theme, derived from
+  /// the Material colour scheme (seed-derived tones), NOT from the raw
+  /// `primaryColor`: `colorScheme.primary` is the readable gold tone
+  /// in both brightnesses (measured contrast vs the card: ayah text
+  /// > 11:1, accent/reference > 5.2:1). In dark the card itself is
+  /// pure black (surfaceContainerHigh is pinned black in goldDark).
   static Map<String, Color> paletteFor(ThemeData theme) {
     final scheme = theme.colorScheme;
     return {
-      // Tinted container of the family (warm gold / blue / red / …),
-      // slightly translucent like the previous fixed card (0xEE alpha).
+      // Card fill (warm tint in light, pure black in dark), slightly
+      // translucent like the previous fixed card (0xEE alpha).
       'card_bg': scheme.surfaceContainerHigh.withAlpha(0xEE),
       'ayah_text': scheme.onSurface,
       'muted_text': scheme.onSurfaceVariant,
@@ -83,14 +76,16 @@ class NekhtemOverlayThemeSync {
     };
   }
 
-  /// Reads the saved main-app theme + mode and writes both palettes and
+  /// Reads the saved main-app mode and writes both gold palettes and
   /// the mode for native. Never throws: a theme-sync failure must not
-  /// break startup or a theme change (native keeps its fallback).
+  /// break startup or a mode change (native keeps its fallback).
   static Future<void> syncFromPrefs() async {
     try {
       final prefs = CacheHelper.prefs;
-      final familyKey = prefs.getString(CacheKeys.selectedTheme);
-      final family = _families[familyKey] ?? _families['gold']!;
+      final family = CustomTheme(
+        light: AppThemes.goldLight,
+        dark: AppThemes.goldDark,
+      );
       final savedMode = prefs.getString(CacheKeys.themeMode);
       final mode = switch (savedMode) {
         CacheKeys.darkTheme => 'dark',

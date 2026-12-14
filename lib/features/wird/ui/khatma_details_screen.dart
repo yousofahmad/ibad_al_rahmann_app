@@ -88,7 +88,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.grey[900] : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(

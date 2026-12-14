@@ -528,7 +528,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 12,
-                  backgroundColor: isDark ? Colors.grey[800] : Colors.grey[300],
+                  backgroundColor: isDark ? Colors.black : Colors.grey[300],
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     Color(0xFFD0A871),
                   ),
@@ -666,7 +666,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
-            backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+            backgroundColor: isDark ? Colors.black : Colors.white,
             title: Text(
               isShare ? 'مشاركة صور الورد' : 'حفظ صور الورد',
               textAlign: TextAlign.center,
@@ -1286,7 +1286,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
           return AlertDialog(
-            backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+            backgroundColor: isDark ? Colors.black : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -1343,7 +1343,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF0D0D0D)
+                            ? Colors.black
                             : const Color(0xFFFAF6EE),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: gold.withAlpha(80)),
@@ -1731,7 +1731,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                     vertical: 28,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                    color: isDark ? Colors.black : Colors.white,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(

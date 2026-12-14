@@ -146,7 +146,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
           color: isNext

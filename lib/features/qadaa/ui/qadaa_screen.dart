@@ -235,9 +235,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+        border: Border.all(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
       ),
       child: Column(
         children: [
@@ -289,7 +289,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 child: CircularProgressIndicator(
                   value: 1.0, // Fixed bg
                   strokeWidth: 8,
-                  color: isDark ? Colors.white10 : Colors.black12,
+                  color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                 ),
               ),
               SizedBox(
@@ -386,7 +386,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
             return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "إضافة فوائت",
                 textAlign: TextAlign.right,
@@ -563,7 +563,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 child: CircularProgressIndicator(
                   value: 1.0,
                   strokeWidth: 3,
-                  color: isDark ? Colors.white10 : Colors.black12,
+                  color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                 ),
               ),
               SizedBox(
@@ -645,9 +645,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+        border: Border.all(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
       ),
       child: Column(
         children: [
@@ -681,7 +681,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       child: CircularProgressIndicator(
                         value: 1.0,
                         strokeWidth: 6,
-                        color: isDark ? Colors.white10 : Colors.black12,
+                        color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                       ),
                     ),
                     SizedBox(
@@ -837,9 +837,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+        border: Border.all(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
       ),
       child: Column(
         children: [
@@ -865,7 +865,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     child: CircularProgressIndicator(
                       value: 1.0,
                       strokeWidth: 7,
-                      color: isDark ? Colors.white10 : Colors.black12,
+                      color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                     ),
                   ),
                   SizedBox(
@@ -964,7 +964,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.r),
           ),
-          backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           child: Container(
             height: 400.h,
             padding: EdgeInsets.all(16.w),
@@ -1041,7 +1041,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       ),
                       dialogTheme: DialogThemeData(
                         backgroundColor: isDark
-                            ? const Color(0xFF1A1A1A)
+                            ? Colors.black
                             : Colors.white,
                       ),
                     ),
@@ -1198,7 +1198,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return DropdownButton<T>(
       value: value,
       underline: const SizedBox(),
-      dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+      dropdownColor: isDark ? Colors.black : Colors.white,
       items: items.map((T item) {
         return DropdownMenuItem<T>(
           value: item,

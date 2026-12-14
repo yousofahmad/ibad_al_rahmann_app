@@ -355,7 +355,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       effect: ExpandingDotsEffect(
                         activeDotColor: goldColor,
                         dotColor: isDark
-                            ? Colors.grey[800]!
+                            ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                             : Colors.grey[300]!,
                         dotHeight: 8.h,
                         dotWidth: 8.w,

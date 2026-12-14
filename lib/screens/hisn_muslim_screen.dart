@@ -557,7 +557,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   /// (المعنى) when present. Gold theme only, no new colors (Rule 9).
   void _showInfoSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1A1A1A) : Colors.white;
+    final bgColor = isDark ? Colors.black : Colors.white;
     final footnoteColor =
         isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final hasVirtue = widget.virtue?.isNotEmpty ?? false;

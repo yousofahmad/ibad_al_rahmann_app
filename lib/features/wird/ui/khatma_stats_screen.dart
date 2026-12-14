@@ -29,7 +29,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -135,7 +135,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -219,7 +219,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF7F7F7);
-    final cardBg = isDark ? const Color(0xFF141414) : Colors.white;
+    final cardBg = isDark ? Colors.black : Colors.white;
 
     // Active khatmas if any
     List<KhatmaModel> activeKhatmas = [];
@@ -562,7 +562,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           child: LinearProgressIndicator(
                             value: progress.clamp(0.0, 1.0),
                             backgroundColor: isDark
-                                ? Colors.white10
+                                ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                                 : Colors.black12,
                             color: const Color(0xFFD0A871),
                             minHeight: 6.h,
@@ -923,7 +923,7 @@ Future<void> showKhatmaCompletionCelebrationDialog(
     builder: (ctx) => Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1B1812) : Colors.white,
+        backgroundColor: isDark ? Colors.black : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: Color(0xFFD0A871), width: 1.5),

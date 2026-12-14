@@ -160,7 +160,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                         ? CircularProgressIndicator(
                             value: _secondsRemaining / (_selectedMinutes * 60),
                             strokeWidth: 8.w,
-                            backgroundColor: Colors.grey.withValues(alpha: 0.1),
+                            backgroundColor: const Color(0xFFD0A871).withValues(alpha: 0.15),
                             valueColor: const AlwaysStoppedAnimation<Color>(
                               primaryColor,
                             ),

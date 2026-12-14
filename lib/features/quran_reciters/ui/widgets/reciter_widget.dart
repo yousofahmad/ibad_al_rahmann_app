@@ -33,7 +33,7 @@ class ReciterWidget extends StatelessWidget {
           width: 340.w,
           padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 16.w),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            color: isDark ? Colors.black : Colors.white,
             borderRadius: BorderRadius.circular(20.r),
             border: Border.all(
               color: primaryColor.withValues(alpha: isDark ? 0.35 : 0.25),

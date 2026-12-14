@@ -15,7 +15,7 @@ class RecitersSearchBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(100),
         border: Border.all(
           color: primaryColor.withValues(alpha: isDark ? 0.35 : 0.35),

@@ -75,7 +75,7 @@ class _VerseCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isSelected
         ? primaryColor.withValues(alpha: isDark ? 0.35 : 0.15)
-        : (isDark ? Colors.grey.shade900 : Colors.white);
+        : (isDark ? Colors.black : Colors.white);
     final borderColor = isSelected ? primaryColor : Colors.transparent;
 
     return GestureDetector(

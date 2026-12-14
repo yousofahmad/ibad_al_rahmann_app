@@ -136,7 +136,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF121212) : Colors.white,
+              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "تعديل التاريخ الهجري",
                 style: TextStyle(
@@ -439,7 +439,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "نظام التاريخ الهجري",
                 textAlign: TextAlign.right,
@@ -850,7 +850,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               showModalBottomSheet(
                 context: context,
                 backgroundColor: isDark
-                    ? const Color(0xFF121212)
+                    ? Colors.black
                     : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.vertical(
@@ -1309,7 +1309,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: isDark
-                ? Colors.white10
+                ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                 : Colors.black.withValues(alpha: 0.06),
             width: 1.0.w,
           ),
@@ -1609,7 +1609,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: isDark ? const Color(0xFF000000) : Colors.white,
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black12,
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
           width: 1.0.w,
         ),
         boxShadow: isDark

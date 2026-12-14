@@ -133,7 +133,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.r),
           ),
-          backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           child: Container(
             height: 400.h,
             padding: EdgeInsets.all(16.w),
@@ -208,7 +208,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                       ),
                       dialogTheme: DialogThemeData(
                         backgroundColor: isDark
-                            ? const Color(0xFF1A1A1A)
+                            ? Colors.black
                             : Colors.white,
                       ),
                     ),
@@ -361,7 +361,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     return DropdownButton<T>(
       value: value,
       underline: const SizedBox(),
-      dropdownColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+      dropdownColor: isDark ? Colors.black : Colors.white,
       items: items.map((T item) {
         return DropdownMenuItem<T>(
           value: item,
@@ -384,7 +384,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        backgroundColor: isDark ? Colors.black : Colors.white,
         title: Text(
           "تأكيد التصفير",
           textAlign: TextAlign.right,
@@ -641,7 +641,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                           selected: isSelected,
                           selectedColor: goldColor,
                           backgroundColor: isDark
-                              ? Colors.white10
+                              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                               : Colors.grey[200],
                           showCheckmark: false,
                           onSelected: (val) {
@@ -690,7 +690,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                                 selected: isSelected,
                                 selectedColor: goldColor,
                                 backgroundColor: isDark
-                                    ? Colors.white10
+                                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                                     : Colors.grey[200],
                                 showCheckmark: false,
                                 onSelected: (val) {
@@ -759,7 +759,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                                 selected: isSelected,
                                 selectedColor: goldColor,
                                 backgroundColor: isDark
-                                    ? Colors.white10
+                                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                                     : Colors.grey[200],
                                 showCheckmark: false,
                                 onSelected: (val) {
@@ -822,10 +822,10 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   Widget _buildCard(bool isDark, {required Widget child}) {
     return Card(
       elevation: 0,
-      color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+      color: isDark ? Colors.black : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15.r),
-        side: BorderSide(color: isDark ? Colors.white10 : Colors.black12),
+        side: BorderSide(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
       ),
       child: child,
     );

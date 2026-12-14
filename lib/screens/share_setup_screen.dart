@@ -203,7 +203,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),

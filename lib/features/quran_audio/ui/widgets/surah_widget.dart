@@ -34,7 +34,7 @@ class SurahWidget extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? primaryColor.withValues(alpha: isDark ? 0.25 : 0.12)
-                : (isDark ? const Color(0xFF1E1E1E) : Colors.white),
+                : (isDark ? Colors.black : Colors.white),
             borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
               color: selected

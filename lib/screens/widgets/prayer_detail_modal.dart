@@ -89,7 +89,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final containerColor = isDark ? const Color(0xFF000000) : Colors.white;
-    final borderColor = isDark ? Colors.white10 : Colors.black12;
+    final borderColor = isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12;
     final textColor = isDark ? Colors.white : Colors.black87;
 
     return Container(
@@ -114,7 +114,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.grey[800] : Colors.grey[300],
+                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey[300],
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -340,7 +340,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
             border: Border.all(
               color: isFuture
                   ? const Color(0xFFD0A871)
-                  : (isDark ? Colors.white10 : Colors.black12),
+                  : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
             ),
           ),
           child: Column(

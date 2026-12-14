@@ -573,7 +573,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           border: Border.all(
             color: isActive
                 ? _goldColor
-                : (isDark ? Colors.white10 : _goldColor.withValues(alpha: 0.2)),
+                : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : _goldColor.withValues(alpha: 0.2)),
             width: isActive ? 1.5.w : 1.0.w,
           ),
           boxShadow: (isActive || !isDark)

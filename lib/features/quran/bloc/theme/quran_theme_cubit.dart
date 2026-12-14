@@ -55,7 +55,7 @@ class QuranThemeCubit extends ThemeCubit {
     emit(ThemeChanged(theme: selectedTheme, mode: mode));
   }
 
-  @override
+  /// Mushaf light/dark toggle (isolated from the app mode key).
   void switchTheme() {
     if (state.mode == ThemeMode.light) {
       CacheHelper.prefs.setString(
@@ -72,7 +72,7 @@ class QuranThemeCubit extends ThemeCubit {
     }
   }
 
-  @override
+  /// Mushaf colour selection: blue/red/cyan/green/custom only.
   void selectTheme(String themeKey) async {
     if (themeKey.startsWith('custom_')) {
       try {
@@ -91,7 +91,6 @@ class QuranThemeCubit extends ThemeCubit {
     }
   }
 
-  @override
   Future<String?> getCurrentThemeKey() async {
     return CacheHelper.prefs.getString(CacheKeys.quranSelectedTheme);
   }

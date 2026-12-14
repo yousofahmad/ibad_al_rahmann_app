@@ -69,10 +69,117 @@ class AppThemes {
         statusBarBrightness: Brightness.dark,
       ),
     ),
+    // Pure-black dark surfaces (Yousef, 2026-12-15): every surface /
+    // container role is black; separation comes from the gold border
+    // (outlineVariant = primary @35% over black) and gold-tint tonal
+    // fills (primary/secondary/tertiary containers), never grey fills.
     colorScheme: ColorScheme.fromSeed(
       seedColor: const Color(0xFFD0A871),
       brightness: Brightness.dark,
       surface: Colors.black,
+      surfaceDim: Colors.black,
+      surfaceBright: Colors.black,
+      surfaceContainerLowest: Colors.black,
+      surfaceContainerLow: Colors.black,
+      surfaceContainer: Colors.black,
+      surfaceContainerHigh: Colors.black,
+      surfaceContainerHighest: Colors.black,
+      secondaryContainer: const Color(0xFF624000),
+      onSecondaryContainer: const Color(0xFFFFDDB2),
+      tertiaryContainer: const Color(0xFF624000),
+      onTertiaryContainer: const Color(0xFFFFDDB2),
+      outlineVariant: const Color(0xFF4A3A1E),
+    ),
+    cardTheme: CardThemeData(
+      color: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        side: BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: Colors.black,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+    ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: Color(0xFF624000),
+    ),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Colors.black,
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0xFF4A3A1E)),
+    listTileTheme: const ListTileThemeData(tileColor: Colors.black),
+    expansionTileTheme: const ExpansionTileThemeData(
+      backgroundColor: Colors.black,
+      collapsedBackgroundColor: Colors.black,
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.black,
+      selectedColor: const Color(0xFF624000),
+      disabledColor: Colors.black,
+      side: const BorderSide(color: Color(0xFF4A3A1E)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.black,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF4A3A1E)),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? const Color(0xFF624000)
+            : Colors.black,
+      ),
+      trackOutlineColor: WidgetStateProperty.all(const Color(0xFF4A3A1E)),
+    ),
+    sliderTheme: const SliderThemeData(inactiveTrackColor: Color(0xFF4A3A1E)),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      linearTrackColor: Color(0xFF4A3A1E),
+      circularTrackColor: Color(0xFF4A3A1E),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: Colors.black,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: Color(0xFF4A3A1E)),
+      ),
     ),
     textTheme: TextTheme(
       headlineLarge: AppStyles.style24u.copyWith(color: Colors.white),
@@ -137,24 +244,6 @@ class AppThemes {
         paperColorDark: Colors.black,
       ),
     ],
-  );
-
-  // Blue Theme for the Main App (Standard light background with blue accents)
-  static final lightBlue = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: AppColors.blue,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.blue,
-      brightness: Brightness.light,
-    ),
-    textTheme: TextTheme(
-      headlineLarge: AppStyles.style24u.copyWith(color: Colors.black),
-      headlineMedium: AppStyles.style22u.copyWith(color: Colors.black),
-      headlineSmall: AppStyles.style18u.copyWith(color: Colors.black),
-      bodyLarge: const TextStyle(color: Colors.black),
-    ),
   );
 
   static final darkBlue = ThemeData(
@@ -269,15 +358,4 @@ class AppThemes {
       ),
     );
   }
-
-  static Map<String, ThemeData> get allThemes => {
-    'gold': goldLight,
-    'blue': lightBlue,
-    'red': red,
-    'cyan': cyan,
-    'green': green,
-  };
-
-  static ThemeData? getThemeByName(String name) => allThemes[name];
-  static List<String> get themeNames => allThemes.keys.toList();
 }

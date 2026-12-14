@@ -453,7 +453,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                               onSelected: (val) => _setTarget(t),
                               selectedColor: borderColor,
                               backgroundColor: isDark
-                                  ? Colors.white10
+                                  ? const Color(0xFFD0A871).withValues(alpha: 0.3)
                                   : Colors.grey.shade200,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(20.r),

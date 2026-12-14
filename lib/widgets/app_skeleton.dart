@@ -21,8 +21,8 @@ class AppSkeleton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Shimmer.fromColors(
-      baseColor: isDark ? Colors.grey.shade900 : Colors.grey.shade300,
-      highlightColor: isDark ? Colors.grey.shade800 : Colors.grey.shade100,
+      baseColor: isDark ? Colors.black : Colors.grey.shade300,
+      highlightColor: isDark ? const Color(0xFF2A2418) : Colors.grey.shade100,
       period: const Duration(milliseconds: 1500),
       child: Container(
         width: width,

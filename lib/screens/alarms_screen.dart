@@ -1214,10 +1214,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -1271,10 +1271,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -1346,10 +1346,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
+          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []

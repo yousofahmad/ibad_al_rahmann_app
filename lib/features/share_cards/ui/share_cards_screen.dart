@@ -244,7 +244,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
     final isDownloading = _downloadingUrls.contains(url);
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(

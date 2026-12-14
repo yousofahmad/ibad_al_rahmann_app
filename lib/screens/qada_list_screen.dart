@@ -80,7 +80,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
         children: [
           Container(
             padding: EdgeInsets.all(16.w),
-            color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+            color: isDark ? Colors.black : Colors.white,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -132,7 +132,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                     color: isDark ? const Color(0xFF000000) : Colors.white,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: isDark ? Colors.white12 : Colors.black12,
+                      color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
                       width: 1.0.w,
                     ),
                     boxShadow: [
@@ -151,7 +151,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: isFuture
-                            ? (isDark ? Colors.grey[700] : Colors.grey[400])
+                            ? (isDark ? Colors.white54 : Colors.grey[400])
                             : (isDark ? Colors.white : Colors.black),
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
@@ -162,7 +162,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                             "لم يأتِ بعد",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: Colors.grey[800],
+                              color: isDark ? Colors.white54 : Colors.grey[800],
                               fontSize: 10.sp,
                             ),
                           )

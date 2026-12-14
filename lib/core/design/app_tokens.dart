@@ -4,8 +4,9 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 /// Design tokens for the unified app format (proposal §7, Stage 2c).
 ///
 /// One allowed value per role. Widgets take colours from the active
-/// [ColorScheme] (so every theme family — gold/blue/red/cyan/green,
-/// light/dark — works through the same roles) and sizes from here.
+/// [ColorScheme] (the app has ONE theme family — gold × light/dark;
+/// blue/red/cyan/green/custom are Mushaf-only colours) and sizes
+/// from here.
 /// No raw `Color(0x…)` or ad-hoc font sizes in migrated widgets.
 abstract final class AppSpacing {
   static const double xs = 4;
