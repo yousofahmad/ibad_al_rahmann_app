@@ -36,8 +36,11 @@ class AppListTile extends StatelessWidget {
         width: AppSizes.leadingSlot,
         height: AppSizes.leadingSlot,
         decoration: BoxDecoration(
-          color: scheme.primaryContainer,
+          color: AppSurface.tonal(scheme),
           shape: BoxShape.circle,
+          border: scheme.brightness == Brightness.dark
+              ? Border.fromBorderSide(AppSurface.border(scheme))
+              : null,
         ),
         child: Icon(
           icon,
@@ -90,6 +93,15 @@ class AppEmptyState extends StatelessWidget {
               horizontal: AppSpacing.section,
             ),
             shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+            backgroundColor: scheme.brightness == Brightness.dark
+                ? AppSurface.tonal(scheme)
+                : null,
+            foregroundColor: scheme.brightness == Brightness.dark
+                ? scheme.onPrimaryContainer
+                : null,
+            side: scheme.brightness == Brightness.dark
+                ? AppSurface.border(scheme)
+                : null,
           ),
           child: Text(
             actionLabel,
@@ -126,6 +138,15 @@ class AppErrorState extends StatelessWidget {
         horizontal: AppSpacing.section,
       ),
       shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
+      backgroundColor: scheme.brightness == Brightness.dark
+          ? AppSurface.tonal(scheme)
+          : null,
+      foregroundColor: scheme.brightness == Brightness.dark
+          ? scheme.onPrimaryContainer
+          : null,
+      side: scheme.brightness == Brightness.dark
+          ? AppSurface.border(scheme)
+          : null,
     );
     return _StateLayout(
       icon: Icons.error_outline,
@@ -226,7 +247,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return AppBar(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: AppSurface.page(theme),
       foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,

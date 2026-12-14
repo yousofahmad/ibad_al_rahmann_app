@@ -52,6 +52,7 @@ class MuslimAzkarScreen extends StatelessWidget {
     ];
 
     return Scaffold(
+      backgroundColor: AppSurface.page(Theme.of(context)),
       appBar: const AppTopBar(title: 'الأذكار'),
       body: SafeArea(
         child: Column(
@@ -124,8 +125,13 @@ class MuslimAzkarScreen extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: AppRadii.sheetTopRadius),
+      backgroundColor: AppSurface.sheet(scheme),
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.sheetTopRadius,
+        side: scheme.brightness == Brightness.dark
+            ? AppSurface.border(scheme)
+            : BorderSide.none,
+      ),
       builder: (context) => const _AzkarAlertsSheet(),
     );
   }
@@ -151,6 +157,15 @@ class _HubActionButton extends StatelessWidget {
         minimumSize: const Size(0, AppSizes.touchTarget),
         shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
         textStyle: AppText.labelLarge(scheme.onPrimaryContainer),
+        backgroundColor: scheme.brightness == Brightness.dark
+            ? AppSurface.tonal(scheme)
+            : null,
+        foregroundColor: scheme.brightness == Brightness.dark
+            ? scheme.onPrimaryContainer
+            : null,
+        side: scheme.brightness == Brightness.dark
+            ? AppSurface.border(scheme)
+            : null,
       ),
       icon: Icon(icon, size: AppSizes.iconSmall),
       label: Text(label),
@@ -273,6 +288,15 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
                 style: AppText.bodyMedium(scheme.onSurfaceVariant),
               ),
               value: _ruqyahEnabled,
+              inactiveTrackColor: scheme.brightness == Brightness.dark
+                  ? Colors.black
+                  : null,
+              inactiveThumbColor: scheme.brightness == Brightness.dark
+                  ? scheme.onSurfaceVariant
+                  : null,
+              trackOutlineColor: scheme.brightness == Brightness.dark
+                  ? WidgetStatePropertyAll(scheme.outlineVariant)
+                  : null,
               onChanged: (value) => setState(() => _ruqyahEnabled = value),
             ),
             const SizedBox(height: AppSpacing.section),
@@ -375,10 +399,27 @@ class _AzkarModeSection extends StatelessWidget {
           ],
           selected: {mode},
           onSelectionChanged: (selection) => onModeChanged(selection.first),
-          style: SegmentedButton.styleFrom(
-            minimumSize: const Size(0, AppSizes.touchTarget),
-            textStyle: AppText.labelMedium(scheme.onSurface),
-          ),
+          style:
+              SegmentedButton.styleFrom(
+                minimumSize: const Size(0, AppSizes.touchTarget),
+                textStyle: AppText.labelMedium(scheme.onSurface),
+              ).copyWith(
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (scheme.brightness != Brightness.dark) return null;
+                  return states.contains(WidgetState.selected)
+                      ? AppSurface.tonal(scheme)
+                      : Colors.black;
+                }),
+                foregroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (scheme.brightness != Brightness.dark) return null;
+                  return states.contains(WidgetState.selected)
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurface;
+                }),
+                side: WidgetStatePropertyAll(
+                  BorderSide(color: scheme.outlineVariant),
+                ),
+              ),
         ),
         if (mode != 'none') ...[
           const SizedBox(height: AppSpacing.sm),

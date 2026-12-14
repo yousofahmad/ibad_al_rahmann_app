@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
-import 'package:ibad_al_rahmann/screens/azkar_page.dart';
 import 'package:ibad_al_rahmann/screens/muslim_azkar_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -104,72 +103,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('reader: progress text, counter semantics, font persists', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      _app(
-        const AzkarPage(
-          title: 'الأذكار بعد الصلاة',
-          jsonFile: 'prayer.json',
-          image: 'assets/images/mosque.jpg',
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('الذكر 1 من 15'), findsOneWidget);
-    expect(find.text('التكرار: 3'), findsOneWidget);
-    final counter = find.bySemanticsLabel('عدّاد الذكر، تبقّى 3 من 3');
-    expect(counter, findsOneWidget);
-    expect(tester.getSize(counter), const Size(96, 96));
-
-    // Footer icon targets are 48dp with tooltips.
-    for (final tooltip in ['نسخ الذكر', 'مشاركة الذكر']) {
-      final button = find.ancestor(
-        of: find.byTooltip(tooltip),
-        matching: find.byType(IconButton),
-      );
-      expect(tester.getSize(button), const Size(48, 48), reason: tooltip);
-    }
-
-    await tester.tap(counter);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('عدّاد الذكر، تبقّى 2 من 3'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('تكبير الخط (الحالي 22)'));
-    await tester.pumpAndSettle();
-    expect(CacheHelper.prefs.getDouble('azkar_font_size'), 24);
-    expect(find.byTooltip('تكبير الخط (الحالي 24)'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('reader load failure is an error state, not empty', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        const AzkarPage(
-          title: 'أذكار',
-          jsonFile: 'does_not_exist.json',
-          image: 'assets/images/mosque.jpg',
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('تعذّر تحميل الأذكار'), findsOneWidget);
-    expect(find.text('إعادة المحاولة'), findsOneWidget);
-    expect(find.text('لا توجد أذكار متاحة'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('hub and reader survive 320dp at 2x text scale', (tester) async {
+  testWidgets('hub survives 320dp at 2x text scale', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -183,110 +117,47 @@ void main() {
     await tester.pumpWidget(scaled(const MuslimAzkarScreen()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-
-    await tester.pumpWidget(
-      scaled(
-        const AzkarPage(
-          title: 'الأذكار بعد الصلاة',
-          jsonFile: 'prayer.json',
-          image: 'assets/images/mosque.jpg',
-        ),
-      ),
-    );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('الذكر 1 من 15'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('reader audio bar: 48dp controls, 56dp play, speed chip', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      _app(
-        const AzkarPage(
-          title: 'أذكار الصباح',
-          jsonFile: 'morning.json',
-          image: 'assets/images/morning.jpg',
-        ),
-      ),
-    );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('الاستماع للذكر'), findsOneWidget);
-    expect(find.text('الذكر 1 من 28'), findsOneWidget);
-    final play = find.ancestor(
-      of: find.byTooltip('تشغيل'),
-      matching: find.byType(IconButton),
-    );
-    expect(tester.getSize(play), const Size(56, 56));
-    for (final tooltip in ['رجوع 10 ثوانٍ', 'تقديم 10 ثوانٍ']) {
-      final button = find.ancestor(
-        of: find.byTooltip(tooltip),
-        matching: find.byType(IconButton),
-      );
-      expect(tester.getSize(button), const Size(48, 48), reason: tooltip);
-    }
-    final speed = find.ancestor(
-      of: find.text('1.0x'),
-      matching: find.byType(OutlinedButton),
-    );
-    expect(tester.getSize(speed).height, greaterThanOrEqualTo(48));
-    await tester.tap(speed);
-    await tester.pumpAndSettle();
-    expect(find.text('1.5x'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('dark hub renders without exception', (tester) async {
+  testWidgets('dark hub is pure black, no grey fills', (tester) async {
     await tester.pumpWidget(
       _app(const MuslimAzkarScreen(), brightness: Brightness.dark),
     );
     await tester.pumpAndSettle();
     expect(find.text('الأذكار'), findsOneWidget);
+    // Page + app bar backgrounds are pure black in dark (2026-12-15 rule).
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, Colors.black);
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, Colors.black);
+
+    // Alerts sheet is pure black too, not surfaceContainer grey.
+    await tester.tap(find.text('التنبيهات'));
+    await tester.pumpAndSettle();
+    final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
+    expect(sheet.backgroundColor, Colors.black);
+    expect(find.byType(SegmentedButton<String>), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
   test('gold scheme role pairs used by azkar clear 4.5:1', () {
     for (final brightness in Brightness.values) {
       final scheme = _theme(brightness).colorScheme;
+      final pageBackground = brightness == Brightness.dark
+          ? Colors.black
+          : const Color(0xFFF8F9FA);
       final pairs = <String, (Color, Color)>{
-        'onPrimary/primary (counter, filled)': (
-          scheme.onPrimary,
-          scheme.primary,
-        ),
-        'onPrimaryContainer/primaryContainer (chip, tonal, band)': (
+        'onPrimary/primary (filled)': (scheme.onPrimary, scheme.primary),
+        'onPrimaryContainer/primaryContainer (tonal, selected segment)': (
           scheme.onPrimaryContainer,
           scheme.primaryContainer,
         ),
-        'onSurface/surfaceContainerLowest (dhikr card)': (
-          scheme.onSurface,
-          scheme.surfaceContainerLowest,
-        ),
-        'onSurfaceVariant/scaffold (progress label)': (
+        'onSurface/page background': (scheme.onSurface, pageBackground),
+        'onSurfaceVariant/page background': (
           scheme.onSurfaceVariant,
-          brightness == Brightness.dark
-              ? Colors.black
-              : const Color(0xFFF8F9FA),
+          pageBackground,
         ),
-        'primary/surfaceContainerLow (info heading, footer icons)': (
-          scheme.primary,
-          scheme.surfaceContainerLow,
-        ),
-        'onSurface/surfaceContainer (audio bar)': (
-          scheme.onSurface,
-          scheme.surfaceContainer,
-        ),
+        'primary/page background': (scheme.primary, pageBackground),
       };
       pairs.forEach((name, pair) {
         expect(

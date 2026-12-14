@@ -31,6 +31,41 @@ abstract final class AppRadii {
   static BorderRadius get stadium => BorderRadius.circular(999);
 }
 
+/// Background/surface fills (Yousef, 2026-12-15): dark backgrounds are
+/// PURE BLACK — grey background fills are rejected entirely, including
+/// #121212-style surfaces and grey surfaceContainer fills. On black,
+/// cards/sheets/buttons are distinguished by a border and/or a subtle
+/// primary (gold) tint, never by a grey fill. Light mode is unchanged:
+/// every getter returns exactly the fill used before this rule.
+abstract final class AppSurface {
+  static bool _isDark(ColorScheme scheme) =>
+      scheme.brightness == Brightness.dark;
+
+  /// Page background: pure black in dark, the theme scaffold in light.
+  static Color page(ThemeData theme) =>
+      _isDark(theme.colorScheme) ? Colors.black : theme.scaffoldBackgroundColor;
+
+  /// Bottom-sheet background: pure black in dark.
+  static Color sheet(ColorScheme scheme) =>
+      _isDark(scheme) ? Colors.black : scheme.surfaceContainerLow;
+
+  /// Card background: pure black in dark (use [border] to distinguish).
+  static Color card(ColorScheme scheme) =>
+      _isDark(scheme) ? Colors.black : scheme.surfaceContainerLowest;
+
+  /// Tonal fill: subtle primary/gold tint in both modes (never grey).
+  static Color tonal(ColorScheme scheme) => scheme.primaryContainer;
+
+  /// Border that separates a black card/sheet/button from the black
+  /// page behind it: primary at low alpha in dark, outlineVariant in
+  /// light.
+  static BorderSide border(ColorScheme scheme) => BorderSide(
+    color: _isDark(scheme)
+        ? scheme.primary.withValues(alpha: 0.35)
+        : scheme.outlineVariant,
+  );
+}
+
 abstract final class AppDurations {
   static const Duration press = Duration(milliseconds: 150);
   static const Duration ui = Duration(milliseconds: 300);
