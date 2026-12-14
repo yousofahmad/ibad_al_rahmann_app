@@ -130,10 +130,7 @@ void main() {
         )!.note,
         'خطأ سارة',
       );
-      expect(
-        MushafMistakeService.getMistakesForStudent('ahmed').length,
-        1,
-      );
+      expect(MushafMistakeService.getMistakesForStudent('ahmed').length, 1);
     });
 
     test('removing a student deletes only that student mistakes', () async {
@@ -200,11 +197,7 @@ void main() {
       // الفاتحة 1:1 — 4 كلمات حقيقية + الزخرفة في الموضع 5.
       expect(MushafMistakeService.realWordCount(1, 1), 4);
       expect(
-        MushafMistakeService.isAyahEndOrnament(
-          surah: 1,
-          ayah: 1,
-          position: 5,
-        ),
+        MushafMistakeService.isAyahEndOrnament(surah: 1, ayah: 1, position: 5),
         isTrue,
       );
       expect(
@@ -216,11 +209,7 @@ void main() {
         isTrue,
       );
       expect(
-        MushafMistakeService.isAyahEndOrnament(
-          surah: 1,
-          ayah: 1,
-          position: 4,
-        ),
+        MushafMistakeService.isAyahEndOrnament(surah: 1, ayah: 1, position: 4),
         isFalse,
       );
     });
@@ -280,34 +269,36 @@ void main() {
       expect(MushafMistakeService.unicodeWordFor(1, 7, 9), words[8]);
     });
 
-    test('the six known split-exception ayahs return null, not a wrong word',
-        () {
-      const exceptions = [
-        (15, 7),
-        (27, 20),
-        (36, 22),
-        (37, 130),
-        (37, 164),
-        (41, 47),
-      ];
-      for (final (surah, ayah) in exceptions) {
-        expect(
-          MushafMistakeService.isUnicodeSplitReliable(surah, ayah),
-          isFalse,
-          reason: '$surah:$ayah must be flagged unreliable',
-        );
-        expect(
-          MushafMistakeService.unicodeWordFor(surah, ayah, 1),
-          isNull,
-          reason: '$surah:$ayah must not return a shifted word',
-        );
-        // لكن عدد الكلمات الحقيقي (للاستثناء من الزخرفة) معروف.
-        expect(
-          MushafMistakeService.realWordCount(surah, ayah),
-          greaterThan(0),
-        );
-      }
-    });
+    test(
+      'the six known split-exception ayahs return null, not a wrong word',
+      () {
+        const exceptions = [
+          (15, 7),
+          (27, 20),
+          (36, 22),
+          (37, 130),
+          (37, 164),
+          (41, 47),
+        ];
+        for (final (surah, ayah) in exceptions) {
+          expect(
+            MushafMistakeService.isUnicodeSplitReliable(surah, ayah),
+            isFalse,
+            reason: '$surah:$ayah must be flagged unreliable',
+          );
+          expect(
+            MushafMistakeService.unicodeWordFor(surah, ayah, 1),
+            isNull,
+            reason: '$surah:$ayah must not return a shifted word',
+          );
+          // لكن عدد الكلمات الحقيقي (للاستثناء من الزخرفة) معروف.
+          expect(
+            MushafMistakeService.realWordCount(surah, ayah),
+            greaterThan(0),
+          );
+        }
+      },
+    );
 
     test('out-of-range positions return null', () {
       expect(MushafMistakeService.unicodeWordFor(1, 1, 0), isNull);
@@ -319,10 +310,7 @@ void main() {
   group('getMistakesForWord', () {
     test('returns the mistake in the enabled scope, empty when none', () async {
       await MushafMistakeService.setGeneralMode(true);
-      expect(
-        MushafMistakeService.getMistakesForWord(2, 255, 12),
-        isEmpty,
-      );
+      expect(MushafMistakeService.getMistakesForWord(2, 255, 12), isEmpty);
 
       await MushafMistakeService.saveMistake(sampleMistake());
 
@@ -343,10 +331,10 @@ void main() {
 
       final found = MushafMistakeService.getMistakesForWord(2, 255, 12);
       expect(found.length, 2);
-      expect(
-        found.map((m) => m.scope).toSet(),
-        {MistakeScope.general, MistakeScope.student},
-      );
+      expect(found.map((m) => m.scope).toSet(), {
+        MistakeScope.general,
+        MistakeScope.student,
+      });
     });
 
     test('a disabled scope contributes nothing', () async {
@@ -381,6 +369,81 @@ void main() {
       final all = MushafMistakeService.getAllMistakes();
       expect(MushafMistakeService.mostFrequentType(all), MistakeType.tashkeel);
       expect(MushafMistakeService.surahWithMostMistakes(all), 2);
+    });
+  });
+
+  group('Per-letter / per-tashkeel fields (2026-12-14)', () {
+    MistakeModel letterMistake({int? letterIndex, int? markIndex}) {
+      return MistakeModel(
+        surah: 1,
+        ayah: 1,
+        wordPosition: 1,
+        wordTextUnicode: 'بِسۡمِ',
+        mistakeTypeIndex: MistakeType.tashkeel.index,
+        contextIndex: MistakeContext.reading.index,
+        scopeIndex: MistakeScope.general.index,
+        letterIndex: letterIndex,
+        markIndex: markIndex,
+      );
+    }
+
+    test('Hive round-trip preserves letterIndex and markIndex', () async {
+      await MushafMistakeService.saveMistake(
+        letterMistake(letterIndex: 2, markIndex: 0),
+      );
+      final readBack = MushafMistakeService.getMistake(
+        surah: 1,
+        ayah: 1,
+        wordPosition: 1,
+        scope: MistakeScope.general,
+      );
+      expect(readBack, isNotNull);
+      expect(readBack!.letterIndex, 2);
+      expect(readBack.markIndex, 0);
+    });
+
+    test('JSON round-trip preserves letterIndex and markIndex', () {
+      final restored = MistakeModel.fromJson(
+        letterMistake(letterIndex: 1, markIndex: 0).toJson(),
+      );
+      expect(restored.letterIndex, 1);
+      expect(restored.markIndex, 0);
+    });
+
+    test('old backup JSON without the new keys loads as whole word', () {
+      // Exactly the pre-2026-12-14 backup shape.
+      final oldJson = <String, dynamic>{
+        'surah': 2,
+        'ayah': 255,
+        'wordPosition': 12,
+        'wordId': 12345,
+        'wordText': '',
+        'wordTextUnicode': 'اللَّهِ',
+        'mistakeType': 'tashkeel',
+        'note': '',
+        'context': 'recitation',
+        'scope': 'general',
+        'studentId': null,
+        'createdAt': '2026-12-01T00:00:00.000',
+        'updatedAt': '2026-12-01T00:00:00.000',
+      };
+      final restored = MistakeModel.fromJson(oldJson);
+      expect(restored.letterIndex, isNull);
+      expect(restored.markIndex, isNull);
+      expect(restored.uniqueKey, 'g_2_255_12');
+    });
+
+    test('copyWith can set and clear the letter selection', () {
+      final base = letterMistake();
+      final chosen = base.copyWith(letterIndex: 2, markIndex: 1);
+      expect(chosen.letterIndex, 2);
+      expect(chosen.markIndex, 1);
+      final cleared = chosen.copyWith(
+        clearLetterIndex: true,
+        clearMarkIndex: true,
+      );
+      expect(cleared.letterIndex, isNull);
+      expect(cleared.markIndex, isNull);
     });
   });
 }

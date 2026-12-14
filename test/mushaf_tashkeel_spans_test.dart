@@ -2,14 +2,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_spans.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 
-MistakeModel mistakeOf(MistakeType type) => MistakeModel(
-  surah: 1,
-  ayah: 1,
-  wordPosition: 1,
-  mistakeTypeIndex: type.index,
-  contextIndex: MistakeContext.reading.index,
-  scopeIndex: MistakeScope.general.index,
-);
+MistakeModel mistakeOf(MistakeType type, {int? letterIndex, int? markIndex}) =>
+    MistakeModel(
+      surah: 1,
+      ayah: 1,
+      wordPosition: 1,
+      mistakeTypeIndex: type.index,
+      contextIndex: MistakeContext.reading.index,
+      scopeIndex: MistakeScope.general.index,
+      letterIndex: letterIndex,
+      markIndex: markIndex,
+    );
+
+/// The red text of [spans], concatenated.
+String redTextOf(List<dynamic> spans) => spans
+    .where((s) => s.style?.color == kTashkeelDiacriticRed)
+    .map((s) => s.text as String)
+    .join();
 
 void main() {
   group('isTashkeelMark', () {
@@ -27,7 +36,11 @@ void main() {
         0x0654, // hamza above
         0x0655, // hamza below
       ]) {
-        expect(isTashkeelMark(rune), isTrue, reason: 'U+${rune.toRadixString(16)}');
+        expect(
+          isTashkeelMark(rune),
+          isTrue,
+          reason: 'U+${rune.toRadixString(16)}',
+        );
       }
     });
 
@@ -230,6 +243,177 @@ void main() {
           isUnicodeFont: true,
           unicodeWordKnown: true,
           wordText: 'بِسۡمِ',
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('splitWordGraphemes (per-letter selection indexing)', () {
+    test('bismillah: 3 letters, each with its mark', () {
+      // بِسۡمِ — ba+kasra, seen+U+06E1, meem+kasra.
+      const word = 'بِسۡمِ';
+      final graphemes = splitWordGraphemes(word);
+      expect(graphemes.length, 3);
+      expect(graphemes.map((g) => g.base), ['ب', 'س', 'م']);
+      expect(graphemes.map(graphemeText).join(), word);
+      expect(graphemes[0].marks, [0x0650]);
+      expect(graphemes[1].marks, [0x06E1]);
+    });
+
+    test('shadda + fatha stay on their letter', () {
+      // ٱلرَّحْمَٰنِ — ra carries shadda + fatha; meem fatha +
+      // dagger alef.
+      const word = 'ٱلرَّحْمَٰنِ';
+      final graphemes = splitWordGraphemes(word);
+      expect(graphemes.map(graphemeText).join(), word);
+      final ra = graphemes.firstWhere((g) => g.base == 'ر');
+      // Shadda + fatha, in the word's own code-point order.
+      expect(ra.marks.toSet(), {0x0651, 0x064E});
+      final meem = graphemes.firstWhere((g) => g.base == 'م');
+      expect(meem.marks, contains(0x0670)); // dagger alef
+    });
+
+    test('tatweel attaches to the previous letter, not its own', () {
+      // كِتَـابٌ — tatweel stretches the ta.
+      const word = 'كِتَـابٌ';
+      final graphemes = splitWordGraphemes(word);
+      expect(graphemes.map(graphemeText).join(), word);
+      expect(graphemes.map((g) => g.base), ['ك', 'ت', 'ا', 'ب']);
+      expect(graphemes[1].marks, contains(0x0640));
+    });
+
+    test('small waw is its own letter', () {
+      // لَهُۥ — ha+damma, small waw.
+      const word = 'لَهُۥ';
+      final graphemes = splitWordGraphemes(word);
+      expect(graphemes.map(graphemeText).join(), word);
+      expect(graphemes.last.base, 'ۥ');
+    });
+
+    test('empty word returns no graphemes', () {
+      expect(splitWordGraphemes(''), isEmpty);
+    });
+  });
+
+  group('buildMistakeSpans (only the chosen part is red)', () {
+    const word = 'بِسۡمِ'; // ba+kasra seen+mark meem+kasra
+
+    test('tashkeel on one letter colours only that letter marks', () {
+      final spans = buildMistakeSpans(word, [
+        mistakeOf(MistakeType.tashkeel, letterIndex: 2),
+      ]);
+      expect(spans.map((s) => s.text).join(), word);
+      expect(redTextOf(spans), 'ِ'); // meem's kasra only
+    });
+
+    test('tashkeel whole word (legacy) colours every mark', () {
+      final spans = buildMistakeSpans(word, [mistakeOf(MistakeType.tashkeel)]);
+      expect(redTextOf(spans), 'ِِۡ');
+    });
+
+    test('one chosen mark: shadda red, fatha not', () {
+      // ٱلرَّحْمَٰنِ — ra is grapheme index 2 (wasla, lam, ra...),
+      // its marks are [shadda, fatha].
+      const rahman = 'ٱلرَّحْمَٰنِ';
+      final graphemes = splitWordGraphemes(rahman);
+      final raIndex = graphemes.indexWhere((g) => g.base == 'ر');
+      final shaddaIndex = graphemes[raIndex].marks.indexOf(0x0651);
+      final spans = buildMistakeSpans(rahman, [
+        mistakeOf(
+          MistakeType.tashkeel,
+          letterIndex: raIndex,
+          markIndex: shaddaIndex,
+        ),
+      ]);
+      expect(spans.map((s) => s.text).join(), rahman);
+      expect(redTextOf(spans), 'ّ'); // shadda only
+    });
+
+    test('letter type on one letter colours that letter with marks', () {
+      final spans = buildMistakeSpans(word, [
+        mistakeOf(MistakeType.letterSwap, letterIndex: 1),
+      ]);
+      expect(spans.map((s) => s.text).join(), word);
+      expect(redTextOf(spans), 'سۡ'); // seen + its mark
+    });
+
+    test('wordSwap and letter-less letter types colour nothing here', () {
+      for (final type in [
+        MistakeType.wordSwap,
+        MistakeType.pronunciation,
+        MistakeType.omission,
+        MistakeType.addition,
+      ]) {
+        final spans = buildMistakeSpans(word, [mistakeOf(type)]);
+        expect(redTextOf(spans), '', reason: '$type keeps background');
+      }
+    });
+
+    test('out-of-range letter index colours nothing (no crash)', () {
+      final spans = buildMistakeSpans(word, [
+        mistakeOf(MistakeType.tashkeel, letterIndex: 99),
+      ]);
+      expect(spans.map((s) => s.text).join(), word);
+      expect(redTextOf(spans), '');
+    });
+  });
+
+  group('shouldShowTashkeelDiacritics per-letter', () {
+    const word = 'بِسۡمِ';
+
+    test('letter type WITH a chosen letter shows text-only red', () {
+      for (final type in [
+        MistakeType.pronunciation,
+        MistakeType.letterSwap,
+        MistakeType.omission,
+        MistakeType.addition,
+      ]) {
+        expect(
+          shouldShowTashkeelDiacritics(
+            mistakes: [mistakeOf(type, letterIndex: 0)],
+            isUnicodeFont: true,
+            unicodeWordKnown: true,
+            wordText: word,
+          ),
+          isTrue,
+          reason: '$type with letterIndex',
+        );
+      }
+    });
+
+    test('wordSwap keeps background even with a letter index', () {
+      expect(
+        shouldShowTashkeelDiacritics(
+          mistakes: [mistakeOf(MistakeType.wordSwap, letterIndex: 0)],
+          isUnicodeFont: true,
+          unicodeWordKnown: true,
+          wordText: word,
+        ),
+        isFalse,
+      );
+    });
+
+    test('tashkeel on a mark-less letter keeps the background', () {
+      // من — no marks at all.
+      expect(
+        shouldShowTashkeelDiacritics(
+          mistakes: [mistakeOf(MistakeType.tashkeel, letterIndex: 0)],
+          isUnicodeFont: true,
+          unicodeWordKnown: true,
+          wordText: 'من',
+        ),
+        isFalse,
+      );
+    });
+
+    test('PUA mode keeps background even with a chosen letter', () {
+      expect(
+        shouldShowTashkeelDiacritics(
+          mistakes: [mistakeOf(MistakeType.letterSwap, letterIndex: 0)],
+          isUnicodeFont: false,
+          unicodeWordKnown: true,
+          wordText: word,
         ),
         isFalse,
       );
