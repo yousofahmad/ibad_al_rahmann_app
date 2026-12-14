@@ -1,14 +1,19 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+import '../firebase_options.dart';
 import 'notification_service.dart';
 
 /// Notification messages in the background are displayed by Firebase/Android.
 /// Do not display them again here, which would create duplicate notifications.
+/// Firebase must be initialized in this isolate before any Firebase API is
+/// touched (documented FCM requirement for background/data messages).
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   debugPrint('FCM background message: ${message.messageId}');
 }
 

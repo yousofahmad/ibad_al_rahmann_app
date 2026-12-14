@@ -38,7 +38,13 @@
         android:networkSecurityConfig="@xml/egyptian_calendar_network_security"
         android:fullBackupContent="false"
         tools:replace="android:label,android:allowBackup">
-        
+
+        <!-- FCM: background/killed announcement messages (topic all_users)
+             land on the announcements channel created in MainActivity. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements_channel_v1" />
+
         <!-- Audio Service Service -->
         <service android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"

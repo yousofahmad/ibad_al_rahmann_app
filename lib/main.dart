@@ -4,13 +4,10 @@ import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_pl
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
 import 'services/remote_config_service.dart';
 import 'services/fcm_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
@@ -85,12 +82,6 @@ Future<T> _runStartupStep<T>(
     });
     rethrow;
   }
-}
-
-@pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  debugPrint("Handling a background message: ${message.messageId}");
 }
 
 // NOTE: there is deliberately no hourly callbackDispatcher refresh here.
@@ -399,9 +390,7 @@ Future<void> handleGlobalNavigation(
     default:
       // Queued ayah-overlay payloads (engine was dead when the overlay
       // acted): nekhtem:<surah>_<ayah> persists the position, and
-      // nekhtem_play:<surah>_<ayah> plays the ayah once WITHOUT
-      // navigating (Nekhtem is overlay-only since 2026-12-11; the old
-      // screen is deleted, home stays showing).
+      // nekhtem_play:<surah>_<ayah> opens the Nekhtem screen and plays.
       if (await NekhtemOverlayHandler.handleNavigationPayload(payload, nav)) {
         break;
       }

@@ -454,7 +454,14 @@ class MainActivity: AudioServiceFragmentActivity() {
                 enableVibration(false)
                 group = "reminders_group"
             }
-            notificationManager.createNotificationChannels(listOf(adhanChannel, silentChannel))
+            // FCM announcements (topic all_users): background/killed messages
+            // land here via the default_notification_channel_id meta-data in
+            // AndroidManifest.xml. Default sound + vibration so an important
+            // announcement is actually noticed.
+            val announcementsChannel = NotificationChannel("announcements_channel_v1", "إعلانات", NotificationManager.IMPORTANCE_HIGH).apply {
+                group = "reminders_group"
+            }
+            notificationManager.createNotificationChannels(listOf(adhanChannel, silentChannel, announcementsChannel))
         }
     }
 }
