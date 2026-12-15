@@ -131,7 +131,21 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
     );
 
     if (result != null) {
-      await cubit.updatePrayerOffsets(khatma.id, result);
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await cubit.updatePrayerOffsets(khatma.id, result);
+        if (mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('تم الحفظ')),
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+          );
+        }
+      }
     }
   }
 

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'azkar_page.dart';
 import 'azkar_statistics_screen.dart';
@@ -185,6 +188,7 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
   String _morningMode = 'sound'; // 'sound' | 'silent_notif' | 'none'
   String _eveningMode = 'sound';
   bool _ruqyahEnabled = false;
+  bool _saving = false;
 
   TimeOfDay _morningTime = const TimeOfDay(hour: 6, minute: 0);
   TimeOfDay _eveningTime = const TimeOfDay(hour: 17, minute: 0);
@@ -236,9 +240,40 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
       "${_eveningTime.hour}:${_eveningTime.minute}",
     );
     await prefs.setBool('azkar_ruqyah_enabled', _ruqyahEnabled);
+  }
 
-    // Reschedule
-    await PrayerService().scheduleNotifications();
+  /// Persist, close the sheet and confirm — in that order. The full
+  /// notification rebuild runs in the background (AI_RULES 4/10: never
+  /// block the UI or the pop on scheduling); awaiting it here left the
+  /// sheet open with no feedback whenever the rebuild was slow or threw
+  /// (Yousef, 2026-12-15: «مش بيطلع اي رد انه اتحفظ ومش بيقفل النافذة»).
+  Future<void> _onSavePressed() async {
+    if (_saving) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _saving = true);
+    try {
+      await _savePrefs();
+    } catch (error) {
+      AppLogger.logEvent('AzkarAlerts', 'save_failed', {
+        'safe_failure_type': error.runtimeType.toString(),
+      });
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+      );
+      return;
+    }
+    navigator.pop();
+    messenger.showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+    unawaited(
+      PrayerService().scheduleNotifications().catchError((Object error) {
+        AppLogger.logEvent('AzkarAlerts', 'reschedule_failed', {
+          'safe_failure_type': error.runtimeType.toString(),
+        });
+      }),
+    );
   }
 
   @override
@@ -301,18 +336,13 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
             ),
             const SizedBox(height: AppSpacing.section),
             FilledButton(
-              onPressed: () async {
-                await _savePrefs();
-                if (context.mounted) {
-                  Navigator.pop(context);
-                }
-              },
+              onPressed: _saving ? null : _onSavePressed,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, AppSizes.touchTarget),
                 shape: RoundedRectangleBorder(borderRadius: AppRadii.stadium),
                 textStyle: AppText.labelLarge(scheme.onPrimary),
               ),
-              child: const Text('حفظ الإعدادات'),
+              child: Text(_saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'),
             ),
           ],
         ),

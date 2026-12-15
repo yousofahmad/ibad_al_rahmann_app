@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -459,11 +461,24 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               });
               await prefs.remove('qadaa_has_zakat');
               await prefs.remove('qadaa_requires_prayer');
-              // Rebuild the schedule so the qadaa reminder alarms
-              // (2700/2750/2800) are cancelled now that their prefs are gone.
-              await PrayerService().scheduleNotifications();
               widget.onSettingsChanged?.call();
               if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم مسح البيانات')),
+                );
+              }
+              // Rebuild the schedule in the background so the qadaa
+              // reminder alarms (2700/2750/2800) are cancelled now that
+              // their prefs are gone — never block the dialog close on
+              // the rebuild (same pattern as the azkar alerts sheet).
+              unawaited(
+                PrayerService().scheduleNotifications().catchError((
+                  Object error,
+                ) {
+                  debugPrint('Qadaa clear reschedule failed: $error');
+                }),
+              );
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: const Text(

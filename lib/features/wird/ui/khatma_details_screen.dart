@@ -159,7 +159,21 @@ class KhatmaDetailsScreen extends StatelessWidget {
     );
 
     if (result != null) {
-      await cubit.updatePrayerOffsets(khatma.id, result);
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await cubit.updatePrayerOffsets(khatma.id, result);
+        if (context.mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('تم الحفظ')),
+          );
+        }
+      } catch (_) {
+        if (context.mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+          );
+        }
+      }
     }
   }
 

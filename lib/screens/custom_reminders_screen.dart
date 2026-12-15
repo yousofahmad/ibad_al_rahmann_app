@@ -167,7 +167,21 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               ),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                if (labelController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'اكتب نص التذكير أولًا',
+                        style: TextStyle(fontFamily: AppConsts.cairo),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: const Text(
                 'حفظ',
                 style: TextStyle(
@@ -186,31 +200,55 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     final label = labelController.text.trim();
     if (label.isEmpty) return;
 
-    if (existing == null) {
-      final added = await CustomReminderService.addReminder(
-        label: label,
-        hour: time.hour,
-        minute: time.minute,
-        sound: sound,
-      );
-      if (added == null && mounted) {
+    try {
+      if (existing == null) {
+        final added = await CustomReminderService.addReminder(
+          label: label,
+          hour: time.hour,
+          minute: time.minute,
+          sound: sound,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              added == null
+                  ? 'وصلت إلى الحد الأقصى: 12 تذكيرًا'
+                  : 'تم حفظ التذكير',
+              style: const TextStyle(fontFamily: AppConsts.cairo),
+              textDirection: TextDirection.rtl,
+            ),
+          ),
+        );
+      } else {
+        await CustomReminderService.updateReminder(
+          existing.id,
+          label: label,
+          hour: time.hour,
+          minute: time.minute,
+          sound: sound,
+        );
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'وصلت إلى الحد الأقصى: 12 تذكيرًا',
+              'تم حفظ التذكير',
               style: TextStyle(fontFamily: AppConsts.cairo),
               textDirection: TextDirection.rtl,
             ),
           ),
         );
       }
-    } else {
-      await CustomReminderService.updateReminder(
-        existing.id,
-        label: label,
-        hour: time.hour,
-        minute: time.minute,
-        sound: sound,
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'تعذّر الحفظ، حاول مرة أخرى',
+            style: TextStyle(fontFamily: AppConsts.cairo),
+            textDirection: TextDirection.rtl,
+          ),
+        ),
       );
     }
     await _refresh();

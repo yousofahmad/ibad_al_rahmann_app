@@ -103,6 +103,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('alerts sheet save persists, closes and confirms', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_app(const MuslimAzkarScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('التنبيهات'));
+    await tester.pumpAndSettle();
+    expect(find.text('تنبيهات الأذكار'), findsOneWidget);
+
+    // Change a setting, then save: the sheet must close with a clear
+    // confirmation instead of staying open silently (2026-12-15 bug).
+    await tester.tap(find.text('صامت').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('حفظ الإعدادات'));
+    await tester.tap(find.text('حفظ الإعدادات'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('تنبيهات الأذكار'), findsNothing);
+    expect(find.text('تم الحفظ'), findsOneWidget);
+    expect(CacheHelper.prefs.getString('azkar_morning_mode'), 'silent_notif');
+    expect(CacheHelper.prefs.getString('time_azkar_morning'), isNotNull);
+    expect(tester.takeException(), isNull);
+    // Let the snackbar timer expire.
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('hub survives 320dp at 2x text scale', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
