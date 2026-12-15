@@ -790,23 +790,28 @@ class NotificationService {
           await _cancelSeasonalChain(2800 + i);
         }
 
-        // Takbeerat restricted (مقيد) — one shot after each prayer from
-        // day 10. User-configurable (decision #1): the range (ten days vs
-        // 13 with Tashreeq) and the minutes after each prayer. Fiqh note:
-        // the sources put مقيد from Fajr of Arafah (day 9); the user
-        // chose day 10, so day 10 is used here. IDs 9020+i*5+p
-        // (p: 0=Fajr..4=Isha) sit in 9000..9199 so the Takbeerat
-        // quiet-hours gate applies. One-shots do not chain (interval 0).
+        // Takbeerat restricted (مقيد) — one shot after each prayer.
+        // Yousef's decision (2026-12-15): they start at Dhuhr on Eid day
+        // (10 Dhul-Hijjah) — no Fajr takbeer that day, nothing on Arafah
+        // (day 9) or earlier. The end follows the range setting (ten
+        // days vs 13 with Tashreeq) and the minutes-after-prayer offset
+        // is user-configurable. IDs 9020+i*5+p (p: 0=Fajr..4=Isha) sit
+        // in 9000..9199 so the Takbeerat quiet-hours gate applies.
+        // One-shots do not chain (interval 0).
         final takbeeratRange = prefs.getString('takbeerat_range') ?? 'ten';
-        final takbeeratEndDay = takbeeratRange == 'thirteen' ? 13 : 10;
         final restrictedOn =
             (prefs.getBool('notif_takbeerat') ?? false) &&
             (prefs.getBool('takbeerat_restricted_enabled') ?? false);
         final restrictedMinutes =
             (prefs.getInt('takbeerat_restricted_minutes') ?? 5).clamp(0, 60);
-        final inRestrictedWindow =
-            hMonth == 12 && hDay >= 10 && hDay <= takbeeratEndDay;
-        if (restrictedOn && inRestrictedWindow) {
+        final restrictedPrayers =
+            NotificationScheduleHelpers.restrictedTakbeeratPrayerIndexes(
+              enabled: restrictedOn,
+              hijriMonth: hMonth,
+              hijriDay: hDay,
+              range: takbeeratRange,
+            );
+        if (restrictedPrayers.isNotEmpty) {
           final prayerTimes = [
             dayTimes.fajr,
             dayTimes.dhuhr,
@@ -814,10 +819,15 @@ class NotificationService {
             dayTimes.maghrib,
             dayTimes.isha,
           ];
+          // Cancel slots outside the start boundary (e.g. an Eid-day
+          // Fajr one-shot left by an older build) so they cannot fire.
           for (int p = 0; p < prayerTimes.length; p++) {
-            final t = prayerTimes[p].add(
-              Duration(minutes: restrictedMinutes),
-            );
+            if (!restrictedPrayers.contains(p)) {
+              await _cancelSeasonalChain(9020 + i * 5 + p);
+            }
+          }
+          for (final p in restrictedPrayers) {
+            final t = prayerTimes[p].add(Duration(minutes: restrictedMinutes));
             if (t.isAfter(now)) {
               await _scheduleNative(
                 9020 + i * 5 + p,

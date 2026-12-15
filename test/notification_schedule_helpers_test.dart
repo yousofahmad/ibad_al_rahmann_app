@@ -61,16 +61,19 @@ void main() {
       );
     });
 
-    test('returns null when no refresh window remains in the supplied range', () {
-      expect(
-        NotificationScheduleHelpers.firstFuturePrayerRefreshAt(
-          now: DateTime(2026, 11, 11, 5),
-          prayerTimes: [DateTime(2026, 11, 11, 4, 47)],
-          leadTime: const Duration(minutes: 10),
-        ),
-        isNull,
-      );
-    });
+    test(
+      'returns null when no refresh window remains in the supplied range',
+      () {
+        expect(
+          NotificationScheduleHelpers.firstFuturePrayerRefreshAt(
+            now: DateTime(2026, 11, 11, 5),
+            prayerTimes: [DateTime(2026, 11, 11, 4, 47)],
+            leadTime: const Duration(minutes: 10),
+          ),
+          isNull,
+        );
+      },
+    );
 
     test(
       'fasting rules exclude Eid, Tashreeq, unknown dates and Ramadan nafl',
@@ -169,6 +172,68 @@ void main() {
         240,
       );
       expect(NotificationScheduleHelpers.intervalMinutes(15), 15);
+    });
+
+    group('restricted takbeerat start boundary (Dhuhr on Eid day)', () {
+      List<int> prayers({
+        bool enabled = true,
+        int month = 12,
+        required int day,
+        String range = 'ten',
+      }) => NotificationScheduleHelpers.restrictedTakbeeratPrayerIndexes(
+        enabled: enabled,
+        hijriMonth: month,
+        hijriDay: day,
+        range: range,
+      );
+
+      test('Arafah (day 9) and earlier: no restricted takbeer at all', () {
+        for (final range in ['ten', 'thirteen']) {
+          for (final day in [1, 8, 9]) {
+            expect(prayers(day: day, range: range), isEmpty);
+          }
+        }
+      });
+
+      test('Eid day: no Fajr, first is Dhuhr, then Asr/Maghrib/Isha', () {
+        for (final range in ['ten', 'thirteen']) {
+          final eid = prayers(day: 10, range: range);
+          expect(eid, [1, 2, 3, 4]); // Dhuhr, Asr, Maghrib, Isha
+          expect(eid, isNot(contains(0))); // never Fajr
+        }
+      });
+
+      test('end boundary unchanged per range setting', () {
+        // 'ten': Eid day only.
+        for (final day in [11, 12, 13, 14]) {
+          expect(prayers(day: day, range: 'ten'), isEmpty);
+        }
+        // 'thirteen': every prayer on Tashreeq days 11-13, then stops.
+        for (final day in [11, 12, 13]) {
+          expect(prayers(day: day, range: 'thirteen'), [0, 1, 2, 3, 4]);
+        }
+        expect(prayers(day: 14, range: 'thirteen'), isEmpty);
+      });
+
+      test('switch off or wrong month: none', () {
+        expect(prayers(day: 10, enabled: false), isEmpty);
+        expect(prayers(day: 11, range: 'thirteen', enabled: false), isEmpty);
+        expect(prayers(month: 11, day: 10), isEmpty);
+        expect(prayers(month: 1, day: 10), isEmpty);
+        expect(prayers(month: 0, day: 0), isEmpty);
+      });
+
+      test('alarm IDs stay inside the takbeerat quiet-hours range', () {
+        // Service schedules 9020 + dayOffset*5 + prayerIndex for the
+        // current/next two days; the native quiet-hours gate covers
+        // 9000-9199 and must keep applying to every restricted slot.
+        for (var dayOffset = 0; dayOffset < 3; dayOffset++) {
+          for (final p in prayers(day: 10, range: 'thirteen')) {
+            final id = 9020 + dayOffset * 5 + p;
+            expect(id, inInclusiveRange(9000, 9199));
+          }
+        }
+      });
     });
 
     test('invalid clock components fall back instead of rolling date', () {

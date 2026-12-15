@@ -71,6 +71,27 @@ class NotificationScheduleHelpers {
     required int day,
   }) => month != 9 && isFastingDayAllowed(month: month, day: day);
 
+  /// Prayer indexes (0=Fajr..4=Isha) that get a restricted takbeer
+  /// (التكبيرات المقيدة) on the given Hijri date.
+  ///
+  /// Yousef's decision (2026-12-15): restricted takbeerat start at Dhuhr
+  /// on Eid day (10 Dhul-Hijjah) — never after Fajr that day, and never
+  /// on Arafah (day 9) or earlier. The end follows the user's range
+  /// setting: 'ten' ends after Eid day, 'thirteen' runs through the
+  /// Tashreeq days (13 Dhul-Hijjah), every prayer from day 11 on.
+  static List<int> restrictedTakbeeratPrayerIndexes({
+    required bool enabled,
+    required int hijriMonth,
+    required int hijriDay,
+    required String range,
+  }) {
+    if (!enabled || hijriMonth != 12) return const [];
+    final endDay = range == 'thirteen' ? 13 : 10;
+    if (hijriDay < 10 || hijriDay > endDay) return const [];
+    // Eid day: Dhuhr (1) is the first restricted takbeer; no Fajr (0).
+    return hijriDay == 10 ? const [1, 2, 3, 4] : const [0, 1, 2, 3, 4];
+  }
+
   static int intervalMinutesFromPreference(int value, {int fallback = 60}) {
     if (value <= 0) return fallback;
     // Despite the legacy preference key, alarms_screen.dart stores minutes.

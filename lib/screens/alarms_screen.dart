@@ -825,7 +825,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                 ),
                 if (_takbeeratRestrictedEnabled) ...[
                   Text(
-                    'تكبيرة بعد كل صلاة من يوم 10 ذي الحجة',
+                    'تكبيرة بعد كل صلاة من ظهر يوم العيد (10 ذي الحجة)',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       color: Colors.grey,
