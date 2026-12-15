@@ -16,6 +16,9 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
+import 'package:ibad_al_rahmann/features/share_cards/services/share_cards_service.dart';
+import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 
 import 'screens/bubble_overlay.dart';
 import 'services/notification_service.dart';
@@ -112,6 +115,14 @@ Future<void> main() async {
   // Keep the logger immediately after preferences, then initialize independent
   // local services concurrently so no one task serially holds the native splash.
   await _runStartupStep('shared_preferences', CacheHelper.init);
+  // Cached remote catalogs are tiny JSON documents. Applying them before
+  // the first frame makes the full reciter/tafsir/share/muezzin lists
+  // visible everywhere on relaunch, including offline; the network refresh
+  // below is background-only and never blocks startup.
+  ReciterAudioHelper.loadCachedReciters();
+  TafsirHelper.loadCachedBooks();
+  ShareCardsService.loadCachedShareCards();
+  MuezzinCatalogService.loadCachedCatalog();
   await _runStartupStep('app_logger', AppLogger.init);
   await Future.wait([
     _runStartupStep('date_formatting', () async {
@@ -177,6 +188,15 @@ Future<void> main() async {
 
 Future<void> _runBackgroundInits() async {
   await WidgetsBinding.instance.endOfFrame;
+
+  // Warm every remote catalog at startup, not only when its own screen is
+  // opened. Reciters/tafsir/share cards share one app_config request via
+  // RemoteCatalogCache; failures keep cached/bundled fallbacks silently.
+  unawaited(ReciterAudioHelper.initializeCatalog());
+  unawaited(TafsirHelper.fetchRemoteBooks());
+  unawaited(ShareCardsService.initializeCatalog());
+  unawaited(MuezzinCatalogService.initializeCatalog());
+
   await Future.delayed(const Duration(milliseconds: 500));
 
   unawaited(MushafFormatRepository.instance.prepareBackgroundDownloads());
@@ -232,8 +252,8 @@ Future<void> _runBackgroundInits() async {
 
   await Future.delayed(const Duration(milliseconds: 500));
   AppLogger.log('BgInit', 'AlarmManager.initialize start');
-  final alarmManagerInitialized =
-      await AndroidAlarmManager.initialize().catchError((e) {
+  final alarmManagerInitialized = await AndroidAlarmManager.initialize()
+      .catchError((e) {
         AppLogger.log('BgInit', 'AlarmManager error: $e');
         debugPrint('AlarmManager error: $e');
         return false;

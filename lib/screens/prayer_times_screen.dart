@@ -15,6 +15,7 @@ import '../widgets/app_skeleton.dart';
 import '../widgets/egyptian_hijri_sync_status.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
+import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 
 class PrayerTimesScreen extends StatefulWidget {
   const PrayerTimesScreen({super.key});
@@ -41,6 +42,10 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   void initState() {
     super.initState();
     EgyptianHijriCalendar.instance.addListener(_onCalendarChanged);
+    MuezzinCatalogService.loadCachedCatalog();
+    MuezzinCatalogService.categoriesNotifier.addListener(
+      _onMuezzinCatalogChanged,
+    );
     _loadData();
     _timer = Timer.periodic(
       const Duration(seconds: 1),
@@ -52,9 +57,16 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     if (mounted) setState(() {});
   }
 
+  void _onMuezzinCatalogChanged() {
+    if (_prayers.isNotEmpty) _loadStatuses(_prayers);
+  }
+
   @override
   void dispose() {
     EgyptianHijriCalendar.instance.removeListener(_onCalendarChanged);
+    MuezzinCatalogService.categoriesNotifier.removeListener(
+      _onMuezzinCatalogChanged,
+    );
     _timer?.cancel();
     super.dispose();
   }
@@ -222,7 +234,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       'ibad_al_rahmann_tone': 'نغمة التطبيق الافتراضية',
       'default': 'نغمة النظام',
     };
-    return names[id] ?? 'صوت مخصص';
+    return MuezzinCatalogService.nameForId(id) ?? names[id] ?? 'صوت مخصص';
   }
 
   void _updateNextPrayer() {
@@ -573,7 +585,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           border: Border.all(
             color: isActive
                 ? _goldColor
-                : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : _goldColor.withValues(alpha: 0.2)),
+                : (isDark ? Colors.white10 : _goldColor.withValues(alpha: 0.2)),
             width: isActive ? 1.5.w : 1.0.w,
           ),
           boxShadow: (isActive || !isDark)

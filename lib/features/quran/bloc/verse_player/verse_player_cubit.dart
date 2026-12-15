@@ -35,9 +35,12 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   }) : player = audioPlayer ?? AudioPlayer(),
        _timingLoader = timingLoader ?? ReciterAudioHelper.getSegments,
        _surahLoader = surahLoader ?? _loadPairedSurahMetadata,
-       _offlineSurahPath =
-           offlineSurahPath ?? _defaultOfflineSurahPath,
+       _offlineSurahPath = offlineSurahPath ?? _defaultOfflineSurahPath,
        super(VersePlayerInitial(showed: false)) {
+    ReciterAudioHelper.loadCachedReciters();
+    ReciterAudioHelper.availableRecitersNotifier.addListener(
+      _onReciterCatalogChanged,
+    );
     init();
     verseListener();
   }
@@ -300,19 +303,24 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   bool get supportsWordByWord =>
       currentReciterModel?.supportsWordByWord ?? false;
 
+  void _onReciterCatalogChanged() {
+    if (isClosed || reciter == null) return;
+    final resolved = _resolveReciter(reciter!);
+    if (resolved == null || identical(resolved, currentReciterModel)) return;
+    currentReciterModel = resolved;
+    if (!supportsWordByWord && isHighlightWordByWord) {
+      isHighlightWordByWord = false;
+      CacheHelper.prefs.setBool('verse_player_highlight_wbw', false);
+    }
+    _emitPlayback();
+  }
+
   void init() {
     reciter =
         CacheHelper.prefs.getString('verse_player_reciter') ??
         CacheHelper.prefs.getString('reciter') ??
         defaultReciters.keys.first;
     autoPlayNext = CacheHelper.prefs.getBool('verse_player_auto_play') ?? false;
-    // Repeat is an explicit user choice (Nekhtem overlay plays once and
-    // stops by default); persist it like autoPlayNext so the choice
-    // survives engine restarts instead of silently resetting.
-    isLooping = CacheHelper.prefs.getBool('verse_player_loop') ?? false;
-    if (isLooping) {
-      unawaited(player.setLoopMode(LoopMode.one));
-    }
     currentReciterModel = _resolveReciter(reciter!);
     if (currentReciterModel != null && !supportsWordByWord) {
       isHighlightWordByWord = false;
@@ -350,21 +358,8 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
 
   void toggleLoop() {
     isLooping = !isLooping;
-    CacheHelper.prefs.setBool('verse_player_loop', isLooping);
     unawaited(player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off));
     _emitPlayback();
-  }
-
-  /// Stops playback and rewinds (overlay tap-while-playing). The verse
-  /// stays selected so pressing play again replays it once.
-  Future<void> stopPlayback() async {
-    try {
-      await player.pause();
-      await player.seek(Duration.zero);
-    } catch (_) {
-      // Stopping must never throw into the overlay handler.
-    }
-    _emitPlayback(loading: false);
   }
 
   void setHighlightMode(bool wordByWord) {
@@ -880,10 +875,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       if (!_isCurrent(generation)) return;
       await player.stop();
       if (!_isCurrent(generation)) return;
-      _emitPlayback(
-        loading: false,
-        error: 'تعذر تشغيل الكلمة. حاول مرة أخرى.',
-      );
+      _emitPlayback(loading: false, error: 'تعذر تشغيل الكلمة. حاول مرة أخرى.');
     }
   }
 
@@ -948,9 +940,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           start: Duration(milliseconds: segment.startMs),
           end: Duration(milliseconds: segment.endMs),
           tag: tag,
-          duration: Duration(
-            milliseconds: segment.endMs - segment.startMs,
-          ),
+          duration: Duration(milliseconds: segment.endMs - segment.startMs),
         ),
         segment: segment,
       );
@@ -1009,9 +999,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           start: Duration(milliseconds: segment.startMs),
           end: Duration(milliseconds: segment.endMs),
           tag: tag,
-          duration: Duration(
-            milliseconds: segment.endMs - segment.startMs,
-          ),
+          duration: Duration(milliseconds: segment.endMs - segment.startMs),
         ),
         segment: segment,
       );
@@ -1098,6 +1086,9 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
 
   @override
   Future<void> close() async {
+    ReciterAudioHelper.availableRecitersNotifier.removeListener(
+      _onReciterCatalogChanged,
+    );
     _loadGeneration++;
     _hideTimer?.cancel();
     await playerStateSubscription?.cancel();

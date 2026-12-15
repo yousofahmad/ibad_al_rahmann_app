@@ -57,9 +57,25 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
   bool _isExporting = false;
   bool _isSaving = false;
 
+  void _onReciterCatalogChanged() {
+    if (!mounted) return;
+    setState(() {
+      _reciters = List<ReciterAudioModel>.from(
+        ReciterAudioHelper.availableReciters,
+      );
+      if (!_reciters.any((candidate) => candidate.id == _reciter.id)) {
+        _reciters.add(_reciter);
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    ReciterAudioHelper.loadCachedReciters();
+    ReciterAudioHelper.availableRecitersNotifier.addListener(
+      _onReciterCatalogChanged,
+    );
     _reciters = List<ReciterAudioModel>.from(
       ReciterAudioHelper.availableReciters,
     );
@@ -81,6 +97,9 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   @override
   void dispose() {
+    ReciterAudioHelper.availableRecitersNotifier.removeListener(
+      _onReciterCatalogChanged,
+    );
     _backgroundPreviewRequest++;
     if (_isExporting) unawaited(_exportService.cancel());
     _fromVerseController.dispose();

@@ -217,6 +217,7 @@ class MushafFormatRepository extends ChangeNotifier {
       <String, Completer<String>>{};
   final Set<String> _recoveredInstallsInFlight = <String>{};
   Future<void>? _backgroundDownloaderFuture;
+  Future<void>? _catalogRefreshFuture;
   final Map<String, Future<void>> _inflight = <String, Future<void>>{};
   final Set<String> _validatedInstalled = <String>{};
 
@@ -366,7 +367,13 @@ class MushafFormatRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshCatalog() async {
+  Future<void> refreshCatalog() {
+    return _catalogRefreshFuture ??= _refreshCatalog().whenComplete(() {
+      _catalogRefreshFuture = null;
+    });
+  }
+
+  Future<void> _refreshCatalog() async {
     await initialize();
     final started = DateTime.now();
     _log('catalog_start', {'source': 'local_or_github'});
@@ -432,6 +439,11 @@ class MushafFormatRepository extends ChangeNotifier {
       await initialize();
       await _ensureBackgroundDownloader();
       await _restoreBackgroundDownloads();
+      // Warm the remote format catalog at startup (deduped with the
+      // picker's own refresh) so newly published formats are visible
+      // everywhere, not only after opening the format picker. Offline
+      // this keeps the prefs-cached catalog hydrated in initialize().
+      await refreshCatalog();
     } catch (error) {
       _log('background_restore_finish', {
         'outcome': 'failed',

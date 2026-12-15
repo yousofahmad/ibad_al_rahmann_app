@@ -8,6 +8,9 @@ enum QuranReciterFilter { wordByWord, verseOnly, surah }
 
 class QuranReadersCubit extends Cubit<QuranReadersState> {
   QuranReadersCubit() : super(QuranReadersInitial()) {
+    ReciterAudioHelper.loadCachedReciters();
+    reciters = List.from(ReciterAudioHelper.availableReciters);
+    ReciterAudioHelper.availableRecitersNotifier.addListener(_onCatalogChanged);
     getQuranReaders();
   }
   final searchController = TextEditingController();
@@ -42,6 +45,11 @@ class QuranReadersCubit extends Cubit<QuranReadersState> {
     }).toList();
   }
 
+  void _onCatalogChanged() {
+    reciters = List.from(ReciterAudioHelper.availableReciters);
+    _emitFiltered();
+  }
+
   void onSearch(String? value) {
     _emitFiltered();
   }
@@ -66,23 +74,19 @@ class QuranReadersCubit extends Cubit<QuranReadersState> {
   }
 
   Future<void> getQuranReaders() async {
-    emit(QuranReadersLoading());
-    try {
-      reciters = List.from(ReciterAudioHelper.availableReciters);
-      _emitFiltered();
-
-      await ReciterAudioHelper.fetchRemoteReciters();
-      if (isClosed) return;
-      reciters = List.from(ReciterAudioHelper.availableReciters);
-      _emitFiltered();
-    } catch (e) {
-      reciters = List.from(ReciterAudioHelper.defaultReciters);
-      _emitFiltered();
-    }
+    // Show cached/default reciters immediately; the startup refresh and
+    // this call share one in-flight request, and the notifier listener
+    // updates the open library when the full catalog lands.
+    _onCatalogChanged();
+    await ReciterAudioHelper.fetchRemoteReciters();
+    if (!isClosed) _onCatalogChanged();
   }
 
   @override
   Future<void> close() {
+    ReciterAudioHelper.availableRecitersNotifier.removeListener(
+      _onCatalogChanged,
+    );
     searchController.dispose();
     return super.close();
   }

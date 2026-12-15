@@ -1,5 +1,6 @@
 import 'package:ibad_al_rahmann/core/data/quran_audio_index.dart';
 import 'package:ibad_al_rahmann/core/helpers/feature_resource_repository.dart';
+import 'package:ibad_al_rahmann/core/helpers/remote_catalog_cache.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -756,19 +757,68 @@ class ReciterAudioHelper {
     ),
   ];
 
-  static List<ReciterAudioModel> _availableReciters = List.from(
-    defaultReciters,
+  static final ValueNotifier<List<ReciterAudioModel>>
+  availableRecitersNotifier = ValueNotifier<List<ReciterAudioModel>>(
+    List<ReciterAudioModel>.unmodifiable(defaultReciters),
   );
+  static Future<void>? _catalogRequest;
+  static bool _cachedCatalogLoaded = false;
   static final Map<String, Map<int, SurahAudioItem>> _surahsCache = {};
   static final Map<String, Map<String, VerseTiming>> _segmentsCache = {};
   @visibleForTesting
-  static Dio Function() dioFactory = () => Dio();
+  static Dio Function() dioFactory = () => Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
   static const _localManifestPath = 'qul_local/app_config.local.json';
   static const _fallbackLocalManifestPath = 'app_config.json';
+
+  static List<ReciterAudioModel> get _availableReciters =>
+      availableRecitersNotifier.value;
+  static set _availableReciters(List<ReciterAudioModel> reciters) {
+    availableRecitersNotifier.value = List<ReciterAudioModel>.unmodifiable(
+      reciters,
+    );
+  }
 
   static List<ReciterAudioModel> get availableReciters => _availableReciters;
   static Future<List<ReciterAudioModel>> getReciters() async =>
       _availableReciters;
+
+  /// Applies the last successfully fetched catalog synchronously.
+  ///
+  /// Called after SharedPreferences initialization and before the first
+  /// frame, so Mushaf/Nekhtem pickers show the full list immediately on
+  /// relaunch, even offline. The bundled defaults remain the fallback when
+  /// there is no usable cache.
+  static void loadCachedReciters() {
+    if (_cachedCatalogLoaded) return;
+    _cachedCatalogLoaded = true;
+    final cached = RemoteCatalogCache.cached(
+      RemoteCatalogCache.appConfigCacheKey,
+    );
+    final catalog = _catalogFrom(
+      cached is Map ? Map<String, dynamic>.from(cached) : null,
+    );
+    if (catalog.isNotEmpty) {
+      _availableReciters = mergeReciters(defaultReciters, catalog);
+    }
+  }
+
+  /// Startup entry point: cached list first, then one background refresh.
+  static Future<void> initializeCatalog({Dio? client}) {
+    loadCachedReciters();
+    return fetchRemoteReciters(client: client);
+  }
+
+  @visibleForTesting
+  static void resetCatalogForTesting() {
+    _catalogRequest = null;
+    _cachedCatalogLoaded = false;
+    _availableReciters = defaultReciters;
+  }
 
   static Future<Map<String, dynamic>?> _readLocalManifest() async {
     final local = FeatureResourceRepository.configured;
@@ -901,64 +951,68 @@ class ReciterAudioHelper {
     return 'https://everyayah.com/data/$folder/$s$v.mp3';
   }
 
-  static Future<void> fetchRemoteReciters() async {
+  static Future<void> fetchRemoteReciters({Dio? client}) {
+    loadCachedReciters();
+    return _catalogRequest ??= _fetchRemoteReciters(client: client)
+        .whenComplete(() {
+          _catalogRequest = null;
+        });
+  }
+
+  static Future<void> _fetchRemoteReciters({Dio? client}) async {
     final started = DateTime.now();
     AppLogger.logEvent('QuranAudio', 'reciters_fetch_started', {
       'source': 'app_config',
       'trigger': 'remote_catalog_load',
       'start': started.toIso8601String(),
     });
+
+    final cachedCatalog = _catalogFrom(
+      RemoteCatalogCache.cached(RemoteCatalogCache.appConfigCacheKey) is Map
+          ? Map<String, dynamic>.from(
+              RemoteCatalogCache.cached(RemoteCatalogCache.appConfigCacheKey)
+                  as Map,
+            )
+          : null,
+    );
+
     final localManifest = await _readLocalManifest();
     final localList = _catalogFrom(localManifest);
     if (localList.isNotEmpty) {
-      _availableReciters = _mergeLocalCatalog(localList);
-    }
-    try {
-      final dio = Dio(
-        BaseOptions(
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 15),
-        ),
+      _availableReciters = mergeReciters(
+        _mergeLocalCatalog(localList),
+        cachedCatalog,
       );
-      final response = await dio.get('${_baseUrl}app_config.json');
-      if (response.statusCode == 200) {
-        final data = response.data is String
-            ? json.decode(response.data)
-            : response.data;
-        if (data is Map && data.containsKey('audio_reciters')) {
-          final list = (data['audio_reciters'] as List)
-              .map(
-                (e) => ReciterAudioModel.fromJson(Map<String, dynamic>.from(e)),
-              )
-              .toList();
-          if (list.isNotEmpty) {
-            _availableReciters = mergeReciters(_availableReciters, list);
-          }
-        }
-      }
-      AppLogger.logEvent('QuranAudio', 'reciters_fetch_finished', {
-        'source': 'app_config',
-        'trigger': 'remote_catalog_load',
-        'start': started.toIso8601String(),
-        'end': DateTime.now().toIso8601String(),
-        'duration': DateTime.now().difference(started).inMilliseconds,
-        'status': 'success',
-        'http_status': response.statusCode,
-        'reciters': _availableReciters.length,
-      });
-    } catch (e) {
-      debugPrint('Failed to fetch remote audio reciters: ${e.runtimeType}');
-      AppLogger.logEvent('QuranAudio', 'reciters_fetch_finished', {
-        'source': 'app_config',
-        'trigger': 'remote_catalog_load',
-        'start': started.toIso8601String(),
-        'end': DateTime.now().toIso8601String(),
-        'duration': DateTime.now().difference(started).inMilliseconds,
-        'status': 'failure',
-        'http_status': e is DioException ? e.response?.statusCode : null,
-        'safe_failure_type': e.runtimeType.toString(),
-      });
     }
+
+    final data = await RemoteCatalogCache.refresh(
+      url: RemoteCatalogCache.appConfigUrl,
+      cacheKey: RemoteCatalogCache.appConfigCacheKey,
+      client: client ?? dioFactory(),
+    );
+    final remoteCatalog = _catalogFrom(
+      data is Map ? Map<String, dynamic>.from(data) : null,
+    );
+    final refreshed = remoteCatalog.isNotEmpty;
+    if (refreshed) {
+      // Rebuild from defaults + any local catalog instead of merging into a
+      // possibly stale in-memory list, so removed remote entries do not
+      // linger forever while built-in capabilities stay authoritative.
+      final base = localList.isEmpty
+          ? defaultReciters
+          : _mergeLocalCatalog(localList);
+      _availableReciters = mergeReciters(base, remoteCatalog);
+    }
+
+    AppLogger.logEvent('QuranAudio', 'reciters_fetch_finished', {
+      'source': 'app_config',
+      'trigger': 'remote_catalog_load',
+      'start': started.toIso8601String(),
+      'end': DateTime.now().toIso8601String(),
+      'duration': DateTime.now().difference(started).inMilliseconds,
+      'status': refreshed ? 'success' : 'cache_or_defaults',
+      'reciters': _availableReciters.length,
+    });
   }
 
   static Future<String> _getReciterDir(String folderName) async {

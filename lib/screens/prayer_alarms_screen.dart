@@ -9,6 +9,7 @@ import 'package:ibad_al_rahmann/services/prayer_silence_platform_channel.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'muezzin_selection_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
   const PrayerAlarmsScreen({super.key});
@@ -45,11 +46,18 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   @override
   void initState() {
     super.initState();
+    MuezzinCatalogService.loadCachedCatalog();
+    MuezzinCatalogService.categoriesNotifier.addListener(_onMuezzinCatalog);
     _loadPrefs();
+  }
+
+  void _onMuezzinCatalog() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    MuezzinCatalogService.categoriesNotifier.removeListener(_onMuezzinCatalog);
     if (_hasChanges) {
       PrayerService().scheduleNotificationsDebounced(isUserAction: true);
     }
@@ -292,7 +300,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       'ibad_al_rahmann_tone': 'نغمة التطبيق الافتراضية',
       'default': 'نغمة النظام',
     };
-    return '🎵 ${names[id] ?? id}';
+    return '🎵 ${MuezzinCatalogService.nameForId(id) ?? names[id] ?? id}';
   }
 
   @override

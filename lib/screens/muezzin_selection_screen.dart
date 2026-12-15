@@ -1,14 +1,13 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:dio/dio.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 
 class MuezzinSelectionScreen extends StatefulWidget {
   final String? prefsKey; // If null, sets Global Default
@@ -22,13 +21,6 @@ class MuezzinSelectionScreen extends StatefulWidget {
 
 class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   final AudioPlayer _audioPlayer = AudioPlayer();
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-    ),
-  );
-
   String? _selectedMuezzinId;
   String? _playingMuezzinId;
   String? _loadingMuezzinId; // For buffering state
@@ -54,7 +46,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   };
 
   static const String _baseUrl =
-      "https://raw.githubusercontent.com/yousofahmad/ibad-alrahman-features/main/";
+      'https://raw.githubusercontent.com/yousofahmad/ibad-alrahman-features/main/';
 
   // --- THE DATA (Strictly as requested) ---
   List<Map<String, dynamic>> muezzinData = [
@@ -168,45 +160,33 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     },
   ];
 
+  void _onCatalogChanged() {
+    final remote = MuezzinCatalogService.categoriesNotifier.value;
+    if (!mounted || remote.isEmpty) return;
+    setState(() {
+      muezzinData = List<Map<String, dynamic>>.from(remote);
+      _filteredData = List.from(muezzinData);
+    });
+    _checkDownloads();
+  }
+
   @override
   void initState() {
     super.initState();
+    MuezzinCatalogService.loadCachedCatalog();
+    final cached = MuezzinCatalogService.categoriesNotifier.value;
+    if (cached.isNotEmpty) {
+      muezzinData = List<Map<String, dynamic>>.from(cached);
+    }
     _filteredData = List.from(muezzinData);
+    MuezzinCatalogService.categoriesNotifier.addListener(_onCatalogChanged);
     _initValues();
     _fetchRemoteData();
   }
 
   Future<void> _fetchRemoteData() async {
-    try {
-      final response = await _dio.get("${_baseUrl}app_config.json");
-      if (response.statusCode == 200) {
-        final rawData = response.data is String
-            ? jsonDecode(response.data)
-            : response.data;
-
-        List<dynamic> remoteMuezzins;
-        if (rawData is List) {
-          // If the JSON is a direct list of categories
-          remoteMuezzins = rawData;
-        } else if (rawData is Map && rawData.containsKey('muezzins')) {
-          // If the JSON is an object with a 'muezzins' key
-          remoteMuezzins = rawData['muezzins'];
-        } else {
-          return;
-        }
-
-        if (mounted) {
-          setState(() {
-            muezzinData.clear();
-            muezzinData.addAll(List<Map<String, dynamic>>.from(remoteMuezzins));
-            _filteredData = List.from(muezzinData);
-          });
-          await _checkDownloads();
-        }
-      }
-    } catch (e) {
-      debugPrint("Failed to fetch remote muezzins: $e");
-    }
+    await MuezzinCatalogService.fetchCatalog();
+    _onCatalogChanged();
   }
 
   Future<void> _initValues() async {
@@ -440,6 +420,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
 
   @override
   void dispose() {
+    MuezzinCatalogService.categoriesNotifier.removeListener(_onCatalogChanged);
     _audioPlayer.dispose();
     super.dispose();
   }

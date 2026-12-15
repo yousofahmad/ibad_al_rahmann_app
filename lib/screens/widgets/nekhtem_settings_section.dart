@@ -29,8 +29,7 @@ class NekhtemSettingsSection extends StatefulWidget {
   const NekhtemSettingsSection({super.key});
 
   @override
-  State<NekhtemSettingsSection> createState() =>
-      _NekhtemSettingsSectionState();
+  State<NekhtemSettingsSection> createState() => _NekhtemSettingsSectionState();
 }
 
 enum _AfterAyah { stop, repeat, next }
@@ -68,11 +67,19 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
   void initState() {
     super.initState();
     _cubit = VersePlayerCubit();
+    TafsirHelper.loadCachedBooks();
+    TafsirHelper.availableBooksRevision.addListener(_onTafsirCatalogChanged);
     _load();
+  }
+
+  void _onTafsirCatalogChanged() {
+    if (!mounted) return;
+    setState(() => _tafsirBookName = _currentTafsirBookName());
   }
 
   @override
   void dispose() {
+    TafsirHelper.availableBooksRevision.removeListener(_onTafsirCatalogChanged);
     _bulkCancelled = true;
     _cubit.close();
     super.dispose();
@@ -163,8 +170,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
     setState(() => _estimatingSize = true);
     ({int remaining, int? estimatedBytes}) estimate;
     try {
-      estimate = await QuranAudioDownloadService()
-          .estimateWholeReciterDownload(_reciterDownloadId);
+      estimate = await QuranAudioDownloadService().estimateWholeReciterDownload(
+        _reciterDownloadId,
+      );
     } catch (_) {
       estimate = (remaining: 114 - _downloadedSurahs, estimatedBytes: null);
     }
@@ -243,8 +251,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
       errored = true;
     }
     if (!mounted) return;
-    final downloaded = await QuranAudioDownloadService()
-        .downloadedSurahCount(_reciterDownloadId);
+    final downloaded = await QuranAudioDownloadService().downloadedSurahCount(
+      _reciterDownloadId,
+    );
     if (!mounted) return;
     setState(() {
       _bulkDownloading = false;
@@ -532,10 +541,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               );
               if (state == AudioDownloadState.downloaded) {
                 return OutlinedButton.icon(
-                  onPressed: () => downloadService.deleteSurah(
-                    _reciterDownloadId,
-                    _surah,
-                  ),
+                  onPressed: () =>
+                      downloadService.deleteSurah(_reciterDownloadId, _surah),
                   icon: const Icon(Icons.check_circle_rounded),
                   label: Text(
                     'سورة ${quran.getSurahNameArabic(_surah)} منزّلة — حذف؟',
@@ -555,10 +562,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                 );
               }
               return OutlinedButton.icon(
-                onPressed: () => downloadService.downloadSurah(
-                  _reciterDownloadId,
-                  _surah,
-                ),
+                onPressed: () =>
+                    downloadService.downloadSurah(_reciterDownloadId, _surah),
                 icon: const Icon(Icons.download_rounded),
                 label: Text('تحميل سورة ${quran.getSurahNameArabic(_surah)}'),
               );
@@ -598,7 +603,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                   )
                 : const Icon(Icons.download_for_offline_rounded),
             label: Text(
-              _estimatingSize ? 'جارٍ حساب حجم التحميل…' : 'تحميل القارئ كاملاً',
+              _estimatingSize
+                  ? 'جارٍ حساب حجم التحميل…'
+                  : 'تحميل القارئ كاملاً',
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGold,

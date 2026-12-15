@@ -24,10 +24,31 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   int _selectedCategoryIndex = 0;
   final Set<String> _downloadingUrls = {};
 
+  void _onCatalogChanged() {
+    if (!mounted) return;
+    setState(() {
+      _categories = ShareCardsService.categoriesNotifier.value;
+      if (_categories.isNotEmpty) _isLoading = false;
+      if (_selectedCategoryIndex >= _categories.length) {
+        _selectedCategoryIndex = 0;
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    ShareCardsService.loadCachedShareCards();
+    _categories = ShareCardsService.categoriesNotifier.value;
+    _isLoading = _categories.isEmpty;
+    ShareCardsService.categoriesNotifier.addListener(_onCatalogChanged);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    ShareCardsService.categoriesNotifier.removeListener(_onCatalogChanged);
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -244,7 +265,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
     final isDownloading = _downloadingUrls.contains(url);
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
+        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(

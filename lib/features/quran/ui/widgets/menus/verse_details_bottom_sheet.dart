@@ -49,7 +49,15 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
     super.initState();
     _selectedBookId = TafsirHelper.getSelectedBookId();
     _lastLoadedSurah = widget.currentVerse.surahNumber;
+    TafsirHelper.loadCachedBooks();
+    TafsirHelper.availableBooksRevision.addListener(_onTafsirCatalogChanged);
     _loadTafsirForSelected(widget.currentVerse);
+    _checkAllDownloads();
+  }
+
+  void _onTafsirCatalogChanged() {
+    if (!mounted) return;
+    setState(() {});
     _checkAllDownloads();
   }
 
@@ -160,6 +168,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
 
   @override
   void dispose() {
+    TafsirHelper.availableBooksRevision.removeListener(_onTafsirCatalogChanged);
     super.dispose();
   }
 

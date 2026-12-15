@@ -12,6 +12,7 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'feature_resource_repository.dart';
+import 'remote_catalog_cache.dart';
 import 'tafsir_catalog.dart';
 import 'tafsir_content_parser.dart';
 
@@ -127,12 +128,67 @@ class TafsirHelper {
   static final Map<String, Map<int, String>> _cache = {};
   static final Map<String, String> _muyassarCache = {};
   static const _catalogCacheKey = 'tafsir_catalog_cache_v1';
+  static const _tafsirIndexCacheKey = 'remote_catalog_tafsir_index_v1';
   static Future<void>? _catalogRequest;
+  static bool _cachedCatalogLoaded = false;
+
+  /// Incremented whenever the merged book catalog changes, so screens that
+  /// are already open can rebuild when the startup refresh lands.
+  static final ValueNotifier<int> availableBooksRevision = ValueNotifier<int>(
+    0,
+  );
   static final Set<String> _activeDownloads = {};
 
   static List<TafsirBook> get availableBooks => _availableBooks;
   static List<TafsirBookGroup> get availableBookGroups =>
       TafsirCatalog.groupBooks(_availableBooks);
+
+  static List<dynamic>? _catalogItems(dynamic data) {
+    if (data is List) return data;
+    if (data is Map && data['tafseer_books'] is List) {
+      return data['tafseer_books'] as List;
+    }
+    return null;
+  }
+
+  /// Applies every cached tafsir catalog synchronously.
+  ///
+  /// Startup calls this after SharedPreferences initialization, so Nekhtem
+  /// and Mushaf tafsir pickers show the full list immediately on relaunch,
+  /// even offline, instead of waiting for verse details to be opened.
+  static void loadCachedBooks() {
+    if (_cachedCatalogLoaded) return;
+    _cachedCatalogLoaded = true;
+    try {
+      final merged = CacheHelper.prefs.getString(_catalogCacheKey);
+      if (merged != null) {
+        final items = json.decode(merged);
+        if (items is List) _mergeBooks(items);
+      }
+    } catch (error) {
+      AppLogger.logEvent('Tafsir', 'catalog_cache_failed', {
+        'reason': error.runtimeType.toString(),
+      });
+    }
+    final appConfigItems = _catalogItems(
+      RemoteCatalogCache.cached(RemoteCatalogCache.appConfigCacheKey),
+    );
+    if (appConfigItems != null) _mergeBooks(appConfigItems);
+    final indexItems = _catalogItems(
+      RemoteCatalogCache.cached(_tafsirIndexCacheKey),
+    );
+    if (indexItems != null) _mergeBooks(indexItems);
+  }
+
+  @visibleForTesting
+  static void resetCatalogForTesting() {
+    _catalogRequest = null;
+    _cachedCatalogLoaded = false;
+    _availableBooks
+      ..clear()
+      ..addAll(defaultBooks);
+    availableBooksRevision.value++;
+  }
 
   static TafsirBook preferredBookForGroup(TafsirBookGroup group) {
     var saved = CacheHelper.prefs.getString(
@@ -278,10 +334,12 @@ class TafsirHelper {
     throw const FormatException('Untrusted tafsir download host or path');
   }
 
-  static Future<void> fetchRemoteBooks({Dio? client}) =>
-      _catalogRequest ??= _fetchRemoteBooks(client).whenComplete(() {
-        _catalogRequest = null;
-      });
+  static Future<void> fetchRemoteBooks({Dio? client}) {
+    loadCachedBooks();
+    return _catalogRequest ??= _fetchRemoteBooks(client).whenComplete(() {
+      _catalogRequest = null;
+    });
+  }
 
   static Future<void> _fetchRemoteBooks(Dio? client) async {
     final started = DateTime.now().toUtc();
@@ -289,21 +347,10 @@ class TafsirHelper {
     var outcome = 'offline_fallback';
     AppLogger.logEvent('Tafsir', 'catalog_started', {
       'source': 'features_repository',
-      'trigger': 'verse_details',
+      'trigger': 'catalog_refresh',
       'actual_start': started.toIso8601String(),
     });
     try {
-      try {
-        final cached = CacheHelper.prefs.getString(_catalogCacheKey);
-        if (cached != null) {
-          final items = json.decode(cached);
-          if (items is List) _mergeBooks(items);
-        }
-      } catch (error) {
-        AppLogger.logEvent('Tafsir', 'catalog_cache_failed', {
-          'reason': error.runtimeType.toString(),
-        });
-      }
       final local = FeatureResourceRepository.configured;
       if (local.enabled) {
         final preferred = await local.readJson(
@@ -347,54 +394,29 @@ class TafsirHelper {
           });
         }
       }
-      final dio =
-          client ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 5),
-              receiveTimeout: const Duration(seconds: 10),
-            ),
-          );
       const catalogs = ['app_config.json', 'tafseer/tafseer_index.json'];
       var loadedRemoteCatalog = false;
       for (var attempt = 0; attempt < catalogs.length; attempt++) {
         final attemptWatch = Stopwatch()..start();
         final source = attempt == 0 ? 'app_config' : 'tafsir_index';
-        try {
-          final response = await dio.get('$_repoBaseUrl${catalogs[attempt]}');
-          final data = response.data is String
-              ? json.decode(response.data)
-              : response.data;
-          final items = data is List
-              ? data
-              : data is Map && data['tafseer_books'] is List
-              ? data['tafseer_books'] as List
-              : null;
-          AppLogger.logEvent('Tafsir', 'catalog_attempt_finished', {
-            'source': source,
-            'attempt': attempt + 1,
-            'http_status': response.statusCode,
-            'duration_ms': attemptWatch.elapsedMilliseconds,
-            'outcome': items == null ? 'invalid_format' : 'success',
-          });
-          if (response.statusCode == 200 && items != null) {
-            if (items.isNotEmpty) {
-              _mergeBooks(items);
-              loadedRemoteCatalog = true;
-            }
-            outcome = loadedRemoteCatalog ? 'success' : 'invalid_format';
-          }
-        } catch (error) {
-          AppLogger.logEvent('Tafsir', 'catalog_attempt_failed', {
-            'source': source,
-            'attempt': attempt + 1,
-            'duration_ms': attemptWatch.elapsedMilliseconds,
-            'http_status': error is DioException
-                ? error.response?.statusCode
-                : null,
-            'reason': error.runtimeType.toString(),
-            'retry': attempt + 1 < catalogs.length ? 'fallback_index' : 'none',
-          });
+        final data = await RemoteCatalogCache.refresh(
+          url: '$_repoBaseUrl${catalogs[attempt]}',
+          cacheKey: attempt == 0
+              ? RemoteCatalogCache.appConfigCacheKey
+              : _tafsirIndexCacheKey,
+          client: client,
+        );
+        final items = _catalogItems(data);
+        AppLogger.logEvent('Tafsir', 'catalog_attempt_finished', {
+          'source': source,
+          'attempt': attempt + 1,
+          'duration_ms': attemptWatch.elapsedMilliseconds,
+          'outcome': items == null ? 'invalid_format' : 'success',
+        });
+        if (items != null && items.isNotEmpty) {
+          _mergeBooks(items);
+          loadedRemoteCatalog = true;
+          outcome = 'success';
         }
       }
       if (loadedRemoteCatalog) {
@@ -449,6 +471,7 @@ class TafsirHelper {
         _availableBooks.add(book);
       }
     }
+    availableBooksRevision.value++;
   }
 
   static Future<bool> isBookDownloaded(String bookId) async {
@@ -477,6 +500,8 @@ class TafsirHelper {
   }
 
   static Future<void> initTafsir() async {
+    loadCachedBooks();
+    unawaited(fetchRemoteBooks());
     try {
       await _loadBuiltInMuyassar();
     } catch (e) {
@@ -565,7 +590,7 @@ class TafsirHelper {
     var outcome = 'not_installed';
     AppLogger.logEvent('Tafsir', 'cache_load_started', {
       'source': 'tafsir_cache',
-      'trigger': 'verse_details',
+      'trigger': 'catalog_refresh',
       'book': bookId,
       'surah': surahNumber,
       'actual_start': started.toIso8601String(),
@@ -619,7 +644,7 @@ class TafsirHelper {
       outcome = 'failed';
       AppLogger.logEvent('Tafsir', 'cache_load_failed', {
         'source': 'tafsir_cache',
-        'trigger': 'verse_details',
+        'trigger': 'catalog_refresh',
         'book': bookId,
         'surah': surahNumber,
         'reason': e.runtimeType.toString(),
@@ -627,7 +652,7 @@ class TafsirHelper {
     } finally {
       AppLogger.logEvent('Tafsir', 'cache_load_finished', {
         'source': 'tafsir_cache',
-        'trigger': 'verse_details',
+        'trigger': 'catalog_refresh',
         'book': bookId,
         'surah': surahNumber,
         'actual_start': started.toIso8601String(),
