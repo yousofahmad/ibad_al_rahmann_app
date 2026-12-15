@@ -81,7 +81,7 @@ void main() {
     expect(find.text('ما الجديد في هذا التحديث'), findsOneWidget);
     expect(find.text('الإصدار 1.2.0'), findsOneWidget);
     expect(
-      find.text('المكتبة الصوتية الشاملة الموحدة (41 قارئاً) وتظليل الكلمات'),
+      find.text('المكتبة الصوتية الشاملة الموحدة (112 قارئاً) وتظليل الكلمات'),
       findsOneWidget,
     );
 
