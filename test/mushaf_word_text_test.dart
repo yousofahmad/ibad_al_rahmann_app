@@ -4,21 +4,20 @@ import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_s
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_word_text.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 
-MistakeModel mistakeOf(MistakeType type) => MistakeModel(
-  surah: 1,
-  ayah: 1,
-  wordPosition: 1,
-  mistakeTypeIndex: type.index,
-  contextIndex: MistakeContext.reading.index,
-  scopeIndex: MistakeScope.general.index,
-);
+MistakeModel mistakeOf(MistakeType type, {int? letterIndex, int? markIndex}) =>
+    MistakeModel(
+      surah: 1,
+      ayah: 1,
+      wordPosition: 1,
+      mistakeTypeIndex: type.index,
+      contextIndex: MistakeContext.reading.index,
+      scopeIndex: MistakeScope.general.index,
+      letterIndex: letterIndex,
+      markIndex: markIndex,
+    );
 
 void main() {
-  const baseStyle = TextStyle(
-    height: 1.0,
-    fontSize: 42,
-    color: Colors.black,
-  );
+  const baseStyle = TextStyle(height: 1.0, fontSize: 42, color: Colors.black);
 
   Future<void> pumpWord(
     WidgetTester tester, {
@@ -26,6 +25,7 @@ void main() {
     required List<MistakeModel> mistakes,
     bool isUnicodeFont = true,
     bool unicodeWordKnown = true,
+    String? unicodeWord,
     bool isWordActive = false,
     bool isVerseHighlighted = false,
     bool isSelectedOrNav = false,
@@ -41,6 +41,7 @@ void main() {
               mistakes: mistakes,
               isUnicodeFont: isUnicodeFont,
               unicodeWordKnown: unicodeWordKnown,
+              unicodeWord: unicodeWord,
               isWordActive: isWordActive,
               isVerseHighlighted: isVerseHighlighted,
               isSelectedOrNav: isSelectedOrNav,
@@ -211,6 +212,87 @@ void main() {
         const Color(0xFFE5A93C).withValues(alpha: 0.45),
       );
       expect(richSpan(tester), isNull);
+    });
+  });
+  group('MushafWordText — PUA scoped segments', () {
+    Finder segmentFinder() => find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('mistake-segment-'),
+    );
+
+    testWidgets('PUA tashkeel on one letter: bar only, no background', (
+      tester,
+    ) async {
+      await pumpWord(
+        tester,
+        wordText: '\uE000', // PUA page glyph
+        mistakes: [
+          mistakeOf(MistakeType.tashkeel, letterIndex: 1, markIndex: 0),
+        ],
+        isUnicodeFont: false,
+        unicodeWord: 'بِسۡمِ',
+      );
+      expect(containerColor(tester), Colors.transparent);
+      expect(segmentFinder(), findsOneWidget);
+      final wordRect = tester.getRect(find.byType(Text));
+      final segmentRect = tester.getRect(segmentFinder());
+      // Scoped to the middle letter: narrower than the word, thin bar.
+      expect(segmentRect.width, lessThan(wordRect.width));
+      expect(segmentRect.height, lessThan(wordRect.height / 2));
+    });
+
+    testWidgets('PUA letter mistake: slice only, no background', (
+      tester,
+    ) async {
+      await pumpWord(
+        tester,
+        wordText: '\uE000',
+        mistakes: [mistakeOf(MistakeType.letterSwap, letterIndex: 0)],
+        isUnicodeFont: false,
+        unicodeWord: 'بِسۡمِ',
+      );
+      expect(containerColor(tester), Colors.transparent);
+      expect(segmentFinder(), findsOneWidget);
+      final wordRect = tester.getRect(find.byType(Text));
+      final segmentRect = tester.getRect(segmentFinder());
+      expect(segmentRect.width, lessThan(wordRect.width));
+      // First letter in RTL is the rightmost slice.
+      expect(segmentRect.right, closeTo(wordRect.right, 1));
+    });
+
+    testWidgets('PUA word swap keeps whole-word red background', (
+      tester,
+    ) async {
+      await pumpWord(
+        tester,
+        wordText: '\uE000',
+        mistakes: [mistakeOf(MistakeType.wordSwap)],
+        isUnicodeFont: false,
+        unicodeWord: 'بِسۡمِ',
+      );
+      expect(
+        containerColor(tester),
+        const Color(0xFFE53935).withValues(alpha: 0.55),
+      );
+      expect(segmentFinder(), findsNothing);
+    });
+
+    testWidgets('PUA split-exception (no Unicode word) keeps background', (
+      tester,
+    ) async {
+      await pumpWord(
+        tester,
+        wordText: '\uE000',
+        mistakes: [mistakeOf(MistakeType.tashkeel, letterIndex: 0)],
+        isUnicodeFont: false,
+        unicodeWordKnown: false,
+      );
+      expect(
+        containerColor(tester),
+        const Color(0xFFE53935).withValues(alpha: 0.55),
+      );
+      expect(segmentFinder(), findsNothing);
     });
   });
 }

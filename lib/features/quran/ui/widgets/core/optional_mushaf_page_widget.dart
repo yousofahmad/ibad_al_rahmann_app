@@ -999,20 +999,23 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                           )
                                         : const <MistakeModel>[];
                                     // The Unicode word is only looked up for
-                                    // marked words in Unicode font mode — it
-                                    // gates the per-letter/tashkeel red
-                                    // rendering (null in the six
+                                    // marked words — it gates the precise
+                                    // per-letter/tashkeel red rendering in
+                                    // both font modes (coloured spans in
+                                    // Unicode mode, scoped overlay segments
+                                    // in PUA mode; null in the six
                                     // split-exception ayahs, where the
                                     // whole-word background stays).
+                                    final String? unicodeWord =
+                                        wordMistakes.isNotEmpty
+                                        ? MushafMistakeService.unicodeWordFor(
+                                            currentWSura,
+                                            currentWAyah,
+                                            word.position!,
+                                          )
+                                        : null;
                                     final bool unicodeWordKnown =
-                                        wordMistakes.isNotEmpty &&
-                                        isUnicodeFont &&
-                                        MushafMistakeService.unicodeWordFor(
-                                              currentWSura,
-                                              currentWAyah,
-                                              word.position!,
-                                            ) !=
-                                            null;
+                                        unicodeWord != null;
                                     return MushafWordText(
                                       wordText: word.text,
                                       baseStyle: const TextStyle(height: 1.0)
@@ -1027,6 +1030,7 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                       mistakes: wordMistakes,
                                       isUnicodeFont: isUnicodeFont,
                                       unicodeWordKnown: unicodeWordKnown,
+                                      unicodeWord: unicodeWord,
                                       isWordActive: isWordActive,
                                       isVerseHighlighted: isVerseHighlighted,
                                       isSelectedOrNav: isSelectedOrNav,

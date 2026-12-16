@@ -21,6 +21,7 @@ import '../../../../../core/helpers/extensions/screen_details.dart';
 import '../../../../../core/theme/quran_theme_extension.dart';
 import '../../../../../core/helpers/fonts_helper.dart';
 import '../components/ayah_marker_widget.dart';
+import 'mushaf_word_text.dart';
 
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
@@ -895,61 +896,58 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                                 },
                                 child: () {
                                   // Personal Mushaf: a marked word is painted
-                                  // RED with the same mechanism as the gold
-                                  // playback highlight. Only when a mode is
-                                  // on; otherwise rendering is exactly as
-                                  // before. The ayah-end ornament never
-                                  // reaches this branch (it renders as the
-                                  // marker above), so it can never be red.
-                                  final bool isMarkedMistake =
+                                  // RED. Only when a mode is on; otherwise
+                                  // rendering is exactly as before. The
+                                  // ayah-end ornament never reaches this
+                                  // branch (it renders as the marker above),
+                                  // so it can never be red. This builtin
+                                  // renderer is PUA (page glyphs), so a
+                                  // letter/tashkeel mistake marks ONLY that
+                                  // letter's slice / a bar under it via
+                                  // MushafWordText scoped segments (Yousef,
+                                  // 2026-12-17) — the whole-word red
+                                  // background stays only for تبديل كلمة,
+                                  // letter-less types and the six
+                                  // split-exception ayahs.
+                                  final List<MistakeModel> wordMistakes =
                                       isVisible &&
-                                      word.position != null &&
-                                      MushafMistakeService.isInitialized &&
-                                      MushafMistakeService.isMarkingEnabled &&
-                                      MushafMistakeService.hasMistake(
-                                        currentWSura,
-                                        currentWAyah,
-                                        word.position!,
-                                      );
-
-                                  final bool showHighlight =
-                                      (isWordActive ||
-                                          isVerseHighlighted ||
-                                          isSelectedOrNav ||
-                                          isMarkedMistake) &&
-                                      isVisible;
-
-                                  final Color highlightColor = isWordActive
-                                      ? const Color(0xFFE5A93C).withValues(
-                                          alpha: isDarkPaper ? 0.85 : 0.70,
+                                          word.position != null &&
+                                          MushafMistakeService.isInitialized &&
+                                          MushafMistakeService.isMarkingEnabled
+                                      ? MushafMistakeService.getMistakesForWord(
+                                          currentWSura,
+                                          currentWAyah,
+                                          word.position!,
                                         )
-                                      : isMarkedMistake
-                                      ? const Color(0xFFE53935).withValues(
-                                          alpha: isDarkPaper ? 0.75 : 0.55,
+                                      : const <MistakeModel>[];
+                                  final String? unicodeWord =
+                                      wordMistakes.isNotEmpty
+                                      ? MushafMistakeService.unicodeWordFor(
+                                          currentWSura,
+                                          currentWAyah,
+                                          word.position!,
                                         )
-                                      : const Color(0xFFE5A93C).withValues(
-                                          alpha: isDarkPaper ? 0.55 : 0.45,
-                                        );
-
-                                  return Container(
-                                    decoration: BoxDecoration(
-                                      color: showHighlight
-                                          ? highlightColor
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      word.text,
-                                      style: const TextStyle(height: 1.0)
-                                          .copyWith(
-                                            fontFamily: _fontFamily,
-                                            fontSize: canvasFontSize,
-                                            color: textColor,
-                                            fontWeight: isWordActive
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
-                                          ),
-                                    ),
+                                      : null;
+                                  return MushafWordText(
+                                    wordText: word.text,
+                                    baseStyle: const TextStyle(height: 1.0)
+                                        .copyWith(
+                                          fontFamily: _fontFamily,
+                                          fontSize: canvasFontSize,
+                                          color: textColor,
+                                          fontWeight: isWordActive
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
+                                        ),
+                                    mistakes: wordMistakes,
+                                    isUnicodeFont: false,
+                                    unicodeWordKnown: unicodeWord != null,
+                                    unicodeWord: unicodeWord,
+                                    isWordActive: isWordActive,
+                                    isVerseHighlighted: isVerseHighlighted,
+                                    isSelectedOrNav: isSelectedOrNav,
+                                    isVisible: isVisible,
+                                    isDarkPaper: isDarkPaper,
                                   );
                                 }(),
                               ),

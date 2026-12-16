@@ -256,6 +256,135 @@ List<TextSpan> buildMistakeSpans(
   return spans;
 }
 
+/// Kind of a [MistakeMarkSegment]: a letter mistake paints the
+/// letter's slice; a tashkeel mistake paints only a thin bar under
+/// that letter's slice (the mark itself cannot be recoloured inside
+/// a PUA page glyph).
+enum MistakeMarkKind { letter, tashkeel }
+
+/// One precisely-scoped red mark over a rendered word, as physical
+/// horizontal fractions of the word's width (0 = left edge,
+/// 1 = right edge). Used in PUA (page-glyph) mode, where the word
+/// is a single glyph with no letter/diacritic code points to colour
+/// (Yousef, 2026-12-17: «التشكيل يعلم تشكيل بس والحرف يعلم الحرف ده
+/// بس مش كلو» — never the whole word when a letter/mark was chosen).
+typedef MistakeMarkSegment = ({
+  double leftFraction,
+  double rightFraction,
+  MistakeMarkKind kind,
+});
+
+final Map<String, List<double>> _graphemeBoundaryCache = {};
+
+/// Physical x-fractions of each grapheme boundary of [word], in
+/// reading order (boundary 0 is the right edge in RTL, the last
+/// boundary is the left edge). Measured with caret offsets on the
+/// Unicode word in AmiriQuran, whose letter proportions track the
+/// Madina page glyph closely; falls back to equal grapheme slices
+/// when measurement is degenerate (e.g. font not loaded in tests).
+List<double> graphemeBoundaryFractions(String word) {
+  final cached = _graphemeBoundaryCache[word];
+  if (cached != null) return cached;
+  final graphemes = splitWordGraphemes(word);
+  List<double> fractions;
+  try {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: word,
+        style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 100),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final width = painter.width;
+    final offsets = <int>[0];
+    var offset = 0;
+    for (final grapheme in graphemes) {
+      offset += grapheme.base.length + grapheme.marks.length;
+      offsets.add(offset);
+    }
+    final carets = offsets
+        .map(
+          (o) =>
+              painter.getOffsetForCaret(TextPosition(offset: o), Rect.zero).dx,
+        )
+        .toList();
+    var monotonic = width > 0;
+    for (var i = 1; i < carets.length; i++) {
+      if (carets[i] > carets[i - 1] + 0.01) monotonic = false;
+    }
+    fractions = monotonic
+        ? carets.map((dx) => (dx / width).clamp(0.0, 1.0)).toList()
+        : List.generate(
+            graphemes.length + 1,
+            (i) => 1.0 - i / graphemes.length,
+          );
+  } catch (_) {
+    fractions = List.generate(
+      graphemes.length + 1,
+      (i) => 1.0 - i / graphemes.length,
+    );
+  }
+  _graphemeBoundaryCache[word] = fractions;
+  return fractions;
+}
+
+/// Precisely-scoped red segments for [mistakes] on the Unicode
+/// [word], for overlaying on a PUA page glyph:
+///
+/// * تشكيل with a chosen letter/mark — one tashkeel bar under that
+///   letter's slice only. Legacy whole-word تشكيل (no letter
+///   chosen) — a bar under every letter that carries a mark.
+/// * نطق/تبديل حرف/حذف/زيادة with a chosen letter — that letter's
+///   slice only.
+/// * تبديل كلمة, letter types with no chosen letter, and targets
+///   with nothing to mark (mark-less tashkeel) — no segment; the
+///   caller keeps the whole-word red background for those.
+List<MistakeMarkSegment> mistakeMarkSegments(
+  String word,
+  List<MistakeModel> mistakes,
+) {
+  final graphemes = splitWordGraphemes(word);
+  if (graphemes.isEmpty) return const [];
+  final boundaries = graphemeBoundaryFractions(word);
+  MistakeMarkSegment segment(int graphemeIndex, MistakeMarkKind kind) {
+    final right = boundaries[graphemeIndex];
+    final left = boundaries[graphemeIndex + 1];
+    return (
+      leftFraction: left < right ? left : right,
+      rightFraction: left < right ? right : left,
+      kind: kind,
+    );
+  }
+
+  final segments = <MistakeMarkSegment>[];
+  for (final mistake in mistakes) {
+    if (!mistakeColorsTextOnly(mistake, graphemes)) continue;
+    if (mistake.mistakeType == MistakeType.tashkeel) {
+      final letterIndex = mistake.letterIndex;
+      if (letterIndex == null) {
+        for (var g = 0; g < graphemes.length; g++) {
+          if (graphemes[g].marks.any(isTashkeelMark)) {
+            segments.add(segment(g, MistakeMarkKind.tashkeel));
+          }
+        }
+      } else {
+        segments.add(segment(letterIndex, MistakeMarkKind.tashkeel));
+      }
+    } else {
+      segments.add(segment(mistake.letterIndex!, MistakeMarkKind.letter));
+    }
+  }
+  return segments;
+}
+
+/// Whether every mistake in [mistakes] can be shown with precisely
+/// scoped segments on the Unicode [word] (no whole-word background).
+bool mistakesUseScopedSegments(String word, List<MistakeModel> mistakes) {
+  if (mistakes.isEmpty) return false;
+  final graphemes = splitWordGraphemes(word);
+  return mistakes.every((m) => mistakeColorsTextOnly(m, graphemes));
+}
+
 /// Whether a word marked with [mistakes] should render by colouring
 /// only the mistaken letter/tashkeel red (no whole-word red
 /// background) — see [buildMistakeSpans].

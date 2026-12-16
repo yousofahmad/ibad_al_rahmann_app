@@ -12,11 +12,15 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 /// active playing word (strong gold) > marked mistake (red) > playing
 /// verse / selected / navigation word (gold). A mistake that targets
 /// a letter or its tashkeel renders with ONLY that part red and NO
-/// red background (see [shouldShowTashkeelDiacritics] /
-/// [buildMistakeSpans]); the red background is kept for whole-word
-/// mistakes (تبديل كلمة, letter types with no chosen letter), for PUA
-/// (page-glyph) mode, for the six split-exception ayahs, and for
-/// mark-less targets.
+/// red background (Yousef, 2026-12-17): in Unicode font mode the
+/// letter/mark itself is coloured (see [buildMistakeSpans]); in PUA
+/// (page-glyph) mode, where the word is one glyph with nothing to
+/// colour, a precisely-scoped overlay segment marks only that
+/// letter's slice (letter types) or a thin bar under it (تشكيل) —
+/// see [mistakeMarkSegments]. The whole-word red background is kept
+/// only for تبديل كلمة, letter types with no chosen letter, the six
+/// split-exception ayahs (Unicode word unknown), and mark-less
+/// targets.
 class MushafWordText extends StatelessWidget {
   const MushafWordText({
     super.key,
@@ -25,6 +29,7 @@ class MushafWordText extends StatelessWidget {
     required this.mistakes,
     required this.isUnicodeFont,
     required this.unicodeWordKnown,
+    this.unicodeWord,
     required this.isWordActive,
     required this.isVerseHighlighted,
     required this.isSelectedOrNav,
@@ -50,6 +55,11 @@ class MushafWordText extends StatelessWidget {
   /// position)` is non-null (false in the six split-exception ayahs).
   final bool unicodeWordKnown;
 
+  /// The Unicode word for this position (null in the six
+  /// split-exception ayahs). Gates the PUA scoped-segment overlay:
+  /// letter positions are measured on this word.
+  final String? unicodeWord;
+
   /// This individual word is currently playing in word-by-word mode.
   final bool isWordActive;
 
@@ -73,34 +83,99 @@ class MushafWordText extends StatelessWidget {
       unicodeWordKnown: unicodeWordKnown,
       wordText: wordText,
     );
+    // PUA mode: scoped overlay segments instead of the whole-word
+    // red background, whenever the Unicode word is known and every
+    // mistake targets a specific letter/mark.
+    final segments =
+        !showTashkeelDiacritics &&
+            unicodeWord != null &&
+            mistakesUseScopedSegments(unicodeWord!, mistakes)
+        ? mistakeMarkSegments(unicodeWord!, mistakes)
+        : const <MistakeMarkSegment>[];
     final isMarkedMistake = mistakes.isNotEmpty;
+    final scopedOnly = showTashkeelDiacritics || segments.isNotEmpty;
 
     final showHighlight =
         (isWordActive ||
             isVerseHighlighted ||
             isSelectedOrNav ||
-            (isMarkedMistake && !showTashkeelDiacritics)) &&
+            (isMarkedMistake && !scopedOnly)) &&
         isVisible;
 
     final Color highlightColor = isWordActive
         ? const Color(0xFFE5A93C).withValues(alpha: isDarkPaper ? 0.85 : 0.70)
-        : isMarkedMistake
+        : isMarkedMistake && !scopedOnly
         ? const Color(0xFFE53935).withValues(alpha: isDarkPaper ? 0.75 : 0.55)
         : const Color(0xFFE5A93C).withValues(alpha: isDarkPaper ? 0.55 : 0.45);
+
+    final text = showTashkeelDiacritics
+        ? Text.rich(
+            TextSpan(
+              style: baseStyle,
+              children: buildMistakeSpans(wordText, mistakes),
+            ),
+          )
+        : Text(wordText, style: baseStyle);
 
     return Container(
       decoration: BoxDecoration(
         color: showHighlight ? highlightColor : Colors.transparent,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: showTashkeelDiacritics
-          ? Text.rich(
-              TextSpan(
-                style: baseStyle,
-                children: buildMistakeSpans(wordText, mistakes),
-              ),
-            )
-          : Text(wordText, style: baseStyle),
+      child: segments.isEmpty || !isVisible
+          ? text
+          : Stack(
+              clipBehavior: Clip.none,
+              children: [
+                text,
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      final height = constraints.maxHeight;
+                      final fontSize = baseStyle.fontSize ?? height;
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          for (final segment in segments)
+                            Positioned(
+                              key: ValueKey(
+                                'mistake-segment-${segment.kind.name}-'
+                                '${segment.leftFraction}-'
+                                '${segment.rightFraction}',
+                              ),
+                              left: segment.leftFraction * width,
+                              width:
+                                  (segment.rightFraction -
+                                      segment.leftFraction) *
+                                  width,
+                              top: segment.kind == MistakeMarkKind.letter
+                                  ? 0
+                                  : null,
+                              bottom: segment.kind == MistakeMarkKind.tashkeel
+                                  ? 0
+                                  : null,
+                              height: segment.kind == MistakeMarkKind.letter
+                                  ? height
+                                  : (fontSize * 0.09).clamp(2.0, 14.0),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: segment.kind == MistakeMarkKind.letter
+                                      ? const Color(0xFFE53935).withValues(
+                                          alpha: isDarkPaper ? 0.55 : 0.40,
+                                        )
+                                      : kTashkeelDiacriticRed,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

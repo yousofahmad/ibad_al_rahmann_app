@@ -419,4 +419,68 @@ void main() {
       );
     });
   });
+  group('mistakeMarkSegments (PUA scoped overlay)', () {
+    const word = 'بِسۡمِ'; // ب س م — 3 graphemes, RTL: ب rightmost
+
+    test('tashkeel on one letter marks only that letter slice', () {
+      final segments = mistakeMarkSegments(word, [
+        mistakeOf(MistakeType.tashkeel, letterIndex: 1, markIndex: 0),
+      ]);
+      expect(segments, hasLength(1));
+      expect(segments.single.kind, MistakeMarkKind.tashkeel);
+      // Middle letter: neither edge of the word is touched.
+      expect(segments.single.leftFraction, greaterThan(0));
+      expect(segments.single.rightFraction, lessThan(1));
+      expect(
+        segments.single.rightFraction - segments.single.leftFraction,
+        lessThan(0.6),
+      );
+    });
+
+    test('letter mistake marks only that letter slice', () {
+      final first = mistakeMarkSegments(word, [
+        mistakeOf(MistakeType.letterSwap, letterIndex: 0),
+      ]).single;
+      final last = mistakeMarkSegments(word, [
+        mistakeOf(MistakeType.pronunciation, letterIndex: 2),
+      ]).single;
+      expect(first.kind, MistakeMarkKind.letter);
+      // RTL: first letter is the rightmost slice, last is leftmost.
+      expect(first.rightFraction, closeTo(1, 0.05));
+      expect(last.leftFraction, closeTo(0, 0.05));
+      expect(first.leftFraction, greaterThan(last.rightFraction - 0.05));
+    });
+
+    test('legacy whole-word tashkeel bars each marked letter only', () {
+      final segments = mistakeMarkSegments(word, [
+        mistakeOf(MistakeType.tashkeel),
+      ]);
+      expect(segments, hasLength(3));
+      expect(segments.every((s) => s.kind == MistakeMarkKind.tashkeel), isTrue);
+    });
+
+    test('word swap and letter-less types get no segment', () {
+      expect(
+        mistakeMarkSegments(word, [mistakeOf(MistakeType.wordSwap)]),
+        isEmpty,
+      );
+      expect(
+        mistakeMarkSegments(word, [mistakeOf(MistakeType.omission)]),
+        isEmpty,
+      );
+      expect(
+        mistakesUseScopedSegments(word, [mistakeOf(MistakeType.wordSwap)]),
+        isFalse,
+      );
+    });
+
+    test('mark-less tashkeel target gets no segment', () {
+      expect(
+        mistakeMarkSegments('من', [
+          mistakeOf(MistakeType.tashkeel, letterIndex: 0),
+        ]),
+        isEmpty,
+      );
+    });
+  });
 }
