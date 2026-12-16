@@ -20,6 +20,7 @@ import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/accountability/accountability_prayer_status.dart';
 import 'package:ibad_al_rahmann/services/app_route_observer.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class AccountabilityScreen extends StatefulWidget {
   const AccountabilityScreen({super.key});
@@ -677,10 +678,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       ),
                     ),
                     SizedBox(width: 8.w),
-                    ElevatedButton(
+                    MetallicButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD0A871),
-                        foregroundColor: Colors.white,
+                        foregroundColor: MetallicGold.onGold,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),
@@ -730,7 +731,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         textController.clear();
                         setModalState(() {});
                       },
-                      child: const Icon(Icons.add, color: Colors.white),
+                      child: const Icon(Icons.add, color: MetallicGold.onGold),
                     ),
                   ],
                 ),
@@ -887,10 +888,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       child: Row(
                         children: [
                           Expanded(
-                            child: ElevatedButton.icon(
+                            child: MetallicButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFD0A871),
-                                foregroundColor: Colors.white,
+                                foregroundColor: MetallicGold.onGold,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15.r),
                                 ),
@@ -918,12 +919,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           ),
                           SizedBox(width: 15.w),
                           Expanded(
-                            child: ElevatedButton.icon(
+                            child: MetallicOutlinedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: isDark
                                     ? const Color(0xFF455A64)
                                     : Colors.blueGrey,
-                                foregroundColor: Colors.white,
+                                foregroundColor: MetallicGold.frameTextDark,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15.r),
                                 ),

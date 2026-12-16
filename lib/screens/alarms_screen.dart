@@ -9,6 +9,7 @@ import 'prayer_alarms_screen.dart';
 import 'custom_reminders_screen.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 const _gold = Color(0xFFD0A871);
 
@@ -442,7 +443,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           // ── Per-prayer notification controls ────────────────────────────
           Container(
             margin: EdgeInsets.only(bottom: 20.h),
-            child: ElevatedButton(
+            child: MetallicButton(
               onPressed: () {
                 Navigator.push(
                   context,
@@ -464,7 +465,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: MetallicGold.onGold,
                 ),
               ),
             ),
@@ -473,7 +474,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           // ── Custom Reminders (Raddid #6) ───────────────────────────────
           Container(
             margin: EdgeInsets.only(bottom: 20.h),
-            child: ElevatedButton(
+            child: MetallicButton(
               onPressed: () async {
                 await Navigator.push(
                   context,
@@ -498,7 +499,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: MetallicGold.onGold,
                 ),
               ),
             ),

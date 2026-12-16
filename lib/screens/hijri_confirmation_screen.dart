@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class HijriConfirmationScreen extends StatefulWidget {
   const HijriConfirmationScreen({super.key});
@@ -133,7 +134,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
             ),
             const SizedBox(height: 32),
             if (isEgyptian) ...[
-              ElevatedButton.icon(
+              MetallicButton.icon(
                 onPressed: _isLoading ? null : _syncOnline,
                 icon: _isLoading
                     ? const SizedBox(
@@ -141,7 +142,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: MetallicGold.onGold,
                         ),
                       )
                     : const Icon(Icons.sync),
@@ -152,7 +153,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.all(16),
                   backgroundColor: const Color(0xFFD0A871),
-                  foregroundColor: Colors.white,
+                  foregroundColor: MetallicGold.onGold,
                 ),
               ),
               const SizedBox(height: 48),

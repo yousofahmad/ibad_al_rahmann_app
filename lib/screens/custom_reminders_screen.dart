@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 const _gold = Color(0xFFD0A871);
 
@@ -395,7 +396,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             textAlign: TextAlign.center,
           ),
           SizedBox(height: 20.h),
-          ElevatedButton(
+          MetallicButton(
             onPressed: () => _showEditor(),
             style: ElevatedButton.styleFrom(
               backgroundColor: _gold,
@@ -409,7 +410,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: MetallicGold.onGold,
               ),
             ),
           ),
@@ -458,15 +459,15 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         ),
       );
     }
-    return ElevatedButton.icon(
+    return MetallicButton.icon(
       onPressed: () => _showEditor(),
-      icon: const Icon(Icons.add, color: Colors.white),
+      icon: const Icon(Icons.add, color: MetallicGold.onGold),
       label: const Text(
         'إضافة تذكير',
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
           fontWeight: FontWeight.bold,
-          color: Colors.white,
+          color: MetallicGold.onGold,
         ),
       ),
       style: ElevatedButton.styleFrom(

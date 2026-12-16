@@ -7,6 +7,7 @@ import '../bloc/khatma_cubit.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'khatma_details_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class KhatmaDetailsScreen extends StatelessWidget {
   final String khatmaId;
@@ -117,7 +118,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('إلغاء', style: TextStyle(color: Colors.grey)),
             ),
-            ElevatedButton(
+            MetallicButton(
               onPressed: () {
                 Navigator.pop(ctx, {
                   'الفجر':
@@ -149,7 +150,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD0A871),
-                foregroundColor: Colors.white,
+                foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
             ),

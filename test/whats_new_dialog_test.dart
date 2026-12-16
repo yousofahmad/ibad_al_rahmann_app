@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/widgets/whats_new_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -128,7 +129,7 @@ void main() {
 
     final continueButton = find.ancestor(
       of: find.text('متابعة واستخدام التطبيق'),
-      matching: find.byType(FilledButton),
+      matching: find.byType(MetallicButton),
     );
     expect(continueButton, findsOneWidget);
     expect(tester.getSize(continueButton).height, greaterThanOrEqualTo(48));

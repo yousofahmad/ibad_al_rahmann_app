@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Modernized Prayer Alert Modal / Overlay Widget
 ///
@@ -400,7 +401,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
         SizedBox(
           width: double.infinity,
           height: 48.h,
-          child: ElevatedButton(
+          child: MetallicButton(
             onPressed: _prayedCountdown == 0
                 ? () {
                     // P2-12 (Rule 28): mark-from-modal starts here.
@@ -666,7 +667,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
         SizedBox(
           width: double.infinity,
           height: 48.h,
-          child: ElevatedButton(
+          child: MetallicButton(
             onPressed: () {
               // P2-12 (Rule 28): dismiss press on the mark-success dialog.
               AppLogger.log(

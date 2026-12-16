@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:vibration/vibration.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class TimeForAllahScreen extends StatefulWidget {
   const TimeForAllahScreen({super.key});
@@ -245,7 +246,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 55.h,
-                child: ElevatedButton(
+                child: MetallicButton(
                   onPressed: _startTimer,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
@@ -259,7 +260,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 18.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: MetallicGold.onGold,
                     ),
                   ),
                 ),

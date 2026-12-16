@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// وجهة أخطاء قابلة للمشاركة/الدمج: عام، أخطاء الطالب نفسه، أو طالب
 /// معيّن عند المعلم.
@@ -374,14 +375,14 @@ class MistakesShareButtons extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: ElevatedButton.icon(
+          child: MetallicButton.icon(
             onPressed: () => shareMistakesFile(context),
-            icon: const Icon(Icons.share_rounded, color: Colors.white),
+            icon: const Icon(Icons.share_rounded, color: MetallicGold.onGold),
             label: const Text(
               'مشاركة ملف الأخطاء',
               style: TextStyle(
                 fontFamily: 'cairo',
-                color: Colors.white,
+                color: MetallicGold.onGold,
                 fontWeight: FontWeight.bold,
               ),
             ),

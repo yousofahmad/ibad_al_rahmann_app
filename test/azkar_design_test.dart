@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/screens/azkar_page.dart';
 import 'package:ibad_al_rahmann/screens/muslim_azkar_screen.dart';
 import 'package:ibad_al_rahmann/screens/ruqyah_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 ThemeData _theme(Brightness brightness) => ThemeData(
   useMaterial3: true,
@@ -65,7 +66,7 @@ void main() {
     for (final label in ['الإحصائيات', 'التنبيهات']) {
       final button = find.ancestor(
         of: find.text(label),
-        matching: find.byType(FilledButton),
+        matching: find.byType(MetallicOutlinedButton),
       );
       expect(button, findsOneWidget, reason: label);
       expect(tester.getSize(button).height, greaterThanOrEqualTo(48));

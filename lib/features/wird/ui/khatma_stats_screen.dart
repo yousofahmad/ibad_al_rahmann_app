@@ -9,6 +9,7 @@ import '../bloc/khatma_cubit.dart';
 import '../data/completed_khatma_model.dart';
 import '../data/khatma_model.dart';
 import 'khatm_quran_duaa_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class KhatmaStatsScreen extends StatefulWidget {
   const KhatmaStatsScreen({super.key});
@@ -93,10 +94,10 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 ),
               ),
             ),
-            ElevatedButton(
+            MetallicButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD0A871),
-                foregroundColor: Colors.white,
+                foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -799,10 +800,10 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
               SizedBox(height: 24.h),
 
               // 6. Duaa Button CTA
-              ElevatedButton.icon(
+              MetallicButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD0A871),
-                  foregroundColor: Colors.white,
+                  foregroundColor: MetallicGold.onGold,
                   padding: EdgeInsets.symmetric(vertical: 14.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -986,10 +987,10 @@ Future<void> showKhatmaCompletionCelebrationDialog(
         actionsAlignment: MainAxisAlignment.center,
         actionsOverflowButtonSpacing: 8,
         actions: [
-          ElevatedButton.icon(
+          MetallicButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD0A871),
-              foregroundColor: Colors.white,
+              foregroundColor: MetallicGold.onGold,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),

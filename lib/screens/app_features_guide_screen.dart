@@ -28,6 +28,7 @@ import 'package:ibad_al_rahmann/screens/hijri_confirmation_screen.dart';
 import 'package:ibad_al_rahmann/features/qadaa/ui/qadaa_screen.dart';
 import 'package:ibad_al_rahmann/features/locations/ui/locations_list_screen.dart';
 import 'package:ibad_al_rahmann/features/qiblah/qiblah_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class AppFeaturesGuideScreen extends StatefulWidget {
   const AppFeaturesGuideScreen({super.key});
@@ -972,7 +973,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 38.h,
-                child: ElevatedButton.icon(
+                child: MetallicOutlinedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: goldColor.withValues(alpha: 0.15),
                     foregroundColor: goldColor,

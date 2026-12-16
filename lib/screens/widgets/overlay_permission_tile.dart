@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/services/overlay_permission_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Settings tile for the shared overlay permission (SYSTEM_ALERT_WINDOW).
 ///
@@ -98,11 +99,11 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
                       fontWeight: FontWeight.bold,
                     ),
                   )
-                : ElevatedButton(
+                : MetallicButton(
                     onPressed: _requesting ? null : _onEnable,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primaryGold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MetallicGold.onGold,
                     ),
                     child: _requesting
                         ? const SizedBox(
@@ -110,7 +111,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: MetallicGold.onGold,
                             ),
                           )
                         : const Text('تفعيل'),

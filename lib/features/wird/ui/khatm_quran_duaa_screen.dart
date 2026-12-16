@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/share_helper.dart';
 import '../data/khatm_quran_duaa.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class KhatmQuranDuaaScreen extends StatefulWidget {
   const KhatmQuranDuaaScreen({super.key});
@@ -340,7 +341,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
-                        child: ElevatedButton.icon(
+                        child: MetallicButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD0A871),
                             padding: EdgeInsets.symmetric(vertical: 12.h),
@@ -355,12 +356,12 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   height: 16.w,
                                   child: const CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: MetallicGold.onGold,
                                   ),
                                 )
                               : const Icon(
                                   Icons.share_rounded,
-                                  color: Colors.white,
+                                  color: MetallicGold.onGold,
                                 ),
                           label: Text(
                             "مشاركة كصورة",
@@ -368,7 +369,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: MetallicGold.onGold,
                             ),
                           ),
                           onPressed: isBusy

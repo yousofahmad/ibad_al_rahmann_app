@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import '../bloc/khatma_cubit.dart';
 import '../utils/wird_calculator.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class NewKhatmaScreen extends StatefulWidget {
   const NewKhatmaScreen({super.key});
@@ -1419,7 +1420,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
 
             const SizedBox(height: 30),
 
-            ElevatedButton(
+            MetallicButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: goldColor,
                 padding: const EdgeInsets.symmetric(vertical: 16),

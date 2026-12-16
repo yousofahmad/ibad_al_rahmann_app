@@ -14,6 +14,7 @@ import 'new_khatma_screen.dart';
 import 'khatma_details_view.dart';
 import 'khatma_details_screen.dart';
 import 'khatma_stats_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class WirdDashboardScreen extends StatefulWidget {
   const WirdDashboardScreen({super.key});
@@ -89,7 +90,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               onPressed: () => Navigator.pop(ctx),
               child: const Text('إلغاء', style: TextStyle(color: Colors.grey)),
             ),
-            ElevatedButton(
+            MetallicButton(
               onPressed: () {
                 Navigator.pop(ctx, {
                   'الفجر':
@@ -121,7 +122,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD0A871),
-                foregroundColor: Colors.white,
+                foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
             ),
@@ -576,7 +577,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             ),
           ),
           const SizedBox(height: 30),
-          ElevatedButton(
+          MetallicButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD0A871),
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),

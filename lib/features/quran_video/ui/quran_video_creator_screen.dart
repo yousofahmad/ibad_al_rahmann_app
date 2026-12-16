@@ -16,6 +16,7 @@ import 'package:ibad_al_rahmann/features/quran_video/ui/quran_video_caption_prev
 import 'package:path/path.dart' as p;
 import 'package:quran/quran.dart' as quran;
 import 'package:share_plus/share_plus.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class QuranVideoCreatorScreen extends StatefulWidget {
   const QuranVideoCreatorScreen({
@@ -835,7 +836,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('إلغاء'),
           ),
-          FilledButton(
+          MetallicButton(
             onPressed: () => Navigator.of(dialogContext).pop(selectedColor),
             child: const Text('اختيار'),
           ),
@@ -933,7 +934,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             ],
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
+              child: MetallicButton.icon(
                 onPressed: _isExporting
                     ? _cancelExport
                     : _isPreparingBackgroundPreview

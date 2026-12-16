@@ -23,6 +23,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -1580,10 +1581,10 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   SizedBox(width: 12.w),
                   Expanded(
                     flex: 2,
-                    child: ElevatedButton(
+                    child: MetallicButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFD0A871),
-                        foregroundColor: Colors.white,
+                        foregroundColor: MetallicGold.onGold,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
                         ),

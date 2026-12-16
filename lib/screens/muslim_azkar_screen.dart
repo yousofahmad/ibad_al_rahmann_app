@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'azkar_page.dart';
 import 'azkar_statistics_screen.dart';
 import 'ruqyah_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Azkar hub: standard app bar, two tonal actions, and the approved
 /// 2×2 grid of gold image tiles for the four categories. Navigation,
@@ -161,7 +162,7 @@ class _HubActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return FilledButton.tonalIcon(
+    return MetallicOutlinedButton.icon(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, AppSizes.touchTarget),
@@ -342,7 +343,7 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
               onChanged: (value) => setState(() => _ruqyahEnabled = value),
             ),
             const SizedBox(height: AppSpacing.section),
-            FilledButton(
+            MetallicButton(
               onPressed: _saving ? null : _onSavePressed,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, AppSizes.touchTarget),

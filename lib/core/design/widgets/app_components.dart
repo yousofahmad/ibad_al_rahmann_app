@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Shared components for the unified format (proposal §7.5), extracted
 /// for the azkar worked example (Stage 2c) and reused by later groups.
@@ -85,7 +86,7 @@ class AppEmptyState extends StatelessWidget {
       title: title,
       message: message,
       actions: [
-        FilledButton.tonal(
+        MetallicButton(
           onPressed: onAction,
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, AppSizes.touchTarget),
@@ -154,7 +155,7 @@ class AppErrorState extends StatelessWidget {
       title: title,
       message: message,
       actions: [
-        FilledButton.tonal(
+        MetallicButton(
           onPressed: onRetry,
           style: buttonStyle,
           child: Text(

@@ -16,6 +16,7 @@ import 'package:ibad_al_rahmann/features/quran_reciters/services/quran_audio_dow
 import 'package:ibad_al_rahmann/screens/nekhtem_help_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/overlay_permission_tile.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_stats_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Nekhtem settings section (2026-12-11 redesign).
 ///
@@ -205,11 +206,11 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('إلغاء'),
           ),
-          ElevatedButton(
+          MetallicButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGold,
-              foregroundColor: Colors.white,
+              foregroundColor: MetallicGold.onGold,
             ),
             child: const Text('بدء التحميل'),
           ),
@@ -588,7 +589,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             ),
             SizedBox(height: 6.h),
           ],
-          ElevatedButton.icon(
+          MetallicButton.icon(
             onPressed: (_bulkDownloading || _estimatingSize)
                 ? null
                 : _confirmBulkDownload,
@@ -598,7 +599,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: MetallicGold.onGold,
                     ),
                   )
                 : const Icon(Icons.download_for_offline_rounded),
@@ -609,7 +610,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGold,
-              foregroundColor: Colors.white,
+              foregroundColor: MetallicGold.onGold,
             ),
           ),
           SizedBox(height: 6.h),

@@ -15,6 +15,7 @@ import '../core/constants/daily_wisdoms.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/egyptian_hijri_sync_status.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class PrayerTaqwimScreen extends StatefulWidget {
   const PrayerTaqwimScreen({super.key});
@@ -346,10 +347,10 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: ElevatedButton(
+                  child: MetallicButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MetallicGold.onGold,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),

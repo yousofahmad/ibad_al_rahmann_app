@@ -22,6 +22,7 @@ import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1629,7 +1630,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           SizedBox(
             width: double.infinity,
             height: 48.h,
-            child: FilledButton(
+            child: MetallicButton(
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryGold,
                 // Black on gold clears 4.5:1; white on gold does not.
@@ -1683,10 +1684,10 @@ class _SettingsScreenState extends State<SettingsScreen>
         actions: [
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
+            child: MetallicButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFD0A871),
-                foregroundColor: Colors.white,
+                foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -2167,7 +2168,7 @@ class _ExportSelectionBottomSheetState
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
+                  child: MetallicButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: goldColor,
                       foregroundColor: Colors.black87,

@@ -20,6 +20,7 @@ import '../core/app_constants.dart';
 
 import '../features/quran/ui/widgets/components/db_mushaf_text.dart';
 import '../features/quran/ui/widgets/components/ayah_marker_widget.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -363,10 +364,10 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: ElevatedButton(
+                  child: MetallicButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MetallicGold.onGold,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
@@ -1333,11 +1334,11 @@ class _Toolbar extends StatelessWidget {
               SizedBox(width: 8.w),
             ],
             Expanded(
-              child: ElevatedButton.icon(
+              child: MetallicButton.icon(
                 onPressed: isCapturing ? null : onShare,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: MetallicGold.onGold,
                   padding: EdgeInsets.symmetric(vertical: 14.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
@@ -1349,7 +1350,7 @@ class _Toolbar extends StatelessWidget {
                         height: 20.w,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.w,
-                          color: Colors.white,
+                          color: MetallicGold.onGold,
                         ),
                       )
                     : Icon(Icons.share_rounded, size: 20.sp),

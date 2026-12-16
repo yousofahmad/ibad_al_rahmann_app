@@ -11,6 +11,7 @@ import 'qadaa_settings_screen.dart';
 import '../qadaa_input_sanitizer.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -464,7 +465,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     style: TextStyle(color: Colors.grey),
                   ),
                 ),
-                ElevatedButton(
+                MetallicButton(
                   onPressed: () {
                     final count = int.tryParse(controller.text) ?? 0;
                     if (count > 0) {
@@ -493,7 +494,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   style: ElevatedButton.styleFrom(backgroundColor: goldColor),
                   child: const Text(
                     "إضافة",
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: MetallicGold.onGold),
                   ),
                 ),
               ],
@@ -1022,7 +1023,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             ),
           ),
           SizedBox(height: 25.h),
-          ElevatedButton.icon(
+          MetallicButton.icon(
             onPressed: () async {
               final picked = await showDatePicker(
                 context: ctx,
@@ -1057,7 +1058,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 if (ctx.mounted) Navigator.pop(ctx);
               }
             },
-            icon: const Icon(Icons.calendar_today, color: Colors.white),
+            icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD0A871),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
@@ -1068,7 +1069,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             label: const Text(
               "فتح التقويم",
               style: TextStyle(
-                color: Colors.white,
+                color: MetallicGold.onGold,
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -1150,7 +1151,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               ),
             ),
             SizedBox(height: 30.h),
-            ElevatedButton(
+            MetallicButton(
               onPressed: () async {
                 try {
                   final greg = PrayerService.hijriToGregorianDate(
@@ -1177,7 +1178,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               child: const Text(
                 "حفظ التاريخ",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: MetallicGold.onGold,
                   fontFamily: AppConsts.expoArabic,
                 ),
               ),

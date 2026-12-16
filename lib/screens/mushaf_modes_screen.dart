@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/mistakes_share_actions.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// شاشة أوضاع المصحف الشخصي.
 ///
@@ -165,7 +166,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
+                MetallicButton(
                   onPressed: _addStudent,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryGold,
@@ -177,7 +178,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                     'إضافة',
                     style: TextStyle(
                       fontFamily: 'cairo',
-                      color: Colors.white,
+                      color: MetallicGold.onGold,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -235,7 +236,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
               }),
           ],
           const SizedBox(height: 24),
-          ElevatedButton.icon(
+          MetallicButton.icon(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
@@ -243,12 +244,12 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                 ),
               );
             },
-            icon: const Icon(Icons.list_alt_rounded, color: Colors.white),
+            icon: const Icon(Icons.list_alt_rounded, color: MetallicGold.onGold),
             label: const Text(
               'عرض قائمة الأخطاء',
               style: TextStyle(
                 fontFamily: 'cairo',
-                color: Colors.white,
+                color: MetallicGold.onGold,
                 fontWeight: FontWeight.bold,
               ),
             ),

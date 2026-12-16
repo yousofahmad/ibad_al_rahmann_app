@@ -33,6 +33,7 @@ import 'wird_list_screen.dart';
 import 'khatma_stats_screen.dart';
 import '../data/khatma_model.dart';
 import '../../../services/prayer_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class KhatmaDetailsView extends StatefulWidget {
   final KhatmaModel khatma;
@@ -750,10 +751,10 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 const SizedBox(height: 25),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
+                  child: MetallicButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MetallicGold.onGold,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -1399,12 +1400,12 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: ElevatedButton.icon(
+                        child: MetallicButton.icon(
                           icon: const Icon(Icons.share_outlined, size: 16),
                           label: const Text('مشاركة'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: gold,
-                            foregroundColor: Colors.white,
+                            foregroundColor: MetallicGold.onGold,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),

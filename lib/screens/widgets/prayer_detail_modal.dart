@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:ibad_al_rahmann/core/constants/prayer_text_data.dart';
 import 'dart:async';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class PrayerDetailModal extends StatefulWidget {
   final ExtendedPrayer prayer;
@@ -292,7 +293,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
               ],
 
               const SizedBox(height: 24),
-              ElevatedButton(
+              MetallicButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFD0A871),

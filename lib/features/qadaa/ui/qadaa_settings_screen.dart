@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import '../qadaa_input_sanitizer.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class QadaaSettingsScreen extends StatefulWidget {
   final VoidCallback? onSettingsChanged;
@@ -193,7 +194,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             ),
           ),
           SizedBox(height: 25.h),
-          ElevatedButton.icon(
+          MetallicButton.icon(
             onPressed: () async {
               final picked = await showDatePicker(
                 context: ctx,
@@ -231,7 +232,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 if (ctx.mounted) Navigator.pop(ctx);
               }
             },
-            icon: const Icon(Icons.calendar_today, color: Colors.white),
+            icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFD0A871),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
@@ -242,7 +243,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             label: const Text(
               "فتح التقويم",
               style: TextStyle(
-                color: Colors.white,
+                color: MetallicGold.onGold,
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -310,7 +311,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               ),
             ),
             SizedBox(height: 30.h),
-            ElevatedButton(
+            MetallicButton(
               onPressed: () async {
                 try {
                   final greg = PrayerService.hijriToGregorianDate(
@@ -342,7 +343,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               child: const Text(
                 "حفظ التاريخ",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: MetallicGold.onGold,
                   fontFamily: AppConsts.expoArabic,
                 ),
               ),

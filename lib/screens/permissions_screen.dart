@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'splash_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -239,7 +240,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               SizedBox(
                 width: double.infinity,
                 height: 50.h,
-                child: ElevatedButton(
+                child: MetallicButton(
                   onPressed: isNotificationGranted
                       ? () async {
                           final nav = Navigator.of(context);

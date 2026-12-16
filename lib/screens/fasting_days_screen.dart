@@ -11,6 +11,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/helpers/share_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 const List<String> fastingIntentions = [
   'الدخول من باب الريان',
@@ -299,10 +300,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: ElevatedButton(
+                  child: MetallicButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: gold,
-                      foregroundColor: Colors.white,
+                      foregroundColor: MetallicGold.onGold,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
@@ -516,10 +517,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
               SizedBox(height: 16.h),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: MetallicButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: gold,
-                    foregroundColor: Colors.white,
+                    foregroundColor: MetallicGold.onGold,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14.r),
                     ),
@@ -841,10 +842,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   // Done button
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: MetallicButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: gold,
-                        foregroundColor: Colors.white,
+                        foregroundColor: MetallicGold.onGold,
                         padding: EdgeInsets.symmetric(vertical: 12.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14.r),
@@ -1217,10 +1218,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             // Share image button
             Expanded(
               flex: 5,
-              child: ElevatedButton.icon(
+              child: MetallicButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: gold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: MetallicGold.onGold,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),

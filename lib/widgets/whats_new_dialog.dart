@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class WhatsNewDialog extends StatelessWidget {
   const WhatsNewDialog({super.key});
@@ -118,7 +119,7 @@ class WhatsNewDialog extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    FilledButton(
+                    MetallicButton(
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(
                           AppSizes.touchTarget,
@@ -137,7 +138,7 @@ class WhatsNewDialog extends StatelessWidget {
                       child: Text(
                         'متابعة واستخدام التطبيق',
                         textAlign: TextAlign.center,
-                        style: AppText.labelLarge(scheme.onPrimary),
+                        style: AppText.labelLarge(MetallicGold.onGold),
                       ),
                     ),
                   ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'app_styles.dart';
@@ -11,6 +12,68 @@ import 'custom_theme_model.dart';
 import 'package:flutter/services.dart';
 
 class AppThemes {
+  // Metallic gold buttons (Laz2a recipe, Yousef approved 2026-12-17,
+  // AI_RULES Rule 36). Material button themes cannot carry a
+  // gradient, so primary actions use the shared MetallicButton
+  // widget; these themes are the flat-gold fallback (#C9A84C, the
+  // recipe's frame colour) for any unmigrated/default button so it
+  // still reads metallic-family gold, never flat yellow, with dark
+  // bold text (contrast ≥4.5:1).
+  static final _metallicPrimaryStyle = ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? const Color(0xFF8A7A5C)
+          : MetallicGold.border,
+    ),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? Colors.white70
+          : MetallicGold.onGold,
+    ),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(fontWeight: FontWeight.w800),
+    ),
+    side: const WidgetStatePropertyAll(BorderSide(color: MetallicGold.border)),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+    ),
+    minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+  );
+
+  static OutlinedButtonThemeData _metallicOutlinedTheme(bool dark) {
+    return OutlinedButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: WidgetStatePropertyAll(
+          dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight,
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700),
+        ),
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: MetallicGold.border, width: 1.5),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+      ),
+    );
+  }
+
+  static const _metallicFabTheme = FloatingActionButtonThemeData(
+    backgroundColor: MetallicGold.border,
+    foregroundColor: MetallicGold.onGold,
+  );
+
   // Standard App Themes (Gold - The Core Identity)
   static final goldLight = ThemeData(
     useMaterial3: true,
@@ -45,6 +108,30 @@ class AppThemes {
         fontWeight: FontWeight.normal,
         color: Colors.black,
       ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
+    filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
+    outlinedButtonTheme: _metallicOutlinedTheme(false),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: const WidgetStatePropertyAll(
+          MetallicGold.frameTextLight,
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ),
+    floatingActionButtonTheme: _metallicFabTheme,
+    chipTheme: ChipThemeData(
+      selectedColor: MetallicGold.border,
+      secondaryLabelStyle: const TextStyle(
+        color: MetallicGold.onGold,
+        fontWeight: FontWeight.w700,
+      ),
+      checkmarkColor: MetallicGold.onGold,
+      side: const BorderSide(color: MetallicGold.border),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     extensions: const [
       QuranThemeColors(
@@ -144,7 +231,12 @@ class AppThemes {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.black,
-      selectedColor: const Color(0xFF624000),
+      selectedColor: MetallicGold.border,
+      secondaryLabelStyle: const TextStyle(
+        color: MetallicGold.onGold,
+        fontWeight: FontWeight.w700,
+      ),
+      checkmarkColor: MetallicGold.onGold,
       disabledColor: Colors.black,
       side: const BorderSide(color: Color(0xFF4A3A1E)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -181,6 +273,20 @@ class AppThemes {
         side: BorderSide(color: Color(0xFF4A3A1E)),
       ),
     ),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
+    filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
+    outlinedButtonTheme: _metallicOutlinedTheme(true),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: const WidgetStatePropertyAll(
+          MetallicGold.frameTextDark,
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    ),
+    floatingActionButtonTheme: _metallicFabTheme,
     textTheme: TextTheme(
       headlineLarge: AppStyles.style24u.copyWith(color: Colors.white),
       headlineMedium: AppStyles.style22u.copyWith(color: Colors.white),

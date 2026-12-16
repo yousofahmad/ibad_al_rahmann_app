@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -186,7 +187,7 @@ class _StatsScreenState extends State<StatsScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: ElevatedButton(
+                        child: MetallicOutlinedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: cardColor,
                             side: const BorderSide(color: goldColor),
@@ -203,7 +204,6 @@ class _StatsScreenState extends State<StatsScreen> {
                             "البدء من جديد",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: goldColor,
                               fontWeight: FontWeight.bold,
                               fontSize: 16.sp,
                             ),

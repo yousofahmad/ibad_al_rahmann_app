@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'home_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -316,7 +317,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ElevatedButton(
+                    MetallicButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: goldColor,
                         shape: RoundedRectangleBorder(
@@ -343,7 +344,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 18.sp,
-                          color: Colors.white,
+                          color: MetallicGold.onGold,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
