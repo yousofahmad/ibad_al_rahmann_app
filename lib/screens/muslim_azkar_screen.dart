@@ -1,8 +1,9 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
+import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -10,18 +11,18 @@ import 'azkar_page.dart';
 import 'azkar_statistics_screen.dart';
 import 'ruqyah_screen.dart';
 
-/// Azkar hub — Stage 2c worked example (proposal §9.1): standard app
-/// bar, two tonal actions, flat list-tile categories. Navigation,
-/// alerts prefs and scheduling behaviour are unchanged.
+/// Azkar hub: standard app bar, two tonal actions, and the approved
+/// 2×2 grid of gold image tiles for the four categories. Navigation,
+/// alerts prefs and scheduling behaviour are unchanged; the reader
+/// behind each tile is not touched.
 class MuslimAzkarScreen extends StatelessWidget {
   const MuslimAzkarScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final categories = <({IconData icon, String title, Widget target})>[
+    final categories = <({String imagePath, String title, Widget target})>[
       (
-        icon: Icons.wb_sunny,
+        imagePath: AppImages.goldAzkarMorning,
         title: 'أذكار الصباح',
         target: const AzkarPage(
           title: 'أذكار الصباح',
@@ -30,7 +31,7 @@ class MuslimAzkarScreen extends StatelessWidget {
         ),
       ),
       (
-        icon: Icons.nights_stay,
+        imagePath: AppImages.goldAzkarEvening,
         title: 'أذكار المساء',
         target: const AzkarPage(
           title: 'أذكار المساء',
@@ -39,7 +40,7 @@ class MuslimAzkarScreen extends StatelessWidget {
         ),
       ),
       (
-        icon: Icons.mosque,
+        imagePath: AppImages.goldAzkarAfterPrayer,
         title: 'الأذكار بعد الصلاة',
         target: const AzkarPage(
           title: 'الأذكار بعد الصلاة',
@@ -48,7 +49,7 @@ class MuslimAzkarScreen extends StatelessWidget {
         ),
       ),
       (
-        icon: Icons.shield,
+        imagePath: AppImages.goldAzkarRuqyah,
         title: 'الرقية الشرعية',
         target: const RuqyahScreen(),
       ),
@@ -94,19 +95,25 @@ class MuslimAzkarScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.section),
             Expanded(
-              child: ListView.separated(
-                itemCount: categories.length,
-                separatorBuilder: (context, index) => Divider(
-                  height: 1,
-                  indent:
-                      AppSpacing.page + AppSizes.leadingSlot + AppSpacing.page,
-                  endIndent: AppSpacing.page,
-                  color: scheme.outlineVariant,
+              child: GridView.builder(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.page,
+                  0,
+                  AppSpacing.page,
+                  AppSpacing.page,
                 ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: AppSpacing.md,
+                  mainAxisSpacing: AppSpacing.md,
+                  childAspectRatio: appImageGridAspectRatio(context),
+                ),
+                itemCount: categories.length,
                 itemBuilder: (context, index) {
                   final category = categories[index];
-                  return AppListTile(
-                    icon: category.icon,
+                  return AppImageCard(
+                    key: ValueKey('azkar-${category.title}'),
+                    imagePath: category.imagePath,
                     title: category.title,
                     onTap: () => Navigator.push(
                       context,

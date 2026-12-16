@@ -2,10 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
+import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/screens/azkar_page.dart';
 import 'package:ibad_al_rahmann/screens/muslim_azkar_screen.dart';
+import 'package:ibad_al_rahmann/screens/ruqyah_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ThemeData _theme(Brightness brightness) => ThemeData(
@@ -22,9 +26,12 @@ ThemeData _theme(Brightness brightness) => ThemeData(
 );
 
 Widget _app(Widget home, {Brightness brightness = Brightness.light}) {
-  return MaterialApp(
-    theme: _theme(brightness),
-    home: Directionality(textDirection: TextDirection.rtl, child: home),
+  return ScreenUtilInit(
+    designSize: const Size(430, 932),
+    builder: (_, child) => MaterialApp(
+      theme: _theme(brightness),
+      home: Directionality(textDirection: TextDirection.rtl, child: home),
+    ),
   );
 }
 
@@ -43,7 +50,7 @@ void main() {
     await CacheHelper.init();
   });
 
-  testWidgets('hub: app bar, 48dp tonal actions, list-tile categories', (
+  testWidgets('hub: app bar, 48dp tonal actions, 2x2 image grid', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -63,20 +70,57 @@ void main() {
       expect(button, findsOneWidget, reason: label);
       expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
     }
-    for (final title in [
-      'أذكار الصباح',
-      'أذكار المساء',
-      'الأذكار بعد الصلاة',
-      'الرقية الشرعية',
-    ]) {
-      final tile = find.ancestor(
-        of: find.text(title),
-        matching: find.byType(AppListTile),
+    final grid = tester.widget<GridView>(find.byType(GridView));
+    final delegate =
+        grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+    expect(delegate.crossAxisCount, 2);
+    expect(find.byType(AppImageCard), findsNWidgets(4));
+    const expectedImages = <String, String>{
+      'أذكار الصباح': AppImages.goldAzkarMorning,
+      'أذكار المساء': AppImages.goldAzkarEvening,
+      'الأذكار بعد الصلاة': AppImages.goldAzkarAfterPrayer,
+      'الرقية الشرعية': AppImages.goldAzkarRuqyah,
+    };
+    for (final entry in expectedImages.entries) {
+      final tile = find.byKey(ValueKey('azkar-${entry.key}'));
+      expect(tile, findsOneWidget, reason: entry.key);
+      expect(
+        tester.widget<AppImageCard>(tile).imagePath,
+        entry.value,
+        reason: entry.key,
       );
-      expect(tile, findsOneWidget, reason: title);
-      expect(tester.getSize(tile).height, greaterThanOrEqualTo(56));
+      expect(tester.getSize(tile).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(tile).height, greaterThanOrEqualTo(48));
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every azkar image tile navigates to its reader', (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final destinations = <String, Finder>{
+      'أذكار الصباح': find.byType(AzkarPage),
+      'أذكار المساء': find.byType(AzkarPage),
+      'الأذكار بعد الصلاة': find.byType(AzkarPage),
+      'الرقية الشرعية': find.byType(RuqyahScreen),
+    };
+    for (final entry in destinations.entries) {
+      await tester.pumpWidget(_app(const MuslimAzkarScreen()));
+      await tester.pumpAndSettle();
+      final tile = find.byKey(ValueKey('azkar-${entry.key}'));
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(entry.value, findsOneWidget, reason: entry.key);
+      expect(tester.takeException(), isNull, reason: entry.key);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
   });
 
   testWidgets('hub alerts sheet uses SegmentedButton modes', (tester) async {

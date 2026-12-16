@@ -28,6 +28,24 @@ class AppImages {
 
   static const verseFrame = imagesVerseFrame;
 
+  // Approved gold image tiles (Yousef, 2026-12-17). The السبحة tile
+  // deliberately keeps its pre-existing app image unchanged.
+  static const goldWorship = "assets/images/gold_worship.webp";
+  static const goldMushaf = "assets/images/gold_mushaf.webp";
+  static const goldAzkarMorning = "assets/images/gold_azkar_morning.webp";
+  static const goldAzkarEvening = "assets/images/gold_azkar_evening.webp";
+  static const goldAzkarAfterPrayer =
+      "assets/images/gold_azkar_after_prayer.webp";
+  static const goldAzkarRuqyah = "assets/images/gold_azkar_ruqyah.webp";
+  static const goldHubAzkar = "assets/images/gold_hub_azkar.webp";
+  static const existingTasbih =
+      "assets/images/pngtree-luxury-islamic-prayer-beads-macro-png-image_18712828.webp";
+  static const goldHubFasting = "assets/images/gold_hub_fasting.webp";
+  static const goldHubTimeForAllah =
+      "assets/images/gold_hub_time_for_allah.webp";
+  static const goldHubOccasions = "assets/images/gold_hub_occasions.webp";
+  static const goldHubSalawat = "assets/images/gold_hub_salawat.webp";
+
   // Lottie
   static const lottiesCircularIndicator =
       "assets/lotties/circular_indicator.json";

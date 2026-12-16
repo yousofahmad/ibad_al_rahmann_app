@@ -5,7 +5,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
-
 import 'package:flutter_svg/flutter_svg.dart'; // Import flutter_svg
 import 'package:adhan/adhan.dart';
 import 'package:hijri/hijri_calendar.dart';
@@ -401,6 +400,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     double? customIconSize,
     double textOffset = 0.0,
     bool hideTitle = false,
+    bool clipImage = false,
   }) {
     final double iconSize = customIconSize ?? 60.w;
     return GestureDetector(
@@ -433,6 +433,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       width: iconSize,
                       height: iconSize,
                       fit: BoxFit.contain,
+                    )
+                  : clipImage
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: Image.asset(
+                        imagePath,
+                        width: iconSize,
+                        height: iconSize,
+                        fit: BoxFit.contain,
+                      ),
                     )
                   : Image.asset(
                       imagePath,
@@ -857,11 +867,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     "القرآن الكريم",
                     FontAwesomeIcons.bookQuran.data,
                     const QuranScreen(),
-                    imagePath: Theme.of(context).brightness == Brightness.dark
-                        ? AppImages.sectionsQuranDark
-                        : AppImages.sectionsQuranLight,
-                    customIconSize: 75.w,
-                    textOffset: -10.0,
+                    // Approved gold Mushaf image (2026-12-17).
+                    imagePath: AppImages.goldMushaf,
+                    customIconSize: 72.w,
+                    clipImage: true,
                   ),
                   _buildGridItem(
                     "الأذكار",
@@ -884,6 +893,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     "عبادة",
                     Icons.mosque_rounded,
                     const WorshipHubScreen(),
+                    // Approved gold image tile, not an icon.
+                    imagePath: AppImages.goldWorship,
+                    customIconSize: 72.w,
+                    clipImage: true,
                   ),
                   _buildGridItem(
                     "القضاء",
