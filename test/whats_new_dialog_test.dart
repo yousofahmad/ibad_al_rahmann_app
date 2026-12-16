@@ -171,9 +171,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dark dialog is pure black and survives 320dp at 2x text', (
-    tester,
-  ) async {
+  testWidgets('dark dialog uses warm lifted card surface on pure-black page '
+      'and survives 320dp at 2x text', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -189,7 +188,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final dialog = tester.widget<Dialog>(find.byType(Dialog));
-    expect(dialog.backgroundColor, Colors.black);
+    // Cards theme (5213a985): dialog/card surface is the warm lifted
+    // tone with a bright gold frame; page backgrounds stay pure black.
+    expect(dialog.backgroundColor, const Color(0xFF171006));
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme!.scaffoldBackgroundColor, Colors.black);
     expect(find.text('ما الجديد في هذا التحديث'), findsOneWidget);
     expect(find.text('استكشف دليل مميزات التطبيق الشامل'), findsOneWidget);
     expect(find.text('متابعة واستخدام التطبيق'), findsOneWidget);
@@ -199,8 +202,10 @@ void main() {
   test('gold scheme pairs used by the dialog clear 4.5:1', () {
     for (final brightness in Brightness.values) {
       final scheme = _theme(brightness).colorScheme;
+      // Dialog surface: warm lifted card tone in dark (cards theme),
+      // not the pure-black page behind it.
       final background = brightness == Brightness.dark
-          ? Colors.black
+          ? const Color(0xFF171006)
           : scheme.surfaceContainerLowest;
       final pairs = <String, (Color, Color)>{
         'primary/background': (scheme.primary, background),
