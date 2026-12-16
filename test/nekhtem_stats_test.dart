@@ -105,6 +105,27 @@ void main() {
       expect(again.todayAyahs, 2);
     });
 
+    test('duplicate queued final ayah records once and wraps position once',
+        () async {
+      await CacheHelper.prefs.setString(
+        NekhtemStatsService.overlayReadQueueKey,
+        json.encode(['114_6', '114_6']),
+      );
+
+      final stats = await service.getStats();
+
+      expect(stats.todayAyahs, 1);
+      expect(stats.totalAyahs, 1);
+      expect(stats.khatmaCurrent, 1);
+      expect(await service.getCurrentPosition(), (1, 1));
+      expect(
+        CacheHelper.prefs.getString(
+          NekhtemStatsService.overlayReadQueueKey,
+        ),
+        isNull,
+      );
+    });
+
     test('week counts include yesterday but today counts only today',
         () async {
       const today = '2026-12-06';

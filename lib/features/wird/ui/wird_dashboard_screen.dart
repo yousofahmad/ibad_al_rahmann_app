@@ -357,10 +357,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
         ),
         body: Column(
           children: [
-            // نختم entry (Yousef, 2026-12-14): Nekhtem is a khatma read
+            // Ayah-on-unlock entry (Yousef, 2026-12-14): it is a khatma read
             // ayah-by-ayah on unlock, so its door sits here in the الورد
             // tab, above the khatmas — visible in every state (empty,
-            // one khatma, list). Settings keeps the same section too.
+            // one khatma, list). This is its only entry point.
             _buildNekhtemCard(context, isDark),
             Expanded(
               child: ValueListenableBuilder(
@@ -484,8 +484,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
     );
   }
 
-  /// نختم door in the الورد tab: opens [NekhtemScreen] (the same
-  /// settings section Settings shows — overlay enable, position,
+  /// Ayah-on-unlock door in the الورد tab: opens [NekhtemScreen]
+  /// (overlay enable, position,
   /// stats, downloads). Gold card matching this dashboard's style.
   Widget _buildNekhtemCard(BuildContext context, bool isDark) {
     return Padding(

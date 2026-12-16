@@ -3,16 +3,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/screens/widgets/nekhtem_settings_section.dart';
 
-/// آية عند فتح الهاتف.
+/// «آية عند فتح الهاتف».
 ///
-/// Nekhtem is the ayah overlay only (the «الحفظ والتسميع» screen was
-/// deleted 2026-12-11); everything it needs — overlay enable + time
-/// window, position, reciter/downloads, stats, tafsir, after-ayah
-/// behaviour — lives in [NekhtemSettingsSection], which lives ONLY here (removed from Settings 2026-12-16).
-/// This screen is the entry point from the الورد tab (Yousef,
-/// 2026-12-14: «نختم بقي شوفلها مكان تاني كويس ممكن تكون في خانة
-/// الورد»): Nekhtem is a khatma read ayah-by-ayah, so it sits with the
-/// Wird/khatma area instead of inside Settings.
+/// The feature is the ayah overlay only (the «الحفظ والتسميع» screen
+/// was deleted 2026-12-11); everything it needs — overlay enable +
+/// time window, position, reciter/downloads, stats, tafsir, after-ayah
+/// behaviour — lives in [NekhtemSettingsSection]. This screen is its
+/// only entry point, from the الورد اليومي tab (Yousef, 2026-12-16:
+/// remove it from Settings and keep it in الورد only).
 class NekhtemScreen extends StatelessWidget {
   const NekhtemScreen({super.key});
 

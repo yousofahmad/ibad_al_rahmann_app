@@ -914,7 +914,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   // «الحفظ والتسميع» tile removed 2026-12-11: Nekhtem is
                   // the ayah overlay only; its settings/stats/downloads
-                  // live in Settings («نختم — آية عند فتح الهاتف»).
+                  // live in the الورد اليومي tab («آية عند فتح الهاتف»).
                 ],
               ),
             ),

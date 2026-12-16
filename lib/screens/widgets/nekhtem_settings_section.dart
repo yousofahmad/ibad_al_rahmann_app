@@ -456,7 +456,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               MaterialPageRoute(builder: (_) => const NekhtemHelpScreen()),
             ),
             icon: const Icon(Icons.help_outline_rounded),
-            label: const Text('مساعدة وأسئلة شائعة'),
+            label: const Text('مساعدة وأسئلة شائعة عن آية عند فتح الهاتف'),
           ),
         ],
       ),

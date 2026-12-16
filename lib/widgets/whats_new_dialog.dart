@@ -322,7 +322,7 @@ class _WhatsNewEntry {
 
 const List<_WhatsNewGroup> _groups = [
   _WhatsNewGroup(
-    title: 'المصحف والورد ونختم',
+    title: 'المصحف والورد وآية عند فتح الهاتف',
     icon: Icons.menu_book_rounded,
     entries: [
       _WhatsNewEntry(
@@ -363,9 +363,9 @@ const List<_WhatsNewGroup> _groups = [
       ),
       _WhatsNewEntry(
         icon: Icons.lock_open_rounded,
-        title: 'نختم: آية عند فتح الهاتف',
+        title: 'آية عند فتح الهاتف',
         description:
-            'تظهر آية من وردك عند فتح الشاشة، مع تشغيلها، والتراجع خلال ثوانٍ بعد التعليم، واختيار وقت الظهور والتفسير، واتباع نافذة الآية لثيم التطبيق.',
+            'تظهر آية من وردك عند فتح الشاشة، مع تشغيلها، وتسجيلها فورًا عند الضغط على ✓، واختيار وقت الظهور والتفسير، واتباع نافذة الآية لثيم التطبيق.',
       ),
       _WhatsNewEntry(
         icon: Icons.record_voice_over_rounded,

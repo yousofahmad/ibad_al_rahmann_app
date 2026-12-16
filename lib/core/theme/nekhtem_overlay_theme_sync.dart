@@ -65,7 +65,7 @@ class NekhtemOverlayThemeSync {
       'muted_text': scheme.onSurfaceVariant,
       // Border + ✓ ring.
       'accent': scheme.primary,
-      // Reference line, chevrons, tafsir book, «لاحقًا» icon, undo text.
+      // Reference line, chevrons, tafsir book and «لاحقًا» icon.
       'reference': scheme.primary,
       'play_bg': scheme.primary,
       'on_play': scheme.onPrimary,

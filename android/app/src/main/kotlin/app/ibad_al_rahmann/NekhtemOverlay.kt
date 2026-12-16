@@ -30,12 +30,13 @@ import org.json.JSONArray
 import java.util.Calendar
 
 /**
- * NekhtemOverlay — أوفرلاي آية الحفظ (على طريقة نختم) Native Kotlin Overlay.
+ * NekhtemOverlay — «آية عند فتح الهاتف» Native Kotlin Overlay.
  *
  * Redesign approved by Yousef 2026-12-11 (decisions 2026-12-10 + the
- * safety package). The «الحفظ والتسميع» screen is DELETED: Nekhtem is
- * this overlay only; stats, reciter download, the time window and the
- * tafsir book live in Settings (NekhtemSettingsSection).
+ * safety package). The «الحفظ والتسميع» screen is DELETED: the feature
+ * is this overlay only; stats, reciter download, the time window and
+ * the tafsir book live behind the الورد اليومي entry
+ * (NekhtemSettingsSection).
  *
  * Mechanism (unchanged): WindowManager + TYPE_APPLICATION_OVERLAY +
  * FLAG_SHOW_WHEN_LOCKED + SYSTEM_ALERT_WINDOW + arm-while-screen-off /
@@ -61,10 +62,18 @@ import java.util.Calendar
  *     the overlay never fails because of a theme. Border 2dp,
  *     radius 28dp. The ✓ button stays green (status colour) and the
  *     logo stays gold in every theme.
- *   - App logo top-centre (~40dp). `drawable/logo.png` is a gold circle
- *     with «عباد الرحمن» gold calligraphy on TRANSPARENT background
- *     (measured 2026-12-11: 0 opaque near-white pixels) — the name IS
- *     the logo, so it is used directly, no transparent variant needed.
+ *   - Compact action row at the very top (Yousef, 2026-12-16: buttons
+ *     at the top and small, like the original app): three circular
+ *     ICON-ONLY buttons (no text, no ✕ — cancelled): ▶ play 40dp
+ *     theme-accent fill, ✓ 44dp green 0xFF2E7D32 (status colour,
+ *     every theme) with a theme-accent ring, «لاحقًا» 40dp
+ *     clock-with-curved-arrow on translucent theme accent. Arabic
+ *     contentDescription on every button.
+ *   - App logo below the action row (~40dp). `drawable/logo.png` is a
+ *     gold circle with «عباد الرحمن» gold calligraphy on TRANSPARENT
+ *     background (measured 2026-12-11: 0 opaque near-white pixels) —
+ *     the name IS the logo, so it is used directly, no transparent
+ *     variant needed.
  *   - One theme-accent reference line «سورة X • آية N» with ‹ ›
  *     chevrons at its ends (44×44dp touch targets) for browsing
  *     without marking read.
@@ -75,23 +84,16 @@ import java.util.Calendar
  *   - Optional tafsir line (only when `nekhtem_show_tafsir` is on and
  *     Dart wrote `nekhtem_current_tafsir_text` from the selected /
  *     downloaded book), muted, under a transparent hairline.
- *   - Three circular ICON-ONLY buttons (no text, no ✕ — cancelled):
- *     ▶ play 56dp theme-accent fill, ✓ hero 60dp green 0xFF2E7D32
- *     (status colour, every theme) with a theme-accent ring, «لاحقًا»
- *     56dp clock-with-curved-arrow on translucent theme accent.
- *     Arabic contentDescription on every button.
  *   - The theme accent appears in two carriers only: the card border
  *     and the ✓ ring (the reference line is accent text; the divider
  *     is a hairline).
  *
- * Safety (2026-12-11):
- *   - ✓ does NOT record immediately: the card flips to a «تم ✓» state
- *     with a «تراجع» (undo) button for 3 seconds. Undo cancels the
- *     recording and returns to the same ayah; no undo → the read is
- *     recorded and the position advances, exactly as before. The
- *     pending-overlay record is cleared only on commit, so process
- *     death inside the 3 seconds records nothing and the same ayah
- *     re-shows next unlock (safe failure).
+ * Safety:
+ *   - ✓ records IMMEDIATELY (Yousef, 2026-12-16: no confirm state, no
+ *     delay): one tap queues the read once, advances the position
+ *     once (wrapping 114:6 → 1:1), clears the pending-overlay record
+ *     and dismisses. A re-entry guard makes a queued double tap a
+ *     no-op, so the ayah can never advance twice.
  *   - The play button has visual states — loading (spinner), playing
  *     (pause icon; tap stops), error (red ring + Toast
  *     «تعذّر تشغيل الصوت»). Silence is forbidden: Dart forwards player
@@ -166,8 +168,9 @@ object NekhtemOverlay {
 
     private const val TAG = "NekhtemOverlay"
 
-    /** How long the «تم ✓ / تراجع» state stays before the read commits. */
-    private const val UNDO_WINDOW_MS = 3000L
+    /** Compact top action-row sizes (Yousef, 2026-12-16). */
+    private const val ACTION_BUTTON_SIZE_DP = 40
+    private const val READ_BUTTON_SIZE_DP = 44
 
     /** Play loading longer than this with no Dart answer = error state. */
     private const val PLAY_LOADING_TIMEOUT_MS = 25_000L
@@ -179,9 +182,13 @@ object NekhtemOverlay {
 
     // ─── Live card state (main thread only) ──────────────────────────────────
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var mainContentView: View? = null
-    private var confirmContentView: View? = null
-    private var pendingCommit: Runnable? = null
+
+    /**
+     * Set synchronously by the first ✓ tap on a shown card. It stays set
+     * after dismissal until the next card is built, so a queued second
+     * tap on the detached button cannot record/advance again.
+     */
+    private var readCommitStarted: Boolean = false
     private var playButtonView: FrameLayout? = null
     private var playIconView: ImageView? = null
     private var playSpinnerView: ProgressBar? = null
@@ -363,7 +370,7 @@ object NekhtemOverlay {
         }
     }
 
-    /** Accent at 0x33 alpha (translucent fill for «لاحقًا» / undo). */
+    /** Accent at 0x33 alpha (translucent fill for «لاحقًا»). */
     private fun softColor(color: Int): Int =
         (color and 0x00FFFFFF) or 0x33000000
 
@@ -580,14 +587,8 @@ object NekhtemOverlay {
             mainHandler.post { dismiss(context) }
             return
         }
-        // A pending ✓ commit belongs to the card being dismissed; if the
-        // card goes away for any reason other than the commit itself,
-        // the read must NOT be recorded behind the user's back.
-        cancelPendingCommit()
         cancelPlayTimeout()
         playState = "idle"
-        mainContentView = null
-        confirmContentView = null
         playButtonView = null
         playIconView = null
         playSpinnerView = null
@@ -690,15 +691,58 @@ object NekhtemOverlay {
                     setPadding(dpToPx(dm, 20), dpToPx(dm, 16), dpToPx(dm, 20), dpToPx(dm, 16))
                 }
 
-                // Main content (logo / reference / ayah / buttons). Hidden
-                // while the «تم ✓ / تراجع» confirm state is up.
+                // Main content: compact action row first, then logo /
+                // reference / ayah (+ optional tafsir).
                 val mainContent = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                 }
+                readCommitStarted = false
 
-                // Logo top-centre (~40dp). logo.png already has a
-                // transparent background with the name in the artwork.
+                // Three small circular icon-only buttons at the TOP:
+                // ▶ / ✓ / لاحقًا. RTL row order: play first (right),
+                // ✓ centre, later last. ✓ stays green in every theme
+                // (status colour); only its ring follows the accent.
+                val buttonsRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                }
+                val playBtn = buildCircleButton(
+                    context, ACTION_BUTTON_SIZE_DP, palette.playBg, null,
+                    R.drawable.ic_nekhtem_play, "تشغيل الآية", palette.onPlay,
+                )
+                val readBtn = buildCircleButton(
+                    context, READ_BUTTON_SIZE_DP, 0xFF2E7D32.toInt(), palette.accent,
+                    R.drawable.ic_nekhtem_check, "قرأت الآية", Color.WHITE,
+                )
+                val laterBtn = buildCircleButton(
+                    context, ACTION_BUTTON_SIZE_DP, softColor(palette.accent), null,
+                    R.drawable.ic_nekhtem_later, "لاحقًا", palette.reference,
+                )
+                playButtonView = playBtn
+                playIconView = playBtn.getChildAt(0) as? ImageView
+                playSpinnerView = playBtn.getChildAt(1) as? ProgressBar
+                playState = "idle"
+                buttonsRow.addView(playBtn)
+                buttonsRow.addView(readBtn, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply {
+                    marginStart = dpToPx(dm, 10)
+                    marginEnd = dpToPx(dm, 10)
+                })
+                buttonsRow.addView(laterBtn)
+                mainContent.addView(
+                    buttonsRow,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply { bottomMargin = dpToPx(dm, 8) },
+                )
+
+                // Logo below the action row (~40dp). logo.png already
+                // has a transparent background with the name in the
+                // artwork.
                 val logoView = ImageView(context).apply {
                     setImageResource(R.drawable.logo)
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -827,104 +871,7 @@ object NekhtemOverlay {
                     ),
                 )
 
-                // Three circular icon-only buttons: ▶ / ✓ hero / لاحقًا.
-                // RTL row order: play first (right), ✓ centre, later last.
-                val buttonsRow = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                }
-                val playBtn = buildCircleButton(
-                    context, 56, palette.playBg, null,
-                    R.drawable.ic_nekhtem_play, "تشغيل الآية", palette.onPlay,
-                )
-                // ✓ stays green in every theme (status colour); only
-                // its ring follows the theme accent.
-                val readBtn = buildCircleButton(
-                    context, 60, 0xFF2E7D32.toInt(), palette.accent,
-                    R.drawable.ic_nekhtem_check, "قرأت الآية", Color.WHITE,
-                )
-                val laterBtn = buildCircleButton(
-                    context, 56, softColor(palette.accent), null,
-                    R.drawable.ic_nekhtem_later, "لاحقًا", palette.reference,
-                )
-                playButtonView = playBtn
-                playIconView = playBtn.getChildAt(0) as? ImageView
-                playSpinnerView = playBtn.getChildAt(1) as? ProgressBar
-                playState = "idle"
-                buttonsRow.addView(playBtn)
-                buttonsRow.addView(readBtn, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply {
-                    marginStart = dpToPx(dm, 16)
-                    marginEnd = dpToPx(dm, 16)
-                })
-                buttonsRow.addView(laterBtn)
-                mainContent.addView(
-                    buttonsRow,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { topMargin = dpToPx(dm, 16) },
-                )
                 card.addView(mainContent)
-                mainContentView = mainContent
-
-                // Confirm content: «تم ✓» + تراجع (undo), shown for 3s
-                // after ✓ before the read commits.
-                val confirmContent = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    visibility = View.GONE
-                    setPadding(0, dpToPx(dm, 8), 0, dpToPx(dm, 8))
-                }
-                val confirmIcon = ImageView(context).apply {
-                    setImageResource(R.drawable.ic_nekhtem_check)
-                    setColorFilter(0xFF2E7D32.toInt())
-                    contentDescription = "تم تسجيل القراءة"
-                }
-                confirmContent.addView(
-                    confirmIcon,
-                    LinearLayout.LayoutParams(dpToPx(dm, 44), dpToPx(dm, 44)),
-                )
-                confirmContent.addView(TextView(context).apply {
-                    text = "تم تسجيل القراءة ✓"
-                    textSize = 17f
-                    gravity = Gravity.CENTER
-                    setTextColor(palette.ayahText)
-                    typeface = Typeface.DEFAULT_BOLD
-                    setPadding(0, dpToPx(dm, 10), 0, dpToPx(dm, 4))
-                })
-                confirmContent.addView(TextView(context).apply {
-                    text = "سورة $surahName • آية $ayahNumber"
-                    textSize = 13f
-                    gravity = Gravity.CENTER
-                    setTextColor(palette.reference)
-                })
-                val undoBtn = TextView(context).apply {
-                    text = "تراجع"
-                    textSize = 16f
-                    gravity = Gravity.CENTER
-                    setTextColor(palette.reference)
-                    typeface = Typeface.DEFAULT_BOLD
-                    contentDescription = "تراجع عن تسجيل القراءة"
-                    background = GradientDrawable().apply {
-                        setColor(softColor(palette.accent))
-                        cornerRadius = 24f * dm.density
-                    }
-                    setPadding(dpToPx(dm, 32), dpToPx(dm, 12), dpToPx(dm, 32), dpToPx(dm, 12))
-                    isClickable = true
-                    isFocusable = true
-                }
-                confirmContent.addView(
-                    undoBtn,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { topMargin = dpToPx(dm, 14) },
-                )
-                card.addView(confirmContent)
-                confirmContentView = confirmContent
 
                 playBtn.setOnClickListener { onPlayPressed(context, ref) }
                 readBtn.setOnClickListener { onReadPressed(context, ref) }
@@ -937,7 +884,6 @@ object NekhtemOverlay {
                 }
                 prevBtn.setOnClickListener { navigate(context, ref, -1) }
                 nextBtn.setOnClickListener { navigate(context, ref, +1) }
-                undoBtn.setOnClickListener { onUndoPressed(context, ref) }
 
                 val lType = overlayLayerType()
 
@@ -1017,40 +963,21 @@ object NekhtemOverlay {
         }
     }
 
-    // ─── ✓ قرأت + تراجع (undo) ────────────────────────────────────────────────
+    // ─── ✓ قرأت (immediate commit) ───────────────────────────────────
     /**
-     * ✓ pressed: flip the card to the «تم ✓ / تراجع» state for
-     * [UNDO_WINDOW_MS]. Nothing is recorded yet — the commit runnable
-     * does the recording + advance when the window expires, and
-     * «تراجع» cancels it. The pending-overlay record stays armed until
-     * commit, so process death inside the window records nothing.
+     * ✓ pressed: record and advance IMMEDIATELY (Yousef, 2026-12-16 —
+     * no confirm state and no delay). [readCommitStarted] is set
+     * synchronously before any work, so a queued double tap on the
+     * detached button cannot queue or advance a second time. It is
+     * reset only when the next card is built in [show].
      */
     private fun onReadPressed(context: Context, ref: AyahRef) {
-        if (pendingCommit != null) return // already in the confirm state
-        mainContentView?.visibility = View.GONE
-        confirmContentView?.visibility = View.VISIBLE
-        val commit = Runnable {
-            pendingCommit = null
-            onReadCommit(context, ref)
-        }
-        pendingCommit = commit
-        mainHandler.postDelayed(commit, UNDO_WINDOW_MS)
-        NativeLogger.log(context, "$TAG: ${ref.position} ✓ pressed — undo window ${UNDO_WINDOW_MS}ms")
+        if (readCommitStarted) return
+        readCommitStarted = true
+        onReadCommit(context, ref)
     }
 
-    private fun onUndoPressed(context: Context, ref: AyahRef) {
-        cancelPendingCommit()
-        confirmContentView?.visibility = View.GONE
-        mainContentView?.visibility = View.VISIBLE
-        NativeLogger.log(context, "$TAG: ${ref.position} undo — nothing recorded, same ayah")
-    }
-
-    private fun cancelPendingCommit() {
-        pendingCommit?.let { mainHandler.removeCallbacks(it) }
-        pendingCommit = null
-    }
-
-    /** The ✓ commit: record the read, advance, dismiss (incumbent behaviour). */
+    /** The ✓ commit: record the read once, advance once, dismiss. */
     private fun onReadCommit(context: Context, ref: AyahRef) {
         // Resolution: the ayah is read — the pending-overlay record (and
         // the watchdog with it) is done.
