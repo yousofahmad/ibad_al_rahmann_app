@@ -14,6 +14,7 @@ import 'mushaf_format_picker.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/share_helper.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 
 // To access scaffoldMessengerKey
 
@@ -644,6 +645,17 @@ class _PageActionBarState extends State<PageActionBar>
     MushafFormatPicker.show(context);
   }
 
+  /// Personal Mushaf (mistake marking modes + students + sharing) —
+  /// reachable from every mushaf surface that shows this bar (full,
+  /// wird, Kahf, isolated wird), not only from the worship hub.
+  void _onOpenPersonalMushaf() {
+    if (_isBusy) return;
+    widget.onDismiss();
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const MushafModesScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).primaryColor;
@@ -713,6 +725,14 @@ class _PageActionBarState extends State<PageActionBar>
                         icon: Icons.auto_stories_outlined,
                         label: 'تنسيقات المصحف',
                         onTap: _onOpenFormats,
+                        isEnabled: !_isBusy,
+                        color: onBar,
+                      ),
+                      _divider(onBarSubtle),
+                      _ActionButton(
+                        icon: Icons.flag_rounded,
+                        label: 'المصحف الشخصي',
+                        onTap: _onOpenPersonalMushaf,
                         isEnabled: !_isBusy,
                         color: onBar,
                       ),

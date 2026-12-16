@@ -13,6 +13,7 @@ import '../../../../../core/helpers/extensions/int_extensions.dart';
 import '../../../../../core/theme/theme_manager/theme_cubit.dart';
 import '../menus/verse_overlay_widget.dart';
 import '../../../../../services/mushaf_mistake_service.dart';
+import '../../../../../models/mistake_model.dart';
 import '../components/header_widget.dart';
 import '../../quran_hizb_data.dart';
 import '../components/basmallah.dart';
@@ -233,13 +234,42 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
     VersePlayerCubit playerCubit,
     QuranWord word,
   ) async {
-    // An active verse audio session owns taps until it is explicitly ended.
-    // This also covers paused/hidden player UI; do not open another verse menu.
-    if (playerCubit.hasAudioSession ||
-        word.suraNumber == null ||
+    if (word.suraNumber == null ||
         word.ayahNumber == null ||
         word.suraNumber == 0 ||
         word.ayahNumber == 0) {
+      return;
+    }
+    // Wird/Kahf reading is tasmie' by default; plain mushaf is reading.
+    var defaultMistakeContext = MistakeContext.reading;
+    try {
+      final quranState = context.read<QuranCubit>().state;
+      if (quranState.isWirdMode || quranState.isKahfMode) {
+        defaultMistakeContext = MistakeContext.recitation;
+      }
+    } catch (_) {
+      // No QuranCubit ancestor (export capture) — keep reading.
+    }
+    // An active verse audio session owns taps until it is explicitly ended.
+    // This also covers paused/hidden player UI; do not open another verse
+    // menu. Exception (Personal Mushaf, 2026-12-16): marking a mistake
+    // during tasmie'/listening must work across the whole mushaf, so a
+    // long-press with a marking mode on opens ONLY the mistake editor —
+    // it never calls setVerse, so the audio session is untouched.
+    if (playerCubit.hasAudioSession) {
+      if (MushafMistakeService.isInitialized &&
+          MushafMistakeService.isMarkingEnabled &&
+          MushafMistakeService.isWordMarkable(
+            surah: word.suraNumber!,
+            ayah: word.ayahNumber!,
+            position: word.position,
+          )) {
+        await MistakeEditorSheet.show(
+          context,
+          word: word,
+          defaultContext: defaultMistakeContext,
+        );
+      }
       return;
     }
 
@@ -281,6 +311,7 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
                     // Personal Mushaf: pass the word identity (position /
                     // wordId) so the sheet can offer "علّم خطأ" for it.
                     word: word,
+                    defaultMistakeContext: defaultMistakeContext,
                   ),
                 ),
               ],

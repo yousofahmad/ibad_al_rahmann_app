@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
+import 'package:ibad_al_rahmann/screens/widgets/mistakes_share_actions.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 
 /// شاشة أوضاع المصحف الشخصي.
@@ -259,6 +260,25 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 8),
+          const Text(
+            'مشاركة الأخطاء بين المعلم والطالب',
+            style: TextStyle(
+              fontFamily: 'cairo',
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'شارك ملف أخطاء طالب (أو أخطاءك) بأي تطبيق مراسلة، '
+            'وعند الاستيراد تُدمج الأخطاء الجديدة فقط — الموجود لا يُمسح أبدًا.',
+            style: TextStyle(fontFamily: 'cairo', fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          const MistakesShareButtons(),
         ],
       ),
     );

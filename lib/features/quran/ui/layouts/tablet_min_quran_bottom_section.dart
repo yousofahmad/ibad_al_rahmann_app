@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cu
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/bookmark_widget/bookmarks_dialog.dart';
 import '../widgets/menus/single_tap_menu.dart';
+import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 
 class TabletMinQuranBottomSection extends StatelessWidget {
   const TabletMinQuranBottomSection({super.key});
@@ -79,6 +80,30 @@ class TabletMinQuranBottomSection extends StatelessWidget {
               style: context.headlineLarge.copyWith(fontSize: 30),
             );
           },
+        ),
+        GestureDetector(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MushafModesScreen()),
+            );
+          },
+          child: Semantics(
+            button: true,
+            label: 'المصحف الشخصي — تعليم الأخطاء',
+            child: Container(
+              width: 75,
+              height: 75,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: context.surfaceColor,
+              ),
+              child: const Icon(
+                Icons.flag_rounded,
+                color: Colors.white,
+                size: 50,
+              ),
+            ),
+          ),
         ),
         GestureDetector(
           onTap: () {

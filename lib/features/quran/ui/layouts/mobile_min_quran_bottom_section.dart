@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/features/quran/ui/quran_hizb_data.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/optional_mushaf_hizb_data.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/single_tap_menu.dart';
+import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MobileMinQuranBottomSection extends StatelessWidget {
@@ -133,6 +134,32 @@ class MobileMinQuranBottomSection extends StatelessWidget {
                 ],
               );
             },
+          ),
+          GestureDetector(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const MushafModesScreen(),
+                ),
+              );
+            },
+            child: Semantics(
+              button: true,
+              label: 'المصحف الشخصي — تعليم الأخطاء',
+              child: Container(
+                width: 50.h,
+                height: 50.h,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: primaryColor,
+                ),
+                child: Icon(
+                  Icons.flag_rounded,
+                  color: iconColor,
+                  size: 30.sp,
+                ),
+              ),
+            ),
           ),
           GestureDetector(
             onTap: () {

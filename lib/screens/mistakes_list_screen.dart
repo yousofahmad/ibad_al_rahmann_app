@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cu
 import 'package:ibad_al_rahmann/features/quran/ui/quran_screen.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
+import 'package:ibad_al_rahmann/screens/widgets/mistakes_share_actions.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:quran/quran.dart' as quran;
 
@@ -223,6 +224,16 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
           style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: 'مشاركة ملف الأخطاء',
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => shareMistakesFile(context),
+          ),
+          IconButton(
+            tooltip: 'استيراد ملف أخطاء',
+            icon: const Icon(Icons.file_download_rounded),
+            onPressed: () => importMistakesFile(context),
+          ),
           IconButton(
             tooltip: 'أوضاع المصحف الشخصي',
             icon: const Icon(Icons.tune_rounded),
