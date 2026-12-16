@@ -23,6 +23,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1252,17 +1253,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF000000) : Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.35)
-              : Colors.black12,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(14.r),
       child: Material(
         color: Colors.transparent,
         child: ListTile(
@@ -1717,27 +1710,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 8.h),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF000000) : Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-              : Colors.black12,
-          width: 1.0.w,
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 5.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+      borderRadius: BorderRadius.circular(12.r),
       child: Material(
         color: Colors.transparent,
         child: ListTile(

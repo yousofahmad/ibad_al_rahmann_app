@@ -95,7 +95,53 @@ class AppThemes {
       brightness: Brightness.light,
       onPrimary: Colors.white,
       onSecondary: Colors.black,
+      // Bright gold family, a step deeper than dark but never dark
+      // or orange (Yousef 2026-12-17).
+      secondaryContainer: const Color(0xFFF5E6B8),
+      onSecondaryContainer: const Color(0xFF4A3608),
+      tertiaryContainer: const Color(0xFFF5E6B8),
+      onTertiaryContainer: const Color(0xFF4A3608),
+      outline: const Color(0xFFC9A84C),
+      outlineVariant: const Color(0xFFC9A84C),
     ),
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      modalBackgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+      ),
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+      ),
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      indicatorColor: Color(0xFFF5E6B8),
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0x66C9A84C)),
     textTheme: TextTheme(
       headlineLarge: AppStyles.style24u.copyWith(color: Colors.black),
       headlineMedium: AppStyles.style22u.copyWith(color: Colors.black),
@@ -171,27 +217,35 @@ class AppThemes {
       surfaceContainer: Colors.black,
       surfaceContainerHigh: Colors.black,
       surfaceContainerHighest: Colors.black,
-      secondaryContainer: const Color(0xFF624000),
-      onSecondaryContainer: const Color(0xFFFFDDB2),
-      tertiaryContainer: const Color(0xFF624000),
-      onTertiaryContainer: const Color(0xFFFFDDB2),
-      outlineVariant: const Color(0xFF4A3A1E),
+      // Bright metallic-gold family (Yousef 2026-12-17): the old
+      // orange-brown containers (#624000) and dark-brown outline
+      // (#4A3A1E) are gone. Containers are bright gold with dark
+      // text (7.8:1); outline is the frame gradient's mid stop.
+      secondaryContainer: const Color(0xFFC9A84C),
+      onSecondaryContainer: const Color(0xFF241503),
+      tertiaryContainer: const Color(0xFFC9A84C),
+      onTertiaryContainer: const Color(0xFF241503),
+      outline: const Color(0xFFE9CE85),
+      outlineVariant: const Color(0xFFD9B96A),
     ),
+    // Cards carry the lifted warm inner tone (#171006, brighter per
+    // Yousef — not gloomy) inside a bright gold frame; shared
+    // GoldCard adds the gradient frame + inner glow where used.
     cardTheme: CardThemeData(
-      color: Colors.black,
+      color: const Color(0xFF171006),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFF4A3A1E)),
+        side: const BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
     dialogTheme: const DialogThemeData(
-      backgroundColor: Colors.black,
+      backgroundColor: Color(0xFF171006),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
-        side: BorderSide(color: Color(0xFF4A3A1E)),
+        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -200,7 +254,7 @@ class AppThemes {
       modalBackgroundColor: Colors.black,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFF4A3A1E)),
+        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
     drawerTheme: const DrawerThemeData(
@@ -208,22 +262,22 @@ class AppThemes {
       surfaceTintColor: Colors.transparent,
     ),
     popupMenuTheme: const PopupMenuThemeData(
-      color: Colors.black,
+      color: Color(0xFF171006),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        side: BorderSide(color: Color(0xFF4A3A1E)),
+        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Color(0xFF624000),
+      indicatorColor: Color(0xFFC9A84C),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: Colors.black,
     ),
-    dividerTheme: const DividerThemeData(color: Color(0xFF4A3A1E)),
+    dividerTheme: const DividerThemeData(color: Color(0x59D9B96A)),
     listTileTheme: const ListTileThemeData(tileColor: Colors.black),
     expansionTileTheme: const ExpansionTileThemeData(
       backgroundColor: Colors.black,
@@ -238,7 +292,7 @@ class AppThemes {
       ),
       checkmarkColor: MetallicGold.onGold,
       disabledColor: Colors.black,
-      side: const BorderSide(color: Color(0xFF4A3A1E)),
+      side: const BorderSide(color: Color(0xFFD9B96A)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -246,31 +300,31 @@ class AppThemes {
       fillColor: Colors.black,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF4A3A1E)),
+        borderSide: const BorderSide(color: Color(0xFFD9B96A)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF4A3A1E)),
+        borderSide: const BorderSide(color: Color(0xFFD9B96A)),
       ),
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
-            ? const Color(0xFF624000)
+            ? const Color(0xFFC9A84C)
             : Colors.black,
       ),
-      trackOutlineColor: WidgetStateProperty.all(const Color(0xFF4A3A1E)),
+      trackOutlineColor: WidgetStateProperty.all(const Color(0xFFD9B96A)),
     ),
-    sliderTheme: const SliderThemeData(inactiveTrackColor: Color(0xFF4A3A1E)),
+    sliderTheme: const SliderThemeData(inactiveTrackColor: Color(0xFF7A5E28)),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      linearTrackColor: Color(0xFF4A3A1E),
-      circularTrackColor: Color(0xFF4A3A1E),
+      linearTrackColor: Color(0xFF7A5E28),
+      circularTrackColor: Color(0xFF7A5E28),
     ),
     snackBarTheme: const SnackBarThemeData(
-      backgroundColor: Colors.black,
+      backgroundColor: Color(0xFF171006),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        side: BorderSide(color: Color(0xFF4A3A1E)),
+        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),

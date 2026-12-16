@@ -80,40 +80,50 @@ void main() {
     await tester.runAsync(quran.close);
   });
 
-  testWidgets('gold dark surfaces are pure black, no grey fills', (
-    tester,
-  ) async {
-    await pumpScreenUtil(tester);
-    final theme = AppThemes.goldDark;
-    final scheme = theme.colorScheme;
-    for (final surface in [
-      scheme.surface,
-      scheme.surfaceDim,
-      scheme.surfaceBright,
-      scheme.surfaceContainerLowest,
-      scheme.surfaceContainerLow,
-      scheme.surfaceContainer,
-      scheme.surfaceContainerHigh,
-      scheme.surfaceContainerHighest,
-      theme.scaffoldBackgroundColor,
-      theme.cardTheme.color!,
-      theme.dialogTheme.backgroundColor!,
-      theme.bottomSheetTheme.backgroundColor!,
-      theme.drawerTheme.backgroundColor!,
-      theme.popupMenuTheme.color!,
-      theme.navigationBarTheme.backgroundColor!,
-      theme.bottomNavigationBarTheme.backgroundColor!,
-      theme.listTileTheme.tileColor!,
-      theme.chipTheme.backgroundColor!,
-      theme.chipTheme.disabledColor!,
-      theme.inputDecorationTheme.fillColor!,
-      theme.snackBarTheme.backgroundColor!,
-    ]) {
-      expect(surface, Colors.black);
-    }
-    // Tonal/selected fills are gold tint, dividers gold-blend border.
-    expect(scheme.secondaryContainer, scheme.primaryContainer);
-    expect(scheme.tertiaryContainer, scheme.primaryContainer);
-    expect(theme.dividerTheme.color, scheme.outlineVariant);
-  });
+  testWidgets(
+    'gold dark page pure black, cards warm glow, bright gold frames',
+    (tester) async {
+      await pumpScreenUtil(tester);
+      final theme = AppThemes.goldDark;
+      final scheme = theme.colorScheme;
+      // Page/surface roles stay pure black, no grey fills (Yousef
+      // 2026-12-15). Cards/dialogs/menus carry the lifted warm inner
+      // tone inside a bright gold frame (Yousef 2026-12-17: brighter
+      // inner glow, not gloomy; no orange/dark-brown tones).
+      for (final surface in [
+        scheme.surface,
+        scheme.surfaceDim,
+        scheme.surfaceBright,
+        scheme.surfaceContainerLowest,
+        scheme.surfaceContainerLow,
+        scheme.surfaceContainer,
+        scheme.surfaceContainerHigh,
+        scheme.surfaceContainerHighest,
+        theme.scaffoldBackgroundColor,
+        theme.bottomSheetTheme.backgroundColor!,
+        theme.drawerTheme.backgroundColor!,
+        theme.navigationBarTheme.backgroundColor!,
+        theme.bottomNavigationBarTheme.backgroundColor!,
+        theme.listTileTheme.tileColor!,
+        theme.chipTheme.backgroundColor!,
+        theme.chipTheme.disabledColor!,
+        theme.inputDecorationTheme.fillColor!,
+      ]) {
+        expect(surface, Colors.black);
+      }
+      for (final warm in [
+        theme.cardTheme.color!,
+        theme.dialogTheme.backgroundColor!,
+        theme.popupMenuTheme.color!,
+        theme.snackBarTheme.backgroundColor!,
+      ]) {
+        expect(warm, const Color(0xFF171006));
+      }
+      // Bright metallic-gold family replaces #624000 / #4A3A1E.
+      expect(scheme.secondaryContainer, const Color(0xFFC9A84C));
+      expect(scheme.tertiaryContainer, const Color(0xFFC9A84C));
+      expect(scheme.outlineVariant, const Color(0xFFD9B96A));
+      expect(theme.dividerTheme.color, const Color(0x59D9B96A));
+    },
+  );
 }

@@ -50,20 +50,23 @@ abstract final class AppSurface {
   static Color sheet(ColorScheme scheme) =>
       _isDark(scheme) ? Colors.black : scheme.surfaceContainerLow;
 
-  /// Card background: pure black in dark (use [border] to distinguish).
+  /// Card background: lifted warm inner tone in dark (#171006 —
+  /// brighter inner glow per Yousef 2026-12-17, not gloomy pure
+  /// black; page backgrounds stay pure black), white in light.
+  /// Shared GoldCard adds the full inner gradient + glow.
   static Color card(ColorScheme scheme) =>
-      _isDark(scheme) ? Colors.black : scheme.surfaceContainerLowest;
+      _isDark(scheme) ? const Color(0xFF171006) : Colors.white;
 
   /// Tonal fill: subtle primary/gold tint in both modes (never grey).
   static Color tonal(ColorScheme scheme) => scheme.primaryContainer;
 
-  /// Border that separates a black card/sheet/button from the black
-  /// page behind it: primary at low alpha in dark, outlineVariant in
-  /// light.
+  /// Bright metallic-gold border that separates a card/sheet/button
+  /// from the page behind it (Yousef 2026-12-17: bright gold frame,
+  /// never dark/orange). Solid fallback for the GoldCard gradient
+  /// frame (#F7E2A4 → #E9CE85 → #D9B96A dark).
   static BorderSide border(ColorScheme scheme) => BorderSide(
-    color: _isDark(scheme)
-        ? scheme.primary.withValues(alpha: 0.35)
-        : scheme.outlineVariant,
+    color: _isDark(scheme) ? const Color(0xFFE9CE85) : const Color(0xFFC9A84C),
+    width: 1.5,
   );
 }
 

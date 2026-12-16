@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 /// Gold image tile used by the «عبادة» hub and the azkar hub.
 ///
 /// Yousef approved the artwork before integration (2026-12-17): the
 /// destination is represented by an image, not an icon, and the label
-/// remains UI text below the artwork. Keeping the label on the card's
-/// pure-black panel makes its contrast independent of the artwork:
-/// white on black is 21:1 and the pale-gold subtitle also clears the
-/// 4.5:1 floor. The same black-and-gold tile is used in light mode,
-/// while the page behind it follows the app theme.
+/// remains UI text below the artwork. The tile sits in a [GoldCard]:
+/// bright metallic-gold frame with complete corners (the old square
+/// title panel clipped the frame at the bottom corners — content is
+/// now clipped to the card radius) and a warm inner glow, brighter
+/// in dark mode per Yousef, so the tile separates from the
+/// pure-black page by inner light, not the frame alone. White title
+/// on the brightest inner stop is 16.4:1, pale-gold subtitle 11.6:1.
 class AppImageCard extends StatelessWidget {
   const AppImageCard({
     super.key,
@@ -26,87 +29,75 @@ class AppImageCard extends StatelessWidget {
 
   static const Color titleColor = Colors.white;
   static const Color subtitleColor = Color(0xFFF2D69D);
-  static const Color panelColor = Colors.black;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final titleC = dark ? titleColor : const Color(0xFF3A2A08);
+    final subtitleC = dark ? subtitleColor : const Color(0xFF7A5514);
     return Semantics(
       button: true,
       label: subtitle == null ? title : '$title، $subtitle',
-      child: Material(
-        color: panelColor,
-        borderRadius: AppRadii.cardRadius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(
-              minWidth: AppSizes.touchTarget,
-              minHeight: AppSizes.touchTarget,
-            ),
-            decoration: BoxDecoration(
-              borderRadius: AppRadii.cardRadius,
-              border: Border.all(color: scheme.primary.withValues(alpha: 0.55)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      AppSpacing.sm,
-                      AppSpacing.sm,
-                      AppSpacing.sm,
-                      0,
-                    ),
-                    child: Image.asset(
-                      imagePath,
-                      fit: BoxFit.contain,
-                      excludeFromSemantics: true,
-                    ),
+      child: GoldCard(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(
+            minWidth: AppSizes.touchTarget,
+            minHeight: AppSizes.touchTarget,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                    AppSpacing.sm,
+                    0,
+                  ),
+                  child: Image.asset(
+                    imagePath,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    AppSpacing.md,
-                  ),
-                  decoration: BoxDecoration(
-                    color: panelColor,
-                    border: Border(
-                      top: BorderSide(
-                        color: scheme.primary.withValues(alpha: 0.25),
-                      ),
+              ),
+              Container(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: Color(0x59E9CE85))),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.titleMedium(
+                        titleC,
+                      ).copyWith(fontWeight: FontWeight.bold),
                     ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    if (subtitle != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
                       Text(
-                        title,
+                        subtitle!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.titleMedium(titleColor)
-                            .copyWith(fontWeight: FontWeight.bold),
+                        style: AppText.bodySmall(subtitleC),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          subtitle!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.bodySmall(subtitleColor),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
