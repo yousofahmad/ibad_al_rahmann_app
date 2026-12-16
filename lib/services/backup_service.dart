@@ -233,7 +233,7 @@ Future<void> _showAutoSyncResult(
   try {
     final plugin = FlutterLocalNotificationsPlugin();
     const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+      android: AndroidInitializationSettings('@drawable/ic_stat_drive'),
     );
     await plugin.initialize(settings: initializationSettings);
 
@@ -268,6 +268,7 @@ Future<void> _showAutoSyncResult(
         android: AndroidNotificationDetails(
           'auto_sync_drive_v1',
           'مزامنة Google Drive',
+          icon: '@drawable/ic_stat_drive',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           silent: true,

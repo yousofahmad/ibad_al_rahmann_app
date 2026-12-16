@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: monochrome silhouette (Android uses alpha only).
+     Hand-authored clean paths, readable at 24dp. Large notification images unchanged. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M7.30,12.00 a4.70,4.70 0 1,0 9.40,0 a4.70,4.70 0 1,0 -9.40,0 Z M12.85,5.80 L12.85,2.80 L11.15,2.80 L11.15,5.80 Z M16.99,8.22 L19.11,6.10 L17.90,4.89 L15.78,7.01 Z M18.20,12.85 L21.20,12.85 L21.20,11.15 L18.20,11.15 Z M15.78,16.99 L17.90,19.11 L19.11,17.90 L16.99,15.78 Z M11.15,18.20 L11.15,21.20 L12.85,21.20 L12.85,18.20 Z M7.01,15.78 L4.89,17.90 L6.10,19.11 L8.22,16.99 Z M5.80,11.15 L2.80,11.15 L2.80,12.85 L5.80,12.85 Z M8.22,7.01 L6.10,4.89 L4.89,6.10 L7.01,8.22 Z" />
+</vector>

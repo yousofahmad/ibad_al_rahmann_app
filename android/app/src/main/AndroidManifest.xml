@@ -44,6 +44,11 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="announcements_channel_v1" />
+        <!-- FCM background/killed messages: monochrome small icon instead
+             of the launcher-icon silhouette blob. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_fcm" />
 
         <!-- Audio Service Service -->
         <service android:name="com.ryanheise.audioservice.AudioService"

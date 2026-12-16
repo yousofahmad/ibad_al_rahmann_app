@@ -503,7 +503,7 @@ class PrayerNotificationService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.launcher_icon)
+            .setSmallIcon(smallIconForPayload(payload, alarmId))
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -580,7 +580,7 @@ class PrayerNotificationService : Service() {
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
         // setSilent(true) prevents the summary itself from making noise
         val groupSummary = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.launcher_icon)
+            .setSmallIcon(if (isPrayerGroup) R.drawable.ic_stat_prayer else R.drawable.ic_stat_general)
             .setContentTitle(summaryTitle)
             .setSubText(summaryTitle)
             .setGroup(notifGroup)
@@ -592,6 +592,57 @@ class PrayerNotificationService : Service() {
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
         notificationManager.notify(summaryId, groupSummary)
+    }
+
+    /**
+     * Small (status-bar) icon per notification type. Android renders the
+     * small icon as a monochrome alpha silhouette, so the colourful
+     * launcher icon used before showed as an unreadable blob, identical
+     * for every type. These are clean vector silhouettes (ic_stat_*).
+     * The LARGE notification images are untouched — see
+     * [getLargeIconForPayload], whose mapping is unchanged.
+     * Alarm-ID ranges mirror the schedulers (NativePrayerScheduler,
+     * NativeAzkarScheduler, NotificationService, CustomReminderService).
+     */
+    private fun smallIconForPayload(payload: String, alarmId: Int): Int = when {
+        payload == "sabah" || payload == "morning" || alarmId == 1 ->
+            R.drawable.ic_stat_sabah
+        payload == "masaa" || payload == "night" || alarmId == 3 ->
+            R.drawable.ic_stat_masaa
+        payload == "ruqyah" || alarmId == 4 || alarmId == 5 ->
+            R.drawable.ic_stat_ruqyah
+        // Takbeerat before salawat: 9000..9199 sits inside the wide
+        // 8000..9500 range the large-icon mapping uses for salawat.
+        alarmId in 9000..9199 -> R.drawable.ic_stat_takbeerat
+        payload == "salawat" || alarmId == 950 || alarmId in 8000..8999 ->
+            R.drawable.ic_stat_salawat
+        payload == "kahf" || alarmId in 2850..2879 ->
+            R.drawable.ic_stat_kahf
+        payload == "qadaa" || alarmId in 2700..2849 ->
+            R.drawable.ic_stat_qadaa
+        payload == "custom_reminder" || alarmId in 10000..10011 ->
+            R.drawable.ic_stat_custom
+        payload.contains("fasting") || alarmId in 400..429 ||
+            alarmId in 720..729 || alarmId in 2400..2549 ->
+            R.drawable.ic_stat_fasting
+        payload.contains("khatma") || payload.contains("wird") ||
+            alarmId in 600..699 || alarmId in 100000..599999 ->
+            R.drawable.ic_stat_wird
+        alarmId == 736 -> R.drawable.ic_stat_shurouq
+        alarmId == 732 -> R.drawable.ic_stat_duha
+        alarmId in 2550..2699 -> R.drawable.ic_stat_qiyam
+        // Eid prayer alerts (Fitr 2100+i, Adha 2150+i).
+        alarmId in 2100..2199 -> R.drawable.ic_stat_occasions
+        // Pre-prayer (3000+i) and pre-adhan reminder (6000+i), plus the
+        // Jumuah-approaching reminder (2300+i).
+        alarmId in 3000..3014 || alarmId in 6000..6014 ||
+            alarmId in 2300..2329 ->
+            R.drawable.ic_stat_prayer_before
+        alarmId in 5000..5014 -> R.drawable.ic_stat_iqama
+        payload.contains("prayer") || payload == "jumuah" ||
+            isAdhan(alarmId) || alarmId in 100..114 ->
+            R.drawable.ic_stat_prayer
+        else -> R.drawable.ic_stat_general
     }
 
     private fun getLargeIconForPayload(payload: String, alarmId: Int): android.graphics.Bitmap? {
@@ -914,7 +965,7 @@ class PrayerNotificationService : Service() {
         expandedView.setOnClickPendingIntent(R.id.root_expanded, pi)
 
         return NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.launcher_icon)
+            .setSmallIcon(R.drawable.ic_stat_persistent)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())

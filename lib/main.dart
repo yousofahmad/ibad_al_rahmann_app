@@ -300,6 +300,7 @@ Future<void> _runBackgroundInits() async {
     androidNotificationChannelId: 'app.ibad_al_rahmann.audio',
     androidNotificationChannelName: 'Audio playback',
     androidNotificationOngoing: true,
+    androidNotificationIcon: 'drawable/ic_stat_audio',
   ).catchError((e) {
     AppLogger.log('BgInit', 'JustAudio error: $e');
     debugPrint('JustAudio error: $e');
