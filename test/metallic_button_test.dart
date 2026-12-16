@@ -4,7 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
-Widget _host(Widget child, {bool dark = true, double textScale = 1}) {
+Widget _host(
+  Widget child, {
+  bool dark = true,
+  double textScale = 1,
+  TextDirection direction = TextDirection.rtl,
+}) {
   return ScreenUtilInit(
     designSize: const Size(392.72, 800.72),
     builder: (context, _) => MaterialApp(
@@ -13,7 +18,10 @@ Widget _host(Widget child, {bool dark = true, double textScale = 1}) {
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       home: MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-        child: Scaffold(body: Center(child: child)),
+        child: Directionality(
+          textDirection: direction,
+          child: Scaffold(body: Center(child: child)),
+        ),
       ),
     ),
   );
@@ -165,6 +173,157 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  // Regression (Yousef 2026-12-17): labels sat shifted right, not
+  // centred, on most metallic buttons. The label centre must equal
+  // the button centre in RTL and LTR, wide or narrow, whatever
+  // padding the migrated style carries.
+  for (final direction in TextDirection.values) {
+    testWidgets('primary label exactly centred ($direction, wide)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: MetallicButton(
+              onPressed: () {},
+              child: const Text('ابدأ الأذكار'),
+            ),
+          ),
+          direction: direction,
+        ),
+      );
+      final button = tester.getCenter(find.byType(MetallicButton));
+      final label = tester.getCenter(find.text('ابدأ الأذكار'));
+      expect(label.dx, closeTo(button.dx, 0.5));
+      expect(label.dy, closeTo(button.dy, 0.5));
+    });
+
+    testWidgets('outlined label exactly centred ($direction, wide)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: MetallicOutlinedButton(
+              onPressed: () {},
+              child: const Text('إلغاء'),
+            ),
+          ),
+          direction: direction,
+        ),
+      );
+      final button = tester.getCenter(find.byType(MetallicOutlinedButton));
+      final label = tester.getCenter(find.text('إلغاء'));
+      expect(label.dx, closeTo(button.dx, 0.5));
+      expect(label.dy, closeTo(button.dy, 0.5));
+    });
+  }
+
+  testWidgets('icon + label group exactly centred (RTL, wide)', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 320,
+          child: MetallicButton.icon(
+            onPressed: () {},
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('ابدأ'),
+          ),
+        ),
+      ),
+    );
+    final button = tester.getCenter(find.byType(MetallicButton));
+    final iconRect = tester.getRect(find.byIcon(Icons.play_arrow));
+    final labelRect = tester.getRect(find.text('ابدأ'));
+    final groupCentre =
+        (iconRect.left < labelRect.left
+                ? Rect.fromLTRB(
+                    iconRect.left,
+                    iconRect.top,
+                    labelRect.right,
+                    labelRect.bottom,
+                  )
+                : Rect.fromLTRB(
+                    labelRect.left,
+                    labelRect.top,
+                    iconRect.right,
+                    iconRect.bottom,
+                  ))
+            .center;
+    expect(groupCentre.dx, closeTo(button.dx, 0.5));
+  });
+
+  testWidgets('asymmetric style padding does not shift label (RTL)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 320,
+              child: MetallicButton(
+                onPressed: () {},
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.only(
+                    left: 4,
+                    right: 64,
+                    top: 12,
+                    bottom: 12,
+                  ),
+                ),
+                child: const Text('تأكيد'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: 320,
+              child: MetallicOutlinedButton(
+                onPressed: () {},
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.only(
+                    left: 64,
+                    right: 4,
+                    top: 12,
+                    bottom: 12,
+                  ),
+                ),
+                child: const Text('إلغاء'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.getCenter(find.text('تأكيد')).dx,
+      closeTo(tester.getCenter(find.byType(MetallicButton)).dx, 0.5),
+    );
+    expect(
+      tester.getCenter(find.text('إلغاء')).dx,
+      closeTo(tester.getCenter(find.byType(MetallicOutlinedButton)).dx, 0.5),
+    );
+  });
+
+  testWidgets('minimumSize wide button label centred (RTL)', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MetallicButton(
+          onPressed: () {},
+          style: ElevatedButton.styleFrom(minimumSize: const Size(300, 56)),
+          child: const Text('حفظ'),
+        ),
+      ),
+    );
+    expect(
+      tester.getCenter(find.text('حفظ')).dx,
+      closeTo(tester.getCenter(find.byType(MetallicButton)).dx, 0.5),
+    );
   });
 
   testWidgets('theme fallback: unmigrated buttons get flat Laz2a gold', (

@@ -96,6 +96,24 @@ class MetallicButton extends StatefulWidget {
 double? _finite(double? value) =>
     (value == null || value.isInfinite) ? null : value;
 
+/// Padding normalised so the label stays exactly centred: a
+/// migrated style with asymmetric horizontal padding must not
+/// shift the label off-centre (Yousef 2026-12-17 — labels sat
+/// shifted right). Both sides take the larger inset, so the
+/// minimum breathing room the style asked for is preserved.
+EdgeInsets _centredPadding(EdgeInsetsGeometry padding, TextDirection dir) {
+  final resolved = padding.resolve(dir);
+  final horizontal = resolved.left > resolved.right
+      ? resolved.left
+      : resolved.right;
+  return EdgeInsets.fromLTRB(
+    horizontal,
+    resolved.top,
+    horizontal,
+    resolved.bottom,
+  );
+}
+
 class _MetallicButtonState extends State<MetallicButton> {
   bool _pressed = false;
 
@@ -193,7 +211,12 @@ class _MetallicButtonState extends State<MetallicButton> {
               borderRadius: radius.resolve(Directionality.of(context)),
               splashColor: MetallicGold.onGold.withValues(alpha: 0.14),
               highlightColor: Colors.black.withValues(alpha: 0.06),
+              // alignment: center is load-bearing — Stack defaults
+              // to topStart, which pinned the shrink-wrapped label
+              // to the right edge in RTL whenever the button was
+              // wider than its label (Yousef 2026-12-17).
               child: Stack(
+                alignment: Alignment.center,
                 children: [
                   // Inset top highlight (Laz2a: inset 0 1px 2px
                   // rgba(255,255,255,.6)).
@@ -217,7 +240,10 @@ class _MetallicButtonState extends State<MetallicButton> {
                       ),
                     ),
                   Padding(
-                    padding: padding,
+                    padding: _centredPadding(
+                      padding,
+                      Directionality.of(context),
+                    ),
                     child: Center(
                       widthFactor: 1,
                       heightFactor: 1,
@@ -347,7 +373,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
               borderRadius: radius.resolve(Directionality.of(context)),
               splashColor: MetallicGold.border.withValues(alpha: 0.18),
               child: Padding(
-                padding: padding,
+                padding: _centredPadding(padding, Directionality.of(context)),
                 child: Center(
                   widthFactor: 1,
                   heightFactor: 1,
