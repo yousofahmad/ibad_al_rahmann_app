@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/models/fasting_day.dart';
 import 'package:ibad_al_rahmann/services/fasting_logic.dart';
@@ -1494,10 +1495,10 @@ class _FastingShareDesign extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset(
-                          'assets/images/logo.png',
+                        SvgPicture.asset(
+                          'assets/images/logo.svg',
                           width: 85,
-                          filterQuality: FilterQuality.high,
+                          height: 85,
                         ),
                         const SizedBox(width: 20),
                         const Padding(

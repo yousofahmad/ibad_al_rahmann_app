@@ -385,8 +385,8 @@ class _MoreScreenState extends State<MoreScreen> {
         context: context,
         applicationName: 'عباد الرحمن',
         applicationVersion: '${packageInfo.version}+${packageInfo.buildNumber}',
-        applicationIcon: Image.asset(
-          'assets/images/logo.png',
+        applicationIcon: SvgPicture.asset(
+          'assets/images/logo.svg',
           width: 50.w,
           height: 50.w,
         ),

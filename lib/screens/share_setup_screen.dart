@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:gal/gal.dart';
@@ -574,12 +575,12 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       child: ClipOval(
                         child: Opacity(
                           opacity: provider.showLogo ? 1.0 : 0.3,
-                          child: Image.asset(
-                            'assets/images/logo.png',
+                          child: SvgPicture.asset(
+                            'assets/images/logo.svg',
                             width: 24.w,
                             height: 24.h,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Icon(
+                            placeholderBuilder: (_) => Icon(
                               Icons.mosque_rounded,
                               color: Colors.white,
                               size: 18.w,
@@ -1193,12 +1194,12 @@ class _ShareFooter extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset(
-          'assets/images/logo.png',
+        SvgPicture.asset(
+          'assets/images/logo.svg',
           width: 80.0,
           height: 80.0,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(
+          placeholderBuilder: (_) => const Icon(
             Icons.mosque_rounded,
             color: Color(0xFFD0A871),
             size: 50.0,
