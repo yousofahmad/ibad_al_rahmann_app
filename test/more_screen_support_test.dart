@@ -39,9 +39,7 @@ void main() {
       'منشئ فيديو القرآن',
       'بطاقات المشاركة',
       'الدعم',
-      'دليل مميزات التطبيق',
-      'الإبلاغ عن مشكلة ومشاركة السجل',
-      'تشخيص دقة أوقات الصلاة',
+      'الدعم والمساعدة',
     ]) {
       final finder = find.text(title);
       await tester.scrollUntilVisible(finder, 250, scrollable: scrollable);
@@ -49,11 +47,32 @@ void main() {
       expect(finder, findsOneWidget);
     }
 
-    // عن التطبيق is its own section: header + entry.
-    final about = find.text('عن التطبيق');
-    await tester.scrollUntilVisible(about.last, 250, scrollable: scrollable);
+    // Support controls are gathered behind the entry, not spread inline.
+    expect(find.text('دليل مميزات التطبيق'), findsNothing);
+    expect(find.text('تفعيل سجل الإشعارات'), findsNothing);
+
+    await tester.tap(find.text('الدعم والمساعدة'));
     await tester.pumpAndSettle();
-    expect(about, findsNWidgets(2));
+    for (final title in [
+      'دليل مميزات التطبيق',
+      'الإبلاغ عن مشكلة ومشاركة السجل',
+      'سجل الإشعارات',
+      'تشخيص دقة أوقات الصلاة',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
+
+    // Log controls live in their own gathered screen.
+    await tester.tap(find.text('سجل الإشعارات'));
+    await tester.pumpAndSettle();
+    expect(find.text('تفعيل سجل الإشعارات'), findsOneWidget);
+    expect(find.text('عرض سجل الإشعارات'), findsOneWidget);
+    expect(find.text('تنظيف السجل'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     expect(find.text('مشاركة سجل التطبيق'), findsNothing);
     expect(find.text('المساعدة والدعم'), findsNothing);

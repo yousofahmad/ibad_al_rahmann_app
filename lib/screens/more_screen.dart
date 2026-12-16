@@ -32,6 +32,16 @@ class MoreScreen extends StatefulWidget {
 }
 
 class _MoreScreenState extends State<MoreScreen> {
+  /// Bumped on every setState so pushed gathered screens (support,
+  /// notification log) rendering this state's controls stay fresh.
+  final ValueNotifier<int> _uiRevision = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _uiRevision.value++;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +55,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
   @override
   void dispose() {
+    _uiRevision.dispose();
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -128,54 +139,10 @@ class _MoreScreenState extends State<MoreScreen> {
           _buildSectionHeader(context, 'الدعم'),
           _buildMenuButton(
             context: context,
-            title: "دليل مميزات التطبيق",
-            icon: Icons.explore_rounded,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
-            ),
-          ),
-          _buildMenuButton(
-            context: context,
-            title: 'الإبلاغ عن مشكلة ومشاركة السجل',
-            subtitle: 'إرسال وصف المشكلة مع سجل التطبيق للمساعدة في التشخيص',
+            title: 'الدعم والمساعدة',
+            subtitle: 'دليل المميزات، الإبلاغ عن مشكلة، سجل الإشعارات والتشخيص',
             icon: Icons.support_agent_rounded,
-            onTap: _reportIssueWithLog,
-          ),
-          _buildMenuButton(
-            context: context,
-            title: 'تفعيل سجل الإشعارات',
-            subtitle: 'تسجيل أحداث الإشعارات للمساعدة في حل المشاكل',
-            icon: Icons.receipt_long_rounded,
-            trailing: Switch(
-              value: _enableNativeLogging,
-              activeThumbColor: const Color(0xFFD0A871),
-              onChanged: _setNativeLogging,
-            ),
-            onTap: () => _setNativeLogging(!_enableNativeLogging),
-          ),
-          if (_enableNativeLogging)
-            _buildMenuButton(
-              context: context,
-              title: 'عرض سجل الإشعارات',
-              subtitle: 'قراءة سجل الإشعارات ونسخه',
-              icon: Icons.receipt_rounded,
-              onTap: _showNativeLog,
-            ),
-          _buildMenuButton(
-            context: context,
-            title: 'تنظيف السجل',
-            subtitle: 'الاحتفاظ بالأخطاء والتأخير وحذف السطور الروتينية',
-            icon: Icons.auto_fix_high_outlined,
-            onTap: _cleanLog,
-          ),
-          _buildMenuButton(
-            context: context,
-            title: 'تشخيص دقة أوقات الصلاة',
-            subtitle:
-                'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
-            icon: Icons.my_location_outlined,
-            onTap: () => _showAccuracyDialog(context),
+            onTap: () => _openGathered('الدعم والمساعدة', _supportEntries),
           ),
           // ── عن التطبيق (alone) ─────────────────────────────────────
           _buildSectionHeader(context, 'عن التطبيق'),
@@ -191,6 +158,93 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   bool _enableNativeLogging = true;
+
+  Future<void> _openGathered(
+    String title,
+    List<Widget> Function() childrenBuilder,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _GatheredScreen(
+          title: title,
+          revision: _uiRevision,
+          childrenBuilder: childrenBuilder,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  List<Widget> _supportEntries() {
+    return [
+      _buildMenuButton(
+        context: context,
+        title: "دليل مميزات التطبيق",
+        icon: Icons.explore_rounded,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
+        ),
+      ),
+      _buildMenuButton(
+        context: context,
+        title: 'الإبلاغ عن مشكلة ومشاركة السجل',
+        subtitle: 'إرسال وصف المشكلة مع سجل التطبيق للمساعدة في التشخيص',
+        icon: Icons.support_agent_rounded,
+        onTap: _reportIssueWithLog,
+      ),
+      _buildMenuButton(
+        context: context,
+        title: 'سجل الإشعارات',
+        subtitle: _enableNativeLogging
+            ? 'مفعّل • عرض السجل وتنظيفه'
+            : 'مغلق • تفعيل التسجيل وعرضه وتنظيفه',
+        icon: Icons.receipt_long_rounded,
+        onTap: () => _openGathered('سجل الإشعارات', _logEntries),
+      ),
+      _buildMenuButton(
+        context: context,
+        title: 'تشخيص دقة أوقات الصلاة',
+        subtitle:
+            'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
+        icon: Icons.my_location_outlined,
+        onTap: () => _showAccuracyDialog(context),
+      ),
+    ];
+  }
+
+  List<Widget> _logEntries() {
+    return [
+      _buildMenuButton(
+        context: context,
+        title: 'تفعيل سجل الإشعارات',
+        subtitle: 'تسجيل أحداث الإشعارات للمساعدة في حل المشاكل',
+        icon: Icons.receipt_long_rounded,
+        trailing: Switch(
+          value: _enableNativeLogging,
+          activeThumbColor: const Color(0xFFD0A871),
+          onChanged: _setNativeLogging,
+        ),
+        onTap: () => _setNativeLogging(!_enableNativeLogging),
+      ),
+      if (_enableNativeLogging)
+        _buildMenuButton(
+          context: context,
+          title: 'عرض سجل الإشعارات',
+          subtitle: 'قراءة سجل الإشعارات ونسخه',
+          icon: Icons.receipt_rounded,
+          onTap: _showNativeLog,
+        ),
+      _buildMenuButton(
+        context: context,
+        title: 'تنظيف السجل',
+        subtitle: 'الاحتفاظ بالأخطاء والتأخير وحذف السطور الروتينية',
+        icon: Icons.auto_fix_high_outlined,
+        onTap: _cleanLog,
+      ),
+    ];
+  }
 
   Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
@@ -385,13 +439,17 @@ class _MoreScreenState extends State<MoreScreen> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = Theme.of(context).colorScheme.surface;
-    final borderColor = isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(50);
+    final borderColor = isDark
+        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+        : Colors.grey.withAlpha(50);
     final textColor = Theme.of(context).colorScheme.onSurface;
     final double size = imageSize ?? 30.w;
 
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
-      height: subtitle == null && trailing == null ? 80.h : 96.h,
+      constraints: BoxConstraints(
+        minHeight: subtitle == null && trailing == null ? 80.h : 96.h,
+      ),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16.r),
@@ -703,6 +761,53 @@ class _MoreScreenState extends State<MoreScreen> {
     if (method.contains('kuwait')) return 'الكويت';
     if (method.contains('qatar')) return 'قطر';
     return 'الهيئة المصرية العامة للمساحة';
+  }
+}
+
+/// One gathered group (support, notification log) opened from an
+/// entry tile in المزيد, instead of every control expanded inline.
+/// Renders the parent state's existing controls unchanged; [revision]
+/// rebuilds it whenever the parent state changes.
+class _GatheredScreen extends StatelessWidget {
+  final String title;
+  final ValueNotifier<int> revision;
+  final List<Widget> Function() childrenBuilder;
+
+  const _GatheredScreen({
+    required this.title,
+    required this.revision,
+    required this.childrenBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF000000) : null;
+    return Scaffold(
+      backgroundColor: bgColor ?? Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        title: Text(
+          title,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            color: const Color(0xFFD0A871),
+            fontWeight: FontWeight.bold,
+            fontSize: 20.sp,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+      ),
+      body: AnimatedBuilder(
+        animation: revision,
+        builder: (context, _) => ListView(
+          padding: EdgeInsets.all(16.w),
+          children: childrenBuilder(),
+        ),
+      ),
+    );
   }
 }
 

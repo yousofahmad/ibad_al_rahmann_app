@@ -523,7 +523,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'نختم — آية عند فتح الهاتف',
+                        'آية عند فتح الهاتف',
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontWeight: FontWeight.bold,
@@ -533,7 +533,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        'ختمة آية آية تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
+                        'آية من وردك تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 12.sp,

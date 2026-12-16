@@ -22,7 +22,6 @@ import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
-import 'package:ibad_al_rahmann/screens/widgets/nekhtem_settings_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -37,6 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   void dispose() {
+    _uiRevision.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -65,6 +65,16 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _isSyncingToDrive = false;
   String? _googleEmail;
   String? _lastSyncTime;
+
+  /// Bumped on every setState so pushed group screens (which render
+  /// this state's controls) rebuild with fresh values.
+  final ValueNotifier<int> _uiRevision = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _uiRevision.value++;
+  }
 
   @override
   void initState() {
@@ -542,620 +552,50 @@ class _SettingsScreenState extends State<SettingsScreen>
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: [
-          // 1. General
-          _buildSectionHeader("عام"),
-          _buildListTile(
-            "دليل مميزات التطبيق",
-            "استكشف جميع المميزات وطرق الوصول إليها وشرح كل ميزة",
-            Icons.explore_rounded,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
-            ),
-          ),
-          _buildListTile(
-            "نظام التاريخ الهجري",
+          _buildEntryTile(
+            "عام والتاريخ الهجري",
             _hijriSystem == PrayerService.systemEgyptian
-                ? "المصري (نظام طبقي تلقائي)"
-                : "أم القرى (حساب فلكي محلي مع تعديل يدوي)",
-            FontAwesomeIcons.calendarDay.data,
-            onTap: _showHijriSystemDialog,
+                ? "النظام المصري (طبقي تلقائي)"
+                : "أم القرى (حساب فلكي محلي)",
+            Icons.calendar_month_rounded,
+            onTap: () => _openGroup("عام والتاريخ الهجري", _generalSettings),
           ),
-          _buildListTile(
-            "تحديث وضبط التاريخ الهجري",
-            _hijriSystem == PrayerService.systemEgyptian
-                ? "مزامنة مصرية، إعادة المحاولة، أو تحديد 30/غرة الشهر يدويًا"
-                : "عرض تاريخ أم القرى وضبطه يدويًا",
-            FontAwesomeIcons.calendarDays.data,
-            onTap: () => Navigator.pushNamed(context, '/hijri_confirmation'),
+          _buildEntryTile(
+            "المظهر والخطوط",
+            "الوضع الليلي ${isDark ? 'مفعّل' : 'غير مفعّل'} • خط الأذكار: ${AzkarFontHelper.labelFor(_azkarFontFamily)}",
+            FontAwesomeIcons.moon.data,
+            onTap: () => _openGroup("المظهر والخطوط", _appearanceSettings),
           ),
-
-          // 2. Appearance
-          _buildSectionHeader("المظهر"),
-          BlocBuilder<ThemeCubit, ThemeState>(
-            builder: (context, state) {
-              // Fix: Check the actual brightness of the theme currently applied.
-              // This covers ThemeMode.system when it resolves to dark.
-              final isDarkMode =
-                  Theme.of(context).brightness == Brightness.dark;
-              return _buildListTile(
-                "الوضع الليلي",
-                "تفعيل الوضع الداكن للتطبيق",
-                FontAwesomeIcons.moon.data,
-                trailing: Switch(
-                  value: isDarkMode,
-                  activeThumbColor: const Color(0xFFD0A871),
-                  onChanged: (val) {
-                    // Fix: Explicitly set the mode based on the new switch value.
-                    context.read<ThemeCubit>().forceThemeMode(
-                      val ? ThemeMode.dark : ThemeMode.light,
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-          // Raddid #3: font used for the dhikr text in the azkar screens.
-          _buildListTile(
-            "خط الأذكار",
-            AzkarFontHelper.labelFor(_azkarFontFamily),
-            FontAwesomeIcons.font.data,
-            onTap: _showAzkarFontDialog,
-          ),
-
-          // 3. Account / Location
-          _buildSectionHeader("الحساب والموقع"),
-          _buildListTile(
-            "طريقة الحساب",
-            _getMethodName(_prayerService.method.toString()),
+          _buildEntryTile(
+            "طريقة الحساب والمذهب",
+            "${_getMethodName(_prayerService.method.toString())} • ${_prayerService.madhab.toString().contains('hanafi') ? 'الحنفي' : 'الشافعي (الجمهور)'}",
             FontAwesomeIcons.calculator.data,
-            onTap: _showMethodDialog, // Implement helper for method selection
+            onTap: () => _openGroup("طريقة الحساب والمذهب", _accountSettings),
           ),
-          _buildListTile(
-            "المذهب الفقهي",
-            _prayerService.madhab.toString().contains('hanafi')
-                ? "الحنفي"
-                : "الشافعي (الجمهور)",
-            FontAwesomeIcons.personPraying.data,
-            onTap: _showMadhabDialog,
-          ),
-
-          // 4. Notifications & Adjustments
-          _buildSectionHeader("التنبيهات والتعديلات"),
-          _buildListTile(
-            "إمالة الهاتف للصمت",
-            "إيقاف صوت الأذان أو التنبيه عند قلب الهاتف",
-            Icons.phonelink_ring_rounded,
-            trailing: Switch(
-              value: _flipToMute,
-              activeThumbColor: const Color(0xFFD0A871),
-              onChanged: (val) async {
-                final prefs = CacheHelper.prefs;
-                await prefs.setBool('flip_to_mute', val);
-                setState(() => _flipToMute = val);
-              },
-            ),
-          ),
-          _buildListTile(
-            "الإشعار الثابت",
-            "عرض أوقات الصلاة دائمًا في شريط الإشعارات",
-            FontAwesomeIcons.mobileScreen.data,
-            trailing: _isPersistentSwitchLoading
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Color(0xFFD0A871),
-                    ),
-                  )
-                : Switch(
-                    value: _persistentNotification,
-                    activeThumbColor: const Color(0xFFD0A871),
-                    onChanged: (val) async {
-                      if (_isPersistentSwitchLoading) return;
-                      setState(() => _isPersistentSwitchLoading = true);
-                      try {
-                        await PrayerNotificationServiceHelper.setEnabled(
-                          val,
-                        ).timeout(const Duration(seconds: 12));
-                      } catch (e) {
-                        debugPrint('Persistent notification toggle failed: $e');
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'تعذر تحديث الإشعار الثابت، حاول مرة أخرى',
-                              ),
-                            ),
-                          );
-                        }
-                      } finally {
-                        if (mounted) {
-                          setState(() {
-                            _persistentNotification =
-                                CacheHelper.prefs.getBool(
-                                  'persistent_notification_enabled',
-                                ) ??
-                                true;
-                            _isPersistentSwitchLoading = false;
-                          });
-                        }
-                      }
-                    },
-                  ),
-          ),
-          _buildListTile(
-            "صوت الأذان",
-            "اختر المؤذن المفضل لديك",
-            FontAwesomeIcons.towerBroadcast.data,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MuezzinSelectionScreen()),
-            ),
-          ),
-          _buildListTile(
-            "إشعارات الصلوات والأذان",
-            "ضبط أصوات الأذان، الإقامة وتعديل المواقيت",
+          _buildEntryTile(
+            "التنبيهات والأذان",
+            "الإشعار الثابت ${_persistentNotification ? 'مفعّل' : 'مغلق'} • صوت الأذان ومواقيت الإقامة",
             FontAwesomeIcons.bell.data,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PrayerAlarmsScreen()),
+            onTap: () => _openGroup("التنبيهات والأذان", _notificationSettings),
+          ),
+          _buildEntryTile(
+            "إعدادات متقدمة للتنبيهات",
+            "تخطي الوضع الصامت ${_overrideSilent ? 'مفعّل' : 'مغلق'} • مستوى الصوت وقناة التشغيل",
+            Icons.tune_rounded,
+            onTap: () => _openGroup(
+              "إعدادات متقدمة للتنبيهات",
+              _advancedNotificationSettings,
             ),
           ),
-          // Advanced Notifications
-          _buildSectionHeader("إعدادات متقدمة للتنبيهات"),
-          _buildListTile(
-            "تخطي الوضع الصامت",
-            "تشغيل صوت الأذان والتنبيهات حتى لو كان الهاتف صامتاً",
-            Icons.volume_off_rounded,
-            trailing: Switch(
-              value: _overrideSilent,
-              activeThumbColor: const Color(0xFFD0A871),
-              onChanged: (val) async {
-                final prefs = CacheHelper.prefs;
-                await prefs.setBool('override_silent_mode', val);
-                setState(() => _overrideSilent = val);
-              },
-            ),
-          ),
-          _buildListTile(
-            "مستوى صوت مخصص",
-            "تحديد مستوى صوت ثابت للتنبيهات واستعادته تلقائياً",
-            Icons.volume_up_rounded,
-            trailing: Switch(
-              value: _useCustomVolume,
-              activeThumbColor: const Color(0xFFD0A871),
-              onChanged: (val) async {
-                final prefs = CacheHelper.prefs;
-                await prefs.setBool('use_custom_notif_volume', val);
-                setState(() => _useCustomVolume = val);
-              },
-            ),
-          ),
-          if (_useCustomVolume)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
-              child: Row(
-                children: [
-                  Icon(Icons.volume_down, color: Colors.grey, size: 20.sp),
-                  Expanded(
-                    child: Slider(
-                      value: _customVolume.toDouble(),
-                      min: 0,
-                      max: 100,
-                      divisions: 10,
-                      activeColor: const Color(0xFFD0A871),
-                      label: "$_customVolume%",
-                      onChanged: (val) async {
-                        final prefs = CacheHelper.prefs;
-                        await prefs.setInt(
-                          'custom_notif_volume_level',
-                          val.toInt(),
-                        );
-                        setState(() => _customVolume = val.toInt());
-                      },
-                    ),
-                  ),
-                  Icon(
-                    Icons.volume_up,
-                    color: const Color(0xFFD0A871),
-                    size: 20.sp,
-                  ),
-                ],
-              ),
-            ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "قناة تشغيل الأذان الأساسية",
-                  style: TextStyle(
-                    fontFamily: AppConsts.cairo,
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  "اختر القناة التي سيعمل عليها الأذان. (ملاحظة: اختيار قناة الإشعارات سيجعل الأذان يعمل خارج السماعات أيضاً).",
-                  style: TextStyle(
-                    fontFamily: AppConsts.cairo,
-                    fontSize: 12.sp,
-                    color: Colors.grey,
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                DropdownButtonFormField<String>(
-                  initialValue: _audioStream,
-                  decoration: InputDecoration(
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12.w,
-                      vertical: 8.h,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'alarm',
-                      child: Text(
-                        "قناة المنبه (الافتراضي)",
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'media',
-                      child: Text(
-                        "قناة الوسائط (الميديا)",
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'ringtone',
-                      child: Text(
-                        "قناة الرنين / الإشعارات",
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                      ),
-                    ),
-                  ],
-                  onChanged: (val) async {
-                    if (val != null) {
-                      setState(() => _audioStream = val);
-                      final prefs = CacheHelper.prefs;
-                      await prefs.setString('audio_stream_channel', val);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          // Nekhtem (ayah overlay) — the old «الحفظ والتسميع» screen
-          // was deleted 2026-12-11; the feature is the overlay only
-          // and its stats/downloads/settings live here.
-          _buildSectionHeader("نختم — آية عند فتح الهاتف"),
-          const NekhtemSettingsSection(),
-
-          // 5. Backup & Data
-          _buildSectionHeader("النسخ الاحتياطي والبيانات"),
-          _buildListTile(
-            "تصدير البيانات",
-            "حفظ الإعدادات والعلامات المرجعية في ملف",
-            Icons.upload_file_rounded,
-            onTap: () async {
-              showModalBottomSheet(
-                context: context,
-                backgroundColor: isDark
-                    ? Colors.black
-                    : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(20.r),
-                  ),
-                ),
-                isScrollControlled: true,
-                builder: (context) {
-                  return _ExportSelectionBottomSheet(isDark: isDark);
-                },
-              );
-            },
-          ),
-          _buildListTile(
-            "استيراد البيانات",
-            "استعادة الإعدادات من ملف نسخة احتياطية",
-            Icons.file_download_rounded,
-            onTap: () async {
-              AppLoadingDialog.show(
-                context,
-                message: 'جاري استعادة النسخة الاحتياطية...',
-              );
-
-              final success = await BackupService.importBackup();
-
-              // ignore: use_build_context_synchronously
-              if (mounted) AppLoadingDialog.hide(context); // Close loading
-
-              if (success) {
-                scaffoldMessengerKey.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'تم استيراد البيانات بنجاح، يرجى إعادة تشغيل التطبيق',
-                    ),
-                  ),
-                );
-                setState(() {
-                  _is24Hour = _prayerService.is24Hour;
-                  _hijriOffset = _prayerService.manualHijriOffset;
-                  _localHijriDelta = _prayerService.localHijriDelta;
-                });
-                _loadSettings();
-                _showRestartDialog();
-              } else {
-                scaffoldMessengerKey.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text('فشل استيراد البيانات أو تم إلغاء العملية'),
-                  ),
-                );
-              }
-            },
-          ),
-          _buildListTile(
-            "نسخ احتياطي إلى جوجل درايف",
-            _isSyncingToDrive
-                ? "جاري المزامنة مع سحابة جوجل..."
-                : _googleEmail != null
+          _buildEntryTile(
+            "النسخ الاحتياطي والمزامنة",
+            _googleEmail != null
                 ? "مرتبط بـ: $_googleEmail\nآخر مزامنة: ${_formatSyncTime(_lastSyncTime)}"
-                : "حفظ الإعدادات والبيانات الحالية في سحابة جوجل",
+                : "غير مرتبط بحساب • تصدير واستيراد ومزامنة جوجل درايف",
             FontAwesomeIcons.googleDrive.data,
-            onTap: _isSyncingToDrive
-                ? null
-                : () async {
-                    if (BackupService.isSyncing) {
-                      scaffoldMessengerKey.currentState?.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-                    setState(() => _isSyncingToDrive = true);
-                    try {
-                      final success = await BackupService.syncToDrive();
-                      final email = await BackupService.getSignedInEmail();
-                      final syncTime = await BackupService.getLastSyncTime();
-                      if (mounted) {
-                        setState(() {
-                          _googleEmail = email;
-                          _lastSyncTime = syncTime;
-                        });
-                      }
-
-                      if (success) {
-                        scaffoldMessengerKey.currentState?.showSnackBar(
-                          const SnackBar(
-                            content: Text('تمت المزامنة مع جوجل درايف بنجاح'),
-                          ),
-                        );
-                      } else {
-                        scaffoldMessengerKey.currentState?.showSnackBar(
-                          const SnackBar(
-                            content: Text('فشلت المزامنة أو تم إلغاء العملية'),
-                          ),
-                        );
-                      }
-                    } finally {
-                      if (mounted) {
-                        setState(() => _isSyncingToDrive = false);
-                      }
-                    }
-                  },
+            onTap: () =>
+                _openGroup("النسخ الاحتياطي والمزامنة", _backupSettings),
           ),
-          if (_googleEmail != null)
-            _buildListTile(
-              "إدارة حساب المزامنة",
-              "تسجيل الخروج أو تبديل الحساب",
-              Icons.manage_accounts,
-              onTap: () async {
-                showDialog(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text(
-                      "تسجيل الخروج",
-                      style: TextStyle(fontFamily: AppConsts.cairo),
-                    ),
-                    content: const Text(
-                      "هل تريد تسجيل الخروج من حساب جوجل درايف الحالي؟",
-                      style: TextStyle(fontFamily: AppConsts.cairo),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        child: const Text(
-                          "إلغاء",
-                          style: TextStyle(fontFamily: AppConsts.cairo),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          Navigator.pop(ctx);
-                          await BackupService.signOut();
-                          setState(() {
-                            _googleEmail = null;
-                            _lastSyncTime = null;
-                          });
-                          scaffoldMessengerKey.currentState?.showSnackBar(
-                            const SnackBar(
-                              content: Text('تم تسجيل الخروج من حساب المزامنة'),
-                            ),
-                          );
-                        },
-                        child: const Text(
-                          "تسجيل الخروج",
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          _buildListTile(
-            "استعادة من جوجل درايف",
-            "تحميل آخر نسخة محفوظة من السحابة",
-            Icons.cloud_download_rounded,
-            onTap: () async {
-              if (BackupService.isSyncing || _isSyncingToDrive) {
-                scaffoldMessengerKey.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
-                    ),
-                  ),
-                );
-                return;
-              }
-              AppLoadingDialog.show(
-                context,
-                message: 'جاري استعادة النسخة الاحتياطية من السحاب...',
-              );
-              final success = await BackupService.syncFromDrive();
-              final email = await BackupService.getSignedInEmail(
-                forceCheck: true,
-              );
-              final syncTime = await BackupService.getLastSyncTime();
-              if (mounted) {
-                // ignore: use_build_context_synchronously
-                AppLoadingDialog.hide(context);
-
-                setState(() {
-                  _googleEmail = email;
-                  _lastSyncTime = syncTime;
-                });
-              }
-
-              if (success) {
-                scaffoldMessengerKey.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text('تمت استعادة البيانات من جوجل درايف بنجاح'),
-                  ),
-                );
-                setState(() {
-                  _is24Hour = _prayerService.is24Hour;
-                  _hijriOffset = _prayerService.manualHijriOffset;
-                  _localHijriDelta = _prayerService.localHijriDelta;
-                });
-                _loadSettings();
-                _showRestartDialog();
-              } else {
-                scaffoldMessengerKey.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'لم يتم العثور على نسخة احتياطية سابقة على هذا الحساب، أو حدث خطأ في الاتصال.',
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
-          _buildListTile(
-            "تحقق من النسخة",
-            "عرض ملخص نسخة جوجل درايف دون تطبيق أي تغيير على بياناتك",
-            Icons.fact_check_outlined,
-            onTap: _verifyDriveBackup,
-          ),
-          _buildListTile(
-            "المزامنة التلقائية يومياً",
-            "حفظ الإعدادات تلقائياً في السحاب يومياً بعد صلاة العشاء بساعة",
-            Icons.sync_rounded,
-            trailing: Switch(
-              value: _autoSyncDrive,
-              activeThumbColor: const Color(0xFFD0A871),
-              onChanged: (val) async {
-                final prefs = CacheHelper.prefs;
-                await prefs.setBool('auto_sync_drive', val);
-                await BackupService.toggleAutoSync(val);
-                setState(() => _autoSyncDrive = val);
-                if (val && mounted) {
-                  final sTime = await BackupService.getNextAutoSyncTime();
-                  final timeStr =
-                      "${sTime.hour > 12 ? sTime.hour - 12 : sTime.hour}:${sTime.minute.toString().padLeft(2, '0')} ${sTime.hour >= 12 ? 'م' : 'ص'}";
-                  scaffoldMessengerKey.currentState?.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'تم تفعيل المزامنة التلقائية. ستعمل القادمة يوم ${sTime.day}/${sTime.month} الساعة $timeStr',
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
-
-          _buildListTile(
-            "تشخيص المزامنة",
-            "عرض تقرير شامل عن حالة مزامنة Google Drive وآخر الأخطاء",
-            Icons.bug_report_outlined,
-            onTap: () async {
-              AppLoadingDialog.show(
-                context,
-                message: 'جاري تجهيز تقرير التشخيص...',
-              );
-              final report =
-                  await BackupService.buildSyncDiagnosticsReport();
-              if (!mounted) return;
-              // ignore: use_build_context_synchronously
-              AppLoadingDialog.hide(context);
-              // ignore: use_build_context_synchronously
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text(
-                    "تشخيص المزامنة",
-                    style: TextStyle(fontFamily: AppConsts.cairo),
-                  ),
-                  content: SingleChildScrollView(
-                    child: SelectableText(
-                      report,
-                      style: const TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.pop(ctx);
-                        await AppLogger.shareLog();
-                      },
-                      child: const Text(
-                        "مشاركة اللوج",
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text(
-                        "إغلاق",
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          _buildSectionHeader("الدعم"),
           _buildListTile(
             "تواصل معنا",
             "أرسل لنا ملاحظاتك أو استفساراتك",
@@ -1163,6 +603,694 @@ class _SettingsScreenState extends State<SettingsScreen>
             onTap: () => _showContactSheet(),
           ),
         ],
+      ),
+    );
+  }
+
+  List<Widget> _generalSettings() {
+    return [
+      // 1. General
+      _buildListTile(
+        "دليل مميزات التطبيق",
+        "استكشف جميع المميزات وطرق الوصول إليها وشرح كل ميزة",
+        Icons.explore_rounded,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
+        ),
+      ),
+      _buildListTile(
+        "نظام التاريخ الهجري",
+        _hijriSystem == PrayerService.systemEgyptian
+            ? "المصري (نظام طبقي تلقائي)"
+            : "أم القرى (حساب فلكي محلي مع تعديل يدوي)",
+        FontAwesomeIcons.calendarDay.data,
+        onTap: _showHijriSystemDialog,
+      ),
+      _buildListTile(
+        "تحديث وضبط التاريخ الهجري",
+        _hijriSystem == PrayerService.systemEgyptian
+            ? "مزامنة مصرية، إعادة المحاولة، أو تحديد 30/غرة الشهر يدويًا"
+            : "عرض تاريخ أم القرى وضبطه يدويًا",
+        FontAwesomeIcons.calendarDays.data,
+        onTap: () => Navigator.pushNamed(context, '/hijri_confirmation'),
+      ),
+    ];
+  }
+
+  List<Widget> _appearanceSettings() {
+    return [
+      // 2. Appearance
+      BlocBuilder<ThemeCubit, ThemeState>(
+        builder: (context, state) {
+          // Fix: Check the actual brightness of the theme currently applied.
+          // This covers ThemeMode.system when it resolves to dark.
+          final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+          return _buildListTile(
+            "الوضع الليلي",
+            "تفعيل الوضع الداكن للتطبيق",
+            FontAwesomeIcons.moon.data,
+            trailing: Switch(
+              value: isDarkMode,
+              activeThumbColor: const Color(0xFFD0A871),
+              onChanged: (val) {
+                // Fix: Explicitly set the mode based on the new switch value.
+                context.read<ThemeCubit>().forceThemeMode(
+                  val ? ThemeMode.dark : ThemeMode.light,
+                );
+              },
+            ),
+          );
+        },
+      ),
+      // Raddid #3: font used for the dhikr text in the azkar screens.
+      _buildListTile(
+        "خط الأذكار",
+        AzkarFontHelper.labelFor(_azkarFontFamily),
+        FontAwesomeIcons.font.data,
+        onTap: _showAzkarFontDialog,
+      ),
+    ];
+  }
+
+  List<Widget> _accountSettings() {
+    return [
+      // 3. Account / Location
+      _buildListTile(
+        "طريقة الحساب",
+        _getMethodName(_prayerService.method.toString()),
+        FontAwesomeIcons.calculator.data,
+        onTap: _showMethodDialog, // Implement helper for method selection
+      ),
+      _buildListTile(
+        "المذهب الفقهي",
+        _prayerService.madhab.toString().contains('hanafi')
+            ? "الحنفي"
+            : "الشافعي (الجمهور)",
+        FontAwesomeIcons.personPraying.data,
+        onTap: _showMadhabDialog,
+      ),
+    ];
+  }
+
+  List<Widget> _notificationSettings() {
+    return [
+      // 4. Notifications & Adjustments
+      _buildListTile(
+        "إمالة الهاتف للصمت",
+        "إيقاف صوت الأذان أو التنبيه عند قلب الهاتف",
+        Icons.phonelink_ring_rounded,
+        trailing: Switch(
+          value: _flipToMute,
+          activeThumbColor: const Color(0xFFD0A871),
+          onChanged: (val) async {
+            final prefs = CacheHelper.prefs;
+            await prefs.setBool('flip_to_mute', val);
+            setState(() => _flipToMute = val);
+          },
+        ),
+      ),
+      _buildListTile(
+        "الإشعار الثابت",
+        "عرض أوقات الصلاة دائمًا في شريط الإشعارات",
+        FontAwesomeIcons.mobileScreen.data,
+        trailing: _isPersistentSwitchLoading
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFFD0A871),
+                ),
+              )
+            : Switch(
+                value: _persistentNotification,
+                activeThumbColor: const Color(0xFFD0A871),
+                onChanged: (val) async {
+                  if (_isPersistentSwitchLoading) return;
+                  setState(() => _isPersistentSwitchLoading = true);
+                  try {
+                    await PrayerNotificationServiceHelper.setEnabled(
+                      val,
+                    ).timeout(const Duration(seconds: 12));
+                  } catch (e) {
+                    debugPrint('Persistent notification toggle failed: $e');
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'تعذر تحديث الإشعار الثابت، حاول مرة أخرى',
+                          ),
+                        ),
+                      );
+                    }
+                  } finally {
+                    if (mounted) {
+                      setState(() {
+                        _persistentNotification =
+                            CacheHelper.prefs.getBool(
+                              'persistent_notification_enabled',
+                            ) ??
+                            true;
+                        _isPersistentSwitchLoading = false;
+                      });
+                    }
+                  }
+                },
+              ),
+      ),
+      _buildListTile(
+        "صوت الأذان",
+        "اختر المؤذن المفضل لديك",
+        FontAwesomeIcons.towerBroadcast.data,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MuezzinSelectionScreen()),
+        ),
+      ),
+      _buildListTile(
+        "إشعارات الصلوات والأذان",
+        "ضبط أصوات الأذان، الإقامة وتعديل المواقيت",
+        FontAwesomeIcons.bell.data,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PrayerAlarmsScreen()),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _advancedNotificationSettings() {
+    return [
+      // Advanced Notifications
+      _buildListTile(
+        "تخطي الوضع الصامت",
+        "تشغيل صوت الأذان والتنبيهات حتى لو كان الهاتف صامتاً",
+        Icons.volume_off_rounded,
+        trailing: Switch(
+          value: _overrideSilent,
+          activeThumbColor: const Color(0xFFD0A871),
+          onChanged: (val) async {
+            final prefs = CacheHelper.prefs;
+            await prefs.setBool('override_silent_mode', val);
+            setState(() => _overrideSilent = val);
+          },
+        ),
+      ),
+      _buildListTile(
+        "مستوى صوت مخصص",
+        "تحديد مستوى صوت ثابت للتنبيهات واستعادته تلقائياً",
+        Icons.volume_up_rounded,
+        trailing: Switch(
+          value: _useCustomVolume,
+          activeThumbColor: const Color(0xFFD0A871),
+          onChanged: (val) async {
+            final prefs = CacheHelper.prefs;
+            await prefs.setBool('use_custom_notif_volume', val);
+            setState(() => _useCustomVolume = val);
+          },
+        ),
+      ),
+      if (_useCustomVolume)
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+          child: Row(
+            children: [
+              Icon(Icons.volume_down, color: Colors.grey, size: 20.sp),
+              Expanded(
+                child: Slider(
+                  value: _customVolume.toDouble(),
+                  min: 0,
+                  max: 100,
+                  divisions: 10,
+                  activeColor: const Color(0xFFD0A871),
+                  label: "$_customVolume%",
+                  onChanged: (val) async {
+                    final prefs = CacheHelper.prefs;
+                    await prefs.setInt(
+                      'custom_notif_volume_level',
+                      val.toInt(),
+                    );
+                    setState(() => _customVolume = val.toInt());
+                  },
+                ),
+              ),
+              Icon(
+                Icons.volume_up,
+                color: const Color(0xFFD0A871),
+                size: 20.sp,
+              ),
+            ],
+          ),
+        ),
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "قناة تشغيل الأذان الأساسية",
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              "اختر القناة التي سيعمل عليها الأذان. (ملاحظة: اختيار قناة الإشعارات سيجعل الأذان يعمل خارج السماعات أيضاً).",
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                fontSize: 12.sp,
+                color: Colors.grey,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            DropdownButtonFormField<String>(
+              initialValue: _audioStream,
+              decoration: InputDecoration(
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12.w,
+                  vertical: 8.h,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 'alarm',
+                  child: Text(
+                    "قناة المنبه (الافتراضي)",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                ),
+                DropdownMenuItem(
+                  value: 'media',
+                  child: Text(
+                    "قناة الوسائط (الميديا)",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                ),
+                DropdownMenuItem(
+                  value: 'ringtone',
+                  child: Text(
+                    "قناة الرنين / الإشعارات",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                ),
+              ],
+              onChanged: (val) async {
+                if (val != null) {
+                  setState(() => _audioStream = val);
+                  final prefs = CacheHelper.prefs;
+                  await prefs.setString('audio_stream_channel', val);
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _backupSettings() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return [
+      // 5. Backup & Data
+      _buildListTile(
+        "تصدير البيانات",
+        "حفظ الإعدادات والعلامات المرجعية في ملف",
+        Icons.upload_file_rounded,
+        onTap: () async {
+          showModalBottomSheet(
+            context: context,
+            backgroundColor: isDark ? Colors.black : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+            ),
+            isScrollControlled: true,
+            builder: (context) {
+              return _ExportSelectionBottomSheet(isDark: isDark);
+            },
+          );
+        },
+      ),
+      _buildListTile(
+        "استيراد البيانات",
+        "استعادة الإعدادات من ملف نسخة احتياطية",
+        Icons.file_download_rounded,
+        onTap: () async {
+          AppLoadingDialog.show(
+            context,
+            message: 'جاري استعادة النسخة الاحتياطية...',
+          );
+
+          final success = await BackupService.importBackup();
+
+          // ignore: use_build_context_synchronously
+          if (mounted) AppLoadingDialog.hide(context); // Close loading
+
+          if (success) {
+            scaffoldMessengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'تم استيراد البيانات بنجاح، يرجى إعادة تشغيل التطبيق',
+                ),
+              ),
+            );
+            setState(() {
+              _is24Hour = _prayerService.is24Hour;
+              _hijriOffset = _prayerService.manualHijriOffset;
+              _localHijriDelta = _prayerService.localHijriDelta;
+            });
+            _loadSettings();
+            _showRestartDialog();
+          } else {
+            scaffoldMessengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text('فشل استيراد البيانات أو تم إلغاء العملية'),
+              ),
+            );
+          }
+        },
+      ),
+      _buildListTile(
+        "نسخ احتياطي إلى جوجل درايف",
+        _isSyncingToDrive
+            ? "جاري المزامنة مع سحابة جوجل..."
+            : _googleEmail != null
+            ? "مرتبط بـ: $_googleEmail\nآخر مزامنة: ${_formatSyncTime(_lastSyncTime)}"
+            : "حفظ الإعدادات والبيانات الحالية في سحابة جوجل",
+        FontAwesomeIcons.googleDrive.data,
+        onTap: _isSyncingToDrive
+            ? null
+            : () async {
+                if (BackupService.isSyncing) {
+                  scaffoldMessengerKey.currentState?.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                setState(() => _isSyncingToDrive = true);
+                try {
+                  final success = await BackupService.syncToDrive();
+                  final email = await BackupService.getSignedInEmail();
+                  final syncTime = await BackupService.getLastSyncTime();
+                  if (mounted) {
+                    setState(() {
+                      _googleEmail = email;
+                      _lastSyncTime = syncTime;
+                    });
+                  }
+
+                  if (success) {
+                    scaffoldMessengerKey.currentState?.showSnackBar(
+                      const SnackBar(
+                        content: Text('تمت المزامنة مع جوجل درايف بنجاح'),
+                      ),
+                    );
+                  } else {
+                    scaffoldMessengerKey.currentState?.showSnackBar(
+                      const SnackBar(
+                        content: Text('فشلت المزامنة أو تم إلغاء العملية'),
+                      ),
+                    );
+                  }
+                } finally {
+                  if (mounted) {
+                    setState(() => _isSyncingToDrive = false);
+                  }
+                }
+              },
+      ),
+      if (_googleEmail != null)
+        _buildListTile(
+          "إدارة حساب المزامنة",
+          "تسجيل الخروج أو تبديل الحساب",
+          Icons.manage_accounts,
+          onTap: () async {
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text(
+                  "تسجيل الخروج",
+                  style: TextStyle(fontFamily: AppConsts.cairo),
+                ),
+                content: const Text(
+                  "هل تريد تسجيل الخروج من حساب جوجل درايف الحالي؟",
+                  style: TextStyle(fontFamily: AppConsts.cairo),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text(
+                      "إلغاء",
+                      style: TextStyle(fontFamily: AppConsts.cairo),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await BackupService.signOut();
+                      setState(() {
+                        _googleEmail = null;
+                        _lastSyncTime = null;
+                      });
+                      scaffoldMessengerKey.currentState?.showSnackBar(
+                        const SnackBar(
+                          content: Text('تم تسجيل الخروج من حساب المزامنة'),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      "تسجيل الخروج",
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      _buildListTile(
+        "استعادة من جوجل درايف",
+        "تحميل آخر نسخة محفوظة من السحابة",
+        Icons.cloud_download_rounded,
+        onTap: () async {
+          if (BackupService.isSyncing || _isSyncingToDrive) {
+            scaffoldMessengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text('يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.'),
+              ),
+            );
+            return;
+          }
+          AppLoadingDialog.show(
+            context,
+            message: 'جاري استعادة النسخة الاحتياطية من السحاب...',
+          );
+          final success = await BackupService.syncFromDrive();
+          final email = await BackupService.getSignedInEmail(forceCheck: true);
+          final syncTime = await BackupService.getLastSyncTime();
+          if (mounted) {
+            // ignore: use_build_context_synchronously
+            AppLoadingDialog.hide(context);
+
+            setState(() {
+              _googleEmail = email;
+              _lastSyncTime = syncTime;
+            });
+          }
+
+          if (success) {
+            scaffoldMessengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text('تمت استعادة البيانات من جوجل درايف بنجاح'),
+              ),
+            );
+            setState(() {
+              _is24Hour = _prayerService.is24Hour;
+              _hijriOffset = _prayerService.manualHijriOffset;
+              _localHijriDelta = _prayerService.localHijriDelta;
+            });
+            _loadSettings();
+            _showRestartDialog();
+          } else {
+            scaffoldMessengerKey.currentState?.showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'لم يتم العثور على نسخة احتياطية سابقة على هذا الحساب، أو حدث خطأ في الاتصال.',
+                ),
+              ),
+            );
+          }
+        },
+      ),
+      _buildListTile(
+        "تحقق من النسخة",
+        "عرض ملخص نسخة جوجل درايف دون تطبيق أي تغيير على بياناتك",
+        Icons.fact_check_outlined,
+        onTap: _verifyDriveBackup,
+      ),
+      _buildListTile(
+        "المزامنة التلقائية يومياً",
+        "حفظ الإعدادات تلقائياً في السحاب يومياً بعد صلاة العشاء بساعة",
+        Icons.sync_rounded,
+        trailing: Switch(
+          value: _autoSyncDrive,
+          activeThumbColor: const Color(0xFFD0A871),
+          onChanged: (val) async {
+            final prefs = CacheHelper.prefs;
+            await prefs.setBool('auto_sync_drive', val);
+            await BackupService.toggleAutoSync(val);
+            setState(() => _autoSyncDrive = val);
+            if (val && mounted) {
+              final sTime = await BackupService.getNextAutoSyncTime();
+              final timeStr =
+                  "${sTime.hour > 12 ? sTime.hour - 12 : sTime.hour}:${sTime.minute.toString().padLeft(2, '0')} ${sTime.hour >= 12 ? 'م' : 'ص'}";
+              scaffoldMessengerKey.currentState?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'تم تفعيل المزامنة التلقائية. ستعمل القادمة يوم ${sTime.day}/${sTime.month} الساعة $timeStr',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+
+      _buildListTile(
+        "تشخيص المزامنة",
+        "عرض تقرير شامل عن حالة مزامنة Google Drive وآخر الأخطاء",
+        Icons.bug_report_outlined,
+        onTap: () async {
+          AppLoadingDialog.show(
+            context,
+            message: 'جاري تجهيز تقرير التشخيص...',
+          );
+          final report = await BackupService.buildSyncDiagnosticsReport();
+          if (!mounted) return;
+          // ignore: use_build_context_synchronously
+          AppLoadingDialog.hide(context);
+          // ignore: use_build_context_synchronously
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text(
+                "تشخيص المزامنة",
+                style: TextStyle(fontFamily: AppConsts.cairo),
+              ),
+              content: SingleChildScrollView(
+                child: SelectableText(
+                  report,
+                  style: const TextStyle(
+                    fontFamily: AppConsts.cairo,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await AppLogger.shareLog();
+                  },
+                  child: const Text(
+                    "مشاركة اللوج",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text(
+                    "إغلاق",
+                    style: TextStyle(fontFamily: AppConsts.cairo),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    ];
+  }
+
+  Future<void> _openGroup(
+    String title,
+    List<Widget> Function() childrenBuilder,
+  ) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _SettingsGroupScreen(
+          title: title,
+          revision: _uiRevision,
+          childrenBuilder: childrenBuilder,
+        ),
+      ),
+    );
+    // Refresh entry-tile state summaries (e.g. sync account) after
+    // returning from a group screen.
+    if (mounted) _loadSettings();
+  }
+
+  Widget _buildEntryTile(
+    String title,
+    String subtitle,
+    IconData icon, {
+    required VoidCallback onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10.h),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF000000) : Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.35)
+              : Colors.black12,
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          minTileHeight: 64,
+          leading: Icon(icon, color: const Color(0xFFD0A871), size: 22.sp),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w500,
+              fontSize: 15.sp,
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              fontFamily: 'Cairo',
+              fontSize: 12.sp,
+            ),
+          ),
+          trailing: Icon(
+            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+            color: const Color(0xFFD0A871),
+            size: 22.sp,
+          ),
+          onTap: onTap,
+        ),
       ),
     );
   }
@@ -1579,21 +1707,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 8.w),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontFamily: AppConsts.expoArabic,
-          color: const Color(0xFFD0A871),
-          fontSize: 14.sp,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-
   Widget _buildListTile(
     String title,
     String subtitle,
@@ -1609,7 +1722,9 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: isDark ? const Color(0xFF000000) : Colors.white,
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.black12,
           width: 1.0.w,
         ),
         boxShadow: isDark
@@ -1622,33 +1737,35 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ),
               ],
       ),
-      child: ListTile(
-        leading: Icon(icon, color: const Color(0xFFD0A871), size: 20.sp),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: isDark ? Colors.white : Colors.black87,
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.bold,
-            fontSize: 14.sp,
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
+          leading: Icon(icon, color: const Color(0xFFD0A871), size: 20.sp),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: isDark ? Colors.white : Colors.black87,
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.bold,
+              fontSize: 14.sp,
+            ),
           ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(
-            color: isDark ? Colors.grey[400] : Colors.grey[600],
-            fontFamily: 'Cairo',
-            fontSize: 12.sp,
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              fontFamily: 'Cairo',
+              fontSize: 12.sp,
+            ),
           ),
+          trailing:
+              trailing ??
+              Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16.sp),
+          onTap: onTap,
         ),
-        trailing:
-            trailing ??
-            Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16.sp),
-        onTap: onTap,
       ),
     );
   }
-
 
   String _getMethodName(String method) {
     if (method.contains('egyptian')) return 'الهيئة المصرية العامة للمساحة';
@@ -1798,6 +1915,54 @@ class _SettingsScreenState extends State<SettingsScreen>
           }).toList(),
         );
       },
+    );
+  }
+}
+
+/// One gathered settings group (backup/sync, notifications…)
+/// opened from an entry tile, so the main Settings list stays short
+/// instead of everything expanded inline. Renders the parent state's
+/// existing controls unchanged; [revision] rebuilds it whenever the
+/// parent state changes.
+class _SettingsGroupScreen extends StatelessWidget {
+  final String title;
+  final ValueNotifier<int> revision;
+  final List<Widget> Function() childrenBuilder;
+
+  const _SettingsGroupScreen({
+    required this.title,
+    required this.revision,
+    required this.childrenBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F5);
+    return Scaffold(
+      backgroundColor: bgColor,
+      appBar: AppBar(
+        title: Text(
+          title,
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            color: const Color(0xFFD0A871),
+            fontWeight: FontWeight.bold,
+            fontSize: 20.sp,
+          ),
+        ),
+        centerTitle: true,
+        backgroundColor: bgColor,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+      ),
+      body: AnimatedBuilder(
+        animation: revision,
+        builder: (context, _) => ListView(
+          padding: EdgeInsets.all(16.w),
+          children: childrenBuilder(),
+        ),
+      ),
     );
   }
 }
