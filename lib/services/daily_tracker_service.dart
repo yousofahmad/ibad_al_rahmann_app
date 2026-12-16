@@ -46,6 +46,19 @@ class DailyTrackerService {
     }
   }
 
+  /// Sets/unsets a category's done flag for today (حاسب نفسك toggles
+  /// both ways; unmarking must clear the service flag too, otherwise the
+  /// next load resurrects the check).
+  static Future<void> setDone(String category, bool value) async {
+    if (value) {
+      await markAsDone(category);
+      return;
+    }
+    final prefs = CacheHelper.prefs;
+    final String dateStr = await _getCycleDate(category);
+    await prefs.remove('$_dailyPrefix${dateStr}_$category');
+  }
+
   /// Checks if a category is done today.
   static Future<bool> isDone(String category) async {
     final prefs = CacheHelper.prefs;
@@ -232,6 +245,16 @@ class DailyTrackerService {
     return prefs.getBool('kahf_done_${getKahfWeekId()}') ?? false;
   }
 
+  /// Sets/unsets this week's Kahf done flag (حاسب نفسك manual toggle).
+  static Future<void> setKahfDone(bool value) async {
+    final prefs = CacheHelper.prefs;
+    if (value) {
+      await prefs.setBool('kahf_done_${getKahfWeekId()}', true);
+    } else {
+      await prefs.remove('kahf_done_${getKahfWeekId()}');
+    }
+  }
+
   /// Initializes a daily entry with 0% if it doesn't exist.
   /// Also handles resetting temporary progress keys for the new day.
   static Future<void> initStatsForToday() async {
@@ -284,5 +307,40 @@ class DailyTrackerService {
     final String dateStr =
         dateKey ?? PrayerDayHelper.getActivePrayerCycleDate();
     return prefs.getBool('wird_done_${label}_$dateStr') ?? false;
+  }
+
+  /// Sets/unsets a Wird's done flag for today (حاسب نفسك manual toggle —
+  /// marking there must persist exactly like completing in the Mushaf).
+  static Future<void> setWirdDone(
+    String label,
+    bool value, {
+    String? dateKey,
+  }) async {
+    final prefs = CacheHelper.prefs;
+    final String dateStr =
+        dateKey ?? PrayerDayHelper.getActivePrayerCycleDate();
+    if (value) {
+      await prefs.setBool('wird_done_${label}_$dateStr', true);
+    } else {
+      await prefs.remove('wird_done_${label}_$dateStr');
+    }
+  }
+
+  /// Labels of Wirds recorded done for [dateKey] (default: active cycle
+  /// day), read straight from prefs so stats never depend on whether the
+  /// KhatmaCubit has finished loading.
+  static Map<String, bool> wirdDoneFlagsForDay({String? dateKey}) {
+    final prefs = CacheHelper.prefs;
+    final String dateStr =
+        dateKey ?? PrayerDayHelper.getActivePrayerCycleDate();
+    final suffix = '_$dateStr';
+    final flags = <String, bool>{};
+    for (final key in prefs.getKeys()) {
+      if (key.startsWith('wird_done_') && key.endsWith(suffix)) {
+        final label = key.substring('wird_done_'.length, key.length - suffix.length);
+        if (label.isNotEmpty) flags[label] = prefs.getBool(key) ?? false;
+      }
+    }
+    return flags;
   }
 }

@@ -87,6 +87,19 @@ class _MoreScreenState extends State<MoreScreen> {
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: [
+          // دليل المميزات is the FIRST item in المزيد (Yousef 2026-12-17).
+          _buildMenuButton(
+            context: context,
+            title: "دليل مميزات التطبيق",
+            subtitle: 'استكشف جميع المميزات وطرق الوصول إليها',
+            icon: Icons.explore_rounded,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AppFeaturesGuideScreen(),
+              ),
+            ),
+          ),
           // ── أدوات ──────────────────────────────────────────────────
           _buildSectionHeader(context, 'أدوات'),
           _buildMenuButton(
@@ -120,6 +133,18 @@ class _MoreScreenState extends State<MoreScreen> {
               MaterialPageRoute(builder: (_) => const ShareCardsScreen()),
             ),
           ),
+          // تنبيهات الصلاة على النبي moved here from the عبادة hub
+          // (Yousef 2026-12-17); same dialog and settings behaviour.
+          _buildMenuButton(
+            context: context,
+            title: "تنبيهات الصلاة على النبي",
+            subtitle: 'تذكير دوري بالصلاة على النبي ﷺ',
+            icon: Icons.notifications_active_rounded,
+            onTap: () => showDialog(
+              context: context,
+              builder: (_) => const SalawatReminderDialog(),
+            ),
+          ),
           // ── الإعدادات (alone) ──────────────────────────────────────
           _buildSectionHeader(context, 'الإعدادات'),
           _buildMenuButton(
@@ -132,16 +157,12 @@ class _MoreScreenState extends State<MoreScreen> {
             ),
           ),
           // ── الدعم (alone) ──────────────────────────────────────────
-          // دليل المميزات lives here: it is help/support content, not a
-          // tool. The worship entries that used to sit above (المصحف
-          // الشخصي، أيام الصيام، وقت لله، المناسبات، تنبيهات الصلاة على
-          // النبي) moved to the home «عبادة» hub — see
-          // worship_hub_screen.dart. No عبادة group remains in المزيد.
+          // دليل المميزات is the first item at the top of المزيد.
           _buildSectionHeader(context, 'الدعم'),
           _buildMenuButton(
             context: context,
             title: 'الدعم والمساعدة',
-            subtitle: 'دليل المميزات، الإبلاغ عن مشكلة، سجل الإشعارات والتشخيص',
+            subtitle: 'الإبلاغ عن مشكلة، سجل الإشعارات والتشخيص',
             icon: Icons.support_agent_rounded,
             onTap: () => _openGathered('الدعم والمساعدة', _supportEntries),
           ),
@@ -179,15 +200,6 @@ class _MoreScreenState extends State<MoreScreen> {
 
   List<Widget> _supportEntries() {
     return [
-      _buildMenuButton(
-        context: context,
-        title: "دليل مميزات التطبيق",
-        icon: Icons.explore_rounded,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
-        ),
-      ),
       _buildMenuButton(
         context: context,
         title: 'الإبلاغ عن مشكلة ومشاركة السجل',

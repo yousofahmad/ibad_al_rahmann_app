@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/features/accountability/accountability_sync_service.dart';
 
 class WirdCompletionService {
   static Future<bool> complete({
@@ -25,6 +26,8 @@ class WirdCompletionService {
       // times) keeps the old behaviour.
       if (PrayerService().isKahfTimeOrNull() != false) {
         await DailyTrackerService.markKahfDone();
+        // Reflect immediately in حاسب نفسك stats / achievement list.
+        await AccountabilitySyncService.syncAndSaveTodayStats();
       } else {
         AppLogger.log(
           'WirdCompletion',
@@ -65,6 +68,8 @@ class WirdCompletionService {
         startPrayerOffset: khatma.startPrayerOffset,
       );
       await DailyTrackerService.markWirdDone(accountabilityKey);
+      // Reflect immediately in حاسب نفسك stats / achievement list.
+      await AccountabilitySyncService.syncAndSaveTodayStats();
 
       return isKhatmaFinished;
     }

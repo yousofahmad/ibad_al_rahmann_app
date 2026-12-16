@@ -3,6 +3,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/islamic_day.dart';
 import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'accountability_prayer_status.dart';
 
 class AccountabilitySyncService {
@@ -118,6 +119,23 @@ class AccountabilitySyncService {
       if (done) azkarMap['أذكار الصلاة'] = true;
     }
 
+    // 3b. Sync Wird/Kahf recorded outside حاسب نفسك (Mushaf wird reader,
+    // Kahf screen, or a manual tick there): the done-flags in prefs are
+    // the source of truth, so a صلاتي-triggered stats rewrite can never
+    // erase them from the achievement list again.
+    final wirdFlags = DailyTrackerService.wirdDoneFlagsForDay(
+      dateKey: activeKey,
+    );
+    final anyWirdDone = wirdFlags.values.any((done) => done);
+    if (anyWirdDone && quranMap.containsKey('ورد التلاوة')) {
+      quranMap['ورد التلاوة'] = true;
+    }
+    final kahfInWindow = PrayerService.showKahfCheckbox(
+      kahfTime: PrayerService().isKahfTimeOrNull(),
+      now: DateTime.now(),
+    );
+    final kahfDone = kahfInWindow && await DailyTrackerService.isKahfDone();
+
     // 4. Save temp maps back
     await prefs.setString('temp_prayers', json.encode(prayersMap));
     await prefs.setString('temp_quran', json.encode(quranMap));
@@ -131,8 +149,18 @@ class AccountabilitySyncService {
     double prayerScore =
         totalPrayers == 0 ? 0.0 : (checkedPrayers / totalPrayers) * 100.0;
 
-    int totalQuran = quranMap.length;
-    int checkedQuran = quranMap.values.where((e) => e).length;
+    // Dynamic khatma wirds + Kahf count toward Quran exactly as on the
+    // حاسب نفسك screen. When dynamic wirds exist, the manual
+    // 'ورد التلاوة' item is the same wird — excluded here to avoid
+    // counting it twice.
+    final manualQuran = Map<String, bool>.from(quranMap);
+    if (wirdFlags.isNotEmpty) manualQuran.remove('ورد التلاوة');
+    int totalQuran =
+        manualQuran.length + wirdFlags.length + (kahfInWindow ? 1 : 0);
+    int checkedQuran =
+        manualQuran.values.where((e) => e).length +
+        wirdFlags.values.where((e) => e).length +
+        (kahfDone ? 1 : 0);
     double quranScore =
         totalQuran == 0 ? 0.0 : (checkedQuran / totalQuran) * 100.0;
 

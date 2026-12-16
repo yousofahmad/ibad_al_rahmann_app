@@ -21,7 +21,6 @@ import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
-import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
@@ -555,12 +554,12 @@ class _SettingsScreenState extends State<SettingsScreen>
         padding: EdgeInsets.all(16.w),
         children: [
           _buildEntryTile(
-            "عام والتاريخ الهجري",
+            "التاريخ الهجري",
             _hijriSystem == PrayerService.systemEgyptian
                 ? "النظام المصري (طبقي تلقائي)"
                 : "أم القرى (حساب فلكي محلي)",
             Icons.calendar_month_rounded,
-            onTap: () => _openGroup("عام والتاريخ الهجري", _generalSettings),
+            onTap: () => _openGroup("التاريخ الهجري", _generalSettings),
           ),
           _buildEntryTile(
             "المظهر والخطوط",
@@ -611,16 +610,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   List<Widget> _generalSettings() {
     return [
-      // 1. General
-      _buildListTile(
-        "دليل مميزات التطبيق",
-        "استكشف جميع المميزات وطرق الوصول إليها وشرح كل ميزة",
-        Icons.explore_rounded,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
-        ),
-      ),
+      // 1. Hijri date only — دليل المميزات is the first item in المزيد.
       _buildListTile(
         "نظام التاريخ الهجري",
         _hijriSystem == PrayerService.systemEgyptian

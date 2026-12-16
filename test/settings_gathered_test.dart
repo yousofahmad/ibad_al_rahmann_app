@@ -59,7 +59,7 @@ void main() {
     await _pumpSettings(tester);
 
     for (final title in [
-      'عام والتاريخ الهجري',
+      'التاريخ الهجري',
       'المظهر والخطوط',
       'طريقة الحساب والمذهب',
       'التنبيهات والأذان',
@@ -83,6 +83,8 @@ void main() {
     // Removed from Settings entirely (2026-12-16) — lives in الورد only.
     expect(find.textContaining('نختم'), findsNothing);
     expect(find.text('آية عند فتح الهاتف'), findsNothing);
+    // دليل المميزات moved out of Settings (first item in المزيد).
+    expect(find.text('دليل مميزات التطبيق'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

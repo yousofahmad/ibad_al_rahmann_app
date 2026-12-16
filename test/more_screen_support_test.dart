@@ -47,14 +47,27 @@ void main() {
       expect(finder, findsOneWidget);
     }
 
+    // دليل المميزات is the FIRST item in المزيد, above أدوات.
+    await tester.scrollUntilVisible(find.text('دليل مميزات التطبيق'), -250,
+        scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(find.text('دليل مميزات التطبيق'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('دليل مميزات التطبيق')).dy,
+      lessThan(tester.getTopLeft(find.text('أدوات')).dy),
+    );
+    // تنبيهات الصلاة على النبي lives in المزيد (moved from عبادة hub).
+    await tester.scrollUntilVisible(
+        find.text('تنبيهات الصلاة على النبي'), 250,
+        scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(find.text('تنبيهات الصلاة على النبي'), findsOneWidget);
     // Support controls are gathered behind the entry, not spread inline.
-    expect(find.text('دليل مميزات التطبيق'), findsNothing);
     expect(find.text('تفعيل سجل الإشعارات'), findsNothing);
 
     await tester.tap(find.text('الدعم والمساعدة'));
     await tester.pumpAndSettle();
     for (final title in [
-      'دليل مميزات التطبيق',
       'الإبلاغ عن مشكلة ومشاركة السجل',
       'سجل الإشعارات',
       'تشخيص دقة أوقات الصلاة',
@@ -82,7 +95,6 @@ void main() {
       'أيام الصيام',
       'وقت لله',
       'المناسبات',
-      'تنبيهات الصلاة على النبي',
     ]) {
       expect(find.text(moved), findsNothing, reason: moved);
     }

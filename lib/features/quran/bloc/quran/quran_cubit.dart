@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart'; // Ensure d
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/features/accountability/accountability_sync_service.dart';
 import 'package:quran/quran.dart';
 
 part 'quran_state.dart';
@@ -235,6 +236,8 @@ class QuranCubit extends Cubit<QuranState> {
         // unavailable the window is unknown — keep the old behaviour.
         if (PrayerService().isKahfTimeOrNull() != false) {
           await DailyTrackerService.markKahfDone();
+          // Reflect immediately in حاسب نفسك stats / achievement list.
+          await AccountabilitySyncService.syncAndSaveTodayStats();
         } else {
           AppLogger.log(
             'QuranCubit',

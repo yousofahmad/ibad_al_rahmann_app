@@ -227,6 +227,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
           0;
 
       await _refreshDynamicWirds();
+      // A wird completed in the Mushaf reflects on the manual item too.
+      if (_dynamicWirds.values.any((done) => done) &&
+          _quran.containsKey('ورد التلاوة')) {
+        _quran['ورد التلاوة'] = true;
+        await prefs.setString('temp_quran', json.encode(_quran));
+      }
       await _saveStatsSilent();
 
       setState(() {
@@ -237,6 +243,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
 
   Future<void> _refreshDynamicWirds() async {
     _dynamicWirds.clear();
+    // Wirds recorded outside this screen live in prefs; merge them first
+    // so they show even before the KhatmaCubit finishes loading.
+    _dynamicWirds.addAll(DailyTrackerService.wirdDoneFlagsForDay());
     final khatmaState = context.read<KhatmaCubit>().state;
     if (khatmaState is KhatmaLoaded) {
       for (final k in khatmaState.khatmas) {
@@ -350,20 +359,44 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       await prefs.setString(logKey, json.encode(focusMap));
     }
 
-    // ✅ حفظ فوري للإحصائيات وحساب نسبة الإنجاز فوراً
-    await _saveStatsSilent();
-    // Sync back to Service if it's an Azkar item
-    if (value == true) {
-      if (itemKey == 'أذكار الصباح') {
-        await DailyTrackerService.markAsDone('morning_azkar');
-      }
-      if (itemKey == 'أذكار المساء') {
-        await DailyTrackerService.markAsDone('evening_azkar');
-      }
-      if (itemKey == 'أذكار الصلاة') {
-        await DailyTrackerService.markAsDone('prayer_azkar');
+    // Sync back to the service both ways, so a manual tick/un-tick here
+    // persists and reflects everywhere (and never resurrects on reload).
+    if (itemKey == 'أذكار الصباح') {
+      await DailyTrackerService.setDone('morning_azkar', value);
+    }
+    if (itemKey == 'أذكار المساء') {
+      await DailyTrackerService.setDone('evening_azkar', value);
+    }
+    if (itemKey == 'أذكار الصلاة') {
+      await DailyTrackerService.setDone('prayer_azkar', value);
+    }
+    if (key == 'temp_quran' && itemKey == 'ورد التلاوة') {
+      await DailyTrackerService.setWirdDone('ورد التلاوة', value);
+      if (_dynamicWirds.containsKey('ورد التلاوة')) {
+        setState(() => _dynamicWirds['ورد التلاوة'] = value);
       }
     }
+
+    // ✅ حفظ فوري للإحصائيات وحساب نسبة الإنجاز فوراً
+    await _saveStatsSilent();
+  }
+
+  /// Manual toggle for a dynamic khatma wird / Kahf from حاسب نفسك:
+  /// persists to the same done-flags the Mushaf completion writes.
+  Future<void> _toggleDynamicWird(String key, bool value) async {
+    setState(() => _dynamicWirds[key] = value);
+    await DailyTrackerService.setWirdDone(key, value);
+    if (value && _quran.containsKey('ورد التلاوة')) {
+      setState(() => _quran['ورد التلاوة'] = true);
+      await CacheHelper.prefs.setString('temp_quran', json.encode(_quran));
+    }
+    await _saveStatsSilent();
+  }
+
+  Future<void> _toggleKahf(bool value) async {
+    setState(() => _isKahfDone = value);
+    await DailyTrackerService.setKahfDone(value);
+    await _saveStatsSilent();
   }
 
   // دالة حفظ الإحصائيات (بدون رسالة)
@@ -377,9 +410,14 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         ? 0.0
         : (checkedPrayerItems / totalPrayerItems) * 100.0;
 
+    // When dynamic khatma wirds exist, the manual 'ورد التلاوة' item is
+    // the same wird — excluded from the score to avoid double counting
+    // (same rule as AccountabilitySyncService).
+    final manualQuran = Map<String, bool>.from(_quran);
+    if (_dynamicWirds.isNotEmpty) manualQuran.remove('ورد التلاوة');
     int totalQuranItems =
-        _quran.length + _dynamicWirds.length + (_isKahfTime ? 1 : 0);
-    int checkedQuranItems = _quran.values.where((e) => e).length +
+        manualQuran.length + _dynamicWirds.length + (_isKahfTime ? 1 : 0);
+    int checkedQuranItems = manualQuran.values.where((e) => e).length +
         _dynamicWirds.values.where((e) => e).length +
         (_isKahfTime && _isKahfDone ? 1 : 0);
     double quranScore = totalQuranItems == 0
@@ -1365,15 +1403,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         ),
                       ),
                       child: InkWell(
-                        onTap: () {
-                          scaffoldMessengerKey.currentState?.showSnackBar(
-                            const SnackBar(
-                              content: Text("برجاء إكمال الورد من داخل المصحف"),
-                              backgroundColor: Colors.orange,
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        },
+                        onTap: () => _toggleDynamicWird(key, !isDone),
                         borderRadius: BorderRadius.circular(10.r),
                         child: Row(
                           children: [
@@ -1452,15 +1482,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     checkColor: Colors.white,
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
-                    onChanged: (val) {
-                      scaffoldMessengerKey.currentState?.showSnackBar(
-                        const SnackBar(
-                          content: Text("برجاء قراءة سورة الكهف من الشاشة المخصصة لها"),
-                          backgroundColor: Colors.orange,
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    },
+                    onChanged: (val) => _toggleKahf(val ?? false),
                     title: Padding(
                       padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
                       child: Text(

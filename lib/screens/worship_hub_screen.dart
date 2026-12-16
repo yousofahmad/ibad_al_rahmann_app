@@ -4,9 +4,6 @@ import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/screens/fasting_days_screen.dart';
-import 'package:ibad_al_rahmann/screens/more_screen.dart'
-    show SalawatReminderDialog;
-import 'package:ibad_al_rahmann/screens/muslim_azkar_screen.dart';
 import 'package:ibad_al_rahmann/screens/occasions_screen.dart';
 import 'package:ibad_al_rahmann/screens/tasbeeh_screen.dart';
 import 'package:ibad_al_rahmann/screens/time_for_allah_screen.dart';
@@ -16,23 +13,16 @@ import 'package:ibad_al_rahmann/screens/time_for_allah_screen.dart';
 /// Yousef approved this as a two-column grid of gold image tiles
 /// (2026-12-17). المصحف الشخصي is deliberately absent here: it is an
 /// entry inside the Mushaf (PageActionBar + min-layout flag button),
-/// not a standalone worship-hub destination. Every destination and
-/// behaviour below is otherwise unchanged.
+/// not a standalone worship-hub destination. الأذكار lives on the home
+/// screen and تنبيهات الصلاة على النبي in المزيد (Yousef 2026-12-17),
+/// so neither is duplicated here. Every destination and behaviour
+/// below is otherwise unchanged.
 class WorshipHubScreen extends StatelessWidget {
   const WorshipHubScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final items = <_WorshipItem>[
-      _WorshipItem(
-        title: 'الأذكار',
-        subtitle: 'أذكار الصباح والمساء وأذكار متنوعة',
-        imagePath: AppImages.goldHubAzkar,
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const MuslimAzkarScreen()),
-        ),
-      ),
       _WorshipItem(
         title: 'السبحة',
         subtitle: 'عدّاد التسبيح والأذكار',
@@ -68,15 +58,6 @@ class WorshipHubScreen extends StatelessWidget {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const OccasionsScreen()),
-        ),
-      ),
-      _WorshipItem(
-        title: 'تنبيهات الصلاة على النبي',
-        subtitle: 'تذكير دوري بالصلاة على النبي ﷺ',
-        imagePath: AppImages.goldHubSalawat,
-        onTap: () => showDialog(
-          context: context,
-          builder: (_) => const SalawatReminderDialog(),
         ),
       ),
     ];

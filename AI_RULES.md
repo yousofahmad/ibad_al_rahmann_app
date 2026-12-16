@@ -121,6 +121,8 @@
 - Completing a Wird (Khatma) in `isolated_wird_screen.dart` MUST call `DailyTrackerService.markWirdDone(wirdTitle)` automatically — the user should not need to manually tick a checkbox.
 - Completing Surah Al-Kahf during the Islamic Friday window (Thursday Maghrib → Friday Maghrib) MUST call `DailyTrackerService.markKahfDone()`. The Kahf checkbox in "حاسب نفسك" appears for the whole Islamic Friday window — from Maghrib on Thursday until Maghrib on Friday — not civil-Friday-only (user decision 2026-12-02, proposal #4).
 - A Salawat Al-Nabi counter (numeric, not just a checkbox) MUST be present in the Quran section of "حاسب نفسك", saved per-day and persisted across app restarts.
+- Wird/Kahf done-flags (`wird_done_<label>_<cycleDay>`, `kahf_done_<week>`) are the single source of truth: completing outside حاسب نفسك MUST reflect there and in the achievement stats, ticking/un-ticking inside حاسب نفسك MUST persist to the same flags, and no stats rewrite (e.g. from صلاتي) may erase them (Yousef 2026-12-17). Manual items persist in `temp_*` and count in the achievement list.
+- Navigation (Yousef 2026-12-17): عبادة hub = السبحة، أيام الصيام، وقت لله، المناسبات only (الأذكار on home, تنبيهات الصلاة على النبي in المزيد). دليل مميزات التطبيق is the FIRST item in المزيد and does not live in Settings; the Settings tile is «التاريخ الهجري» only.
 
 ## 23. Flip to Silence (قلب الهاتف للصمت)
 - When the phone is flipped face-down (z < -8.0f), the audio must mute IMMEDIATELY.
