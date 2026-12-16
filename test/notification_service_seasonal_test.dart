@@ -1194,7 +1194,7 @@ void main() {
   });
 
   test(
-    'Takbeerat restricted schedules one-shots after each prayer from day 10',
+    'Takbeerat restricted schedules one-shots from Dhuhr on Eid day',
     () async {
       await configure(
         settings: {
@@ -1210,7 +1210,9 @@ void main() {
       );
       final times = (await PrayerService.getPrayerTimesForDateStatic(today))!;
       await rebuild();
-      // Only day 10 (i=0) is in the restricted window for range 'ten'.
+      // Only day 10 (i=0) is in the restricted window for range 'ten', and
+      // per Yousef's 2026-12-15 decision it starts at Dhuhr: no Fajr
+      // one-shot (9020) on Eid day, and any stale one is cancelled.
       final prayerTimes = [
         times.fajr,
         times.dhuhr,
@@ -1218,7 +1220,13 @@ void main() {
         times.maghrib,
         times.isha,
       ];
-      for (int p = 0; p < 5; p++) {
+      expect(alarms.where((a) => a['id'] == 9020), isEmpty);
+      final cancelledIds = calls
+          .where((c) => c.method == 'cancelAlarms')
+          .expand((c) => (c.arguments['ids'] as List).cast<int>())
+          .toSet();
+      expect(cancelledIds, contains(9020));
+      for (int p = 1; p < 5; p++) {
         expect(
           scheduled(alarm(9020 + p)),
           prayerTimes[p].add(const Duration(minutes: 5)),
