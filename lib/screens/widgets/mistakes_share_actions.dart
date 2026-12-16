@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/mistakes_drive_link_service.dart';
 import 'package:ibad_al_rahmann/services/mistakes_share_service.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -416,6 +418,382 @@ class MistakesShareButtons extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+String _targetStudentName(_MistakesTarget target) => switch (target.scope) {
+  MistakeScope.teacher => target.label.replaceFirst('الطالب: ', ''),
+  MistakeScope.student => 'أخطائي كطالب',
+  MistakeScope.general => 'أخطائي العامة',
+};
+
+Future<bool> _confirmDriveScope(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text(
+        'ربط بملف درايف ثابت',
+        textAlign: TextAlign.center,
+        style: _cairo,
+      ),
+      content: const Text(
+        'سيُنشأ ملف أخطاء واحد على درايف بلينك ثابت لا يتغير، '
+        'والطرف الثاني يلصق اللينك مرة واحدة فقط ليربط، وبعدها '
+        'تتحدث الأخطاء على نفس الملف تلقائيًا.\n\n'
+        'لأن الملف يحرّره حساب آخر عبر اللينك، سيطلب التطبيق صلاحية '
+        'وصول أوسع إلى درايف وقت الربط فقط. ومن يملك اللينك يستطيع '
+        'تعديل الملف، فلا تنشره علنًا.',
+        style: _cairo,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('إلغاء', style: _cairo),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('متابعة', style: _cairo),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
+/// قسم ربط المعلم والطالب بملف درايف ثابت: إنشاء لينك، لصق لينك مرة
+/// واحدة، حالة المزامنة، نسخ اللينك، وفك الربط.
+class MistakesDriveLinkSection extends StatefulWidget {
+  const MistakesDriveLinkSection({super.key});
+
+  @override
+  State<MistakesDriveLinkSection> createState() =>
+      _MistakesDriveLinkSectionState();
+}
+
+class _MistakesDriveLinkSectionState extends State<MistakesDriveLinkSection> {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MistakesDriveLinkService.startAutoUpload();
+    // تنزيل ودمج آخر نسخة عند فتح المصحف الشخصي، بهدوء.
+    MistakesDriveLinkService.syncAllQuiet().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } on MistakesDriveException catch (e) {
+      if (mounted) {
+        await _showMessage(context, title: 'ربط درايف', body: e.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        await _showMessage(
+          context,
+          title: 'ربط درايف',
+          body: 'حدثت مشكلة غير متوقعة. أخطاؤك عندك لم تتغير، حاول مرة أخرى.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _create() async {
+    if (!await _confirmDriveScope(context) || !mounted) return;
+    final target = await _pickTarget(
+      context,
+      title: 'إنشاء ملف درايف لأخطاء مَن؟',
+      targets: _allTargets(),
+    );
+    if (target == null || !mounted) return;
+    await _run(() async {
+      final binding = await MistakesDriveLinkService.createLink(
+        scope: target.scope,
+        studentId: target.studentId,
+        studentName: _targetStudentName(target),
+      );
+      if (!mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(
+          text:
+              'لينك ملف أخطاء المصحف الشخصي (${binding.studentName}):\n'
+              '${binding.shareLink}\n'
+              'الصقه مرة واحدة في تطبيق عباد الرحمن: المصحف الشخصي ← '
+              'ربط بلينك درايف، وبعدها تتحدث الأخطاء تلقائيًا.',
+        ),
+      );
+    });
+  }
+
+  Future<void> _join() async {
+    if (!await _confirmDriveScope(context) || !mounted) return;
+    final controller = TextEditingController();
+    final link = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(
+          'الصق لينك درايف',
+          textAlign: TextAlign.center,
+          style: _cairo,
+        ),
+        content: TextField(
+          controller: controller,
+          textDirection: TextDirection.ltr,
+          decoration: const InputDecoration(
+            hintText: 'https://drive.google.com/file/d/...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('إلغاء', style: _cairo),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('ربط', style: _cairo),
+          ),
+        ],
+      ),
+    );
+    if (link == null || link.trim().isEmpty || !mounted) return;
+    final target = await _pickTarget(
+      context,
+      title: 'تُدمج الأخطاء في أي وجهة؟',
+      targets: _allTargets(),
+    );
+    if (target == null || !mounted) return;
+    await _run(() async {
+      final result = await MistakesDriveLinkService.joinLink(
+        link: link,
+        scope: target.scope,
+        studentId: target.studentId,
+        studentName: _targetStudentName(target),
+      );
+      if (!mounted) return;
+      await _showMessage(
+        context,
+        title: 'تم الربط',
+        body:
+            'ارتبطت بملف درايف، وأُضيف ${result.merge.added} خطأ'
+            '${result.merge.skipped > 0 ? ' وتُخطي ${result.merge.skipped} لأنه موجود أصلًا' : ''}. '
+            'بعد كده الأخطاء تتحدث على نفس الملف تلقائيًا من غير لينكات تانية.',
+      );
+    });
+  }
+
+  Future<void> _unlink(MistakesDriveBinding binding) async {
+    var revoke = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text(
+            'فك الربط؟',
+            textAlign: TextAlign.center,
+            style: _cairo,
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'ستتوقف المزامنة التلقائية مع هذا الملف، وأخطاؤك عندك '
+                'ستبقى كما هي.',
+                style: _cairo,
+              ),
+              if (binding.isOwner)
+                CheckboxListTile(
+                  value: revoke,
+                  onChanged: (v) => setDialogState(() => revoke = v ?? false),
+                  title: const Text(
+                    'إلغاء صلاحية اللينك أيضًا (يصبح الملف خاصًا)',
+                    style: _cairo,
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('إلغاء', style: _cairo),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('فك الربط', style: _cairo),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _run(
+      () => MistakesDriveLinkService.unlink(binding, revokeLink: revoke),
+    );
+  }
+
+  String _bindingLabel(MistakesDriveBinding binding) => switch (binding.scope) {
+    MistakeScope.teacher => 'الطالب: ${binding.studentName}',
+    MistakeScope.student => 'أخطائي كطالب',
+    MistakeScope.general => 'أخطائي العامة',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final bindings = MistakesDriveLinkService.bindings();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        const Text(
+          'ربط ثابت بملف درايف',
+          style: TextStyle(
+            fontFamily: 'cairo',
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'ملف واحد بلينك ثابت: الطرف الثاني يلصق اللينك مرة واحدة، '
+          'وبعدها تتحدث الأخطاء على نفس الملف تلقائيًا.',
+          style: TextStyle(fontFamily: 'cairo', fontSize: 13),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: MetallicButton.icon(
+                onPressed: _busy ? null : _create,
+                icon: const Icon(
+                  Icons.link_rounded,
+                  color: MetallicGold.onGold,
+                ),
+                label: const Text(
+                  'إنشاء لينك درايف',
+                  style: TextStyle(
+                    fontFamily: 'cairo',
+                    color: MetallicGold.onGold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGold,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _join,
+                icon: const Icon(Icons.add_link_rounded),
+                label: const Text(
+                  'ربط بلينك درايف',
+                  style: TextStyle(
+                    fontFamily: 'cairo',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  side: const BorderSide(color: AppColors.primaryGold),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_busy) ...[
+          const SizedBox(height: 12),
+          const Center(child: CircularProgressIndicator()),
+        ],
+        for (final binding in bindings) ...[
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _bindingLabel(binding),
+                    style: const TextStyle(
+                      fontFamily: 'cairo',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    binding.lastSyncAt == null
+                        ? 'مرتبط — لم تتم مزامنة بعد'
+                        : 'آخر مزامنة: ${binding.lastSyncAt!.day}/${binding.lastSyncAt!.month} '
+                              '${binding.lastSyncAt!.hour.toString().padLeft(2, '0')}:${binding.lastSyncAt!.minute.toString().padLeft(2, '0')}',
+                    style: const TextStyle(fontFamily: 'cairo', fontSize: 13),
+                  ),
+                  Row(
+                    children: [
+                      TextButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() async {
+                                final merge =
+                                    await MistakesDriveLinkService.syncBinding(
+                                      binding,
+                                      prompt: true,
+                                    );
+                                if (!mounted) return;
+                                await _showMessage(
+                                  context,
+                                  title: 'تمت المزامنة',
+                                  body:
+                                      'أُضيف ${merge.added} خطأ جديد'
+                                      '${merge.skipped > 0 ? '، وتُخطي ${merge.skipped} موجود أصلًا' : ''}.',
+                                );
+                              }),
+                        icon: const Icon(Icons.sync_rounded),
+                        label: const Text('مزامنة الآن', style: _cairo),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          await Clipboard.setData(
+                            ClipboardData(text: binding.shareLink),
+                          );
+                          if (!mounted) return;
+                          await _showMessage(
+                            context,
+                            title: 'نُسخ اللينك',
+                            body: binding.shareLink,
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded),
+                        label: const Text('نسخ اللينك', style: _cairo),
+                      ),
+                      TextButton.icon(
+                        onPressed: _busy ? null : () => _unlink(binding),
+                        icon: const Icon(Icons.link_off_rounded),
+                        label: const Text('فك الربط', style: _cairo),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -1294,6 +1294,40 @@ class BackupService {
     return null;
   }
 
+  /// ترويسات مصادقة لربط أخطاء المعلم والطالب بملف درايف مشترك.
+  ///
+  /// النسخ الاحتياطي يبقى على صلاحية `drive.appdata` الضيقة، لكن ملف
+  /// الأخطاء ينشئه حساب ويحرّره حساب آخر عبر اللينك، وصلاحية
+  /// `drive.file` لا تصل لملف أنشأه حساب آخر — لذا تُطلب صلاحية Drive
+  /// الأوسع هنا فقط، وقت الربط ([prompt] = true) وبعد شرح عربي في
+  /// الواجهة. المزامنة التلقائية تستدعيها بـ prompt=false فلا يظهر
+  /// أي طلب صلاحية مفاجئ؛ لو لم تُمنح بعد ترجع null بهدوء.
+  static Future<Map<String, String>?> driveLinkAuthHeaders({
+    required bool prompt,
+  }) async {
+    try {
+      await _ensureInitialized();
+      const scopes = [drive.DriveApi.driveScope];
+      var account = _cachedAccount;
+      account ??= await GoogleSignIn.instance
+          .attemptLightweightAuthentication();
+      if (account == null && prompt) {
+        account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
+      }
+      if (account == null) return null;
+      _cachedAccount = account;
+      final headers = await account.authorizationClient.authorizationHeaders(
+        scopes,
+        promptIfNecessary: prompt,
+      );
+      if (headers == null || headers.isEmpty) return null;
+      await CacheHelper.prefs.setString('last_sync_email', account.email);
+      return headers;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> signOut() async {
     try {
       await _ensureInitialized();

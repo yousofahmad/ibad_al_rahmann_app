@@ -280,6 +280,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
           ),
           const SizedBox(height: 12),
           const MistakesShareButtons(),
+          const MistakesDriveLinkSection(),
         ],
       ),
     );

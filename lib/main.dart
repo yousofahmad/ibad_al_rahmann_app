@@ -13,6 +13,7 @@ import 'services/fcm_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/mistakes_drive_link_service.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
@@ -248,6 +249,8 @@ Future<void> _runBackgroundInits() async {
 
   AppLogger.log('BgInit', 'MushafMistakeService.init start');
   await MushafMistakeService.init();
+  // رفع أخطاء المصحف الشخصي تلقائيًا على ملفات درايف المرتبطة عند التعديل.
+  MistakesDriveLinkService.startAutoUpload();
   AppLogger.log('BgInit', 'MushafMistakeService.init done');
 
   await Future.delayed(const Duration(milliseconds: 500));
