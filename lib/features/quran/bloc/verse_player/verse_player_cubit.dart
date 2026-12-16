@@ -1019,6 +1019,15 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _emitPlayback();
   }
 
+  /// Stops playback outright (Nekhtem overlay tap-while-playing).
+  /// Unlike [hide], keeps the session and current verse so the overlay
+  /// player can play again without a full teardown.
+  Future<void> stopPlayback() async {
+    _loadGeneration++;
+    await player.stop();
+    _emitPlayback(loading: false, clearError: true);
+  }
+
   void show() => showPlayer();
 
   void hide() {
