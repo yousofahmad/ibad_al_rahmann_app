@@ -38,6 +38,7 @@
                 android:textColor="#FFB300" 
                 android:textSize="28sp"
                 android:textStyle="bold"
+                android:textDirection="ltr"
                 android:countDown="true"
                 android:layout_marginTop="2dp" />
         </LinearLayout>

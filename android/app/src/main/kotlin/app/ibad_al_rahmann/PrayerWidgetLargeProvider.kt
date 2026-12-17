@@ -106,7 +106,9 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
 
         val timeDifference = targetEpoch - now
         val chronometerBase = android.os.SystemClock.elapsedRealtime() + timeDifference
-        val formatStr = if (isCountingUp) "+%s" else "%s"
+        // Sign parity with the persistent notification bar: minus while
+        // remaining before the prayer, plus once it has elapsed.
+        val formatStr = if (isCountingUp) "+%s" else "-%s"
         views.setChronometer(R.id.tv_large_chronometer, chronometerBase, formatStr, true)
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
