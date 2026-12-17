@@ -38,10 +38,10 @@ import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 ///   optional time window for the overlay (minutes of day). Disabled
 ///   (default) = always-on; enabled = fresh shows only inside the
 ///   window (start > end means an overnight window).
-/// * `nekhtem_show_tafsir` + `nekhtem_current_tafsir_text` /
-///   `nekhtem_current_tafsir_book` — when tafsir display is on,
-///   [savePosition] also writes the current ayah's tafsir from the
-///   selected/downloaded book for the native overlay to show.
+/// * `nekhtem_current_tafsir_text` / `nekhtem_current_tafsir_book` —
+///   [savePosition] always writes the current ayah's tafsir from the
+///   selected/downloaded book; the native overlay keeps it HIDDEN and
+///   reveals it only when «؟» is pressed (Yousef, 2026-12-17).
 /// * `nekhtem_overlay_read_queue` — JSON array of `'<surah>_<ayah>'`
 ///   written by the native overlay when the user presses ✓ there;
 ///   drained (read + cleared) by this service whenever stats are read.
@@ -67,7 +67,6 @@ class NekhtemStatsService {
   static const String overlayWindowEndMinKey =
       'nekhtem_overlay_window_end_min';
   static const String overlayReadQueueKey = 'nekhtem_overlay_read_queue';
-  static const String showTafsirKey = 'nekhtem_show_tafsir';
   static const String tafsirTextKey = 'nekhtem_current_tafsir_text';
   static const String tafsirBookKey = 'nekhtem_current_tafsir_book';
 
@@ -301,11 +300,8 @@ class NekhtemStatsService {
   Future<void> _refreshTafsirPrefs(int surah, int ayah) async {
     final prefs = CacheHelper.prefs;
     try {
-      if (!(prefs.getBool(showTafsirKey) ?? false)) {
-        await prefs.remove(tafsirTextKey);
-        await prefs.remove(tafsirBookKey);
-        return;
-      }
+      // Tafsir is ALWAYS prepared (Yousef, 2026-12-17): the overlay
+      // keeps it hidden and reveals it only when «؟» is pressed.
       final bookId = TafsirHelper.getSelectedBookId();
       final book = TafsirHelper.availableBooks.firstWhere(
         (b) => b.id == bookId,
@@ -355,12 +351,6 @@ class NekhtemStatsService {
       await savePosition(surah: surah, ayah: ayah);
     }
   }
-
-  Future<bool> isShowTafsir() async =>
-      CacheHelper.prefs.getBool(showTafsirKey) ?? false;
-
-  Future<void> setShowTafsir(bool value) async =>
-      CacheHelper.prefs.setBool(showTafsirKey, value);
 
   /// The overlay time window (Yousef's decision: always-on OR a
   /// user-set window, like original Nekhtem). Minutes of day;

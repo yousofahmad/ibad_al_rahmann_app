@@ -47,7 +47,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
   bool _windowEnabled = false;
   int _windowStartMin = 7 * 60;
   int _windowEndMin = 23 * 60;
-  bool _showTafsir = false;
   String _tafsirBookName = '';
   int _downloadedSurahs = 0;
 
@@ -91,7 +90,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
     final stats = await _statsService.getStats();
     final overlayEnabled = await _statsService.isOverlayEnabled();
     final window = await _statsService.getOverlayWindow();
-    final showTafsir = await _statsService.isShowTafsir();
     int downloaded = 0;
     try {
       downloaded = await QuranAudioDownloadService().downloadedSurahCount(
@@ -109,7 +107,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
       _windowEnabled = window.enabled;
       _windowStartMin = window.startMin;
       _windowEndMin = window.endMin;
-      _showTafsir = showTafsir;
       _tafsirBookName = _currentTafsirBookName();
       _downloadedSurahs = downloaded;
       _loading = false;
@@ -760,25 +757,12 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionTitle('التفسير والتشغيل', Icons.settings_rounded),
-          SwitchListTile(
-            title: const Text('إظهار التفسير مع الآية'),
+          ListTile(
+            leading: const Icon(Icons.help_outline_rounded),
+            title: const Text('التفسير في النافذة'),
             subtitle: Text(
-              _showTafsir
-                  ? 'الكتاب الحالي: $_tafsirBookName — يظهر تفسيره تحت الآية'
-                  : 'عرض تفسير الآية تحتها من الكتاب المختار/المنزّل',
+              'مخفي، ويظهر عند الضغط على علامة الاستفهام — الكتاب الحالي: $_tafsirBookName',
             ),
-            value: _showTafsir,
-            activeThumbColor: AppColors.primaryGold,
-            onChanged: (value) async {
-              await _statsService.setShowTafsir(value);
-              // Refresh the overlay's tafsir text for the current ayah.
-              await _statsService.savePosition(surah: _surah, ayah: _ayah);
-              if (!mounted) return;
-              setState(() {
-                _showTafsir = value;
-                _tafsirBookName = _currentTafsirBookName();
-              });
-            },
           ),
           OutlinedButton.icon(
             onPressed: _openTafsir,

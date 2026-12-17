@@ -25,27 +25,45 @@ void main() {
       expect(overlaySource, isNot(contains('نختم')));
     });
 
-    test('action buttons are compact and added at the top of the card', () {
-      expect(overlaySource, contains('ACTION_BUTTON_SIZE_DP = 40'));
-      expect(overlaySource, contains('READ_BUTTON_SIZE_DP = 44'));
+    test('screenshot layout: medallion, top icons, bottom arrows', () {
+      // Ornate frame + lattice + medallion drawn as vector paths.
+      expect(overlaySource, contains('OrnateFrameView'));
+      expect(overlaySource, contains('Lattice band'));
+      expect(overlaySource, contains('logoView'));
+      // Medallion interior transparent: ring only, no disc fill.
+      expect(overlaySource, contains('Medallion interior is TRANSPARENT'));
+      expect(overlaySource, isNot(contains('medallionFill')));
+      // Top row physical positions: check far left, clock next,
+      // help and play on the right.
+      expect(overlaySource, contains('Gravity.LEFT or Gravity.CENTER_VERTICAL'));
+      expect(overlaySource, contains('ic_nekhtem_clock'));
+      expect(overlaySource, contains('ic_nekhtem_help'));
+      expect(overlaySource, contains('ic_nekhtem_play'));
+      // Bottom row: RIGHT arrow = previous, LEFT arrow = next.
+      expect(overlaySource, contains('ic_nekhtem_prev'));
+      expect(overlaySource, contains('ic_nekhtem_next'));
+      expect(overlaySource, contains('ic_nekhtem_share'));
+      final prevListener = overlaySource.indexOf(
+        'prevBtn.setOnClickListener { navigate(context, ref, -1) }',
+      );
+      final nextListener = overlaySource.indexOf(
+        'nextBtn.setOnClickListener { navigate(context, ref, +1) }',
+      );
+      expect(prevListener, greaterThanOrEqualTo(0));
+      expect(nextListener, greaterThan(prevListener));
+      // Reference label carries surah, ayah and juz.
+      expect(overlaySource, contains('جـ \${juzOf(ref)}'));
+    });
 
-      final buttonsAdded = overlaySource.indexOf(
-        'mainContent.addView(\n                    buttonsRow',
+    test('tafsir hidden by default, question mark toggles it', () {
+      expect(overlaySource, contains('visibility = View.GONE'));
+      expect(overlaySource, contains('helpBtn.setOnClickListener'));
+      expect(
+        overlaySource,
+        contains('tafsirSection.visibility = if (show) View.VISIBLE else View.GONE'),
       );
-      final logoAdded = overlaySource.indexOf(
-        'mainContent.addView(\n                    logoView',
-      );
-      final referenceAdded = overlaySource.indexOf(
-        'mainContent.addView(\n                    referenceRow',
-      );
-      final scrollAdded = overlaySource.indexOf(
-        'mainContent.addView(\n                    scrollView',
-      );
-
-      expect(buttonsAdded, greaterThanOrEqualTo(0));
-      expect(buttonsAdded, lessThan(logoAdded));
-      expect(logoAdded, lessThan(referenceAdded));
-      expect(referenceAdded, lessThan(scrollAdded));
+      // No show-tafsir pref gate anymore: Dart always prepares it.
+      expect(overlaySource, isNot(contains('KEY_SHOW_TAFSIR')));
     });
 
     test('read commits immediately once with no undo path', () {

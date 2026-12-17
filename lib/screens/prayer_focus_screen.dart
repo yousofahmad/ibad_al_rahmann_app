@@ -15,6 +15,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../core/helpers/prayer_day_helper.dart';
 import '../core/helpers/prayer_focus_helpers.dart';
 import '../core/helpers/prayer_streak.dart';
+import '../core/design/widgets/gold_card.dart';
 
 /// شاشة "صلاتي" — التركيز للصلاة
 /// • Streak موحد لجميع الصلوات (سلسلة واحدة)
@@ -1295,15 +1296,11 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     Color textColor,
   ) {
     final doneCount = _todayStatus.values.where((s) => s != null).length;
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Streak section gets the GoldCard inner lighting (Yousef,
+    // 2026-12-17): bright gold frame + warm inner glow separating it
+    // from the pure-black page, same treatment as the app cards.
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           // Header
