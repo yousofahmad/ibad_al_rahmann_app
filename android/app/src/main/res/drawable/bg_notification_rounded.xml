@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Persistent bar background: pure black with a warm inner glow at the
+     top (same family as the app GoldCard inner lighting) and a bright
+     metallic-gold frame. No grey, no orange, no dark brown. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="16dp" />
-    <solid android:color="#CC1E1E1E" />
+    <gradient
+        android:angle="270"
+        android:startColor="#2A1D0B"
+        android:centerColor="#0A0703"
+        android:endColor="#000000"
+        android:type="linear" />
+    <stroke android:width="1dp" android:color="#C9A84C" />
 </shape>

@@ -31,30 +31,36 @@ void main() {
       test('date pinned far left, prayer text far right', () {
         final date = viewBlock(xml, 'tv_hijri_date');
         expect(date, contains('android:layout_alignParentLeft="true"'));
-        expect(
-          date,
-          contains(
-            'android:layout_toLeftOf="@id/tv_next_prayer_countdown"',
-          ),
-        );
+        expect(date, contains('android:maxWidth="140dp"'));
         expect(date, contains('android:gravity="left|center_vertical"'));
 
         final name = viewBlock(xml, 'tv_next_prayer_name');
         expect(name, contains('android:layout_alignParentRight="true"'));
-        expect(
-          name,
-          contains(
-            'android:layout_toRightOf="@id/tv_next_prayer_countdown"',
-          ),
-        );
+        expect(name, contains('android:maxWidth="150dp"'));
         expect(name, contains('android:gravity="right|center_vertical"'));
       });
 
       test('countdown dead-centre with no margins to shift it', () {
         final countdown = viewBlock(xml, 'tv_next_prayer_countdown');
+        // Full row width + centred gravity: the digits sit at the bar's
+        // absolute centre regardless of side-text lengths.
+        expect(countdown, contains('android:layout_width="match_parent"'));
         expect(countdown, contains('android:layout_centerInParent="true"'));
+        expect(countdown, contains('android:gravity="center"'));
         expect(countdown, isNot(contains('layout_margin')));
+        expect(countdown, isNot(contains('padding')));
         expect(countdown, contains('android:textDirection="ltr"'));
+        // Bright metallic gold, prominent.
+        expect(countdown, contains('android:textColor="#F7E2A4"'));
+      });
+
+      test('bar colours: cream name, muted-gold date, no dull/grey', () {
+        expect(viewBlock(xml, 'tv_next_prayer_name'),
+            contains('android:textColor="#FFF6E3"'));
+        expect(viewBlock(xml, 'tv_hijri_date'),
+            contains('android:textColor="#C9A84C"'));
+        expect(xml, isNot(contains('#D0A871')));
+        expect(xml, isNot(contains('widget_text')));
       });
 
       test('no start/end rules that RTL could flip', () {
@@ -77,5 +83,18 @@ void main() {
     final xml = readLayout('notification_collapsed.xml');
     final root = viewBlock(xml, 'root_collapsed');
     expect(root, contains('android:layoutDirection="ltr"'));
+  });
+
+  test('backgrounds pure black with gold frame, no grey', () {
+    for (final name in ['bg_notification_rounded.xml', 'notification_table_bg.xml']) {
+      final xml = File('android/app/src/main/res/drawable/$name')
+          .readAsStringSync();
+      expect(xml, contains('#000000'), reason: name);
+      expect(xml, isNot(contains('#1E1E1E')), reason: name);
+      expect(xml, isNot(contains('widget_')), reason: name);
+    }
+    final expanded = readLayout('custom_notification.xml');
+    expect(expanded, contains('@drawable/bg_notification_rounded'));
+    expect(expanded, isNot(contains('@android:color/transparent')));
   });
 }

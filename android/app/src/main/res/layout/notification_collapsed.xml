@@ -12,9 +12,10 @@
      an RTL locale can never flip the zones and the date text itself sits
      at the left edge — with start/end rules its box stretched to the
      countdown and the text hugged the numbers instead of the edge.
-     The countdown is layout_centerInParent with no margins, so it stays
-     at the bar's absolute centre whatever the side texts' lengths; the
-     8dp gaps live on the side views. Side texts ellipsize first; the
+     The countdown spans the full row width with gravity=center and no
+     margins/padding, so its text sits at the bar's absolute centre
+     whatever the side texts' lengths; side views are width-capped
+     (140/150dp) and ellipsize before ever reaching it. Side texts ellipsize first; the
      countdown never clips. Sizes are kept small on purpose (name 15sp /
      countdown 17sp / date 12sp) so the row fits just right (مظبوط
      يدوبك) even with the longest date. -->
@@ -34,12 +35,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentLeft="true"
-        android:layout_toLeftOf="@id/tv_next_prayer_countdown"
+        android:maxWidth="140dp"
         android:layout_centerVertical="true"
         android:layout_marginRight="8dp"
         android:gravity="left|center_vertical"
         android:text="١ رمضان ١٤٤٧ هـ"
-        android:textColor="#D0A871"
+        android:textColor="#C9A84C"
         android:textDirection="locale"
         android:textSize="12sp"
         android:maxLines="1"
@@ -47,13 +48,13 @@
 
     <Chronometer
         android:id="@+id/tv_next_prayer_countdown"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:countDown="true"
-        android:textColor="#D0A871"
+        android:textColor="#F7E2A4"
         android:textDirection="ltr"
-        android:textSize="17sp"
+        android:textSize="18sp"
         android:textStyle="bold"
         android:maxLines="1"
         android:gravity="center" />
@@ -63,12 +64,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentRight="true"
-        android:layout_toRightOf="@id/tv_next_prayer_countdown"
+        android:maxWidth="150dp"
         android:layout_centerVertical="true"
         android:layout_marginLeft="8dp"
         android:gravity="right|center_vertical"
         android:text="متبقي على الفجر"
-        android:textColor="#D0A871"
+        android:textColor="#FFF6E3"
         android:textDirection="rtl"
         android:textSize="15sp"
         android:textStyle="bold"

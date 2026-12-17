@@ -954,16 +954,26 @@ class PrayerNotificationService : Service() {
             collapsedView.setChronometerCountDown(R.id.tv_next_prayer_countdown, !isCountUp)
             expandedView.setChronometerCountDown(R.id.tv_next_prayer_countdown, !isCountUp)
         }
-        val accent = Color.parseColor("#D0A871")
-        val white = Color.WHITE
+        // Bar colours (Yousef, 2026-12-17): bright metallic gold accent,
+        // cream primary text, muted gold secondary — on the pure-black
+        // drawable background. No grey/orange/dark-brown.
+        val accent = Color.parseColor("#F7E2A4")
+        val cream = Color.parseColor("#FFF6E3")
+        val mutedGold = Color.parseColor("#C9A84C")
         val tIds = intArrayOf(R.id.tv_fajr_time, R.id.tv_dhuhr_time, R.id.tv_asr_time, R.id.tv_maghrib_time, R.id.tv_isha_time)
         val aIds = intArrayOf(R.id.tv_fajr_am_pm, R.id.tv_dhuhr_am_pm, R.id.tv_asr_am_pm, R.id.tv_maghrib_am_pm, R.id.tv_isha_am_pm)
         val lIds = intArrayOf(R.id.tv_fajr_label, R.id.tv_dhuhr_label, R.id.tv_asr_label, R.id.tv_maghrib_label, R.id.tv_isha_label)
         for (i in 0..4) {
-            val c = if (i == activeIndex) accent else white
-            expandedView.setTextColor(tIds[i], c); expandedView.setTextColor(aIds[i], c); expandedView.setTextColor(lIds[i], c)
+            val active = i == activeIndex
+            expandedView.setTextColor(tIds[i], if (active) accent else cream)
+            expandedView.setTextColor(lIds[i], if (active) accent else cream)
+            expandedView.setTextColor(aIds[i], if (active) accent else mutedGold)
         }
-        expandedView.setTextColor(R.id.tv_next_prayer_name, accent); expandedView.setTextColor(R.id.tv_next_prayer_countdown, accent)
+        for (view in listOf(collapsedView, expandedView)) {
+            view.setTextColor(R.id.tv_next_prayer_name, cream)
+            view.setTextColor(R.id.tv_next_prayer_countdown, accent)
+            view.setTextColor(R.id.tv_hijri_date, mutedGold)
+        }
         val intent = Intent(this, MainActivity::class.java).apply { 
             putExtra("payload", "prayer")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK 
