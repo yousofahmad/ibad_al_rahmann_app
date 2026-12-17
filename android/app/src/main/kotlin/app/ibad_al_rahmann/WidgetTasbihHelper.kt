@@ -89,24 +89,25 @@ object WidgetTasbihHelper {
     }
 
     /**
-     * Increments the shared counter by one, honouring the in-app screen's
-     * target-mode cap (never counts past the target). Returns the state
-     * after the tap. No sound/vibration is triggered from the widget
-     * (Rule 13 — the widget must stay silent).
+     * Increments the shared counter by one, mirroring the in-app screen:
+     * in target mode the tap that reaches the target resets the count
+     * to 0 for the next round (Yousef 2026-12-17 — previously it sat
+     * stuck at the target). Returns the state after the tap. No
+     * sound/vibration is triggered from the widget (Rule 13 — the
+     * widget must stay silent).
      */
     fun incrementTasbih(context: Context): TasbihState {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val before = readTasbihState(context)
-        val capped = before.targetMode && before.count >= before.target
-        val after = if (capped) before.count else before.count + 1
-        if (!capped) {
-            prefs.edit().putLong(KEY_COUNTER, after.toLong()).apply()
-        }
+        val next = before.count + 1
+        val reset = before.targetMode && before.target > 0 && next >= before.target
+        val after = if (reset) 0 else next
+        prefs.edit().putLong(KEY_COUNTER, after.toLong()).apply()
         NativeLogger.log(
             context,
             "Widget.tasbih: tap increment count ${before.count} -> $after " +
                 "target=${before.target} targetMode=${before.targetMode} " +
-                "capped=$capped",
+                "reset=$reset",
         )
         return readTasbihState(context)
     }

@@ -123,21 +123,24 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     final freshCount = prefs.getInt(TasbihKeys.counter) ?? _counter;
     if (!mounted) return;
     _counter = freshCount;
+    final completes = TasbihKeys.completesRound(
+      current: _counter,
+      target: _target,
+      targetMode: _isTargetMode,
+    );
     setState(() {
-      if (_isTargetMode) {
-        if (_counter < _target) {
-          _counter++;
-          if (_counter == _target) {
-            // اهتزاز عند الوصول للهدف
-            if (_vibrationEnabled) NotificationService.vibrate(duration: 500);
-            AppLogger.logEvent('Tasbih', 'target_reached', {
-              'target': _target,
-            });
-          }
-        }
-      } else {
-        // الوضع المفتوح
-        _counter++;
+      // Yousef 2026-12-17: reaching the target resets to 0 for the next
+      // round — previously the count sat stuck at the target and taps
+      // did nothing. Open mode just increments.
+      _counter = TasbihKeys.nextCount(
+        current: _counter,
+        target: _target,
+        targetMode: _isTargetMode,
+      );
+      if (completes) {
+        // اهتزاز عند الوصول للهدف
+        if (_vibrationEnabled) NotificationService.vibrate(duration: 500);
+        AppLogger.logEvent('Tasbih', 'target_reached', {'target': _target});
       }
       // اهتزاز قوي مع كل عدة بناء على طلب المستخدم
       if (_vibrationEnabled) NotificationService.vibrate(duration: 70);
