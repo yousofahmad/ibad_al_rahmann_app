@@ -370,6 +370,18 @@ Future<void> handleGlobalNavigation(
         ),
       );
       break;
+    case 'azkar_after_prayer':
+      // Same reader as the الأذكار hub tile.
+      nav.push(
+        MaterialPageRoute(
+          builder: (_) => const AzkarPage(
+            title: 'الأذكار بعد الصلاة',
+            jsonFile: 'prayer.json',
+            image: 'assets/images/mosque.jpg',
+          ),
+        ),
+      );
+      break;
     case 'ruqyah':
       nav.push(MaterialPageRoute(builder: (_) => const RuqyahScreen()));
       break;

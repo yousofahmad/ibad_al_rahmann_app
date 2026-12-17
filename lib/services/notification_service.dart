@@ -376,7 +376,8 @@ class NotificationService {
 
       // --- Azkar ---
       // --- Azkar ---
-      // We no longer schedule Azkar IDs (1, 3, 4, 5) from Dart.
+      // We no longer schedule Azkar IDs (1, 3, 4, 5, and after-prayer
+      // 2900..2904/2910..2914) from Dart.
       // We instruct the Kotlin side to schedule them using its NativeAzkarScheduler.
       if (isUserAction) {
         try {

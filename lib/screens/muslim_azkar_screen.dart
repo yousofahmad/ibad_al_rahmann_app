@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/features/azkar/after_prayer_azkar_config.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'azkar_page.dart';
@@ -195,6 +196,8 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
   // State
   String _morningMode = 'sound'; // 'sound' | 'silent_notif' | 'none'
   String _eveningMode = 'sound';
+  String _afterPrayerMode = AfterPrayerAzkarConfig.defaultMode;
+  int _afterPrayerDelayMinutes = AfterPrayerAzkarConfig.defaultDelayMinutes;
   bool _ruqyahEnabled = false;
   bool _saving = false;
 
@@ -228,6 +231,14 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
 
       final e = (prefs.getString('time_azkar_evening') ?? "17:00").split(":");
       _eveningTime = TimeOfDay(hour: int.parse(e[0]), minute: int.parse(e[1]));
+
+      _afterPrayerMode = AfterPrayerAzkarConfig.resolveMode(
+        storedMode: prefs.getString(AfterPrayerAzkarConfig.modeKey),
+        legacyEnabled: prefs.getBool(AfterPrayerAzkarConfig.enabledKey),
+      );
+      _afterPrayerDelayMinutes = AfterPrayerAzkarConfig.clampDelayMinutes(
+        prefs.getInt(AfterPrayerAzkarConfig.delayMinutesKey),
+      );
     });
   }
 
@@ -246,6 +257,15 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
     await prefs.setString(
       'time_azkar_evening',
       "${_eveningTime.hour}:${_eveningTime.minute}",
+    );
+    await prefs.setString(AfterPrayerAzkarConfig.modeKey, _afterPrayerMode);
+    await prefs.setBool(
+      AfterPrayerAzkarConfig.enabledKey,
+      _afterPrayerMode != 'none',
+    );
+    await prefs.setInt(
+      AfterPrayerAzkarConfig.delayMinutesKey,
+      AfterPrayerAzkarConfig.clampDelayMinutes(_afterPrayerDelayMinutes),
     );
     await prefs.setBool('azkar_ruqyah_enabled', _ruqyahEnabled);
   }
@@ -320,6 +340,15 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
               onTime: (t) => setState(() => _eveningTime = t),
             ),
             Divider(height: AppSpacing.xl, color: scheme.outlineVariant),
+            _AzkarModeSection(
+              title: 'أذكار بعد الصلاة',
+              mode: _afterPrayerMode,
+              onModeChanged: (v) => setState(() => _afterPrayerMode = v),
+              delayMinutes: _afterPrayerDelayMinutes,
+              onDelayChanged: (v) =>
+                  setState(() => _afterPrayerDelayMinutes = v),
+            ),
+            Divider(height: AppSpacing.xl, color: scheme.outlineVariant),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
@@ -367,15 +396,22 @@ class _AzkarModeSection extends StatelessWidget {
     required this.title,
     required this.mode,
     required this.onModeChanged,
-    required this.time,
-    required this.onTime,
+    this.time,
+    this.onTime,
+    this.delayMinutes,
+    this.onDelayChanged,
   });
 
   final String title;
   final String mode;
   final ValueChanged<String> onModeChanged;
-  final TimeOfDay time;
-  final ValueChanged<TimeOfDay> onTime;
+
+  /// Fixed clock time (morning/evening) — or, for أذكار بعد الصلاة, the
+  /// delay in minutes after each prayer ([delayMinutes]).
+  final TimeOfDay? time;
+  final ValueChanged<TimeOfDay>? onTime;
+  final int? delayMinutes;
+  final ValueChanged<int>? onDelayChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -388,14 +424,58 @@ class _AzkarModeSection extends StatelessWidget {
             Expanded(
               child: Text(title, style: AppText.titleMedium(scheme.onSurface)),
             ),
-            if (mode != 'none')
+            if (mode != 'none' && delayMinutes != null)
+              TextButton.icon(
+                onPressed: () async {
+                  final picked = await showDialog<int>(
+                    context: context,
+                    builder: (context) => SimpleDialog(
+                      title: const Text('بعد الصلاة بـ'),
+                      children: [
+                        for (final option
+                            in AfterPrayerAzkarConfig.delayOptions)
+                          SimpleDialogOption(
+                            onPressed: () => Navigator.pop(context, option),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  option == delayMinutes
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_unchecked,
+                                  size: AppSizes.iconSmall,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  option == 0
+                                      ? 'فورًا مع وقت الصلاة'
+                                      : 'بعد $option دقيقة',
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                  if (picked != null) onDelayChanged?.call(picked);
+                },
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, AppSizes.touchTarget),
+                  foregroundColor: scheme.primary,
+                  textStyle: AppText.labelLarge(scheme.primary),
+                ),
+                icon: const Icon(Icons.schedule, size: AppSizes.iconSmall),
+                label: Text(
+                  delayMinutes == 0 ? 'فورًا' : 'بعد $delayMinutes دقيقة',
+                ),
+              )
+            else if (mode != 'none' && time != null)
               TextButton.icon(
                 onPressed: () async {
                   final t = await showTimePicker(
                     context: context,
-                    initialTime: time,
+                    initialTime: time!,
                   );
-                  if (t != null) onTime(t);
+                  if (t != null) onTime?.call(t);
                 },
                 style: TextButton.styleFrom(
                   minimumSize: const Size(0, AppSizes.touchTarget),
@@ -406,8 +486,8 @@ class _AzkarModeSection extends StatelessWidget {
                 label: Directionality(
                   textDirection: TextDirection.ltr,
                   child: Text(
-                    '${time.hour.toString().padLeft(2, '0')}:'
-                    '${time.minute.toString().padLeft(2, '0')}',
+                    '${time!.hour.toString().padLeft(2, '0')}:'
+                    '${time!.minute.toString().padLeft(2, '0')}',
                   ),
                 ),
               ),

@@ -136,10 +136,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('تنبيهات الأذكار'), findsOneWidget);
-    expect(find.byType(SegmentedButton<String>), findsNWidgets(2));
-    expect(find.text('صوت'), findsNWidgets(2));
-    expect(find.text('صامت'), findsNWidgets(2));
-    expect(find.text('بدون'), findsNWidgets(2));
+    // Morning, evening, and after-prayer azkar sections.
+    expect(find.byType(SegmentedButton<String>), findsNWidgets(3));
+    expect(find.text('صوت'), findsNWidgets(3));
+    expect(find.text('صامت'), findsNWidgets(3));
+    expect(find.text('بدون'), findsNWidgets(3));
+    expect(find.text('أذكار بعد الصلاة'), findsOneWidget);
+    expect(find.text('بعد 15 دقيقة'), findsOneWidget);
     expect(find.text('حفظ الإعدادات'), findsOneWidget);
 
     await tester.tap(find.text('صامت').first);
@@ -212,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = tester.widget<BottomSheet>(find.byType(BottomSheet));
     expect(sheet.backgroundColor, Colors.black);
-    expect(find.byType(SegmentedButton<String>), findsNWidgets(2));
+    expect(find.byType(SegmentedButton<String>), findsNWidgets(3));
     expect(tester.takeException(), isNull);
   });
 

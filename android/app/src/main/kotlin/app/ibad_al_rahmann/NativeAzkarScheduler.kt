@@ -15,6 +15,9 @@ import android.content.SharedPreferences
  *  flutter.azkar_evening_mode / flutter.time_azkar_evening → 3 (أذكار المساء)
  *  flutter.azkar_ruqyah_enabled / morning time → 4 (الرقية صباحًا, silent)
  *  flutter.azkar_ruqyah_enabled / evening time → 5 (الرقية مساءً, silent)
+ *  flutter.azkar_after_prayer_mode / flutter.azkar_after_prayer_delay_minutes
+ *      → 2900..2904 today + 2910..2914 tomorrow (أذكار بعد الصلاة,
+ *        prayer time + configurable delay; see AfterPrayerAzkarPolicy)
  */
 object NativeAzkarScheduler {
 
@@ -84,6 +87,9 @@ object NativeAzkarScheduler {
         } else {
             cancelAlarm(context, editor, RuqyahAlarmFallback.EVENING_ALARM_ID)
         }
+
+        // ── أذكار بعد الصلاة (IDs 2900..2904 + 2910..2914) ──────────────
+        scheduleAfterPrayerAzkar(context, editor, fp)
 
         // Dart owns the Kahf/Salawat window notifications. Remove only IDs used by
         // older versions; current Dart IDs live in a separate range and survive
@@ -300,6 +306,101 @@ object NativeAzkarScheduler {
         )
     }
 
+    /**
+     * أذكار بعد الصلاة: one alarm per prayer at prayer time + the user's
+     * delay, for today and tomorrow. Prayer times move daily, so these
+     * are dated one-shots (never the fixed-clock daily chain); they are
+     * re-armed on every scheduleAzkar pass — midnight refresh, boot,
+     * package replace, timezone change, prayer-time/settings change via
+     * NativePrayerScheduler, and after each after-prayer alarm fires
+     * (AlarmReceiver chaining top-up). All ten deterministic IDs are
+     * cancelled first, so a reschedule can never stack duplicates and
+     * disabling cancels everything. Quiet hours do not apply (Rule 19:
+     * azkar are exempt, like morning/evening); silent mode and device
+     * silent/vibrate are honoured downstream like the siblings.
+     */
+    private fun scheduleAfterPrayerAzkar(
+        context: Context,
+        editor: SharedPreferences.Editor,
+        fp: SharedPreferences,
+    ) {
+        // Cancel-before-schedule for the whole deterministic range.
+        AfterPrayerAzkarPolicy.allIds().forEach { id ->
+            cancelAlarm(context, editor, id)
+        }
+
+        val mode = fp.getString(AfterPrayerAzkarPolicy.MODE_KEY, null)
+        val legacyEnabled = if (fp.contains(AfterPrayerAzkarPolicy.ENABLED_KEY)) {
+            safeBool(fp, AfterPrayerAzkarPolicy.ENABLED_KEY, true)
+        } else {
+            null
+        }
+        if (!AfterPrayerAzkarPolicy.isEnabled(mode, legacyEnabled)) return
+
+        val delayMinutes = AfterPrayerAzkarPolicy.clampDelayMinutes(
+            safeInt(fp, AfterPrayerAzkarPolicy.DELAY_KEY),
+        )
+        val silent = AfterPrayerAzkarPolicy.isSilent(mode)
+        val sound = if (silent) "silent_notif" else "ibad_al_rahmann_tone"
+        val now = System.currentTimeMillis()
+
+        for (dayOffset in 0 until AfterPrayerAzkarPolicy.DAYS_AHEAD) {
+            val targetDate = java.util.Date(now + dayOffset * 86_400_000L)
+            val times = NativePrayerManager.calculatePrayerTimes(context, targetDate)
+            if (times == null) {
+                NativeLogger.log(
+                    context,
+                    "scheduleAfterPrayerAzkar: prayer times null for day+$dayOffset, skipping",
+                )
+                continue
+            }
+            val prayerEpochs = listOf(
+                times.fajr.time, times.dhuhr.time, times.asr.time,
+                times.maghrib.time, times.isha.time,
+            )
+            val dayCal = java.util.Calendar.getInstance().apply { time = targetDate }
+            val isFriday =
+                dayCal.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.FRIDAY
+            val planned = AfterPrayerAzkarPolicy.planDay(
+                dayOffset, prayerEpochs, delayMinutes, now,
+            )
+            for (alarm in planned) {
+                val prayerName = if (alarm.prayerIndex == 1 && isFriday) {
+                    "الجمعة"
+                } else {
+                    AfterPrayerAzkarPolicy.PRAYER_NAMES[alarm.prayerIndex]
+                }
+                val cal = java.util.Calendar.getInstance().apply {
+                    timeInMillis = alarm.fireEpochMs
+                }
+                try {
+                    MainActivity.scheduleAlarmInternal(
+                        context, editor, alarm.id,
+                        year = cal.get(java.util.Calendar.YEAR),
+                        month = cal.get(java.util.Calendar.MONTH) + 1,
+                        day = cal.get(java.util.Calendar.DAY_OF_MONTH),
+                        hour = cal.get(java.util.Calendar.HOUR_OF_DAY),
+                        minute = cal.get(java.util.Calendar.MINUTE),
+                        soundName = sound,
+                        title = "أذكار بعد الصلاة",
+                        body = "لا تنس أذكار بعد صلاة $prayerName",
+                        payload = AfterPrayerAzkarPolicy.PAYLOAD,
+                        isRepeating = false,
+                        audioPath = null,
+                        intervalMinutes = 0,
+                        customSoundName = if (silent) null else "ibad_al_rahmann_tone",
+                    )
+                } catch (error: Exception) {
+                    editor.putBoolean("alarm_${alarm.id}_active", false)
+                    NativeLogger.log(
+                        context,
+                        "After-prayer azkar scheduling failed for alarm ${alarm.id}: ${error.message}",
+                    )
+                }
+            }
+        }
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private fun scheduleDaily(
@@ -388,6 +489,15 @@ object NativeAzkarScheduler {
      * Reads a boolean safely from FlutterSharedPreferences.
      * Flutter stores booleans as actual booleans, but be defensive just in case.
      */
+    /** Flutter stores ints as Longs; read defensively like [safeBool]. */
+    private fun safeInt(prefs: android.content.SharedPreferences, key: String): Int? {
+        return when (val v = prefs.all[key]) {
+            is Number -> v.toInt()
+            is String -> v.toIntOrNull()
+            else -> null
+        }
+    }
+
     private fun safeBool(prefs: android.content.SharedPreferences, key: String, default: Boolean): Boolean {
         return when (val v = prefs.all[key]) {
             is Boolean -> v

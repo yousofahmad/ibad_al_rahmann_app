@@ -453,6 +453,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 2002 -> "اغتنم وقت السحر بالدعاء 💙"
                 732 -> "صلاة الضحى"
                 736 -> "وقت الشروق"
+                in 2900..2904, in 2910..2914 -> "أذكار بعد الصلاة"
                 else -> ""
             }
         }
@@ -488,6 +489,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 2002 -> "هذا الليل أوسع من حزنك، توضأ، واغسل شحوبك، زمل قلبك الباكي قرآناً."
                 732 -> "صلاة الأوابين .. حان الآن موعد صلاة الضحى"
                 736 -> "حان الآن وقت الشروق"
+                in 2900..2904, in 2910..2914 -> "لا تنس أذكار بعد الصلاة"
                 else -> ""
             }
         }
@@ -641,6 +643,21 @@ class AlarmReceiver : BroadcastReceiver() {
         when (alarmId) {
             1 -> if (fp.contains("flutter.notif_azkar_morning") && !fp.getBoolean("flutter.notif_azkar_morning", true)) return true
             3 -> if (fp.contains("flutter.notif_azkar_evening") && !fp.getBoolean("flutter.notif_azkar_evening", true)) return true
+
+            // After-prayer azkar (2900..2904, 2910..2914): a stale alarm
+            // armed while enabled must never fire after the user turns it
+            // off (mode "none" or the legacy bool), even if the cancel
+            // pass has not run yet.
+            in 2900..2904, in 2910..2914 -> if (
+                !AfterPrayerAzkarPolicy.isEnabled(
+                    fp.getString(AfterPrayerAzkarPolicy.MODE_KEY, null),
+                    if (fp.contains(AfterPrayerAzkarPolicy.ENABLED_KEY)) {
+                        fp.getBoolean(AfterPrayerAzkarPolicy.ENABLED_KEY, true)
+                    } else {
+                        null
+                    },
+                )
+            ) return true
 
             2000, 2001, 2002 -> if (fp.contains("flutter.notif_qiyam") && !fp.getBoolean("flutter.notif_qiyam", false)) return true
 
@@ -854,6 +871,24 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun handleAlarmChaining(context: Context, intent: Intent, alarmId: Int, soundName: String, title: String, body: String, payload: String, audioPath: String?) {
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         // ... (rest of the method unchanged)
+
+        if (AfterPrayerAzkarPolicy.isAfterPrayerAzkarId(alarmId)) {
+            // After-prayer azkar are dated one-shots (prayer time + delay
+            // moves daily), so they cannot chain at a fixed clock time.
+            // Top up the two-day window after each firing; this also runs
+            // when the notification itself was skipped/stale, and
+            // scheduleAzkar re-checks the toggle, so a disabled reminder
+            // stays cancelled. Wird is left to its own passes.
+            try {
+                NativeAzkarScheduler.scheduleAzkar(context, scheduleWirdAfter = false)
+            } catch (error: Exception) {
+                NativeLogger.log(
+                    context,
+                    "After-prayer azkar top-up failed: ${error.message}",
+                )
+            }
+            return
+        }
 
         if (alarmId in 6..8) {
             val isActive = prefs.getBoolean("alarm_${alarmId}_active", true)

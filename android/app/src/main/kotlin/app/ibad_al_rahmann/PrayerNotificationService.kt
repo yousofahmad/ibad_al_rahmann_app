@@ -611,6 +611,11 @@ class PrayerNotificationService : Service() {
             R.drawable.ic_stat_masaa
         payload == "ruqyah" || alarmId == 4 || alarmId == 5 ->
             R.drawable.ic_stat_ruqyah
+        // Before the generic payload.contains("prayer") branch below:
+        // "azkar_after_prayer" contains "prayer".
+        payload == "azkar_after_prayer" ||
+            alarmId in 2900..2904 || alarmId in 2910..2914 ->
+            R.drawable.ic_stat_azkar_after_prayer
         // Takbeerat before salawat: 9000..9199 sits inside the wide
         // 8000..9500 range the large-icon mapping uses for salawat.
         alarmId in 9000..9199 -> R.drawable.ic_stat_takbeerat
@@ -649,6 +654,10 @@ class PrayerNotificationService : Service() {
         val resName = when {
             payload == "sabah" || payload == "morning" -> "ic_sabah"
             payload == "masaa" || payload == "night" -> "ic_masaa"
+            // Gold v2 image; before payload.contains("prayer") below.
+            payload == "azkar_after_prayer" ||
+                alarmId in 2900..2904 || alarmId in 2910..2914 ->
+                "ic_azkar_after_prayer"
             payload.contains("fasting") || alarmId in 720..729 -> "ic_fasting"
             payload.contains("khatma") || payload.contains("wird") -> "ic_wird"
             payload == "salawat" || alarmId in 8000..9500 -> "ic_salawat"

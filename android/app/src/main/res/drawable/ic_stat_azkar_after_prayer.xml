@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: monochrome silhouette (Android uses alpha only).
+     Tasbih (prayer beads) ring with tassel — أذكار بعد الصلاة.
+     Hand-authored clean paths, readable at 24dp. Large notification image
+     is the gold ic_azkar_after_prayer.webp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M10.35,3.40 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M14.35,4.70 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M16.82,8.10 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M16.82,12.30 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M14.35,15.70 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M10.35,17.00 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M6.35,15.70 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M3.88,12.30 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M3.88,8.10 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M6.35,4.70 a1.65,1.65 0 1,0 3.30,0 a1.65,1.65 0 1,0 -3.30,0 Z M11.1,17.6 h1.8 l0.9,3.6 h-3.6 Z" />
+</vector>
