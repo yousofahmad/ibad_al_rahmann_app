@@ -109,7 +109,6 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                     "تم حفظ سجل الصيام بنجاح 💾",
                     style: TextStyle(fontFamily: 'Cairo'),
                   ),
-                  backgroundColor: Color(0xFFD0A871),
                 ),
               );
             },

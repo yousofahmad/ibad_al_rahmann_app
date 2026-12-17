@@ -137,7 +137,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                     sound ? Icons.volume_up : Icons.notifications_outlined,
                     color: _gold,
                   ),
-                  activeThumbColor: _gold,
                   title: const Text(
                     'صوت التنبيه',
                     style: TextStyle(fontFamily: AppConsts.cairo),
@@ -279,10 +278,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text(
               'إلغاء',
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                color: Colors.grey,
-              ),
+              style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
             ),
           ),
           TextButton(
@@ -357,9 +353,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
       floatingActionButton: _reminders.isEmpty || _isFull
           ? null
           : FloatingActionButton(
-              backgroundColor: _gold,
               onPressed: () => _showEditor(),
-              child: const Icon(Icons.add, color: Colors.white),
+              child: const Icon(Icons.add),
             ),
     );
   }
@@ -388,10 +383,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           SizedBox(height: 8.h),
           const Text(
             'أضف تذكيرًا في وقت ثابت — مثلاً ذكرًا بعد العصر أو وردًا قبل النوم — وسيصلك كل يوم في نفس الوقت.',
-            style: TextStyle(
-              fontFamily: AppConsts.cairo,
-              color: Colors.grey,
-            ),
+            style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
           ),
@@ -450,10 +442,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         ),
         child: const Text(
           'وصلت إلى الحد الأقصى (12 تذكيرًا) — احذف تذكيرًا لإضافة غيره',
-          style: TextStyle(
-            fontFamily: AppConsts.cairo,
-            color: Colors.grey,
-          ),
+          style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.center,
         ),
@@ -488,7 +477,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -544,8 +535,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           children: [
             Switch(
               value: reminder.enabled,
-              activeThumbColor: _gold,
-              activeTrackColor: _gold.withAlpha(80),
               onChanged: (v) async {
                 await CustomReminderService.updateReminder(
                   reminder.id,

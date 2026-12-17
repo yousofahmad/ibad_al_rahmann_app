@@ -178,10 +178,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
     setState(() => _estimatingSize = false);
     if (estimate.remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('القارئ منزّل كاملاً بالفعل ✓'),
-          backgroundColor: AppColors.primaryGold,
-        ),
+        const SnackBar(content: Text('القارئ منزّل كاملاً بالفعل ✓')),
       );
       return;
     }
@@ -266,7 +263,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               ? 'تم إيقاف التحميل — $_downloadedSurahs من 114 سورة منزّلة'
               : 'اكتمل تحميل القارئ — $_downloadedSurahs من 114 سورة منزّلة',
         ),
-        backgroundColor: AppColors.primaryGold,
       ),
     );
   }
@@ -400,7 +396,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               '(اختياري، مغلقة افتراضياً)',
             ),
             value: _overlayEnabled,
-            activeThumbColor: AppColors.primaryGold,
             onChanged: (value) async {
               await _statsService.setOverlayEnabled(value);
               if (!mounted) return;
@@ -417,7 +412,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                   : 'مغلقة: الآية تظهر في أي وقت. فعّلها لتحديد ساعات معينة.',
             ),
             value: _windowEnabled,
-            activeThumbColor: AppColors.primaryGold,
             onChanged: (value) async {
               setState(() => _windowEnabled = value);
               await _statsService.setOverlayWindow(
@@ -779,7 +773,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             ),
           ),
           SizedBox(height: 6.h),
-          SegmentedButton<_AfterAyah>(
+          MetallicSegmentedButton<_AfterAyah>(
             segments: const [
               ButtonSegment(
                 value: _AfterAyah.stop,

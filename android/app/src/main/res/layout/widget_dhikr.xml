@@ -2,23 +2,27 @@
 <!-- Standalone dhikr-of-the-day widget (2x2), follows Raddid: dhikr of the
      day (text + source + repetition count) plus a small "أذكار اليوم" footer
      row. Tapping the dhikr or the footer opens the app (MainActivity).
-     Gold theme, same as the main prayer widgets. -->
+     Pure black + warm inner glow + bright gold frame/text, matching
+     the persistent bar. IMPORTANT: RemoteViews only inflates a fixed
+     set of classes (LinearLayout/TextView/Chronometer/...); a plain
+     <View> divider here made the launcher fail inflation and show
+     «يتعذّر تحميل الأداة» — the divider below is an empty TextView. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_dhikr_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_gold_plain"
+    android:background="@drawable/widget_bg_black_gold"
     android:gravity="center"
     android:orientation="vertical"
     android:layoutDirection="rtl"
-    android:padding="6dp">
+    android:padding="8dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="ذكر اليوم"
-        android:textColor="#665300"
-        android:textSize="12sp"
+        android:textColor="#E8C766"
+        android:textSize="13sp"
         android:textStyle="bold"
         android:gravity="center"
         android:singleLine="true"
@@ -31,8 +35,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="سُبْحَانَ اللَّهِ وَبِحَمْدِهِ."
-        android:textColor="#1A1400"
-        android:textSize="13sp"
+        android:textColor="#FFF6E3"
+        android:textSize="14sp"
         android:gravity="center"
         android:maxLines="2"
         android:ellipsize="end"
@@ -45,27 +49,28 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="أذكار الصباح"
-        android:textColor="#4A3B00"
+        android:textColor="#E8C766"
         android:textSize="11sp"
         android:gravity="center"
         android:singleLine="true"
         android:textAlignment="center"
         android:textDirection="locale" />
 
-    <View
+    <!-- Divider: empty TextView, NOT <View> (see header comment). -->
+    <TextView
         android:layout_width="35dp"
-        android:layout_height="1.5dp"
+        android:layout_height="2dp"
         android:layout_marginTop="3dp"
         android:layout_marginBottom="3dp"
         android:layout_gravity="center"
-        android:background="#4A3B00" />
+        android:background="#C9A84C" />
 
     <TextView
         android:id="@+id/tv_azkar_today_row"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="أذكار اليوم ›"
-        android:textColor="#4A3B00"
+        android:textColor="#F7E2A4"
         android:textSize="12sp"
         android:textStyle="bold"
         android:gravity="center"

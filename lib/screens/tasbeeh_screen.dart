@@ -8,6 +8,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/home_widget_service.dart';
 import 'package:ibad_al_rahmann/services/tasbih_keys.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
@@ -450,23 +451,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         children: [33, 99, 1000].map((t) {
                           return Padding(
                             padding: EdgeInsets.symmetric(horizontal: 5.w),
-                            child: ChoiceChip(
+                            child: MetallicChip(
                               label: Text('$t'),
                               selected: _target == t,
                               onSelected: (val) => _setTarget(t),
-                              selectedColor: borderColor,
-                              backgroundColor: isDark
-                                  ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                                  : Colors.grey.shade200,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20.r),
-                                side: BorderSide.none,
-                              ),
                               labelStyle: TextStyle(
                                 fontFamily: AppConsts.expoArabic,
-                                color: _target == t
-                                    ? (isDark ? Colors.black : Colors.white)
-                                    : mainTextColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12.sp,
                               ),

@@ -861,7 +861,7 @@ class PrayerNotificationService : Service() {
     }
 
     private fun updateAllWidgets() {
-        val providers = arrayOf(PrayerWidgetProvider::class.java, PrayerWidgetLargeProvider::class.java)
+        val providers = arrayOf(PrayerWidgetProvider::class.java, PrayerWidgetLargeProvider::class.java, PrayerWidgetWideProvider::class.java, TasbihWidgetProvider::class.java, DhikrWidgetProvider::class.java)
         for (provider in providers) {
             val intent = Intent(this, provider).apply { action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE }
             val ids = android.appwidget.AppWidgetManager.getInstance(this).getAppWidgetIds(android.content.ComponentName(this, provider))
@@ -972,19 +972,29 @@ class PrayerNotificationService : Service() {
             expandedView.setChronometerCountDown(R.id.tv_next_prayer_countdown, !isCountUp)
         }
         // Bar colours (Yousef, 2026-12-17): bright metallic gold accent,
-        // cream primary text, muted gold secondary — on the pure-black
-        // drawable background. No grey/orange/dark-brown.
+        // cream primary text, brighter gold secondary — on the
+        // pure-black drawable background. No grey/orange/dark-brown.
+        // The current/next prayer cell additionally gets a warm-glow
+        // highlight background + the brightest gold text, so it stands
+        // out from the cream cells around it.
         val accent = Color.parseColor("#F7E2A4")
+        val activeGold = Color.parseColor("#FFDF8A")
         val cream = Color.parseColor("#FFF6E3")
-        val mutedGold = Color.parseColor("#C9A84C")
+        val mutedGold = Color.parseColor("#E0BE6A")
         val tIds = intArrayOf(R.id.tv_fajr_time, R.id.tv_dhuhr_time, R.id.tv_asr_time, R.id.tv_maghrib_time, R.id.tv_isha_time)
         val aIds = intArrayOf(R.id.tv_fajr_am_pm, R.id.tv_dhuhr_am_pm, R.id.tv_asr_am_pm, R.id.tv_maghrib_am_pm, R.id.tv_isha_am_pm)
         val lIds = intArrayOf(R.id.tv_fajr_label, R.id.tv_dhuhr_label, R.id.tv_asr_label, R.id.tv_maghrib_label, R.id.tv_isha_label)
+        val cellIds = intArrayOf(R.id.layout_fajr, R.id.layout_dhuhr, R.id.layout_asr, R.id.layout_maghrib, R.id.layout_isha)
         for (i in 0..4) {
             val active = i == activeIndex
-            expandedView.setTextColor(tIds[i], if (active) accent else cream)
-            expandedView.setTextColor(lIds[i], if (active) accent else cream)
+            expandedView.setTextColor(tIds[i], if (active) activeGold else cream)
+            expandedView.setTextColor(lIds[i], if (active) activeGold else cream)
             expandedView.setTextColor(aIds[i], if (active) accent else mutedGold)
+            expandedView.setInt(
+                cellIds[i],
+                "setBackgroundResource",
+                if (active) R.drawable.notification_cell_active else 0,
+            )
         }
         for (view in listOf(collapsedView, expandedView)) {
             view.setTextColor(R.id.tv_next_prayer_name, cream)

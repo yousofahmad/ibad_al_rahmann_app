@@ -2,23 +2,24 @@
 <!-- Standalone tasbih widget (2x2). Big counter + current zekr + target.
      Tapping anywhere increments the shared tasbih counter WITHOUT opening
      the app (TasbihWidgetReceiver -> WidgetTasbihHelper.incrementTasbih).
-     Gold theme, same as the main prayer widgets. -->
+     Pure black + warm inner glow + bright gold frame/text, matching
+     the persistent bar and the app cards (was flat tan #D0A871). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_tasbih_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_gold_plain"
+    android:background="@drawable/widget_bg_black_gold"
     android:gravity="center"
     android:orientation="vertical"
     android:layoutDirection="rtl"
-    android:padding="4dp">
+    android:padding="8dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="المسبحة"
-        android:textColor="#665300"
-        android:textSize="12sp"
+        android:textColor="#E8C766"
+        android:textSize="13sp"
         android:textStyle="bold"
         android:gravity="center"
         android:singleLine="true"
@@ -31,8 +32,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="٠ / ٣٣"
-        android:textColor="#1A1400"
-        android:textSize="34sp"
+        android:textColor="#F7E2A4"
+        android:textSize="36sp"
         android:textStyle="bold"
         android:gravity="center"
         android:singleLine="true"
@@ -46,8 +47,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="سبحان الله"
-        android:textColor="#4A3B00"
-        android:textSize="13sp"
+        android:textColor="#FFF6E3"
+        android:textSize="14sp"
         android:gravity="center"
         android:singleLine="true"
         android:ellipsize="end"
@@ -59,8 +60,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="اضغط للزيادة"
-        android:textColor="#665300"
-        android:textSize="10sp"
+        android:textColor="#C9A84C"
+        android:textSize="11sp"
         android:gravity="center"
         android:singleLine="true"
         android:textAlignment="center" />

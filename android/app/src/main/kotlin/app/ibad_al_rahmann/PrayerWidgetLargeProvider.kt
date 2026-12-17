@@ -30,7 +30,15 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
             try {
                 updateAppWidget(context, appWidgetManager, appWidgetId)
             } catch (e: Exception) {
+                // Never leave the host with nothing (system error card):
+                // apply the minimal fallback layout instead.
                 e.printStackTrace()
+                try {
+                    appWidgetManager.updateAppWidget(
+                        appWidgetId,
+                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                    )
+                } catch (_: Exception) { }
             }
         }
     }
@@ -143,15 +151,18 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
             }
             
             if (i == activeHighlightIndex) {
+                // Next/current prayer: bright metallic frame + warm glow
+                // (widget_gold_box_active — no white fill, so no grey)
+                // and cream/bright-gold text, distinct from the rest.
                 views.setInt(containerIds[i], "setBackgroundResource", R.drawable.widget_gold_box_active)
-                views.setTextColor(nameIds[i], android.graphics.Color.WHITE)
-                views.setTextColor(timeIds[i], android.graphics.Color.WHITE)
-                views.setTextColor(ampmIds[i], android.graphics.Color.WHITE)
+                views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#FFE9A8"))
+                views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
+                views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#F7E2A4"))
             } else {
                 views.setInt(containerIds[i], "setBackgroundResource", 0)
-                views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#F2D675"))
-                views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFFFFF"))
-                views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#E0E0E0"))
+                views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#E8C766"))
+                views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
+                views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#C9A84C"))
             }
         }
 

@@ -38,9 +38,9 @@ class AppThemes {
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     padding: const WidgetStatePropertyAll(
-      EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     ),
-    minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+    minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
   );
 
   static OutlinedButtonThemeData _metallicOutlinedTheme(bool dark) {
@@ -62,9 +62,9 @@ class AppThemes {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
-        minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
       ),
     );
   }
@@ -73,6 +73,87 @@ class AppThemes {
     backgroundColor: MetallicGold.border,
     foregroundColor: MetallicGold.onGold,
   );
+
+  // Chip/segmented/switch system (Yousef 2026-12-17): selected =
+  // metallic gold (MetallicChip/MetallicSegmentedButton carry the
+  // true gradient; these Material themes are the flat bright-gold
+  // fallback for any unmigrated control) + dark text; unselected =
+  // outlined bright gold, cream text on black. Switch: gold track
+  // + dark thumb when on, warm-black track + cream thumb when off
+  // — never a tan thumb on a tan track.
+  static ChipThemeData _metallicChipTheme(bool dark) {
+    return ChipThemeData(
+      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      selectedColor: MetallicGold.border,
+      labelStyle: TextStyle(
+        color: dark ? MetallicGold.cream : MetallicGold.frameTextLight,
+        fontWeight: FontWeight.w600,
+      ),
+      secondaryLabelStyle: const TextStyle(
+        color: MetallicGold.onGold,
+        fontWeight: FontWeight.w800,
+      ),
+      checkmarkColor: MetallicGold.onGold,
+      disabledColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      side: BorderSide(
+        color: dark ? MetallicGold.brightGold : MetallicGold.border,
+        width: 1.2,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
+  }
+
+  static SegmentedButtonThemeData _metallicSegmentedTheme(bool dark) {
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? MetallicGold.border
+              : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? MetallicGold.onGold
+              : (dark ? MetallicGold.cream : MetallicGold.frameTextLight),
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700),
+        ),
+        side: WidgetStatePropertyAll(
+          BorderSide(
+            color: dark ? MetallicGold.brightGold : MetallicGold.border,
+            width: 1.2,
+          ),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+      ),
+    );
+  }
+
+  static SwitchThemeData _metallicSwitchTheme(bool dark) {
+    return SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : (dark ? MetallicGold.warmBlack : const Color(0xFFFFF9EC)),
+      ),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.onGold
+            : (dark ? MetallicGold.cream : MetallicGold.frameTextLight),
+      ),
+      trackOutlineColor: WidgetStatePropertyAll(
+        dark ? MetallicGold.brightGold : MetallicGold.border,
+      ),
+      trackOutlineWidth: const WidgetStatePropertyAll(1.2),
+    );
+  }
 
   // Standard App Themes (Gold - The Core Identity)
   static final goldLight = ThemeData(
@@ -169,16 +250,17 @@ class AppThemes {
       ),
     ),
     floatingActionButtonTheme: _metallicFabTheme,
-    chipTheme: ChipThemeData(
-      selectedColor: MetallicGold.border,
-      secondaryLabelStyle: const TextStyle(
-        color: MetallicGold.onGold,
-        fontWeight: FontWeight.w700,
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: Color(0xFFFFF9EC),
+      contentTextStyle: TextStyle(color: Color(0xFF4A3608)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: MetallicGold.border, width: 1.5),
       ),
-      checkmarkColor: MetallicGold.onGold,
-      side: const BorderSide(color: MetallicGold.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
     ),
+    chipTheme: _metallicChipTheme(false),
+    segmentedButtonTheme: _metallicSegmentedTheme(false),
+    switchTheme: _metallicSwitchTheme(false),
     extensions: const [
       QuranThemeColors(
         paperColorLight: Colors.white,
@@ -204,8 +286,8 @@ class AppThemes {
     ),
     // Pure-black dark surfaces (Yousef, 2026-12-15): every surface /
     // container role is black; separation comes from the gold border
-    // (outlineVariant = primary @35% over black) and gold-tint tonal
-    // fills (primary/secondary/tertiary containers), never grey fills.
+    // and warm-black tonal fills (#171006 containers), never grey
+    // or tan fills.
     colorScheme: ColorScheme.fromSeed(
       seedColor: const Color(0xFFD0A871),
       brightness: Brightness.dark,
@@ -217,14 +299,24 @@ class AppThemes {
       surfaceContainer: Colors.black,
       surfaceContainerHigh: Colors.black,
       surfaceContainerHighest: Colors.black,
-      // Bright metallic-gold family (Yousef 2026-12-17): the old
-      // orange-brown containers (#624000) and dark-brown outline
-      // (#4A3A1E) are gone. Containers are bright gold with dark
-      // text (7.8:1); outline is the frame gradient's mid stop.
-      secondaryContainer: const Color(0xFFC9A84C),
-      onSecondaryContainer: const Color(0xFF241503),
-      tertiaryContainer: const Color(0xFFC9A84C),
-      onTertiaryContainer: const Color(0xFF241503),
+      // Containers are warm black #171006 with cream text (Yousef
+      // 2026-12-17): seed-derived tan/brown containers and flat
+      // bright-gold secondary/tertiary containers both read as
+      // flat tan fills wherever M3 used them (selected chips,
+      // tonal circles, nav indicator). Selected states get the
+      // metallic gradient from MetallicChip/MetallicSegmentedButton
+      // instead; primary is the recipe's bright frame gold with
+      // dark text, never the tan seed tone.
+      primary: MetallicGold.border,
+      onPrimary: MetallicGold.onGold,
+      secondary: MetallicGold.brightGold,
+      onSecondary: MetallicGold.onGold,
+      primaryContainer: MetallicGold.warmBlack,
+      onPrimaryContainer: MetallicGold.cream,
+      secondaryContainer: MetallicGold.warmBlack,
+      onSecondaryContainer: MetallicGold.cream,
+      tertiaryContainer: MetallicGold.warmBlack,
+      onTertiaryContainer: MetallicGold.cream,
       outline: const Color(0xFFE9CE85),
       outlineVariant: const Color(0xFFD9B96A),
     ),
@@ -269,10 +361,27 @@ class AppThemes {
         side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
+    navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Color(0xFFC9A84C),
+      indicatorColor: MetallicGold.border,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? MetallicGold.onGold
+              : MetallicGold.cream.withValues(alpha: 0.75),
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          color: states.contains(WidgetState.selected)
+              ? MetallicGold.brightGold
+              : MetallicGold.cream.withValues(alpha: 0.75),
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w800
+              : FontWeight.w600,
+        ),
+      ),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: Colors.black,
@@ -283,18 +392,8 @@ class AppThemes {
       backgroundColor: Colors.black,
       collapsedBackgroundColor: Colors.black,
     ),
-    chipTheme: ChipThemeData(
-      backgroundColor: Colors.black,
-      selectedColor: MetallicGold.border,
-      secondaryLabelStyle: const TextStyle(
-        color: MetallicGold.onGold,
-        fontWeight: FontWeight.w700,
-      ),
-      checkmarkColor: MetallicGold.onGold,
-      disabledColor: Colors.black,
-      side: const BorderSide(color: Color(0xFFD9B96A)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    ),
+    chipTheme: _metallicChipTheme(true),
+    segmentedButtonTheme: _metallicSegmentedTheme(true),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.black,
@@ -307,21 +406,34 @@ class AppThemes {
         borderSide: const BorderSide(color: Color(0xFFD9B96A)),
       ),
     ),
-    switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? const Color(0xFFC9A84C)
-            : Colors.black,
-      ),
-      trackOutlineColor: WidgetStateProperty.all(const Color(0xFFD9B96A)),
+    switchTheme: _metallicSwitchTheme(true),
+    sliderTheme: const SliderThemeData(
+      activeTrackColor: MetallicGold.border,
+      thumbColor: MetallicGold.border,
+      inactiveTrackColor: MetallicGold.warmBlack,
     ),
-    sliderTheme: const SliderThemeData(inactiveTrackColor: Color(0xFF7A5E28)),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      linearTrackColor: Color(0xFF7A5E28),
-      circularTrackColor: Color(0xFF7A5E28),
+      color: MetallicGold.border,
+      linearTrackColor: MetallicGold.warmBlack,
+      circularTrackColor: MetallicGold.warmBlack,
+    ),
+    datePickerTheme: const DatePickerThemeData(
+      backgroundColor: Color(0xFF171006),
+      surfaceTintColor: Colors.transparent,
+      headerBackgroundColor: MetallicGold.border,
+      headerForegroundColor: MetallicGold.onGold,
+    ),
+    timePickerTheme: const TimePickerThemeData(
+      backgroundColor: Color(0xFF171006),
+      dialHandColor: MetallicGold.border,
+      hourMinuteColor: MetallicGold.warmBlack,
+      hourMinuteTextColor: MetallicGold.cream,
+      dayPeriodColor: MetallicGold.border,
+      dayPeriodTextColor: MetallicGold.onGold,
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Color(0xFF171006),
+      contentTextStyle: TextStyle(color: MetallicGold.cream),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
         side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),

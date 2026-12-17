@@ -35,7 +35,6 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
           "تم نسخ النص بنجاح",
           style: TextStyle(fontFamily: AppConsts.expoArabic),
         ),
-        backgroundColor: Color(0xFFD0A871),
         duration: Duration(seconds: 2),
       ),
     );

@@ -27,7 +27,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   // ── General ──────────────────────────────────────────────────────────────
   String _qiyamMode = 'none';
   String _sunriseMode = 'sound';
-  String _duhaModeNotif = 'sound'; // default ON (2026-12-05); _loadSettings overwrites from prefs
+  String _duhaModeNotif =
+      'sound'; // default ON (2026-12-05); _loadSettings overwrites from prefs
   bool _jumuah = false;
   String _duhaMode = 'start'; // 'start'|'mid'|'after_mins'|'before_dhuhr_mins'
   int _duhaCustomMins = 15;
@@ -816,7 +817,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     ),
                     Switch(
                       value: _takbeeratRestrictedEnabled,
-                      activeThumbColor: _gold,
                       onChanged: (v) {
                         setState(() => _takbeeratRestrictedEnabled = v);
                         _save('takbeerat_restricted_enabled', v);
@@ -859,7 +859,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     ),
                     Switch(
                       value: _takbeeratQuietEnabled,
-                      activeThumbColor: _gold,
                       onChanged: (v) {
                         setState(() => _takbeeratQuietEnabled = v);
                         _save('takbeerat_quiet_hours_enabled', v);
@@ -1218,7 +1217,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -1232,10 +1233,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       ),
       child: SwitchListTile(
         secondary: Icon(icon, color: _gold, size: 22.sp),
-        activeThumbColor: _gold,
-        activeTrackColor: _gold.withAlpha(80),
-        inactiveThumbColor: Colors.grey,
-        inactiveTrackColor: isDark ? Colors.black26 : Colors.grey.shade300,
         title: Text(
           title,
           style: TextStyle(
@@ -1275,7 +1272,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -1291,10 +1290,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         children: [
           SwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
-            activeThumbColor: _gold,
-            activeTrackColor: _gold.withAlpha(80),
-            inactiveThumbColor: Colors.grey,
-            inactiveTrackColor: isDark ? Colors.black26 : Colors.grey.shade300,
             title: Text(
               title,
               style: TextStyle(
@@ -1350,7 +1345,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         color: isDark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
             ? []
@@ -1367,10 +1364,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         children: [
           SwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
-            activeThumbColor: _gold,
-            activeTrackColor: _gold.withAlpha(80),
-            inactiveThumbColor: Colors.grey,
-            inactiveTrackColor: isDark ? Colors.black26 : Colors.grey.shade300,
             title: Text(
               title,
               style: TextStyle(
@@ -1417,15 +1410,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     ),
                   ),
                   SizedBox(height: 8.h),
-                  SegmentedButton<String>(
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: _gold.withAlpha(220),
-                      selectedForegroundColor: Colors.white,
-                      foregroundColor: textColor,
-                      textStyle: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12.sp,
-                      ),
+                  MetallicSegmentedButton<String>(
+                    textStyle: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 12.sp,
                     ),
                     segments: const [
                       ButtonSegment(
@@ -1489,28 +1477,21 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         final selected = (days & bit) != 0;
         return Tooltip(
           message: dayLabels[i],
-          child: GestureDetector(
-            onTap: () {
-              final newDays = selected ? (days & ~bit) : (days | bit);
-              onChanged(newDays);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 38.w,
-              height: 38.w,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? _gold : Colors.transparent,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? _gold : Colors.grey.withAlpha(100),
-                ),
-              ),
-              child: Text(
+          child: SizedBox(
+            width: 38.w,
+            height: 38.w,
+            child: MetallicChip(
+              selected: selected,
+              onSelected: (_) {
+                final newDays = selected ? (days & ~bit) : (days | bit);
+                onChanged(newDays);
+              },
+              padding: EdgeInsets.zero,
+              borderRadius: BorderRadius.circular(19.w),
+              label: Text(
                 dayNames[i],
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: selected ? Colors.white : Colors.grey,
                   fontWeight: FontWeight.bold,
                   fontSize: 12.sp,
                 ),
@@ -1557,10 +1538,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: _gold,
-                  thumbColor: _gold,
-                  inactiveTrackColor: _gold.withAlpha(60),
-                  overlayColor: _gold.withAlpha(30),
+                  activeTrackColor: MetallicGold.border,
+                  thumbColor: MetallicGold.border,
+                  inactiveTrackColor: MetallicGold.warmBlack,
+                  overlayColor: MetallicGold.border.withAlpha(30),
                 ),
                 child: Slider(
                   value: value.toDouble(),
@@ -1586,27 +1567,13 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
   // ─── Interval Chips ──────────────────────────────────────────────────────────
   /// Small two-state choice chip (same look as _intervalChips).
   Widget _choiceChip(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: selected ? _gold : Colors.transparent,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: selected ? _gold : Colors.grey.withAlpha(100),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: AppConsts.cairo,
-            color: selected ? Colors.white : Colors.grey,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 12.sp,
-          ),
-        ),
+    return MetallicChip(
+      selected: selected,
+      onSelected: (_) => onTap(),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+      label: Text(
+        label,
+        style: TextStyle(fontFamily: AppConsts.cairo, fontSize: 12.sp),
       ),
     );
   }
@@ -1635,27 +1602,13 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           runSpacing: 8.h,
           children: List.generate(options.length, (i) {
             final selected = value == options[i];
-            return GestureDetector(
-              onTap: () => onChanged(options[i]),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: selected ? _gold : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: selected ? _gold : Colors.grey.withAlpha(100),
-                  ),
-                ),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    fontFamily: AppConsts.cairo,
-                    color: selected ? Colors.white : Colors.grey,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    fontSize: 12.sp,
-                  ),
-                ),
+            return MetallicChip(
+              selected: selected,
+              onSelected: (_) => onChanged(options[i]),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+              label: Text(
+                labels[i],
+                style: TextStyle(fontFamily: AppConsts.cairo, fontSize: 12.sp),
               ),
             );
           }),

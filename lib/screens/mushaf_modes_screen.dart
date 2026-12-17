@@ -303,7 +303,6 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
         ),
         subtitle: Text(subtitle, style: const TextStyle(fontFamily: 'cairo')),
         value: value,
-        activeThumbColor: AppColors.primaryGold,
         onChanged: onChanged,
       ),
     );

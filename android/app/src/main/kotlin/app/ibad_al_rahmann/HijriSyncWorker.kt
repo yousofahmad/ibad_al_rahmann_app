@@ -513,6 +513,8 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             PrayerWidgetProvider::class.java,
             PrayerWidgetLargeProvider::class.java,
             PrayerWidgetWideProvider::class.java,
+            TasbihWidgetProvider::class.java,
+            DhikrWidgetProvider::class.java,
         ).forEach { provider ->
             val ids = widgetManager.getAppWidgetIds(android.content.ComponentName(applicationContext, provider))
             if (ids.isNotEmpty()) {

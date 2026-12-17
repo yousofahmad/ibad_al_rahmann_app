@@ -54,13 +54,20 @@ void main() {
         expect(countdown, contains('android:textColor="#F7E2A4"'));
       });
 
-      test('bar colours: cream name, muted-gold date, no dull/grey', () {
+      test('bar colours: cream name, bright-gold date, no dull/grey', () {
         expect(viewBlock(xml, 'tv_next_prayer_name'),
             contains('android:textColor="#FFF6E3"'));
         expect(viewBlock(xml, 'tv_hijri_date'),
-            contains('android:textColor="#C9A84C"'));
+            contains('android:textColor="#E0BE6A"'));
         expect(xml, isNot(contains('#D0A871')));
         expect(xml, isNot(contains('widget_text')));
+      });
+
+      test('fonts slightly bigger: countdown 20sp, date 13sp', () {
+        expect(viewBlock(xml, 'tv_next_prayer_countdown'),
+            contains('android:textSize="20sp"'));
+        expect(viewBlock(xml, 'tv_hijri_date'),
+            contains('android:textSize="13sp"'));
       });
 
       test('no start/end rules that RTL could flip', () {
@@ -96,5 +103,48 @@ void main() {
     final expanded = readLayout('custom_notification.xml');
     expect(expanded, contains('@drawable/bg_notification_rounded'));
     expect(expanded, isNot(contains('@android:color/transparent')));
+  });
+
+  test('prayer name sizes: collapsed 16sp, expanded 17sp', () {
+    String block(String layout) =>
+        viewBlock(readLayout(layout), 'tv_next_prayer_name');
+    expect(block('notification_collapsed.xml'),
+        contains('android:textSize="16sp"'));
+    expect(block('custom_notification.xml'),
+        contains('android:textSize="17sp"'));
+  });
+
+  test('expanded table fonts: label 13sp, time 15sp, am/pm 11sp bold', () {
+    final xml = readLayout('custom_notification.xml');
+    for (final p in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+      expect(viewBlock(xml, 'tv_${p}_label'),
+          contains('android:textSize="13sp"'), reason: p);
+      expect(viewBlock(xml, 'tv_${p}_time'),
+          contains('android:textSize="15sp"'), reason: p);
+      final ampm = viewBlock(xml, 'tv_${p}_am_pm');
+      expect(ampm, contains('android:textSize="11sp"'), reason: p);
+      expect(ampm, contains('android:textStyle="bold"'), reason: p);
+      expect(ampm, contains('android:textColor="#E0BE6A"'), reason: p);
+    }
+  });
+
+  test('active prayer cell: bright gold text + highlight background', () {
+    final service = File(
+            'android/app/src/main/kotlin/app/ibad_al_rahmann/'
+            'PrayerNotificationService.kt')
+        .readAsStringSync();
+    // Brightest gold for the active label/time, cream for the rest.
+    expect(service, contains('val activeGold = Color.parseColor("#FFDF8A")'));
+    expect(service, contains('if (active) activeGold else cream'));
+    expect(service, contains('val mutedGold = Color.parseColor("#E0BE6A")'));
+    // Highlight background applied to the active cell only.
+    expect(service, contains('R.id.layout_fajr'));
+    expect(service, contains('R.drawable.notification_cell_active'));
+    expect(service, contains('"setBackgroundResource"'));
+    final drawable = File(
+            'android/app/src/main/res/drawable/notification_cell_active.xml')
+        .readAsStringSync();
+    expect(drawable, contains('#E8C766'));
+    expect(drawable, isNot(contains('#FFFFFF')));
   });
 }

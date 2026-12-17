@@ -60,8 +60,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addCityPlaceholder,
-        backgroundColor: const Color(0xFFD0A871),
-        child: const Icon(Icons.add, color: Colors.black),
+        child: const Icon(Icons.add),
       ),
       body: cities.isEmpty ? _buildEmptyState() : _buildList(cities, activeId),
     );

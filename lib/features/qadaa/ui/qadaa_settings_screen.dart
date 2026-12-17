@@ -205,14 +205,12 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                   return Theme(
                     data: Theme.of(context).copyWith(
                       colorScheme: ColorScheme.light(
-                        primary: const Color(0xFFD0A871),
-                        onPrimary: Colors.white,
+                        primary: MetallicGold.border,
+                        onPrimary: MetallicGold.onGold,
                         onSurface: isDark ? Colors.white : Colors.black,
                       ),
                       dialogTheme: DialogThemeData(
-                        backgroundColor: isDark
-                            ? Colors.black
-                            : Colors.white,
+                        backgroundColor: isDark ? Colors.black : Colors.white,
                       ),
                     ),
                     child: child!,
@@ -436,8 +434,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               // cleared because a stale set from last Ramadan must not
               // survive a clear.
               final hijri = PrayerService().getAdjustedHijri();
-              final ramadanYear =
-                  hijri.hMonth >= 9 ? hijri.hYear : hijri.hYear - 1;
+              final ramadanYear = hijri.hMonth >= 9
+                  ? hijri.hYear
+                  : hijri.hYear - 1;
               for (final year in [ramadanYear, ramadanYear - 1]) {
                 for (int i = 1; i <= 30; i++) {
                   await prefs.remove('qada_${year}_$i');
@@ -529,7 +528,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                       ),
                     ),
                     value: _requiresPrayerQadaa,
-                    activeThumbColor: goldColor,
                     onChanged: (val) {
                       setState(() => _requiresPrayerQadaa = val);
                       _saveBool('qadaa_requires_prayer', val);
@@ -562,7 +560,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                           )
                         : null,
                     value: _hasZakatWealth,
-                    activeThumbColor: goldColor,
                     onChanged: (val) {
                       setState(() => _hasZakatWealth = val);
                       _saveBool('qadaa_has_zakat', val);
@@ -602,7 +599,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                           )
                         : null,
                     value: _dailyPrayerReminder,
-                    activeThumbColor: goldColor,
                     secondary: IconButton(
                       icon: Icon(
                         Icons.access_time,
@@ -644,22 +640,14 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                       spacing: 10.w,
                       children: ["14 يومًا", "أسبوع", "إيقاف"].map((label) {
                         final isSelected = _fastingReminderFrequency == label;
-                        return ChoiceChip(
+                        return MetallicChip(
                           label: Text(
                             label,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: isSelected
-                                  ? Colors.white
-                                  : (isDark ? Colors.white70 : Colors.black87),
                             ),
                           ),
                           selected: isSelected,
-                          selectedColor: goldColor,
-                          backgroundColor: isDark
-                              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                              : Colors.grey[200],
-                          showCheckmark: false,
                           onSelected: (val) {
                             if (val) {
                               setState(() => _fastingReminderFrequency = label);
@@ -690,25 +678,15 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                             final isSelected = _fastingReminderDay == dayNum;
                             return Padding(
                               padding: EdgeInsets.only(left: 8.w),
-                              child: ChoiceChip(
+                              child: MetallicChip(
                                 label: Text(
                                   weekDays[index],
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
                                     fontSize: 11.sp,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : (isDark
-                                              ? Colors.white70
-                                              : Colors.black87),
                                   ),
                                 ),
                                 selected: isSelected,
-                                selectedColor: goldColor,
-                                backgroundColor: isDark
-                                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                                    : Colors.grey[200],
-                                showCheckmark: false,
                                 onSelected: (val) {
                                   if (val) {
                                     setState(
@@ -759,25 +737,15 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                             final isSelected = _fastingStartMonth == monthNum;
                             return Padding(
                               padding: EdgeInsets.only(left: 8.w),
-                              child: ChoiceChip(
+                              child: MetallicChip(
                                 label: Text(
                                   hijriMonths[index],
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
                                     fontSize: 11.sp,
-                                    color: isSelected
-                                        ? Colors.white
-                                        : (isDark
-                                              ? Colors.white70
-                                              : Colors.black87),
                                   ),
                                 ),
                                 selected: isSelected,
-                                selectedColor: goldColor,
-                                backgroundColor: isDark
-                                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                                    : Colors.grey[200],
-                                showCheckmark: false,
                                 onSelected: (val) {
                                   if (val) {
                                     setState(
@@ -841,7 +809,11 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
       color: isDark ? Colors.black : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15.r),
-        side: BorderSide(color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
+        side: BorderSide(
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.black12,
+        ),
       ),
       child: child,
     );

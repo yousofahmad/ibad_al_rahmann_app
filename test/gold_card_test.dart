@@ -51,8 +51,12 @@ void main() {
       await _initScreenUtil(tester);
       final scheme = AppThemes.goldDark.colorScheme;
       expect(scheme.outlineVariant, const Color(0xFFD9B96A));
-      expect(scheme.secondaryContainer, const Color(0xFFC9A84C));
-      expect(scheme.tertiaryContainer, const Color(0xFFC9A84C));
+      // Containers are warm black, not flat tan/gold fills
+      // (Yousef 2026-12-17); selected states use the metallic
+      // gradient widgets instead.
+      expect(scheme.primaryContainer, const Color(0xFF171006));
+      expect(scheme.secondaryContainer, const Color(0xFF171006));
+      expect(scheme.tertiaryContainer, const Color(0xFF171006));
       expect(
         _contrast(scheme.onSecondaryContainer, scheme.secondaryContainer),
         greaterThanOrEqualTo(4.5),

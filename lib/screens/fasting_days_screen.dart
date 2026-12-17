@@ -826,8 +826,6 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         ),
                         Switch(
                           value: _includeIntentions,
-                          activeThumbColor: gold,
-                          activeTrackColor: gold.withValues(alpha: 0.5),
                           onChanged: (val) {
                             setState(() => _includeIntentions = val);
                             setSheetState(() {});

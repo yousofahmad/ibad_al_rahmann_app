@@ -644,7 +644,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             FontAwesomeIcons.moon.data,
             trailing: Switch(
               value: isDarkMode,
-              activeThumbColor: const Color(0xFFD0A871),
               onChanged: (val) {
                 // Fix: Explicitly set the mode based on the new switch value.
                 context.read<ThemeCubit>().forceThemeMode(
@@ -694,7 +693,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         Icons.phonelink_ring_rounded,
         trailing: Switch(
           value: _flipToMute,
-          activeThumbColor: const Color(0xFFD0A871),
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
             await prefs.setBool('flip_to_mute', val);
@@ -717,7 +715,6 @@ class _SettingsScreenState extends State<SettingsScreen>
               )
             : Switch(
                 value: _persistentNotification,
-                activeThumbColor: const Color(0xFFD0A871),
                 onChanged: (val) async {
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
@@ -781,7 +778,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         Icons.volume_off_rounded,
         trailing: Switch(
           value: _overrideSilent,
-          activeThumbColor: const Color(0xFFD0A871),
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
             await prefs.setBool('override_silent_mode', val);
@@ -795,7 +791,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         Icons.volume_up_rounded,
         trailing: Switch(
           value: _useCustomVolume,
-          activeThumbColor: const Color(0xFFD0A871),
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
             await prefs.setBool('use_custom_notif_volume', val);
@@ -1138,7 +1133,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         Icons.sync_rounded,
         trailing: Switch(
           value: _autoSyncDrive,
-          activeThumbColor: const Color(0xFFD0A871),
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
             await prefs.setBool('auto_sync_drive', val);

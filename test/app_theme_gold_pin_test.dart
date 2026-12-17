@@ -119,9 +119,13 @@ void main() {
       ]) {
         expect(warm, const Color(0xFF171006));
       }
-      // Bright metallic-gold family replaces #624000 / #4A3A1E.
-      expect(scheme.secondaryContainer, const Color(0xFFC9A84C));
-      expect(scheme.tertiaryContainer, const Color(0xFFC9A84C));
+      // Containers are warm black #171006 (Yousef 2026-12-17):
+      // flat gold/tan container fills are gone; selected states
+      // use the metallic gradient widgets.
+      expect(scheme.primaryContainer, const Color(0xFF171006));
+      expect(scheme.secondaryContainer, const Color(0xFF171006));
+      expect(scheme.tertiaryContainer, const Color(0xFF171006));
+      expect(scheme.primary, const Color(0xFFC9A84C));
       expect(scheme.outlineVariant, const Color(0xFFD9B96A));
       expect(theme.dividerTheme.color, const Color(0x59D9B96A));
     },

@@ -712,13 +712,17 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
-                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+                    color: isDark
+                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                        : Colors.black12,
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
-                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+                    color: isDark
+                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                        : Colors.black12,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -740,31 +744,15 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
               itemBuilder: (context, index) {
                 final cat = _categories[index];
                 final isSelected = _selectedCategory == cat;
-                return ChoiceChip(
+                return MetallicChip(
                   label: Text(
                     cat,
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 11.sp,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      color: isSelected
-                          ? Colors.black
-                          : (isDark ? Colors.white70 : Colors.black87),
                     ),
                   ),
                   selected: isSelected,
-                  selectedColor: goldColor,
-                  backgroundColor: cardBg,
-                  side: BorderSide(
-                    color: isSelected
-                        ? goldColor
-                        : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20.r),
-                  ),
                   onSelected: (val) {
                     if (val) setState(() => _selectedCategory = cat);
                   },
@@ -832,7 +820,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
           ),
         ],
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.06),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.black.withValues(alpha: 0.06),
           width: 1,
         ),
       ),
@@ -930,12 +920,12 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.black
-                    : const Color(0xFFF7F7F7),
+                color: isDark ? Colors.black : const Color(0xFFF7F7F7),
                 borderRadius: BorderRadius.circular(10.r),
                 border: Border.all(
-                  color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+                  color: isDark
+                      ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                      : Colors.black12,
                 ),
               ),
               child: Row(

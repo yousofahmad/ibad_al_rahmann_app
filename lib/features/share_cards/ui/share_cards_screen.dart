@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class ShareCardsScreen extends StatefulWidget {
   const ShareCardsScreen({super.key});
@@ -80,7 +81,6 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
               textAlign: TextAlign.right,
               style: TextStyle(fontFamily: 'Cairo'),
             ),
-            backgroundColor: Color(0xFFD0A871),
           ),
         );
       }
@@ -117,7 +117,6 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
               textAlign: TextAlign.right,
               style: TextStyle(fontFamily: 'Cairo'),
             ),
-            backgroundColor: Color(0xFFD0A871),
           ),
         );
       }
@@ -211,23 +210,16 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
         itemCount: _categories.length,
         itemBuilder: (context, index) {
           final isSelected = _selectedCategoryIndex == index;
-          return GestureDetector(
-            onTap: () => setState(() => _selectedCategoryIndex = index),
-            child: Container(
-              margin: EdgeInsets.symmetric(horizontal: 8.w),
+          return Padding(
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
+            child: MetallicChip(
+              selected: isSelected,
+              onSelected: (_) => setState(() => _selectedCategoryIndex = index),
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? const Color(0xFFD0A871)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(color: const Color(0xFFD0A871), width: 1.w),
-              ),
-              child: Text(
+              label: Text(
                 _categories[index].categoryName,
                 style: TextStyle(
                   fontFamily: 'Cairo',
-                  color: isSelected ? Colors.white : const Color(0xFFD0A871),
                   fontWeight: FontWeight.bold,
                   fontSize: 12.sp,
                 ),

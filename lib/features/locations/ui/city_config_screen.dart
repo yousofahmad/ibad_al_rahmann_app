@@ -3,6 +3,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class CityConfigScreen extends StatefulWidget {
   final CityProfile city;
@@ -141,66 +142,33 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
   }
 
   Widget _buildMadhabSwitch() {
-    bool isHanafi = _madhab == 'hanafi';
-    return Container(
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF000000),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white10),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _madhab = 'shafi'),
-              child: Container(
-                padding: EdgeInsets.symmetric(vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: !isHanafi
-                      ? const Color(0xFFD0A871)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  "جمهور (شافعي/مالكي/حنبلي)",
-                  style: TextStyle(
-                    fontFamily: AppConsts.expoArabic,
-                    color: !isHanafi ? Colors.black : Colors.white54,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ),
+    return MetallicSegmentedButton<String>(
+      segments: [
+        ButtonSegment(
+          value: 'shafi',
+          label: Text(
+            "جمهور (شافعي/مالكي/حنبلي)",
+            style: TextStyle(
+              fontFamily: AppConsts.expoArabic,
+              fontWeight: FontWeight.bold,
+              fontSize: 12.sp,
             ),
           ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => _madhab = 'hanafi'),
-              child: Container(
-                padding: EdgeInsets.symmetric(vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: isHanafi
-                      ? const Color(0xFFD0A871)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  "حنفي (العصر)",
-                  style: TextStyle(
-                    fontFamily: AppConsts.expoArabic,
-                    color: isHanafi ? Colors.black : Colors.white54,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12.sp,
-                  ),
-                ),
-              ),
+        ),
+        ButtonSegment(
+          value: 'hanafi',
+          label: Text(
+            "حنفي (العصر)",
+            style: TextStyle(
+              fontFamily: AppConsts.expoArabic,
+              fontWeight: FontWeight.bold,
+              fontSize: 12.sp,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+      selected: {_madhab == 'hanafi' ? 'hanafi' : 'shafi'},
+      onSelectionChanged: (s) => setState(() => _madhab = s.first),
     );
   }
 

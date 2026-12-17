@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import '../../logic/quran_readers_cubit.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class ReciterFilterWidget extends StatelessWidget {
   const ReciterFilterWidget({super.key});
@@ -16,7 +17,6 @@ class ReciterFilterWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<QuranReadersCubit>();
-    final theme = Theme.of(context);
     return BlocBuilder<QuranReadersCubit, QuranReadersState>(
       buildWhen: (previous, current) =>
           current is QuranReadersSuccess || previous is QuranReadersSuccess,
@@ -33,7 +33,7 @@ class ReciterFilterWidget extends StatelessWidget {
             itemBuilder: (context, index) {
               final (filter, label) = _filters[index];
               final isSelected = selected == filter;
-              return ChoiceChip(
+              return MetallicChip(
                 label: Text(label),
                 selected: isSelected,
                 onSelected: (_) => cubit.selectFilter(filter),
@@ -41,21 +41,7 @@ class ReciterFilterWidget extends StatelessWidget {
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
                   fontWeight: FontWeight.bold,
-                  color: isSelected
-                      ? theme.colorScheme.onPrimary
-                      : theme.colorScheme.onSurface,
                 ),
-                selectedColor: theme.primaryColor,
-                backgroundColor: theme.colorScheme.surface,
-                side: BorderSide(
-                  color: isSelected
-                      ? theme.primaryColor
-                      : theme.primaryColor.withValues(alpha: .3),
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                showCheckmark: false,
               );
             },
           ),

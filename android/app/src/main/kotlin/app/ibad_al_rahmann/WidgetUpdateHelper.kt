@@ -86,7 +86,13 @@ object WidgetUpdateHelper {
             val mEpoch = activeWidgetData.getLong("maghrib_epoch", 0L)
             val iEpoch = activeWidgetData.getLong("isha_epoch", 0L)
 
-            if (fEpoch == 0L) return
+            if (fEpoch == 0L) {
+                // No prayer data yet — still refresh the widgets so the
+                // dhikr-of-the-day (which needs no prayer data) rolls
+                // over at midnight instead of going stale.
+                updateWidgets(context)
+                return
+            }
 
             val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
             val nextTargetEpoch = PrayerWidgetSchedule.nextUpcomingPrayer(
@@ -114,9 +120,14 @@ object WidgetUpdateHelper {
     private fun updateWidgets(context: Context) {
         try {
             val appWidgetManager = AppWidgetManager.getInstance(context)
+            // Tasbih + dhikr included: the midnight refresh (alarm
+            // 9999 -> onPrayerAlarmFired) is what rolls the
+            // dhikr-of-the-day over to the new day.
             val providers = arrayOf(
                 PrayerWidgetLargeProvider::class.java,
                 PrayerWidgetWideProvider::class.java,
+                TasbihWidgetProvider::class.java,
+                DhikrWidgetProvider::class.java,
             )
             for (provider in providers) {
                 val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, provider))

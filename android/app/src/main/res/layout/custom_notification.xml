@@ -30,9 +30,9 @@
             android:layout_marginRight="8dp"
             android:gravity="left|center_vertical"
             android:text="١ رمضان ١٤٤٧ هـ"
-            android:textColor="#C9A84C"
+            android:textColor="#E0BE6A"
             android:textDirection="locale"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -45,7 +45,7 @@
             android:gravity="center"
             android:textColor="#F7E2A4"
             android:textDirection="ltr"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold"
             android:maxLines="1" />
 
@@ -61,7 +61,7 @@
             android:text="متبقي على الفجر"
             android:textColor="#FFF6E3"
             android:textDirection="rtl"
-            android:textSize="16sp"
+            android:textSize="17sp"
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end" />
@@ -94,7 +94,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="الفجر"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textColor="#FFF6E3"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -110,15 +110,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ص"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:layout_marginEnd="2dp"
-                    android:textColor="#C9A84C" />
+                    android:textColor="#E0BE6A"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_fajr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="--:--"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="#FFF6E3" />
             </LinearLayout>
@@ -137,7 +138,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="الظهر"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textColor="#FFF6E3"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -153,15 +154,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="م"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:layout_marginEnd="2dp"
-                    android:textColor="#C9A84C" />
+                    android:textColor="#E0BE6A"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_dhuhr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="--:--"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="#FFF6E3" />
             </LinearLayout>
@@ -180,7 +182,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="العصر"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textColor="#FFF6E3"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -196,15 +198,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="م"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:layout_marginEnd="2dp"
-                    android:textColor="#C9A84C" />
+                    android:textColor="#E0BE6A"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_asr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="--:--"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="#FFF6E3" />
             </LinearLayout>
@@ -223,7 +226,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="المغرب"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textColor="#FFF6E3"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -239,15 +242,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="م"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:layout_marginEnd="2dp"
-                    android:textColor="#C9A84C" />
+                    android:textColor="#E0BE6A"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_maghrib_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="--:--"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="#FFF6E3" />
             </LinearLayout>
@@ -266,7 +270,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="العشاء"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textColor="#FFF6E3"
                 android:textStyle="bold"
                 android:gravity="center" />
@@ -282,15 +286,16 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="م"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:layout_marginEnd="2dp"
-                    android:textColor="#C9A84C" />
+                    android:textColor="#E0BE6A"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tv_isha_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="--:--"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="#FFF6E3" />
             </LinearLayout>

@@ -42,7 +42,23 @@ class TasbihWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+            try {
+                updateAppWidget(context, appWidgetManager, appWidgetId)
+            } catch (e: Exception) {
+                // Last resort: minimal fallback layout instead of the
+                // system «يتعذّر تحميل الأداة» error card.
+                NativeLogger.log(
+                    context,
+                    "Widget.tasbih: onUpdate failed " +
+                        "(${e.javaClass.simpleName}): ${e.message} — applying fallback",
+                )
+                try {
+                    appWidgetManager.updateAppWidget(
+                        appWidgetId,
+                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                    )
+                } catch (_: Exception) { }
+            }
         }
     }
 

@@ -57,7 +57,9 @@ abstract final class AppSurface {
   static Color card(ColorScheme scheme) =>
       _isDark(scheme) ? const Color(0xFF171006) : Colors.white;
 
-  /// Tonal fill: subtle primary/gold tint in both modes (never grey).
+  /// Tonal fill: warm black #171006 in dark (the container colour,
+  /// cream onPrimaryContainer on top), pale gold in light. Never a
+  /// flat tan fill (Yousef 2026-12-17).
   static Color tonal(ColorScheme scheme) => scheme.primaryContainer;
 
   /// Bright metallic-gold border that separates a card/sheet/button

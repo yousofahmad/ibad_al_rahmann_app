@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 const _gold = Color(0xFFD0A871);
 
@@ -733,10 +734,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
         children: [
           SwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
-            activeThumbColor: _gold,
-            activeTrackColor: _gold.withAlpha(80),
-            inactiveThumbColor: Colors.grey,
-            inactiveTrackColor: isDark ? Colors.black26 : Colors.grey.shade300,
             title: Text(
               title,
               style: TextStyle(
@@ -782,15 +779,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
                     ),
                   ),
                   SizedBox(height: 8.h),
-                  SegmentedButton<String>(
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: _gold.withAlpha(220),
-                      selectedForegroundColor: Colors.white,
-                      foregroundColor: textColor,
-                      textStyle: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12.sp,
-                      ),
+                  MetallicSegmentedButton<String>(
+                    textStyle: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 12.sp,
                     ),
                     segments: [
                       ButtonSegment(
@@ -851,25 +843,19 @@ class _RamadanScreenState extends State<RamadanScreen> {
         final selected = (days & bit) != 0;
         return Tooltip(
           message: dayLabels[i],
-          child: GestureDetector(
-            onTap: () => onChanged(selected ? (days & ~bit) : (days | bit)),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 38.w,
-              height: 38.w,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? _gold : Colors.transparent,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? _gold : Colors.grey.withAlpha(100),
-                ),
-              ),
-              child: Text(
+          child: SizedBox(
+            width: 38.w,
+            height: 38.w,
+            child: MetallicChip(
+              selected: selected,
+              onSelected: (_) =>
+                  onChanged(selected ? (days & ~bit) : (days | bit)),
+              padding: EdgeInsets.zero,
+              borderRadius: BorderRadius.circular(19.w),
+              label: Text(
                 dayNames[i],
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: selected ? Colors.white : Colors.grey,
                   fontWeight: FontWeight.bold,
                   fontSize: 12.sp,
                 ),
@@ -915,10 +901,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: _gold,
-                  thumbColor: _gold,
-                  inactiveTrackColor: _gold.withAlpha(60),
-                  overlayColor: _gold.withAlpha(30),
+                  activeTrackColor: MetallicGold.border,
+                  thumbColor: MetallicGold.border,
+                  inactiveTrackColor: MetallicGold.warmBlack,
+                  overlayColor: MetallicGold.border.withAlpha(30),
                   thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10.r),
                   overlayShape: RoundSliderOverlayShape(overlayRadius: 20.r),
                 ),
@@ -974,10 +960,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
         children: [
           SwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
-            activeThumbColor: _gold,
-            activeTrackColor: _gold.withAlpha(80),
-            inactiveThumbColor: Colors.grey,
-            inactiveTrackColor: isDark ? Colors.black26 : Colors.grey.shade300,
             title: Text(
               title,
               style: TextStyle(
@@ -1032,27 +1014,13 @@ class _RamadanScreenState extends State<RamadanScreen> {
           runSpacing: 8.h,
           children: List.generate(options.length, (i) {
             final selected = value == options[i];
-            return GestureDetector(
-              onTap: () => onChanged(options[i]),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: selected ? _gold : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: selected ? _gold : Colors.grey.withAlpha(100),
-                  ),
-                ),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    fontFamily: AppConsts.cairo,
-                    color: selected ? Colors.white : Colors.grey,
-                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                    fontSize: 12.sp,
-                  ),
-                ),
+            return MetallicChip(
+              selected: selected,
+              onSelected: (_) => onChanged(options[i]),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+              label: Text(
+                labels[i],
+                style: TextStyle(fontFamily: AppConsts.cairo, fontSize: 12.sp),
               ),
             );
           }),

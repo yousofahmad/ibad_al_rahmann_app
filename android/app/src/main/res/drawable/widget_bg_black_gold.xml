@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small (2x2) standalone widgets (tasbih + dhikr of the day) and the
+     widget fallback: pure black with a warm inner glow at the top and a
+     bright metallic-gold frame — the same family as the persistent bar
+     (bg_notification_rounded) and the app's black/gold cards. Replaces
+     the flat tan widget_bg_gold_plain (#D0A871), which matched nothing
+     else in the app. No grey, no orange, no dark brown. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#2A1D0B"
+                android:centerColor="#0A0703"
+                android:endColor="#000000"
+                android:type="linear" />
+            <stroke android:width="1.5dp" android:color="#C9A84C" />
+        </shape>
+    </item>
+    <!-- Inner hairline, echoing the double frame of the large widget. -->
+    <item
+        android:left="4dp"
+        android:top="4dp"
+        android:right="4dp"
+        android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <solid android:color="#00000000" />
+            <stroke android:width="1dp" android:color="#59C9A84C" />
+        </shape>
+    </item>
+</layer-list>

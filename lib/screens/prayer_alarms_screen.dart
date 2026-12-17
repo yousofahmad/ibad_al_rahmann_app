@@ -429,7 +429,6 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               ),
               Switch.adaptive(
                 value: _prayerSilenceEnabled,
-                activeTrackColor: _gold,
                 onChanged: _setPrayerSilenceEnabled,
               ),
             ],

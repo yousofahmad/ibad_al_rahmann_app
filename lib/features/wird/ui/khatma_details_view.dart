@@ -290,9 +290,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               color: Color(0xFFB58B54),
                             ),
                             label: Text(
-                              hasStartedReading
-                                  ? "أكمل القراءة"
-                                  : "اقرأ الورد",
+                              hasStartedReading ? "أكمل القراءة" : "اقرأ الورد",
                               style: const TextStyle(
                                 color: Color(0xFFB58B54),
                                 fontWeight: FontWeight.bold,
@@ -666,15 +664,21 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           return AlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: isDark ? MetallicGold.brightGold : MetallicGold.border,
+                width: 1.2,
+              ),
             ),
-            backgroundColor: isDark ? Colors.black : Colors.white,
+            backgroundColor: isDark ? MetallicGold.warmBlack : Colors.white,
             title: Text(
               isShare ? 'مشاركة صور الورد' : 'حفظ صور الورد',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'cairo',
                 fontWeight: FontWeight.bold,
-                color: gold,
+                color: isDark
+                    ? MetallicGold.brightGold
+                    : MetallicGold.frameTextLight,
               ),
             ),
             content: Column(
@@ -753,7 +757,6 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   width: double.infinity,
                   child: MetallicButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: gold,
                       foregroundColor: MetallicGold.onGold,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -793,27 +796,18 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    const gold = Color(0xFFD0A871);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? gold : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: gold),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'cairo',
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.white : gold,
-          ),
+    return MetallicChip(
+      selected: isSelected,
+      onSelected: (_) => onTap(),
+      label: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'cairo',
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
         ),
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     );
   }
 
@@ -1229,54 +1223,31 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          const gold = Color(0xFFD0A871);
-
+          // Metallic system (2026-12-17): selected tile = metallic
+          // gradient + dark text, unselected = outlined bright
+          // gold + cream text. The old custom tile was flat tan
+          // (#D0A871 @220) with white text.
           Widget chip(int idx, String label, IconData icon) {
-            final isSel = selected == idx;
-            return InkWell(
-              onTap: () => setDlg(() => selected = idx),
-              splashColor: gold.withAlpha(50),
-              highlightColor: gold.withAlpha(30),
-              borderRadius: BorderRadius.circular(10),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.fastOutSlowIn,
-                width: 100,
+            return SizedBox(
+              width: 100,
+              child: MetallicChip(
+                selected: selected == idx,
+                onSelected: (_) => setDlg(() => selected = idx),
+                vertical: true,
+                icon: Icon(icon, size: 20),
+                label: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: AppConsts.cairo,
+                    fontSize: 12,
+                  ),
+                ),
                 padding: const EdgeInsets.symmetric(
                   vertical: 12,
                   horizontal: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: isSel ? gold.withAlpha(220) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isSel ? gold : Colors.grey.withAlpha(80),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    AnimatedScale(
-                      scale: isSel ? 1.2 : 1.0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(
-                        icon,
-                        size: 20,
-                        color: isSel ? Colors.white : Colors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12,
-                        color: isSel ? Colors.white : Colors.grey,
-                        fontWeight: isSel ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                  ],
-                ),
+                borderRadius: BorderRadius.circular(10),
               ),
             );
           }
@@ -1287,19 +1258,30 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
           return AlertDialog(
-            backgroundColor: isDark ? Colors.black : Colors.white,
+            backgroundColor: isDark ? MetallicGold.warmBlack : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: isDark ? MetallicGold.brightGold : MetallicGold.border,
+                width: 1.2,
+              ),
             ),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.message_outlined, color: gold),
-                SizedBox(width: 8),
+                Icon(
+                  Icons.message_outlined,
+                  color: isDark
+                      ? MetallicGold.brightGold
+                      : MetallicGold.frameTextLight,
+                ),
+                const SizedBox(width: 8),
                 Text(
                   'مشاركة نص الورد',
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: gold,
+                    color: isDark
+                        ? MetallicGold.brightGold
+                        : MetallicGold.frameTextLight,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
@@ -1329,7 +1311,6 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                         fontSize: 13,
                       ),
                     ),
-                    activeThumbColor: gold,
                     value: withLink,
                     onChanged: (v) => setDlg(() => withLink = v),
                     contentPadding: EdgeInsets.zero,
@@ -1343,11 +1324,11 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                       constraints: const BoxConstraints(maxHeight: 220),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black
-                            : const Color(0xFFFAF6EE),
+                        color: isDark ? Colors.black : const Color(0xFFFAF6EE),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: gold.withAlpha(80)),
+                        border: Border.all(
+                          color: MetallicGold.brightGold.withAlpha(120),
+                        ),
                       ),
                       child: SingleChildScrollView(
                         child: Text(
@@ -1368,12 +1349,10 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: MetallicOutlinedButton.icon(
                           icon: const Icon(Icons.copy_outlined, size: 16),
                           label: const Text('نسخ'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: gold,
-                            side: const BorderSide(color: gold),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -1404,7 +1383,6 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                           icon: const Icon(Icons.share_outlined, size: 16),
                           label: const Text('مشاركة'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: gold,
                             foregroundColor: MetallicGold.onGold,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),

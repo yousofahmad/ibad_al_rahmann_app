@@ -390,6 +390,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 PrayerWidgetProvider::class.java,
                 PrayerWidgetLargeProvider::class.java,
                 PrayerWidgetWideProvider::class.java,
+                TasbihWidgetProvider::class.java,
+                DhikrWidgetProvider::class.java,
             )
             for (provider in providers) {
                 val ids = widgetManager.getAppWidgetIds(
@@ -1283,7 +1285,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         fun forceUpdateAllWidgets(context: Context) {
-            val providers = arrayOf(PrayerWidgetProvider::class.java, PrayerWidgetLargeProvider::class.java, PrayerWidgetWideProvider::class.java)
+            val providers = arrayOf(PrayerWidgetProvider::class.java, PrayerWidgetLargeProvider::class.java, PrayerWidgetWideProvider::class.java, TasbihWidgetProvider::class.java, DhikrWidgetProvider::class.java)
             for (provider in providers) {
                 val intent = Intent(context, provider).apply { action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE }
                 val ids = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetIds(android.content.ComponentName(context, provider))

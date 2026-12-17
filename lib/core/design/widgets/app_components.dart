@@ -106,7 +106,7 @@ class AppEmptyState extends StatelessWidget {
           ),
           child: Text(
             actionLabel,
-            style: AppText.labelLarge(scheme.onPrimaryContainer),
+            style: AppText.labelLarge(MetallicGold.onGold),
           ),
         ),
       ],
@@ -160,7 +160,7 @@ class AppErrorState extends StatelessWidget {
           style: buttonStyle,
           child: Text(
             'إعادة المحاولة',
-            style: AppText.labelLarge(scheme.onPrimaryContainer),
+            style: AppText.labelLarge(MetallicGold.onGold),
           ),
         ),
         OutlinedButton(

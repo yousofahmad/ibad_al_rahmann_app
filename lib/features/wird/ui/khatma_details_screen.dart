@@ -164,9 +164,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
       try {
         await cubit.updatePrayerOffsets(khatma.id, result);
         if (context.mounted) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('تم الحفظ')),
-          );
+          messenger.showSnackBar(const SnackBar(content: Text('تم الحفظ')));
         }
       } catch (_) {
         if (context.mounted) {
@@ -263,14 +261,11 @@ class KhatmaDetailsScreen extends StatelessWidget {
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: const Color(0xFFD0A871),
-                onPrimary: Colors.black,
-              ),
+            primary: MetallicGold.border,
+            onPrimary: MetallicGold.onGold,
+          ),
         ),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child!,
-        ),
+        child: Directionality(textDirection: TextDirection.rtl, child: child!),
       ),
     );
     if (picked != null) {
@@ -323,7 +318,10 @@ class KhatmaDetailsScreen extends StatelessWidget {
                     children: [
                       IconButton(
                         tooltip: 'تعديل تاريخ بدء الختمة',
-                        icon: const FaIcon(FontAwesomeIcons.calendarDay, size: 18),
+                        icon: const FaIcon(
+                          FontAwesomeIcons.calendarDay,
+                          size: 18,
+                        ),
                         onPressed: () => _showStartDatePickerDialog(
                           context,
                           context.read<KhatmaCubit>(),

@@ -202,8 +202,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: const Color(0xFFD0A871),
-                onPrimary: Colors.black,
+                primary: MetallicGold.border,
+                onPrimary: MetallicGold.onGold,
               ),
         ),
         child: Directionality(
@@ -442,14 +442,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                           ),
                         );
                       },
-                      backgroundColor: const Color(0xFFD0A871),
-                      icon: const Icon(Icons.add, color: Colors.white),
+                      icon: const Icon(Icons.add),
                       label: const Text(
                         "ختمة جديدة",
+                        maxLines: 1,
+                        softWrap: false,
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -465,14 +465,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                     );
                   },
-                  backgroundColor: const Color(0xFFD0A871),
-                  icon: const Icon(Icons.add, color: Colors.white),
+                  icon: const Icon(Icons.add),
                   label: const Text(
                     "ختمة جديدة",
+                    maxLines: 1,
+                    softWrap: false,
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
                     ),
                   ),
                 );

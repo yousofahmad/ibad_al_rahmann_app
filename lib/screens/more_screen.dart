@@ -95,9 +95,7 @@ class _MoreScreenState extends State<MoreScreen> {
             icon: Icons.explore_rounded,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (_) => const AppFeaturesGuideScreen(),
-              ),
+              MaterialPageRoute(builder: (_) => const AppFeaturesGuideScreen()),
             ),
           ),
           // ── أدوات ──────────────────────────────────────────────────
@@ -236,7 +234,6 @@ class _MoreScreenState extends State<MoreScreen> {
         icon: Icons.receipt_long_rounded,
         trailing: Switch(
           value: _enableNativeLogging,
-          activeThumbColor: const Color(0xFFD0A871),
           onChanged: _setNativeLogging,
         ),
         onTap: () => _setNativeLogging(!_enableNativeLogging),
@@ -970,7 +967,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             'تم حفظ الإعدادات بنجاح',
             style: TextStyle(fontFamily: AppConsts.expoArabic),
           ),
-          backgroundColor: const Color(0xFFD0A871),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10.r),
           ),
@@ -1325,7 +1321,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         ),
                         Switch(
                           value: _isEnabled,
-                          activeThumbColor: const Color(0xFFD0A871),
                           onChanged: (val) => setState(() => _isEnabled = val),
                         ),
                       ],
@@ -1353,27 +1348,21 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         runSpacing: 8.h,
                         children: _daysMap.entries
                             .map(
-                              (e) => FilterChip(
+                              (e) => MetallicChip(
                                 label: Text(
                                   e.value,
                                   style: TextStyle(
                                     fontFamily: AppConsts.cairo,
                                     fontSize: 12.sp,
-                                    color: _selectedDays.contains(e.key)
-                                        ? Colors.white
-                                        : (isDark
-                                              ? Colors.white70
-                                              : Colors.black87),
                                   ),
                                 ),
                                 selected: _selectedDays.contains(e.key),
+                                showCheckmark: true,
                                 onSelected: (val) => setState(() {
                                   val
                                       ? _selectedDays.add(e.key)
                                       : _selectedDays.remove(e.key);
                                 }),
-                                selectedColor: const Color(0xFFD0A871),
-                                checkmarkColor: Colors.white,
                               ),
                             )
                             .toList(),
@@ -1412,7 +1401,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                           ),
                           Switch(
                             value: _quietHoursEnabled,
-                            activeThumbColor: const Color(0xFFD0A871),
                             onChanged: (val) =>
                                 setState(() => _quietHoursEnabled = val),
                           ),
@@ -1455,7 +1443,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         ),
                         Switch(
                           value: _unlockEnabled,
-                          activeThumbColor: const Color(0xFFD0A871),
                           onChanged: (val) => setState(() {
                             _unlockEnabled = val;
                             if (val && _unlockMode == 'none') {
@@ -1497,7 +1484,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                           ),
                           Switch(
                             value: _useCustomVolume,
-                            activeThumbColor: const Color(0xFFD0A871),
                             onChanged: (val) =>
                                 setState(() => _useCustomVolume = val),
                           ),

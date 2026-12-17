@@ -28,7 +28,6 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
           style: TextStyle(fontFamily: AppConsts.cairo),
           textAlign: TextAlign.center,
         ),
-        backgroundColor: Color(0xFFD0A871),
         duration: Duration(seconds: 2),
       ),
     );
@@ -660,7 +659,6 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                       style: TextStyle(fontFamily: AppConsts.cairo),
                                       textAlign: TextAlign.center,
                                     ),
-                                    backgroundColor: Color(0xFFD0A871),
                                     duration: Duration(seconds: 1),
                                   ),
                                 );

@@ -446,7 +446,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<QuranVideoBackgroundType>(
+        MetallicSegmentedButton<QuranVideoBackgroundType>(
           segments: const [
             ButtonSegment(
               value: QuranVideoBackgroundType.image,

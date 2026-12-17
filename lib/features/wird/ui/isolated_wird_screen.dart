@@ -247,7 +247,6 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
             ),
             textAlign: TextAlign.center,
           ),
-          backgroundColor: const Color(0xFFD0A871),
           behavior: SnackBarBehavior.fixed,
         ),
       );
@@ -313,7 +312,6 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
             textAlign: TextAlign.center,
           ),
           // Proposal #22: gold, not hardcoded green (Rule 9/24 theming).
-          backgroundColor: Color(0xFFD0A871),
           duration: Duration(seconds: 2),
         ),
       );

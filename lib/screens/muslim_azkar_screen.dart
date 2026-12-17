@@ -360,15 +360,6 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
                 style: AppText.bodyMedium(scheme.onSurfaceVariant),
               ),
               value: _ruqyahEnabled,
-              inactiveTrackColor: scheme.brightness == Brightness.dark
-                  ? Colors.black
-                  : null,
-              inactiveThumbColor: scheme.brightness == Brightness.dark
-                  ? scheme.onSurfaceVariant
-                  : null,
-              trackOutlineColor: scheme.brightness == Brightness.dark
-                  ? WidgetStatePropertyAll(scheme.outlineVariant)
-                  : null,
               onChanged: (value) => setState(() => _ruqyahEnabled = value),
             ),
             const SizedBox(height: AppSpacing.section),
@@ -494,7 +485,7 @@ class _AzkarModeSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        SegmentedButton<String>(
+        MetallicSegmentedButton<String>(
           segments: const [
             ButtonSegment(
               value: 'sound',
@@ -517,27 +508,7 @@ class _AzkarModeSection extends StatelessWidget {
           ],
           selected: {mode},
           onSelectionChanged: (selection) => onModeChanged(selection.first),
-          style:
-              SegmentedButton.styleFrom(
-                minimumSize: const Size(0, AppSizes.touchTarget),
-                textStyle: AppText.labelMedium(scheme.onSurface),
-              ).copyWith(
-                backgroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (scheme.brightness != Brightness.dark) return null;
-                  return states.contains(WidgetState.selected)
-                      ? AppSurface.tonal(scheme)
-                      : Colors.black;
-                }),
-                foregroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (scheme.brightness != Brightness.dark) return null;
-                  return states.contains(WidgetState.selected)
-                      ? scheme.onPrimaryContainer
-                      : scheme.onSurface;
-                }),
-                side: WidgetStatePropertyAll(
-                  BorderSide(color: scheme.outlineVariant),
-                ),
-              ),
+          textStyle: AppText.labelMedium(scheme.onSurface),
         ),
         if (mode != 'none') ...[
           const SizedBox(height: AppSpacing.sm),

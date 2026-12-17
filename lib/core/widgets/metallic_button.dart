@@ -25,10 +25,20 @@ abstract final class MetallicGold {
   /// Pressed glow (`rgba(201,168,76,.5)` on Laz2a hover).
   static const Color glow = Color(0x80C9A84C);
 
-  /// Bright gold text for the secondary (black + frame) button in
-  /// dark mode; light mode uses a darkened gold for contrast.
-  static const Color frameTextDark = Color(0xFFF1D488);
+  /// Cream text for the secondary (black + bright-gold frame)
+  /// button / unselected chip in dark mode; light mode uses a
+  /// darkened gold for contrast on the cream fill.
+  static const Color cream = Color(0xFFFFF6E3);
+  static const Color frameTextDark = cream;
   static const Color frameTextLight = Color(0xFF7A5514);
+
+  /// Bright gold for outlines / selected-state accents on black
+  /// (the frame gradient's light stop family, never flat tan).
+  static const Color brightGold = Color(0xFFE9CE85);
+
+  /// Warm-black container fill (dialogs/cards/tonal surfaces in
+  /// dark mode) — replaces every tan container colour.
+  static const Color warmBlack = Color(0xFF171006);
 
   /// The 135° diagonal gradient. [pressed] shifts the gradient the
   /// way Laz2a shifts `background-position` on hover/press.
@@ -114,6 +124,69 @@ EdgeInsets _centredPadding(EdgeInsetsGeometry padding, TextDirection dir) {
   );
 }
 
+/// A button/chip label NEVER wraps (Yousef screenshot 2026-12-17:
+/// «مشاركة» broke into مشارك/ة inside a half-dialog-width metallic
+/// button). A [Text] label is cloned with `maxLines: 1` +
+/// `softWrap: false` and its colour forced to [fg] (an explicit
+/// label colour must not defeat the dark-on-gold / cream-on-black
+/// system); the caller wraps the result in a scale-down [FittedBox]
+/// so a narrow button shrinks the one line instead of wrapping or
+/// truncating it. Non-Text labels pass through unchanged.
+Widget oneLineLabel(Widget child, Color fg) {
+  if (child is! Text) return child;
+  final style = (child.style ?? const TextStyle()).copyWith(color: fg);
+  if (child.textSpan != null) {
+    return Text.rich(
+      child.textSpan!,
+      key: child.key,
+      style: style,
+      strutStyle: child.strutStyle,
+      textAlign: child.textAlign,
+      textDirection: child.textDirection,
+      locale: child.locale,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textScaler: child.textScaler,
+      maxLines: 1,
+      semanticsLabel: child.semanticsLabel,
+      textWidthBasis: child.textWidthBasis,
+      textHeightBehavior: child.textHeightBehavior,
+      selectionColor: child.selectionColor,
+    );
+  }
+  return Text(
+    child.data ?? '',
+    key: child.key,
+    style: style,
+    strutStyle: child.strutStyle,
+    textAlign: child.textAlign,
+    textDirection: child.textDirection,
+    locale: child.locale,
+    softWrap: false,
+    overflow: TextOverflow.ellipsis,
+    textScaler: child.textScaler,
+    maxLines: 1,
+    semanticsLabel: child.semanticsLabel,
+    textWidthBasis: child.textWidthBasis,
+    textHeightBehavior: child.textHeightBehavior,
+    selectionColor: child.selectionColor,
+  );
+}
+
+/// Icon + one-line label as one centred group. No [Flexible]: the
+/// group sits inside a scale-down [FittedBox], which passes
+/// unbounded width — a flex child there would throw, and flex is
+/// what let the label wrap instead of the group scaling.
+Widget _iconLabelGroup(Widget? icon, Widget label, Color fg) {
+  final text = oneLineLabel(label, fg);
+  if (icon == null) return text;
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [icon, const SizedBox(width: 8), text],
+  );
+}
+
 class _MetallicButtonState extends State<MetallicButton> {
   bool _pressed = false;
 
@@ -129,7 +202,7 @@ class _MetallicButtonState extends State<MetallicButton> {
     const states = <WidgetState>{};
     final padding =
         style?.padding?.resolve(states) ??
-        const EdgeInsets.symmetric(horizontal: 24, vertical: 12);
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     final minimumSize = style?.minimumSize?.resolve(states);
     final fixedSize = style?.fixedSize?.resolve(states);
     final shape =
@@ -173,24 +246,20 @@ class _MetallicButtonState extends State<MetallicButton> {
           : null,
     );
 
-    Widget content = widget.child;
-    if (widget.icon != null) {
-      content = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          widget.icon!,
-          const SizedBox(width: 8),
-          Flexible(child: content),
-        ],
-      );
-    }
+    final content = _iconLabelGroup(
+      widget.icon,
+      widget.child,
+      textStyle.color!,
+    );
 
     return Semantics(
       button: true,
       enabled: enabled,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minWidth: _finite(fixedSize?.width ?? minimumSize?.width) ?? 0,
+          // 64dp floor (Material minimum) so a short label still
+          // gets an adequate tap target; a tighter parent wins.
+          minWidth: _finite(fixedSize?.width ?? minimumSize?.width) ?? 64,
           minHeight: _finite(fixedSize?.height ?? minimumSize?.height) ?? 48,
           maxWidth: _finite(fixedSize?.width) ?? double.infinity,
           maxHeight: _finite(fixedSize?.height) ?? double.infinity,
@@ -247,11 +316,19 @@ class _MetallicButtonState extends State<MetallicButton> {
                     child: Center(
                       widthFactor: 1,
                       heightFactor: 1,
-                      child: DefaultTextStyle.merge(
-                        style: textStyle,
-                        child: IconTheme.merge(
-                          data: IconThemeData(color: textStyle.color, size: 20),
-                          child: content,
+                      // One line, always: shrink to fit a narrow
+                      // button instead of wrapping the label.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: DefaultTextStyle.merge(
+                          style: textStyle,
+                          child: IconTheme.merge(
+                            data: IconThemeData(
+                              color: textStyle.color,
+                              size: 20,
+                            ),
+                            child: content,
+                          ),
                         ),
                       ),
                     ),
@@ -306,7 +383,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
     const states = <WidgetState>{};
     final padding =
         style?.padding?.resolve(states) ??
-        const EdgeInsets.symmetric(horizontal: 24, vertical: 12);
+        const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     final minimumSize = style?.minimumSize?.resolve(states);
     final fixedSize = style?.fixedSize?.resolve(states);
     final shape =
@@ -325,24 +402,14 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
           fontWeight: styleText?.fontWeight ?? FontWeight.w700,
         );
 
-    Widget content = widget.child;
-    if (widget.icon != null) {
-      content = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          widget.icon!,
-          const SizedBox(width: 8),
-          Flexible(child: content),
-        ],
-      );
-    }
+    final content = _iconLabelGroup(widget.icon, widget.child, fg);
 
     return Semantics(
       button: true,
       enabled: enabled,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minWidth: _finite(fixedSize?.width ?? minimumSize?.width) ?? 0,
+          minWidth: _finite(fixedSize?.width ?? minimumSize?.width) ?? 64,
           minHeight: _finite(fixedSize?.height ?? minimumSize?.height) ?? 48,
           maxWidth: _finite(fixedSize?.width) ?? double.infinity,
           maxHeight: _finite(fixedSize?.height) ?? double.infinity,
@@ -377,11 +444,273 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
                 child: Center(
                   widthFactor: 1,
                   heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: DefaultTextStyle.merge(
+                      style: textStyle,
+                      child: IconTheme.merge(
+                        data: IconThemeData(color: fg, size: 20),
+                        child: content,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Selectable chip in the metallic system (Yousef 2026-12-17):
+/// selected = metallic gold gradient + dark bold text;
+/// unselected = black (cream in light mode) inside a bright-gold
+/// outline + cream text. Material [ChoiceChip]/[FilterChip] cannot
+/// carry a gradient, and their `selectedColor` overrides were the
+/// flat-tan fills in the wird share dialog screenshot — use this
+/// instead of a Material chip anywhere outside the Mushaf/azkar
+/// readers. The label is one line, always (see [oneLineLabel]).
+class MetallicChip extends StatelessWidget {
+  const MetallicChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.icon,
+    this.labelStyle,
+    this.padding,
+    this.borderRadius,
+    this.vertical = false,
+    this.showCheckmark = false,
+  });
+
+  final Widget label;
+  final bool selected;
+
+  /// Called with the new selected value; null disables the chip.
+  final ValueChanged<bool>? onSelected;
+  final Widget? icon;
+  final TextStyle? labelStyle;
+  final EdgeInsetsGeometry? padding;
+  final BorderRadiusGeometry? borderRadius;
+
+  /// Icon above the label (the wird share dialog's format tiles)
+  /// instead of beside it.
+  final bool vertical;
+  final bool showCheckmark;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final enabled = onSelected != null;
+    final fg = selected
+        ? MetallicGold.onGold
+        : (dark ? MetallicGold.cream : MetallicGold.frameTextLight);
+    final radius = borderRadius ?? BorderRadius.circular(20);
+    final style =
+        (labelStyle ?? theme.textTheme.labelLarge ?? const TextStyle())
+            .copyWith(
+              color: fg,
+              fontWeight: selected
+                  ? FontWeight.w800
+                  : (labelStyle?.fontWeight ?? FontWeight.w600),
+            );
+
+    final labelWidget = oneLineLabel(label, fg);
+    final Widget content;
+    if (vertical) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[icon!, const SizedBox(height: 8)],
+          labelWidget,
+        ],
+      );
+    } else {
+      content = Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (showCheckmark && selected) ...[
+            const Icon(Icons.check, size: 16),
+            const SizedBox(width: 4),
+          ],
+          if (icon != null) ...[icon!, const SizedBox(width: 6)],
+          labelWidget,
+        ],
+      );
+    }
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.55,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.fastOutSlowIn,
+          constraints: const BoxConstraints(minHeight: 36),
+          decoration: BoxDecoration(
+            gradient: selected ? MetallicGold.gradient() : null,
+            color: selected
+                ? null
+                : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+            borderRadius: radius,
+            border: Border.all(
+              color: selected
+                  ? MetallicGold.border
+                  : (dark ? MetallicGold.brightGold : MetallicGold.border),
+              width: 1.2,
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: enabled ? () => onSelected!(!selected) : null,
+              borderRadius: radius.resolve(Directionality.of(context)),
+              splashColor: MetallicGold.border.withValues(alpha: 0.25),
+              child: Padding(
+                padding:
+                    padding ??
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: DefaultTextStyle.merge(
+                      style: style,
+                      child: IconTheme.merge(
+                        data: IconThemeData(color: fg, size: 20),
+                        child: content,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segmented control in the metallic system: the selected segment
+/// is the metallic gold gradient with dark bold text, the rest are
+/// black (cream in light) with a bright-gold outline and cream
+/// text. Drop-in for single-select Material [SegmentedButton]
+/// (same [ButtonSegment] list); Material's flat
+/// `selectedBackgroundColor` was rendering flat tan. Labels are
+/// one line, always.
+class MetallicSegmentedButton<T> extends StatelessWidget {
+  const MetallicSegmentedButton({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelectionChanged,
+    this.textStyle,
+  });
+
+  final List<ButtonSegment<T>> segments;
+  final Set<T> selected;
+  final ValueChanged<Set<T>>? onSelectionChanged;
+  final TextStyle? textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final enabled = onSelectionChanged != null;
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: Row(
+        children: [
+          for (var i = 0; i < segments.length; i++)
+            Expanded(child: _segment(context, i, dark, enabled)),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment(BuildContext context, int i, bool dark, bool enabled) {
+    final segment = segments[i];
+    final isSelected = selected.contains(segment.value);
+    final fg = isSelected
+        ? MetallicGold.onGold
+        : (dark ? MetallicGold.cream : MetallicGold.frameTextLight);
+    final radius = BorderRadiusDirectional.only(
+      topStart: i == 0 ? const Radius.circular(12) : Radius.zero,
+      bottomStart: i == 0 ? const Radius.circular(12) : Radius.zero,
+      topEnd: i == segments.length - 1
+          ? const Radius.circular(12)
+          : Radius.zero,
+      bottomEnd: i == segments.length - 1
+          ? const Radius.circular(12)
+          : Radius.zero,
+    );
+    final style =
+        (textStyle ??
+                Theme.of(context).textTheme.labelLarge ??
+                const TextStyle())
+            .copyWith(
+              color: fg,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+            );
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      enabled: enabled && segment.enabled,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.fastOutSlowIn,
+        constraints: const BoxConstraints(minHeight: 48),
+        decoration: BoxDecoration(
+          gradient: isSelected ? MetallicGold.gradient() : null,
+          color: isSelected
+              ? null
+              : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+          borderRadius: radius,
+          border: Border.all(
+            color: dark ? MetallicGold.brightGold : MetallicGold.border,
+            width: 1.2,
+          ),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: enabled && segment.enabled
+                ? () => onSelectionChanged!({segment.value})
+                : null,
+            borderRadius: radius.resolve(Directionality.of(context)),
+            splashColor: MetallicGold.border.withValues(alpha: 0.25),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
                   child: DefaultTextStyle.merge(
-                    style: textStyle,
+                    style: style,
                     child: IconTheme.merge(
-                      data: IconThemeData(color: fg, size: 20),
-                      child: content,
+                      data: IconThemeData(color: fg, size: 18),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (segment.icon != null) ...[
+                            segment.icon!,
+                            const SizedBox(width: 6),
+                          ],
+                          if (segment.label != null)
+                            oneLineLabel(segment.label!, fg),
+                        ],
+                      ),
                     ),
                   ),
                 ),

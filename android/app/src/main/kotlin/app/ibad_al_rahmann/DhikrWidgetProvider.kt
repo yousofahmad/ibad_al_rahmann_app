@@ -30,7 +30,28 @@ class DhikrWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+            try {
+                updateAppWidget(context, appWidgetManager, appWidgetId)
+            } catch (e: Exception) {
+                // Last resort: the minimal fallback layout, so the host
+                // never shows the system «يتعذّر تحميل الأداة» card.
+                // (The original error card was NOT an exception here —
+                // the layout's plain <View> divider is not a
+                // RemoteViews-supported class, so the LAUNCHER failed
+                // to inflate it. Fixed in widget_dhikr.xml; this guard
+                // covers provider-side failures.)
+                NativeLogger.log(
+                    context,
+                    "Widget.dhikr: onUpdate failed " +
+                        "(${e.javaClass.simpleName}): ${e.message} — applying fallback",
+                )
+                try {
+                    appWidgetManager.updateAppWidget(
+                        appWidgetId,
+                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                    )
+                } catch (_: Exception) { }
+            }
         }
     }
 

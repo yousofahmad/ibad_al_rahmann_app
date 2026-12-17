@@ -65,10 +65,12 @@ import java.util.Calendar
  * warm inner lighting like the app GoldCard (inner gradient + top
  * glow, bright not gloomy). Top icon row, physical positions: green
  * ✓ far left, clock («لاحقًا») next, «؟» and play on the right — plain
- * gold glyphs, 48dp targets. Ayah large cream/gold centred. Bottom
- * row: LEFT = next ayah + share, centre «(سورة X - آية N) جـ J»,
- * RIGHT = previous ayah (Yousef: right goes back, left goes next,
- * never reversed). Tafsir is HIDDEN by default and appears only when
+ * gold glyphs, 48dp targets. Ayah large cream/gold centred in the
+ * bundled AmiriQuran font (Uthmani marks stay attached). Bottom
+ * row: LEFT = next ayah, centre share beside the label
+ * «(سورة X - آية N) جـ J» (no overlap), RIGHT = previous ayah
+ * (Yousef: right goes back, left goes next, never reversed). The
+ * card wraps its content height and sits centred vertically. Tafsir is HIDDEN by default and appears only when
  * «؟» is pressed (ornamental divider + book heading + text); card
  * height adapts, long ayah/tafsir scrolls, never truncated.
  * Background still follows the app theme light/dark resolution below
@@ -176,6 +178,10 @@ object NekhtemOverlay {
     private var playState: String = "idle"
     private var playTimeout: Runnable? = null
     private var appContext: Context? = null
+
+    /** Cached AmiriQuran typeface for the ayah (loaded once per process). */
+    private var cachedAyahTypeface: Typeface? = null
+    private var ayahTypefaceLoadFailed: Boolean = false
 
     // ─── Theme palette (app theme, resolved at show time) ────────────────────
     /**
@@ -685,7 +691,7 @@ object NekhtemOverlay {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    setPadding(dpToPx(dm, 20), dpToPx(dm, 62), dpToPx(dm, 20), dpToPx(dm, 18))
+                    setPadding(dpToPx(dm, 20), dpToPx(dm, 52), dpToPx(dm, 20), dpToPx(dm, 18))
                 }
                 readCommitStarted = false
 
@@ -725,11 +731,14 @@ object NekhtemOverlay {
 
                 // Ayah large cream/gold centred; tafsir below it in the
                 // same scroll area but HIDDEN until «؟» is pressed.
+                // AmiriQuran glyphs sit smaller than the system font at
+                // the same sp, hence the slightly larger sizes.
                 val ayahTextSizeSp = when {
-                    ayahText.length <= 150 -> 30f
-                    ayahText.length <= 260 -> 27f
-                    else -> 24f
+                    ayahText.length <= 150 -> 32f
+                    ayahText.length <= 260 -> 29f
+                    else -> 26f
                 }
+                val ayahFont = ayahTypeface(context)
                 val scrollContent = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -739,7 +748,14 @@ object NekhtemOverlay {
                     textSize = ayahTextSizeSp
                     gravity = Gravity.CENTER
                     setTextColor(ayahColor)
-                    setLineSpacing(0f, 1.75f)
+                    // Bundled Quran font: the system default font left
+                    // the Uthmani tashkeel detached/floating above the
+                    // letters on device. AmiriQuran shapes the marks
+                    // onto their letters; 1.6 spacing + font padding
+                    // keeps tall marks clear of the line above.
+                    typeface = ayahFont
+                    includeFontPadding = true
+                    setLineSpacing(0f, 1.6f)
                     setPadding(0, dpToPx(dm, 14), 0, dpToPx(dm, 6))
                 }
                 scrollContent.addView(ayahView)
@@ -787,7 +803,7 @@ object NekhtemOverlay {
                 }
                 val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 20)
                 val ayahHeightPx = measureTextHeightPx(
-                    ayahText, ayahTextSizeSp, 1.75f, contentWidthPx, dm,
+                    ayahText, ayahTextSizeSp, 1.6f, contentWidthPx, dm, ayahFont,
                 ) + dpToPx(dm, 20)
                 val tafsirHeightPx = if (tafsirText.isNotEmpty()) {
                     dpToPx(dm, 64) + measureTextHeightPx(
@@ -805,38 +821,60 @@ object NekhtemOverlay {
                 applyScrollHeight(false)
                 mainContent.addView(scrollView)
 
-                // Bottom row (physical, screenshot): LEFT = next ayah +
-                // share, centre label, RIGHT = previous ayah. Yousef:
-                // «الأسهم اظبطها يمين يرجع شمالي الآية اللي بعدها مش العكس».
-                val bottomRow = FrameLayout(context).apply {
+                // Bottom row (physical, screenshot): LEFT = next ayah,
+                // centre = share beside the reference label, RIGHT =
+                // previous ayah. Yousef: «الأسهم اظبطها يمين يرجع
+                // شمالي الآية اللي بعدها مش العكس». A horizontal
+                // LinearLayout (not fixed FrameLayout offsets) so the
+                // share icon can never overlap the label, however wide
+                // the surah name is.
+                val bottomRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
                 }
                 val nextBtn = buildGlyphButton(
                     context, R.drawable.ic_nekhtem_next, "الآية التالية", goldBright, 26,
                 )
                 val shareBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_share, "مشاركة الآية", goldBright, 25,
+                    context, R.drawable.ic_nekhtem_share, "مشاركة الآية", goldBright, 24,
                 )
                 val prevBtn = buildGlyphButton(
                     context, R.drawable.ic_nekhtem_prev, "الآية السابقة", goldBright, 26,
                 )
                 val referenceView = TextView(context).apply {
-                    text = "(سورة $surahName - آية $ayahNumber) جـ ${juzOf(ref)}"
+                    // RLI…PDI isolates keep each part's internal RTL
+                    // order, and the RTL paragraph direction keeps the
+                    // parts in Arabic reading order — «(سورة X - آية N)»
+                    // first (right), then «جـ J» — instead of bidi
+                    // reversing them inside the LTR row.
+                    text = "\u2067(سورة $surahName - آية $ayahNumber)\u2069 " +
+                        "\u2067جـ ${juzOf(ref)}\u2069"
                     textSize = 15f
+                    maxLines = 1
                     gravity = Gravity.CENTER
+                    textDirection = View.TEXT_DIRECTION_RTL
                     setTextColor(goldBright)
                 }
-                bottomRow.addView(nextBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.LEFT or Gravity.CENTER_VERTICAL))
-                bottomRow.addView(shareBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { leftMargin = dpToPx(dm, 52) })
+                val centreGroup = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                    addView(shareBtn, LinearLayout.LayoutParams(dpToPx(dm, 40), dpToPx(dm, 48)))
+                    addView(
+                        referenceView,
+                        LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                        ),
+                    )
+                }
+                bottomRow.addView(nextBtn, LinearLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48)))
                 bottomRow.addView(
-                    referenceView,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.CENTER,
-                    ),
+                    centreGroup,
+                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
                 )
-                bottomRow.addView(prevBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.RIGHT or Gravity.CENTER_VERTICAL))
+                bottomRow.addView(prevBtn, LinearLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48)))
                 mainContent.addView(
                     bottomRow,
                     LinearLayout.LayoutParams(
@@ -853,17 +891,24 @@ object NekhtemOverlay {
                 )
 
                 // Logo medallion top-centre overlapping the frame; the
-                // ring/flourishes are drawn by OrnateFrameView, the logo
-                // artwork (transparent gold calligraphy) sits inside.
+                // ring/flourishes are drawn by OrnateFrameView. The
+                // artwork is the calligraphy ONLY (logo_calligraphy,
+                // cropped tight from the hollow logo, transparent —
+                // no black fill): the full logo drawable carries its
+                // own ring, which doubled the drawn ring and left the
+                // calligraphy tiny/squashed inside a huge empty ring.
+                // 62x26dp matches the artwork aspect (679x279) and
+                // fills the 76dp medallion, centred on its centre
+                // (40dp from the card top).
                 val logoView = ImageView(context).apply {
-                    setImageResource(R.drawable.logo)
+                    setImageResource(R.drawable.logo_calligraphy)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     contentDescription = "عباد الرحمن"
                 }
                 card.addView(
                     logoView,
-                    FrameLayout.LayoutParams(dpToPx(dm, 86), dpToPx(dm, 86), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                        topMargin = dpToPx(dm, 9)
+                    FrameLayout.LayoutParams(dpToPx(dm, 62), dpToPx(dm, 26), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                        topMargin = dpToPx(dm, 27)
                     },
                 )
 
@@ -1310,18 +1355,31 @@ object NekhtemOverlay {
      * ring top-centre overlapping the frame with side flourishes and a
      * small pendant below, warm inner lighting (GoldCard-style inner
      * gradient + top glow, bright not gloomy). All vector Canvas paths.
-     * Frame rect starts 46dp below the view top so the medallion
-     * (centre 52dp, radius 50dp) overlaps it.
+     * Frame rect starts 34dp below the view top so the medallion
+     * (centre 40dp, radius 38dp) overlaps it.
      */
     private class OrnateFrameView(context: Context, private val dark: Boolean) : View(context) {
         init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
+
+        /**
+         * Measures 0x0 so the card WRAPS the content height. This view
+         * is MATCH_PARENT inside the wrap-content card; the default
+         * View.onMeasure answers an AT_MOST spec with the full spec
+         * size, which stretched the card to full screen height with a
+         * giant empty bottom on device. FrameLayout still stretches
+         * MATCH_PARENT children to the card's final size in onLayout,
+         * so the frame is drawn full-card.
+         */
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            setMeasuredDimension(0, 0)
+        }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val d = resources.displayMetrics.density
             val w = width.toFloat()
             val h = height.toFloat()
-            val frameTop = 46f * d
+            val frameTop = 34f * d
             val inset = 3f * d
             val radius = 22f * d
             val rect = RectF(inset, frameTop, w - inset, h - inset)
@@ -1389,8 +1447,8 @@ object NekhtemOverlay {
 
             // Medallion ring + flourishes.
             val cx = w / 2f
-            val cy = 52f * d
-            val r = 50f * d
+            val cy = 40f * d
+            val r = 38f * d
             // Medallion interior is TRANSPARENT (Yousef, 2026-12-17:
             // «مفرّغ» — no black inside or outside the logo): gold ring
             // + calligraphy only, card inner glow shows through. The
@@ -1481,9 +1539,40 @@ object NekhtemOverlay {
         }
     }
     /**
+     * AmiriQuran typeface for the ayah, loaded from the Flutter asset
+     * bundled in the APK (pubspec declares
+     * assets/fonts/AmiriQuran-Regular.ttf, so it ships at
+     * flutter_assets/assets/fonts/AmiriQuran-Regular.ttf — the same
+     * flutter_assets/ pattern PrayerNotificationTexts reads). Cached
+     * per process; any failure falls back to the system default font
+     * and is remembered, so the overlay never crashes over a font.
+     */
+    private fun ayahTypeface(context: Context): Typeface {
+        cachedAyahTypeface?.let { return it }
+        if (ayahTypefaceLoadFailed) return Typeface.DEFAULT
+        return try {
+            val loaded = Typeface.createFromAsset(
+                context.applicationContext.assets,
+                "flutter_assets/assets/fonts/AmiriQuran-Regular.ttf",
+            )
+            cachedAyahTypeface = loaded
+            loaded
+        } catch (e: Exception) {
+            ayahTypefaceLoadFailed = true
+            NativeLogger.log(
+                context,
+                "$TAG ayah font load failed, using system font: ${e.message}",
+            )
+            Typeface.DEFAULT
+        }
+    }
+
+    /**
      * Measured height (px) of [text] at [textSizeSp] with [lineSpacing]
      * in [widthPx], so the scroll area hugs short ayahs and caps long
      * ones. Falls back to a character-count estimate pre-API 23.
+     * [typeface] must match the TextView's, or the measured height
+     * (and with it the wrap-content card) is wrong.
      */
     private fun measureTextHeightPx(
         text: String,
@@ -1491,12 +1580,13 @@ object NekhtemOverlay {
         lineSpacing: Float,
         widthPx: Int,
         dm: android.util.DisplayMetrics,
+        typeface: Typeface = Typeface.DEFAULT,
     ): Int {
         if (text.isEmpty() || widthPx <= 0) return 0
         return try {
             val paint = TextPaint().apply {
                 textSize = textSizeSp * dm.scaledDensity
-                typeface = Typeface.DEFAULT
+                this.typeface = typeface
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 val layout = StaticLayout.Builder

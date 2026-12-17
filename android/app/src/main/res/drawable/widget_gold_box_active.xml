@@ -1,9 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="12dp" />
-    <solid android:color="#4DFFFFFF" /> <!-- 30% White to highlight against the gold background -->
-    <stroke
-        android:width="1.5dp"
-        android:color="#EEFFD95E" /> <!-- Bright gold stroke -->
-</shape>
+<!-- Large golden widget: the next/current prayer cell, drawn over the
+     (now pure-black) cell baked into widget_bg_gold.webp.
+     The old version filled the cell with 30% WHITE (#4DFFFFFF) — over
+     the navy cell that read as flat grey, the exact look Yousef
+     flagged. Now: a warm gold glow fill (never white/grey) inside a
+     bright metallic double frame. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="12dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#40E8C766"
+                android:centerColor="#1FE8C766"
+                android:endColor="#0FE8C766"
+                android:type="linear" />
+            <stroke android:width="2.5dp" android:color="#FFD95E" />
+        </shape>
+    </item>
+    <!-- Inner bright hairline for the metallic double-frame look. -->
+    <item
+        android:left="3dp"
+        android:top="3dp"
+        android:right="3dp"
+        android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <solid android:color="#00000000" />
+            <stroke android:width="1dp" android:color="#FFF0B8" />
+        </shape>
+    </item>
+</layer-list>

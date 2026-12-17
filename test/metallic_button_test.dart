@@ -48,9 +48,12 @@ void main() {
     expect(gradient.begin, Alignment.topLeft);
     expect(gradient.end, Alignment.bottomRight);
     expect(decoration.border!.top.color, MetallicGold.border);
-    // Dark bold text on the gradient.
+    // Dark bold text on the gradient; the label is cloned
+    // one-line with its colour forced to onGold.
     final text = tester.widget<Text>(find.text('ابدأ'));
-    expect(text.style, isNull); // colour comes from DefaultTextStyle
+    expect(text.style!.color, MetallicGold.onGold);
+    expect(text.maxLines, 1);
+    expect(text.softWrap, isFalse);
     final defaultStyle = tester.widget<DefaultTextStyle>(
       find
           .descendant(
@@ -348,5 +351,221 @@ void main() {
     }
     // Mushaf themes untouched by the metallic recipe.
     expect(AppThemes.mushafBlue.elevatedButtonTheme.style, isNull);
+  });
+
+  // Regression (Yousef screenshot 2026-12-17): in the wird share
+  // dialog «مشاركة» wrapped into مشارك/ة inside a half-dialog-width
+  // metallic button, the selected «صيغة بسيطة» chip was flat tan,
+  // and the toggle thumb was tan on tan.
+  testWidgets('«مشاركة» stays one line at half-dialog width, large text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 300,
+          child: Row(
+            children: [
+              Expanded(
+                child: MetallicOutlinedButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.copy_outlined, size: 16),
+                  label: const Text('نسخ'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: MetallicButton.icon(
+                  onPressed: () {},
+                  icon: const Icon(Icons.share_outlined, size: 16),
+                  label: const Text('مشاركة'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        textScale: 1.6,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final label = tester.widget<Text>(find.text('مشاركة'));
+    expect(label.maxLines, 1);
+    expect(label.softWrap, isFalse);
+    // One line: label height is a single line box, and the button
+    // does not grow to the two-line height from the screenshot.
+    final buttonSize = tester.getSize(find.byType(MetallicButton));
+    final labelSize = tester.getSize(find.text('مشاركة'));
+    expect(labelSize.height, lessThan(buttonSize.height));
+    expect(buttonSize.height, lessThan(90));
+    // Icon + label group centred in the button.
+    final button = tester.getCenter(find.byType(MetallicButton));
+    final iconRect = tester.getRect(find.byIcon(Icons.share_outlined));
+    final labelRect = tester.getRect(find.text('مشاركة'));
+    final group = Rect.fromLTRB(
+      iconRect.left < labelRect.left ? iconRect.left : labelRect.left,
+      iconRect.top,
+      iconRect.right > labelRect.right ? iconRect.right : labelRect.right,
+      iconRect.bottom,
+    );
+    expect(group.center.dx, closeTo(button.dx, 1));
+  });
+
+  testWidgets('selected chip is metallic gradient, unselected outlined', (
+    tester,
+  ) async {
+    var selected = 0;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (context, setState) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 100,
+                child: MetallicChip(
+                  selected: selected == 0,
+                  onSelected: (_) => setState(() => selected = 0),
+                  vertical: true,
+                  icon: const Icon(Icons.flash_on_outlined, size: 20),
+                  label: const Text('صيغة بسيطة'),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 100,
+                child: MetallicChip(
+                  selected: selected == 1,
+                  onSelected: (_) => setState(() => selected = 1),
+                  vertical: true,
+                  icon: const Icon(Icons.format_list_bulleted, size: 20),
+                  label: const Text('صيغة مفصلة'),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    BoxDecoration chipDecoration(int i) {
+      final container = tester.widget<AnimatedContainer>(
+        find
+            .descendant(
+              of: find.byType(MetallicChip).at(i),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      return container.decoration! as BoxDecoration;
+    }
+
+    final sel = chipDecoration(0);
+    expect((sel.gradient! as LinearGradient).colors, MetallicGold.stops);
+    expect(sel.color, isNull); // gradient, never a flat tan fill
+    final selLabel = tester.widget<Text>(find.text('صيغة بسيطة'));
+    expect(selLabel.style!.color, MetallicGold.onGold);
+    expect(selLabel.maxLines, 1);
+    expect(selLabel.softWrap, isFalse);
+
+    final unsel = chipDecoration(1);
+    expect(unsel.gradient, isNull);
+    expect(unsel.color, Colors.black);
+    expect(unsel.border!.top.color, MetallicGold.brightGold);
+    final unselLabel = tester.widget<Text>(find.text('صيغة مفصلة'));
+    expect(unselLabel.style!.color, MetallicGold.cream);
+
+    await tester.tap(find.text('صيغة مفصلة'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      (chipDecoration(1).gradient! as LinearGradient).colors,
+      MetallicGold.stops,
+    );
+  });
+
+  testWidgets('segmented: selected metallic, labels one line', (tester) async {
+    var mode = 'ramadan';
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          width: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) => MetallicSegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                  value: 'ramadan',
+                  label: Text('رمضان فقط'),
+                  icon: Icon(Icons.nights_stay, size: 14),
+                ),
+                ButtonSegment(
+                  value: 'all_year',
+                  label: Text('طوال العام'),
+                  icon: Icon(Icons.calendar_month, size: 14),
+                ),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) => setState(() => mode = s.first),
+            ),
+          ),
+        ),
+      ),
+    );
+    final containers = tester
+        .widgetList<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(MetallicSegmentedButton<String>),
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .toList();
+    final decorations = containers
+        .map((c) => c.decoration! as BoxDecoration)
+        .toList();
+    expect(
+      decorations.where((d) => d.gradient != null).length,
+      1,
+      reason: 'exactly the selected segment is metallic',
+    );
+    final gradient =
+        decorations.firstWhere((d) => d.gradient != null).gradient!
+            as LinearGradient;
+    expect(gradient.colors, MetallicGold.stops);
+    await tester.tap(find.text('طوال العام'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(mode, 'all_year');
+  });
+
+  test('dark theme: warm-black containers, gold-track/dark-thumb switch', () {
+    final scheme = AppThemes.goldDark.colorScheme;
+    expect(scheme.primaryContainer, MetallicGold.warmBlack);
+    expect(scheme.secondaryContainer, MetallicGold.warmBlack);
+    expect(scheme.tertiaryContainer, MetallicGold.warmBlack);
+    expect(scheme.onPrimaryContainer, MetallicGold.cream);
+    expect(scheme.onSecondaryContainer, MetallicGold.cream);
+    expect(scheme.primary, MetallicGold.border);
+    expect(scheme.onPrimary, MetallicGold.onGold);
+
+    for (final theme in [AppThemes.goldDark, AppThemes.goldLight]) {
+      final sw = theme.switchTheme;
+      expect(
+        sw.trackColor!.resolve({WidgetState.selected}),
+        MetallicGold.border,
+      );
+      expect(
+        sw.thumbColor!.resolve({WidgetState.selected}),
+        MetallicGold.onGold,
+      );
+      expect(theme.chipTheme.selectedColor, MetallicGold.border);
+      expect(
+        theme.segmentedButtonTheme.style!.backgroundColor!.resolve({
+          WidgetState.selected,
+        }),
+        MetallicGold.border,
+      );
+    }
+    // Unselected dark switch: warm-black track, cream thumb.
+    final darkSwitch = AppThemes.goldDark.switchTheme;
+    expect(darkSwitch.trackColor!.resolve({}), MetallicGold.warmBlack);
+    expect(darkSwitch.thumbColor!.resolve({}), MetallicGold.cream);
   });
 }

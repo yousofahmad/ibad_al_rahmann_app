@@ -216,12 +216,12 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: const Color(0xFFD0A871),
-                  onPrimary: Colors.black,
-                  surface: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF1E1E1E)
-                      : Colors.white,
-                ),
+              primary: MetallicGold.border,
+              onPrimary: MetallicGold.onGold,
+              surface: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFF1E1E1E)
+                  : Colors.white,
+            ),
           ),
           child: Directionality(
             textDirection: TextDirection.rtl,
@@ -245,9 +245,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(
-              context,
-            ).colorScheme.copyWith(primary: const Color(0xFFD0A871)),
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: MetallicGold.border,
+              onPrimary: MetallicGold.onGold,
+            ),
           ),
           child: child!,
         );
@@ -385,8 +386,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
             // ═══ Mode Selection ═══
             Container(
               decoration: BoxDecoration(
-                color: goldColor.withValues(alpha: 0.1),
+                color: MetallicGold.warmBlack,
                 borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: MetallicGold.brightGold, width: 1.2),
               ),
               child: Row(
                 children: [
@@ -396,14 +398,21 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: !_isByAmount ? goldColor : Colors.transparent,
+                          gradient: !_isByAmount
+                              ? MetallicGold.gradient()
+                              : null,
+                          color: !_isByAmount ? null : Colors.transparent,
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Center(
                           child: Text(
                             "الختمة بالمدة",
+                            maxLines: 1,
+                            softWrap: false,
                             style: TextStyle(
-                              color: !_isByAmount ? Colors.black : goldColor,
+                              color: !_isByAmount
+                                  ? MetallicGold.onGold
+                                  : MetallicGold.cream,
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -418,14 +427,21 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: _isByAmount ? goldColor : Colors.transparent,
+                          gradient: _isByAmount
+                              ? MetallicGold.gradient()
+                              : null,
+                          color: _isByAmount ? null : Colors.transparent,
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Center(
                           child: Text(
                             "الختمة بالكمية",
+                            maxLines: 1,
+                            softWrap: false,
                             style: TextStyle(
-                              color: _isByAmount ? Colors.black : goldColor,
+                              color: _isByAmount
+                                  ? MetallicGold.onGold
+                                  : MetallicGold.cream,
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -622,9 +638,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         ),
                         DropdownButton<int>(
                           value: _startJuz,
-                          dropdownColor: isDark
-                              ? Colors.black
-                              : Colors.white,
+                          dropdownColor: isDark ? Colors.black : Colors.white,
                           style: TextStyle(
                             color: textColor,
                             fontFamily: AppConsts.cairo,
@@ -861,9 +875,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black
-                            : const Color(0xFFFAF6EE),
+                        color: isDark ? Colors.black : const Color(0xFFFAF6EE),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: goldColor.withValues(alpha: 0.25),
@@ -914,43 +926,33 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             runSpacing: 6,
                             alignment: WrapAlignment.center,
                             children: [
-                              ActionChip(
+                              MetallicChip(
+                                selected: _initialCompletedWirds == 0,
                                 label: const Text("لم أبدأ (0)"),
-                                labelStyle: TextStyle(
-                                  color: _initialCompletedWirds == 0
-                                      ? Colors.black
-                                      : goldColor,
+                                labelStyle: const TextStyle(
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.bold,
                                 ),
-                                backgroundColor: _initialCompletedWirds == 0
-                                    ? goldColor
-                                    : goldColor.withValues(alpha: 0.1),
-                                onPressed: () {
+                                onSelected: (_) {
                                   setState(() => _initialCompletedWirds = 0);
                                 },
                               ),
                               if (_expectedWirdsByDate > 0 &&
                                   _expectedWirdsByDate <= _estimatedWirds)
-                                ActionChip(
+                                MetallicChip(
+                                  selected:
+                                      _initialCompletedWirds ==
+                                      _expectedWirdsByDate,
                                   label: Text(
                                     "متوافق مع التاريخ ($_expectedWirdsByDate)",
                                   ),
-                                  labelStyle: TextStyle(
-                                    color: _initialCompletedWirds ==
-                                            _expectedWirdsByDate
-                                        ? Colors.black
-                                        : goldColor,
+                                  labelStyle: const TextStyle(
                                     fontFamily: AppConsts.cairo,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.bold,
                                   ),
-                                  backgroundColor: _initialCompletedWirds ==
-                                          _expectedWirdsByDate
-                                      ? goldColor
-                                      : goldColor.withValues(alpha: 0.1),
-                                  onPressed: () {
+                                  onSelected: (_) {
                                     setState(
                                       () => _initialCompletedWirds =
                                           _expectedWirdsByDate,
@@ -958,24 +960,19 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   },
                                 ),
                               if (_estimatedWirds >= 4)
-                                ActionChip(
+                                MetallicChip(
+                                  selected:
+                                      _initialCompletedWirds ==
+                                      (_estimatedWirds / 2).round(),
                                   label: Text(
                                     "النصف (${(_estimatedWirds / 2).round()})",
                                   ),
-                                  labelStyle: TextStyle(
-                                    color: _initialCompletedWirds ==
-                                            (_estimatedWirds / 2).round()
-                                        ? Colors.black
-                                        : goldColor,
+                                  labelStyle: const TextStyle(
                                     fontFamily: AppConsts.cairo,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.bold,
                                   ),
-                                  backgroundColor: _initialCompletedWirds ==
-                                          (_estimatedWirds / 2).round()
-                                      ? goldColor
-                                      : goldColor.withValues(alpha: 0.1),
-                                  onPressed: () {
+                                  onSelected: (_) {
                                     setState(
                                       () => _initialCompletedWirds =
                                           (_estimatedWirds / 2).round(),

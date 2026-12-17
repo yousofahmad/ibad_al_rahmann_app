@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Last-resort widget layout, applied by the widget providers when
+     building/applying their real RemoteViews throws. Deliberately the
+     simplest RemoteViews-safe tree possible (LinearLayout + TextView
+     only — plain <View> is NOT a RemoteViews-supported class and its
+     presence in widget_dhikr.xml is what made the launcher show
+     «يتعذّر تحميل الأداة»), so the host can always inflate it instead
+     of the system error card. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_fallback_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_black_gold"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:padding="8dp">
+
+    <TextView
+        android:id="@+id/tv_widget_fallback_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="عباد الرحمن"
+        android:textColor="#F7E2A4"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textAlignment="center"
+        android:textDirection="locale" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="اضغط لفتح التطبيق"
+        android:textColor="#FFF6E3"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textAlignment="center"
+        android:textDirection="locale" />
+
+</LinearLayout>

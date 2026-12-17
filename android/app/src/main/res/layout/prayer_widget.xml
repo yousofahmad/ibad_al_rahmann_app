@@ -56,8 +56,8 @@
 
     </LinearLayout>
 
-    <!-- Divider -->
-    <View
+    <!-- Divider (empty TextView: plain <View> is not RemoteViews-safe) -->
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#33FFFFFF"
