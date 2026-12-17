@@ -56,8 +56,13 @@ class QuranVideoCommandBuilder {
 
     final subtitleFilter =
         "ass=filename='${_escapeFilterValue(subtitlePath)}':fontsdir='${_escapeFilterValue(fontDirectory)}'";
+    // Bilinear, not lanczos: this scale runs per-frame on CPU at up to
+    // 1080x1920 before the hardware encoder, and lanczos was heavy enough
+    // on mid-range phones to starve h264_mediacodec into a timeout
+    // (2026-12-17 device report). The background is static or looped under
+    // subtitles, so the visual difference is negligible.
     final videoFilter =
-        '[1:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=lanczos,'
+        '[1:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
         'crop=$width:$height,setsar=1,fps=30,$subtitleFilter[v]';
     final audioFilter = audioKind == QuranVideoAudioKind.concatenatedVerses
         ? '[0:a:0]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]'
@@ -73,7 +78,6 @@ class QuranVideoCommandBuilder {
       '[a]',
       '-c:v',
       videoEncoder,
-      if (videoEncoder == 'libx264') ...['-preset', 'ultrafast'],
       '-b:v',
       '${options.videoBitrateKbps}k',
       '-g',
@@ -82,8 +86,9 @@ class QuranVideoCommandBuilder {
       'yuv420p',
       '-r',
       '30',
-      '-tag:v',
-      'avc1',
+      // avc1 is the H.264 sample-entry tag; the native mpeg4 fallback must
+      // keep its default mp4v tag or players reject the stream.
+      if (videoEncoder.contains('264')) ...['-tag:v', 'avc1'],
       '-c:a',
       'aac',
       '-b:a',

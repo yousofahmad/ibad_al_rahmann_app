@@ -149,16 +149,21 @@ void main() {
           subtitlePath: '/tmp/captions.ass',
           fontDirectory: '/tmp/fonts',
           outputPath: '/tmp/output.mp4',
-          videoEncoder: 'libx264',
+          videoEncoder: 'mpeg4',
           options: const QuranVideoExportOptions(
             resolution: QuranVideoResolution.fullHd1080,
           ),
         );
 
-        expect(
-          args,
-          containsAllInOrder(['-c:v', 'libx264', '-preset', 'ultrafast']),
-        );
+        // The shipped ffmpeg-kit _video variant has no libx264 (GPL-only);
+        // the fallback is FFmpeg's native mpeg4 and must not carry the
+        // H.264 avc1 tag.
+        expect(args, containsAllInOrder(['-c:v', 'mpeg4']));
+        expect(args, isNot(contains('libx264')));
+        expect(args, isNot(contains('avc1')));
+        final filterGraph = args[args.indexOf('-filter_complex') + 1];
+        expect(filterGraph, contains('flags=bilinear'));
+        expect(filterGraph, isNot(contains('lanczos')));
         expect(args, contains('4400k'));
         expect(args, containsAllInOrder(['-map', '[v]', '-map', '[a]']));
         expect(args, contains('aac'));

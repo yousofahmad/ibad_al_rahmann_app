@@ -59,10 +59,19 @@ class QuranVideoExportException implements Exception {
 }
 
 class _EncoderAttempt {
-  const _EncoderAttempt({required this.session, this.timedOut = false});
+  const _EncoderAttempt({
+    required this.session,
+    this.timedOut = false,
+    this.ffmpegLogTail = '',
+  });
 
   final FFmpegSession session;
   final bool timedOut;
+
+  /// Sanitized tail of FFmpeg's own log output for this attempt, attached
+  /// to failure diagnostics so an issue report names the actual error
+  /// instead of only a return code.
+  final String ffmpegLogTail;
 }
 
 class _PreparedVerseAudio {
@@ -274,7 +283,12 @@ class QuranVideoExportService {
         ),
       );
 
-      final encoders = <String>[_videoEncoderForCurrentPlatform(), 'libx264'];
+      // The fallback must be an encoder that exists in the shipped
+      // ffmpeg_kit_flutter_new_video package: its _video variant carries
+      // no GPL codecs, so libx264 is absent and that fallback could never
+      // run (2026-12-17 device report: instant return_code=1). FFmpeg's
+      // native mpeg4 encoder is always present.
+      final encoders = <String>[_videoEncoderForCurrentPlatform(), 'mpeg4'];
       _EncoderAttempt? successfulAttempt;
       var usedEncoder = encoders.first;
       for (var index = 0; index < encoders.length; index++) {
@@ -362,6 +376,8 @@ class QuranVideoExportService {
           'reason': attempt.timedOut ? 'timeout' : 'return_code',
           'timed_out': attempt.timedOut,
           'return_code': returnCode?.getValue(),
+          if (attempt.ffmpegLogTail.isNotEmpty)
+            'ffmpeg_log_tail': attempt.ffmpegLogTail,
         });
         if (index + 1 < encoders.length) {
           _logDiagnostic('encoding_fallback_started', {
@@ -543,13 +559,23 @@ class QuranVideoExportService {
     required QuranVideoProgressCallback onProgress,
   }) async {
     final completion = Completer<FFmpegSession>();
+    // Bounded tail of FFmpeg's own output (loglevel is already 'error'),
+    // kept so a failed attempt can log why it failed. Sanitized before it
+    // reaches diagnostics; raw logs may contain private paths/URLs.
+    final ffmpegLog = StringBuffer();
     final startFuture = FFmpegKit.executeWithArgumentsAsync(
       arguments,
       (completedSession) {
         if (!completion.isCompleted) completion.complete(completedSession);
       },
-      (Log _) {
-        // FFmpeg logs may contain private local paths or source URLs.
+      (Log log) {
+        ffmpegLog.write(log.getMessage());
+        if (ffmpegLog.length > 8192) {
+          final tail = ffmpegLog.toString();
+          ffmpegLog
+            ..clear()
+            ..write(tail.substring(tail.length - 4096));
+        }
       },
       (Statistics statistics) {
         final fraction = durationMs <= 0
@@ -599,7 +625,10 @@ class QuranVideoExportService {
       final completed = await completion.future.timeout(
         _encoderTimeout(durationMs),
       );
-      return _EncoderAttempt(session: completed);
+      return _EncoderAttempt(
+        session: completed,
+        ffmpegLogTail: _sanitizedLogTail(ffmpegLog.toString()),
+      );
     } on TimeoutException {
       _logDiagnostic('encoding_timeout', {
         'operation_id': _activeOperationId,
@@ -618,7 +647,11 @@ class QuranVideoExportService {
         final stoppedSession = await completion.future.timeout(
           const Duration(seconds: 12),
         );
-        return _EncoderAttempt(session: stoppedSession, timedOut: true);
+        return _EncoderAttempt(
+          session: stoppedSession,
+          timedOut: true,
+          ffmpegLogTail: _sanitizedLogTail(ffmpegLog.toString()),
+        );
       } on TimeoutException {
         if (_cancelRequested) {
           throw const QuranVideoExportException('تم إلغاء إنشاء الفيديو.');
@@ -626,11 +659,29 @@ class QuranVideoExportService {
         // FFmpegKit may fail to deliver its completion callback after cancel.
         // Treat the session as timed out so export() can try the software
         // encoder instead of aborting before the configured fallback.
-        return _EncoderAttempt(session: session, timedOut: true);
+        return _EncoderAttempt(
+          session: session,
+          timedOut: true,
+          ffmpegLogTail: _sanitizedLogTail(ffmpegLog.toString()),
+        );
       }
     } finally {
       _activeSessionId = null;
     }
+  }
+
+  /// Last ~2 KB of FFmpeg output with URLs and local paths removed and
+  /// whitespace collapsed, safe for the single-line diagnostic log.
+  String _sanitizedLogTail(String raw) {
+    var text = raw
+        .replaceAll(RegExp(r'https?://\S+'), '<url>')
+        .replaceAll(RegExp(r'/(?:storage|data|tmp|var|home)/\S+'), '<path>')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.length > 2048) {
+      text = text.substring(text.length - 2048);
+    }
+    return text;
   }
 
   Duration _encoderTimeout(int durationMs) {
