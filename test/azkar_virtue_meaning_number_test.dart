@@ -45,6 +45,12 @@ void main() {
           final meaning = item['meaning'] as String?;
           expect(meaning, isNotNull, reason: '$file[$i] meaning');
           expect(meaning!.trim().isNotEmpty, isTrue);
+          // Every meaning is a sourced شرح paraphrase, never an
+          // unattributed agent paraphrase: citation is mandatory.
+          final meaningSource = item['meaning_source'] as String?;
+          expect(meaningSource, isNotNull,
+              reason: '$file[$i] meaning_source');
+          expect(meaningSource!.trim().isNotEmpty, isTrue);
           final virtue = item['virtue'] as String?;
           if (virtue != null) expect(virtue.trim().isNotEmpty, isTrue);
           // ZekrData parses the new fields without throwing.
@@ -75,9 +81,19 @@ void main() {
         }
         expect(ch['number'], expectedNumber, reason: '$title number');
         expectedNumber++;
+        // Chapter meaning is optional: only chapters with a verified
+        // شرح source carry one (with its citation); the rest keep
+        // virtue only instead of an unattributed paraphrase. The UI
+        // hides the meaning section when it is absent/empty.
         final meaning = ch['meaning'] as String?;
-        expect(meaning, isNotNull, reason: '$title meaning');
-        expect(meaning!.trim().isNotEmpty, isTrue);
+        final meaningSource = ch['meaning_source'] as String?;
+        if (meaning != null) {
+          expect(meaning.trim().isNotEmpty, isTrue, reason: '$title meaning');
+          expect(meaningSource, isNotNull, reason: '$title meaning_source');
+          expect(meaningSource!.trim().isNotEmpty, isTrue);
+        } else {
+          expect(meaningSource, isNull, reason: '$title meaning_source');
+        }
         final virtue = ch['virtue'] as String?;
         if (virtue != null) expect(virtue.trim().isNotEmpty, isTrue);
         expect((ch['text'] as List).isNotEmpty, isTrue);
