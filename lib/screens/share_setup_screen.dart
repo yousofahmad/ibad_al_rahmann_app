@@ -573,19 +573,17 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       tooltip: provider.showLogo
                           ? 'إخفاء الشعار'
                           : 'إظهار الشعار',
-                      child: ClipOval(
-                        child: Opacity(
-                          opacity: provider.showLogo ? 1.0 : 0.3,
-                          child: SvgPicture.asset(
-                            'assets/images/logo.svg',
-                            width: 24.w,
-                            height: 24.h,
-                            fit: BoxFit.cover,
-                            placeholderBuilder: (_) => Icon(
-                              Icons.mosque_rounded,
-                              color: Colors.white,
-                              size: 18.w,
-                            ),
+                      child: Opacity(
+                        opacity: provider.showLogo ? 1.0 : 0.3,
+                        child: SvgPicture.asset(
+                          'assets/images/logo.svg',
+                          width: 24.w,
+                          height: 24.h,
+                          fit: BoxFit.contain,
+                          placeholderBuilder: (_) => Icon(
+                            Icons.mosque_rounded,
+                            color: Colors.white,
+                            size: 18.w,
                           ),
                         ),
                       ),
