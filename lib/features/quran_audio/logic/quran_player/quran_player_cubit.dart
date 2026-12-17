@@ -193,6 +193,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
           AudioSource.uri(
             Uri.parse(url),
             tag: MediaItem(
+              artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
               id: '${reciter?.name} - $surahTitle',
               title: surahTitle,
               artist: reciter?.name ?? 'القارئ',
@@ -205,6 +206,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
           AudioSource.file(
             url,
             tag: MediaItem(
+              artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
               id: '${reciter?.name} - $surahTitle',
               title: surahTitle,
               artist: reciter?.name ?? 'القارئ',

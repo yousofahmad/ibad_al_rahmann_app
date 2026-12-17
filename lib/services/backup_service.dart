@@ -269,6 +269,7 @@ Future<void> _showAutoSyncResult(
           'auto_sync_drive_v1',
           'مزامنة Google Drive',
           icon: '@drawable/ic_stat_drive',
+          largeIcon: DrawableResourceAndroidBitmap('@drawable/ic_drive'),
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,
           silent: true,

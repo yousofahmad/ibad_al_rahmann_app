@@ -486,6 +486,12 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         val notification: Notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(R.drawable.ic_stat_hijri)
+            .setLargeIcon(
+                android.graphics.BitmapFactory.decodeResource(
+                    applicationContext.resources,
+                    R.drawable.ic_hijri,
+                ),
+            )
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

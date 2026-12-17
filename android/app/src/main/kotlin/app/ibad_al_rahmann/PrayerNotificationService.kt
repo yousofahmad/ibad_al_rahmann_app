@@ -599,8 +599,9 @@ class PrayerNotificationService : Service() {
      * small icon as a monochrome alpha silhouette, so the colourful
      * launcher icon used before showed as an unreadable blob, identical
      * for every type. These are clean vector silhouettes (ic_stat_*).
-     * The LARGE notification images are untouched — see
-     * [getLargeIconForPayload], whose mapping is unchanged.
+     * Large notification images: see [getLargeIconForPayload]
+     * (prayer images unchanged; gold images for the other types
+     * approved 2026-12-17).
      * Alarm-ID ranges mirror the schedulers (NativePrayerScheduler,
      * NativeAzkarScheduler, NotificationService, CustomReminderService).
      */
@@ -658,6 +659,22 @@ class PrayerNotificationService : Service() {
             payload == "azkar_after_prayer" ||
                 alarmId in 2900..2904 || alarmId in 2910..2914 ->
                 "ic_azkar_after_prayer"
+            // Gold large images approved 2026-12-17 for the types that
+            // used to fall back to the generic logo. ID ranges mirror
+            // smallIconForPayload / the schedulers. Takbeerat must stay
+            // before the wide salawat range below (9000..9199 inside
+            // 8000..9500).
+            payload == "ruqyah" || alarmId == 4 || alarmId == 5 -> "ic_ruqyah"
+            alarmId in 9000..9199 -> "ic_takbeerat"
+            payload == "qadaa" || alarmId in 2700..2849 -> "ic_qadaa"
+            payload == "custom_reminder" || alarmId in 10000..10011 ->
+                "ic_custom_reminder"
+            alarmId == 736 -> "ic_shurouq"
+            alarmId == 732 -> "ic_duha"
+            alarmId in 2550..2699 -> "ic_qiyam"
+            // FCM foreground announcements (showImmediateNotification
+            // reserved range); specific payloads above still win.
+            alarmId in 700000..799999 -> "ic_fcm"
             payload.contains("fasting") || alarmId in 720..729 -> "ic_fasting"
             payload.contains("khatma") || payload.contains("wird") -> "ic_wird"
             payload == "salawat" || alarmId in 8000..9500 -> "ic_salawat"

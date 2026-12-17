@@ -540,6 +540,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           ? 'per_ayah_archive'
           : 'every_ayah';
       final tag = MediaItem(
+        artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
         id: ayahUrl,
         title: 'سورة ${surahArabicTashkel[verse.surahNumber - 1]}',
         artist: 'الآية ${verse.verseNumber.toArabicNums}',
@@ -900,6 +901,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     final model = currentReciterModel;
     final activeReciter = reciter ?? defaultReciters.keys.first;
     return MediaItem(
+      artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
       id: '$surah:$ayah:$wordPosition',
       title: 'سورة ${surahArabicTashkel[surah - 1]}',
       artist: 'الآية ${ayah.toArabicNums}',
