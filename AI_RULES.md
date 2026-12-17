@@ -19,6 +19,7 @@
 - Persistent Notification (`PrayerNotificationService`) MUST stay at the VERY TOP of the notification shade above all other app notifications (`IMPORTANCE_MAX`, `PRIORITY_MAX`, `.setOngoing(true)`, `.setSortKey("0000_top")`).
 - Other app notifications use `IMPORTANCE_HIGH` / `PRIORITY_HIGH` so they rank below the persistent notification.
 - When persistent notification is disabled, cancel notification ID 777 immediately and call `stopSelf()`.
+- **Bar layout, three fixed zones** (Yousef, 2026-12-17: «التاريخ دايما لازق في اخر الشمال والكلام التاني لازق في اليمين والعداد متوسطن ما بينهم»): in BOTH `notification_collapsed.xml` and the `custom_notification.xml` header row, the Hijri date is pinned to the far LEFT edge, the prayer text to the far RIGHT edge, and the countdown is dead-centre (`layout_centerInParent`, no margins) at the bar's absolute centre regardless of side-text lengths. The row forces `layoutDirection="ltr"` and uses PHYSICAL rules (`alignParentLeft/Right`, `toLeftOf/toRightOf`) with explicit side gravity — never start/end, which let the date text hug the countdown instead of the edge and let RTL flip the zones. Side texts ellipsize; the countdown never clips and keeps its minus/plus sign.
 
 ## 3. Hijri Dates & Civil Day Transition (Midnight 00:00)
 - Primary source: ICU Umm al-Qura calculation combined with Egyptian system (Dar Al-Ifta & Survey Authority) and manual offsets.

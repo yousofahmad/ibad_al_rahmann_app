@@ -8,60 +8,63 @@
     android:background="@android:color/transparent"
     android:padding="2dp">
 
+    <!-- Header row: same three fixed zones as the collapsed bar
+         (Yousef, 2026-12-17) — Hijri date pinned far LEFT, prayer text
+         pinned far RIGHT, countdown dead-centre. layoutDirection="ltr"
+         + physical rules so RTL never flips the zones; the prayer table
+         below keeps its own RTL direction. -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="2dp"
-        android:layoutDirection="rtl"
+        android:layoutDirection="ltr"
         android:padding="0dp">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_centerVertical="true"
-            android:gravity="center_vertical"
-            android:layoutDirection="rtl"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tv_next_prayer_name"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="متبقي على الفجر"
-                android:textColor="@color/widget_text_primary"
-                android:textDirection="locale"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <Chronometer
-                android:id="@+id/tv_next_prayer_countdown"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
-                android:countDown="true"
-                android:gravity="center"
-                android:textColor="@color/widget_text_primary"
-                android:textDirection="ltr"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:maxLines="1" />
-        </LinearLayout>
 
         <TextView
             android:id="@+id/tv_hijri_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
+            android:layout_alignParentLeft="true"
+            android:layout_toLeftOf="@id/tv_next_prayer_countdown"
             android:layout_centerVertical="true"
-            android:gravity="center"
+            android:layout_marginRight="8dp"
+            android:gravity="left|center_vertical"
             android:text="١ رمضان ١٤٤٧ هـ"
             android:textColor="@color/widget_text_secondary"
             android:textDirection="locale"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <Chronometer
+            android:id="@+id/tv_next_prayer_countdown"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:countDown="true"
+            android:gravity="center"
+            android:textColor="@color/widget_text_primary"
+            android:textDirection="ltr"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/tv_next_prayer_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentRight="true"
+            android:layout_toRightOf="@id/tv_next_prayer_countdown"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="8dp"
+            android:gravity="right|center_vertical"
+            android:text="متبقي على الفجر"
+            android:textColor="@color/widget_text_primary"
+            android:textDirection="rtl"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
     </RelativeLayout>
 
     <LinearLayout

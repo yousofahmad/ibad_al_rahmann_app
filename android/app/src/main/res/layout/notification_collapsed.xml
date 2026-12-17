@@ -4,39 +4,44 @@
      did not fit the collapsed notification's fixed height (~64dp), so the
      second row — the Hijri date — was clipped away entirely. A collapsed
      notification simply has no room for a second row.
-     Layout is a RelativeLayout on purpose: the countdown sits DEAD CENTER
-     (layout_centerInParent), the prayer name takes the start side and the
-     Hijri date the end side, each stretching from its parent edge to the
-     countdown with an 8dp gap — so the numbers are never stuck to the
-     date, and a long date (e.g. جمادى الآخرة) still has its own room.
-     The countdown still never clips: it is wrap_content at its natural
-     text width, and the side views ellipsize first. Sizes are kept small
-     on purpose (name 15sp / countdown 17sp / date 12sp) so the row fits
-     just right (مظبوط يدوبك) even with the longest date. The countdown
-     is the priority; name and date may ellipsize, but nothing may
-     disappear. -->
+     Three fixed zones (Yousef, 2026-12-17): the Hijri date is pinned to
+     the far LEFT, the prayer text is pinned to the far RIGHT, and the
+     countdown is dead-centre between them. The root forces
+     layoutDirection="ltr" and the side views use PHYSICAL rules
+     (alignParentLeft/Right, toLeftOf/toRightOf) plus explicit gravity, so
+     an RTL locale can never flip the zones and the date text itself sits
+     at the left edge — with start/end rules its box stretched to the
+     countdown and the text hugged the numbers instead of the edge.
+     The countdown is layout_centerInParent with no margins, so it stays
+     at the bar's absolute centre whatever the side texts' lengths; the
+     8dp gaps live on the side views. Side texts ellipsize first; the
+     countdown never clips. Sizes are kept small on purpose (name 15sp /
+     countdown 17sp / date 12sp) so the row fits just right (مظبوط
+     يدوبك) even with the longest date. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="64dp"
     android:background="@drawable/bg_notification_rounded"
-    android:layoutDirection="rtl"
+    android:layoutDirection="ltr"
     android:paddingHorizontal="8dp"
     android:paddingTop="9dp"
     android:paddingBottom="9dp">
 
     <TextView
-        android:id="@+id/tv_next_prayer_name"
+        android:id="@+id/tv_hijri_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentStart="true"
-        android:layout_toStartOf="@id/tv_next_prayer_countdown"
+        android:layout_alignParentLeft="true"
+        android:layout_toLeftOf="@id/tv_next_prayer_countdown"
         android:layout_centerVertical="true"
-        android:text="متبقي على الفجر"
+        android:layout_marginRight="8dp"
+        android:gravity="left|center_vertical"
+        android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#D0A871"
-        android:textSize="15sp"
-        android:textStyle="bold"
+        android:textDirection="locale"
+        android:textSize="12sp"
         android:maxLines="1"
         android:ellipsize="end" />
 
@@ -45,8 +50,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
         android:countDown="true"
         android:textColor="#D0A871"
         android:textDirection="ltr"
@@ -56,16 +59,19 @@
         android:gravity="center" />
 
     <TextView
-        android:id="@+id/tv_hijri_date"
+        android:id="@+id/tv_next_prayer_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:layout_toEndOf="@id/tv_next_prayer_countdown"
+        android:layout_alignParentRight="true"
+        android:layout_toRightOf="@id/tv_next_prayer_countdown"
         android:layout_centerVertical="true"
-        android:text="١ رمضان ١٤٤٧ هـ"
+        android:layout_marginLeft="8dp"
+        android:gravity="right|center_vertical"
+        android:text="متبقي على الفجر"
         android:textColor="#D0A871"
-        android:textDirection="locale"
-        android:textSize="12sp"
+        android:textDirection="rtl"
+        android:textSize="15sp"
+        android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end" />
 </RelativeLayout>
