@@ -139,7 +139,6 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(fontFamily: AppConsts.expoArabic, color: _gold),
@@ -406,7 +405,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         border: Border.all(
           color: _prayerSilenceEnabled
               ? _gold.withValues(alpha: 0.65)
-              : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40)),
+              : (isDark
+                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                    : Colors.grey.withAlpha(40)),
         ),
       ),
       child: Column(
@@ -507,7 +508,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
     final cardColor = isDark ? Colors.black : Colors.white;
-    final divColor = isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(30);
+    final divColor = isDark
+        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+        : Colors.grey.withAlpha(30);
     final preEnabled = _preMode[key] != 'none';
     final iqamaEnabled = _iqamaMode[key] != 'none';
     final adhanEnabled = _adhanMode[key] != 'none';
@@ -520,7 +523,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         color: cardColor,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey.withAlpha(40),
+          color: isDark
+              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              : Colors.grey.withAlpha(40),
           width: 1.0.w,
         ),
         boxShadow: isDark

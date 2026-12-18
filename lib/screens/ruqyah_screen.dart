@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart'; // ضروري عشان النسخ Clipboard
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
@@ -29,15 +30,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
   // دالة النسخ
   void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "تم نسخ النص بنجاح",
-          style: TextStyle(fontFamily: AppConsts.expoArabic),
-        ),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    GoldToast.show(context, "تم نسخ النص بنجاح");
   }
 
   @override

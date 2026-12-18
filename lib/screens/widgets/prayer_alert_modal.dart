@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/salati_status_button.dart';
 
 /// Modernized Prayer Alert Modal / Overlay Widget
 ///
@@ -327,7 +328,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               ),
             ),
             child: Text(
-              '🔥 ${widget.streak} صلوات متتالية',
+              '${widget.streak} صلوات متتالية',
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 13.sp,
@@ -519,79 +520,45 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
         SizedBox(height: 24.h),
 
         // Buttons (Full width with border radius 20)
-        SizedBox(
-          width: double.infinity,
-          height: 48.h,
-          child: ElevatedButton.icon(
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: Text(
-              'في وقتها ✓',
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontSize: 14.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              // Status colour, not a theme element (Rule 9): في وقتها
-              // stays green in every theme, like the native overlay.
-              backgroundColor: const Color(0xFF2E7D32),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-            ),
-            onPressed: () {
-              // P2-12 (Rule 28): mark-from-modal + mark-success dialog.
-              AppLogger.log(
-                'PrayerFocusOverlay',
-                'modal mark-from-modal prayer=${widget.prayerName} status=ontime',
-              );
-              widget.onPrayedOnTime();
-              setState(() => _isAchievementStep = true);
-              AppLogger.log(
-                'PrayerFocusOverlay',
-                'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
-              );
-            },
-          ),
+        SalatiStatusButton(
+          status: SalatiStatus.onTime,
+          icon: Icons.check_rounded,
+          label: 'في وقتها',
+          height: 52.h,
+          fontSize: 15.sp,
+          onPressed: () {
+            AppLogger.log(
+              'PrayerFocusOverlay',
+              'modal mark-from-modal prayer=${widget.prayerName} status=ontime',
+            );
+            widget.onPrayedOnTime();
+            setState(() => _isAchievementStep = true);
+            AppLogger.log(
+              'PrayerFocusOverlay',
+              'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
+            );
+          },
         ),
         SizedBox(height: 10.h),
 
-        SizedBox(
-          width: double.infinity,
-          height: 48.h,
-          child: ElevatedButton.icon(
-            icon: const Icon(Icons.hourglass_bottom_rounded, size: 18),
-            label: Text(
-              'متأخراً ⏳',
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontSize: 14.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD84315),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-            ),
-            onPressed: () {
-              // P2-12 (Rule 28): mark-from-modal + mark-success dialog.
-              AppLogger.log(
-                'PrayerFocusOverlay',
-                'modal mark-from-modal prayer=${widget.prayerName} status=late',
-              );
-              widget.onPrayedLate();
-              setState(() => _isAchievementStep = true);
-              AppLogger.log(
-                'PrayerFocusOverlay',
-                'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
-              );
-            },
-          ),
+        SalatiStatusButton(
+          status: SalatiStatus.late,
+          icon: Icons.hourglass_bottom_rounded,
+          label: 'متأخراً',
+          height: 52.h,
+          fontSize: 15.sp,
+          onPressed: () {
+            AppLogger.log(
+              'PrayerFocusOverlay',
+              'modal mark-from-modal prayer=${widget.prayerName} status=late',
+            );
+            widget.onPrayedLate();
+            setState(() => _isAchievementStep = true);
+            AppLogger.log(
+              'PrayerFocusOverlay',
+              'modal mark-success shown prayer=${widget.prayerName} newStreak=${widget.streak + 1}',
+            );
+          },
         ),
       ],
     );
@@ -642,7 +609,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           child: Column(
             children: [
               Text(
-                '🔥 $streak',
+                '$streak',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 34.sp,

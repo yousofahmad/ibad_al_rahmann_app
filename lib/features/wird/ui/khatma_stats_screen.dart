@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -30,7 +31,6 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -136,7 +136,6 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -911,145 +910,29 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
   }
 }
 
-/// Helper function to show the celebration dialog when a Khatma is finished
+/// Celebration popup when a Khatma is finished — unified
+/// [GoldPopup] shape (Yousef 2026-12-18), no emoji.
 Future<void> showKhatmaCompletionCelebrationDialog(
   BuildContext context, {
   required String khatmaName,
 }) async {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-
-  return showDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        backgroundColor: isDark ? Colors.black : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFD0A871), width: 1.5),
-        ),
-        title: Column(
-          children: [
-            Container(
-              width: 64.w,
-              height: 64.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFD0A871).withValues(alpha: 0.2),
-                border: Border.all(color: const Color(0xFFD0A871), width: 2),
-              ),
-              child: const FaIcon(
-                FontAwesomeIcons.trophy,
-                color: Color(0xFFD0A871),
-                size: 30,
-              ),
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              "🎉 هنيئاً لك ختم كتاب الله! 🎉",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontWeight: FontWeight.bold,
-                fontSize: 17.sp,
-                color: const Color(0xFFD0A871),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              "مبارك إتمامك لـ \"$khatmaName\"، نسأل الله أن يتقبل منك ويجعل القرآن العظيم ربيع قلبك ونور صدرك وشفيعاً لك يوم القيامة.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                fontSize: 13.sp,
-                height: 1.6,
-                color: isDark ? Colors.white70 : Colors.black87,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              "تم حفظ الختمة وإضافتها إلى سجل إحصائياتك.",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                fontSize: 12.sp,
-                color: const Color(0xFFD0A871),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsOverflowButtonSpacing: 8,
-        actions: [
-          MetallicButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD0A871),
-              foregroundColor: MetallicGold.onGold,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            ),
-            icon: const FaIcon(FontAwesomeIcons.bookQuran, size: 16),
-            label: const Text(
-              "قراءة دعاء ختم القرآن",
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const KhatmQuranDuaaScreen()),
-              );
-            },
-          ),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFFD0A871)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            ),
-            icon: const FaIcon(
-              FontAwesomeIcons.chartPie,
-              size: 16,
-              color: Color(0xFFD0A871),
-            ),
-            label: const Text(
-              "عرض الإحصائيات",
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                color: Color(0xFFD0A871),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const KhatmaStatsScreen()),
-              );
-            },
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              "إغلاق",
-              style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
-            ),
-          ),
-        ],
-      ),
+  final result = await GoldPopup.show<bool>(
+    context,
+    variant: GoldPopupVariant.celebration,
+    title: 'هنيئاً لك ختم كتاب الله!',
+    message:
+        'مبارك إتمامك لـ "$khatmaName"، نسأل الله أن يتقبل منك ويجعل '
+        'القرآن العظيم ربيع قلبك ونور صدرك وشفيعاً لك يوم القيامة.\n'
+        'تم حفظ الختمة وإضافتها إلى سجل إحصائياتك.',
+    primaryLabel: 'قراءة دعاء ختم القرآن',
+    secondaryLabel: 'عرض الإحصائيات',
+  );
+  if (!context.mounted || result == null) return;
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          result ? const KhatmQuranDuaaScreen() : const KhatmaStatsScreen(),
     ),
   );
 }

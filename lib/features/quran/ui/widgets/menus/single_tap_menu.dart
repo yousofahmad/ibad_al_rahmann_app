@@ -239,6 +239,47 @@ class PageActionBar extends StatefulWidget {
                                   ],
                                 ),
                               ),
+                              // ليل/نهار — Mushaf light/dark toggle
+                              // (Yousef 2026-12-18: «المصحف المفروض
+                              // قايمة الالوان اللي بتغير لايت ودارك»).
+                              // switchTheme() existed with zero callers
+                              // and paper colour overrides mode, so the
+                              // toggle flips BOTH the persisted mode
+                              // and the paper, or it would look broken.
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final darkMode in [false, true]) ...[
+                                    if (darkMode) const SizedBox(width: 8),
+                                    ChoiceChip(
+                                      avatar: Icon(
+                                        darkMode
+                                            ? Icons.dark_mode_rounded
+                                            : Icons.light_mode_rounded,
+                                        size: 16,
+                                      ),
+                                      label: Text(darkMode ? 'ليل' : 'نهار'),
+                                      selected:
+                                          (themeCubit.state.mode ==
+                                              ThemeMode.dark) ==
+                                          darkMode,
+                                      onSelected: (_) {
+                                        if ((themeCubit.state.mode ==
+                                                ThemeMode.dark) !=
+                                            darkMode) {
+                                          themeCubit.switchTheme();
+                                        }
+                                        updateColorLocal(
+                                          darkMode
+                                              ? Colors.black
+                                              : const Color(0xFFFFF9E5),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ],
+                              ),
                               // Margin slider
                               const SizedBox(height: 8),
                               Container(height: 1, color: Colors.white24),
@@ -651,9 +692,9 @@ class _PageActionBarState extends State<PageActionBar>
   void _onOpenPersonalMushaf() {
     if (_isBusy) return;
     widget.onDismiss();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const MushafModesScreen()),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const MushafModesScreen()));
   }
 
   @override

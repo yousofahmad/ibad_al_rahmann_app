@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -139,25 +140,15 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
             if (success) {
               await _loadTafsirForSelected(_activeVerse);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'تم تحميل ${book.displayName} (${book.languageLabel}) بنجاح!',
-                    style: const TextStyle(fontFamily: AppConsts.expoArabic),
-                  ),
-                  backgroundColor: const Color(0xFF00897B),
-                  duration: const Duration(seconds: 2),
-                ),
+              GoldToast.show(
+                context,
+                'تم تحميل ${book.displayName} (${book.languageLabel}) بنجاح!',
               );
             } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'فشل تحميل التفسير: ${error ?? "خطأ غير معروف"}',
-                    style: const TextStyle(fontFamily: AppConsts.expoArabic),
-                  ),
-                  backgroundColor: Colors.red,
-                ),
+              GoldToast.show(
+                context,
+                'فشل تحميل التفسير: ${error ?? "خطأ غير معروف"}',
+                variant: GoldPopupVariant.error,
               );
             }
           }
@@ -314,13 +305,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                         InkWell(
                           onTap: () {
                             Clipboard.setData(ClipboardData(text: tafsirText));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('✅ تم نسخ نص التفسير'),
-                                backgroundColor: Colors.green,
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
+                            GoldToast.show(context, 'تم نسخ نص التفسير');
                           },
                           borderRadius: BorderRadius.circular(8.r),
                           child: Container(

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
@@ -242,14 +243,10 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
       if (!file.existsSync()) {
         // File not downloaded — block selection
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                "برجاء تحميل الملف الصوتي أولاً",
-                style: TextStyle(fontFamily: AppConsts.cairo),
-              ),
-              duration: Duration(seconds: 2),
-            ),
+          GoldToast.show(
+            context,
+            "برجاء تحميل الملف الصوتي أولاً",
+            variant: GoldPopupVariant.info,
           );
         }
         return;
@@ -271,16 +268,11 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     setState(() => _selectedMuezzinId = id);
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _builtInIds.contains(id)
-                ? "تم اختيار المؤذن ✓"
-                : "تم اختيار المؤذن ✓ (ملف محلي)",
-            style: const TextStyle(fontFamily: AppConsts.cairo),
-          ),
-          duration: const Duration(seconds: 2),
-        ),
+      GoldToast.show(
+        context,
+        _builtInIds.contains(id)
+            ? "تم اختيار المؤذن"
+            : "تم اختيار المؤذن (ملف محلي)",
       );
     }
   }
@@ -318,8 +310,10 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _downloadProgress.remove(id));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("فشل التحميل: تأكد من الإنترنت")),
+        GoldToast.show(
+          context,
+          "فشل التحميل: تأكد من الإنترنت",
+          variant: GoldPopupVariant.error,
         );
       }
     }
@@ -365,14 +359,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
           // Streaming failed (no internet)
           if (mounted) {
             setState(() => _loadingMuezzinId = null);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  "تأكد من اتصالك بالإنترنت لسماع المؤذن",
-                  style: TextStyle(fontFamily: AppConsts.cairo),
-                ),
-              ),
-            );
+            GoldToast.show(context, "تأكد من اتصالك بالإنترنت لسماع المؤذن");
           }
           return;
         }
@@ -387,14 +374,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _loadingMuezzinId = null);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "تأكد من اتصالك بالإنترنت لسماع المؤذن",
-              style: TextStyle(fontFamily: AppConsts.cairo),
-            ),
-          ),
-        );
+        GoldToast.show(context, "تأكد من اتصالك بالإنترنت لسماع المؤذن");
       }
     }
   }

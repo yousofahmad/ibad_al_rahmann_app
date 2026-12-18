@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -105,8 +106,7 @@ class AppLogger {
   static bool shouldRotateLog({
     required String? storedVersion,
     required String currentVersion,
-  }) =>
-      storedVersion != null && storedVersion != currentVersion;
+  }) => storedVersion != null && storedVersion != currentVersion;
 
   @visibleForTesting
   static String archiveFileName(String oldVersion, DateTime now) {
@@ -142,9 +142,11 @@ class AppLogger {
   }
 
   static void _logStartupBattery() {
-    BackgroundService.getBatteryInfo().then((info) {
-      log('AppLogger', 'app started — $info');
-    }).catchError((_) {});
+    BackgroundService.getBatteryInfo()
+        .then((info) {
+          log('AppLogger', 'app started — $info');
+        })
+        .catchError((_) {});
   }
 
   /// يكتب رسالة في الملف
@@ -574,10 +576,10 @@ class AppLogger {
     } catch (e) {
       debugPrint('AppLogger.reportIssue error type: ${e.runtimeType}');
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('حدث خطأ أثناء تجهيز التقرير (${e.runtimeType})'),
-          ),
+        GoldToast.show(
+          context,
+          'حدث خطأ أثناء تجهيز التقرير (${e.runtimeType})',
+          variant: GoldPopupVariant.error,
         );
       }
     }

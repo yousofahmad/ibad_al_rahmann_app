@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
@@ -38,9 +39,11 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
 
   void _startTimer() {
     if (_dhikrController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
+      GoldToast.show(
         context,
-      ).showSnackBar(const SnackBar(content: Text("يرجى إدخال الذكر أولاً")));
+        "يرجى إدخال الذكر أولاً",
+        variant: GoldPopupVariant.info,
+      );
       return;
     }
 
@@ -85,7 +88,6 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
           title: const Text(
             "تقبل الله منك",
             textAlign: TextAlign.center,
@@ -161,7 +163,9 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                         ? CircularProgressIndicator(
                             value: _secondsRemaining / (_selectedMinutes * 60),
                             strokeWidth: 8.w,
-                            backgroundColor: const Color(0xFFD0A871).withValues(alpha: 0.15),
+                            backgroundColor: const Color(
+                              0xFFD0A871,
+                            ).withValues(alpha: 0.15),
                             valueColor: const AlwaysStoppedAnimation<Color>(
                               primaryColor,
                             ),

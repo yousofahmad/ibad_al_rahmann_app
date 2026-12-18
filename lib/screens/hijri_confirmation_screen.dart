@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:provider/provider.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -29,22 +30,16 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
 
     if (success) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تم تحديث جدول الهيئة ومقارنته بقراءة دار الإفتاء بنجاح.',
-          ),
-        ),
+      GoldToast.show(
+        context,
+        'تم تحديث جدول الهيئة ومقارنته بقراءة دار الإفتاء بنجاح.',
       );
       Navigator.pop(context);
     } else {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'لم يكتمل التحديث من المصدرين؛ نحتفظ بآخر جدول ناجح ولا نستبدله بتاريخ المكتبة.',
-          ),
-        ),
+      GoldToast.show(
+        context,
+        'لم يكتمل التحديث من المصدرين؛ نحتفظ بآخر جدول ناجح ولا نستبدله بتاريخ المكتبة.',
       );
     }
   }
@@ -61,9 +56,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
     Provider.of<PrayerService>(context, listen: false).refreshUI();
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تسجيل التأكيد اليدوي بنجاح.')),
-    );
+    GoldToast.show(context, 'تم تسجيل التأكيد اليدوي بنجاح.');
     Navigator.pop(context);
   }
 

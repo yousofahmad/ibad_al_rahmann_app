@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:intl/intl.dart';
 import 'package:screenshot/screenshot.dart';
@@ -92,67 +93,11 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
     String message, {
     bool isError = false,
   }) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Notification',
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 400),
-      pageBuilder: (ctx, anim1, anim2) {
-        return Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 25),
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: isError ? Colors.red : Colors.green,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'cairo',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-      transitionBuilder: (ctx, anim1, anim2, child) {
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -1),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic)),
-          child: FadeTransition(opacity: anim1, child: child),
-        );
-      },
+    GoldToast.show(
+      context,
+      message.replaceAll('✅ ', '').replaceAll('❌ ', ''),
+      variant: isError ? GoldPopupVariant.error : GoldPopupVariant.success,
     );
-
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-    });
   }
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
@@ -188,7 +133,6 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
@@ -669,8 +613,7 @@ class _TaqwimPage extends StatelessWidget {
     const goldColor = Color(0xFFD0A871);
 
     // Use forced color if provided, otherwise theme-based default
-    final cardBg =
-        forcedBgColor ?? (isDark ? Colors.black : Colors.white);
+    final cardBg = forcedBgColor ?? (isDark ? Colors.black : Colors.white);
 
     // Smart text color adjustment based on background luminance
     final bool isLightBg = cardBg.computeLuminance() > 0.5;

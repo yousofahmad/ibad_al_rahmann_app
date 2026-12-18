@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import '../services/wird_completion_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,7 +26,6 @@ import '../services/wird_opened.dart';
 import '../../quran/bloc/quran/quran_cubit.dart';
 import '../../quran/bloc/verse_player/verse_player_cubit.dart';
 import '../../quran/data/repo/quran_repo.dart';
-import 'package:toastification/toastification.dart';
 import '../../quran/ui/widgets/core/selected_mushaf_page_widget.dart';
 import '../../../main.dart';
 import 'isolated_wird_screen.dart';
@@ -378,11 +378,10 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                                   Navigator.of(context).pop();
                                 }
                               } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('تقبل الله طاعتكم!'),
-                                    backgroundColor: Colors.green,
-                                  ),
+                                GoldToast.show(
+                                  context,
+                                  'تقبل الله طاعتكم!',
+                                  variant: GoldPopupVariant.celebration,
                                 );
                               }
                             },
@@ -669,7 +668,6 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 width: 1.2,
               ),
             ),
-            backgroundColor: isDark ? MetallicGold.warmBlack : Colors.white,
             title: Text(
               isShare ? 'مشاركة صور الورد' : 'حفظ صور الورد',
               textAlign: TextAlign.center,
@@ -1039,25 +1037,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     String message, {
     bool isError = false,
   }) {
-    if (isError) {
-      toastification.show(
-        context: context,
-        alignment: Alignment.topCenter,
-        type: ToastificationType.error,
-        direction: ui.TextDirection.rtl,
-        autoCloseDuration: const Duration(seconds: 4),
-        title: Text(message, style: const TextStyle(fontFamily: 'cairo')),
-      );
-    } else {
-      toastification.show(
-        context: context,
-        alignment: Alignment.topCenter,
-        type: ToastificationType.success,
-        direction: ui.TextDirection.rtl,
-        autoCloseDuration: const Duration(seconds: 4),
-        title: Text(message, style: const TextStyle(fontFamily: 'cairo')),
-      );
-    }
+    GoldToast.show(
+      context,
+      message.replaceAll('✅ ', '').replaceAll('❌ ', ''),
+      variant: isError ? GoldPopupVariant.error : GoldPopupVariant.success,
+    );
   }
 
   Widget _buildWirdLine(String title, String subtitle) {
@@ -1258,7 +1242,6 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
           return AlertDialog(
-            backgroundColor: isDark ? MetallicGold.warmBlack : Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
@@ -1367,13 +1350,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                                 (ModalRoute.of(ctx)?.isCurrent ?? false)) {
                               Navigator.pop(ctx);
                             }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('✅ تم نسخ النص'),
-                                backgroundColor: Colors.green,
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
+                            GoldToast.show(context, 'تم نسخ النص');
                           },
                         ),
                       ),

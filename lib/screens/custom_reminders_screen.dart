@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
@@ -60,7 +61,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
           title: Text(
             existing == null ? 'تذكير جديد' : 'تعديل التذكير',
             style: const TextStyle(
@@ -169,15 +169,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             TextButton(
               onPressed: () {
                 if (labelController.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'اكتب نص التذكير أولًا',
-                        style: TextStyle(fontFamily: AppConsts.cairo),
-                        textDirection: TextDirection.rtl,
-                      ),
-                    ),
-                  );
+                  GoldToast.show(ctx, 'اكتب نص التذكير أولًا');
                   return;
                 }
                 Navigator.pop(ctx, true);
@@ -209,16 +201,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           sound: sound,
         );
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              added == null
-                  ? 'وصلت إلى الحد الأقصى: 12 تذكيرًا'
-                  : 'تم حفظ التذكير',
-              style: const TextStyle(fontFamily: AppConsts.cairo),
-              textDirection: TextDirection.rtl,
-            ),
-          ),
+        GoldToast.show(
+          context,
+          added == null ? 'وصلت إلى الحد الأقصى: 12 تذكيرًا' : 'تم حفظ التذكير',
         );
       } else {
         await CustomReminderService.updateReminder(
@@ -229,26 +214,14 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           sound: sound,
         );
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم حفظ التذكير',
-              style: TextStyle(fontFamily: AppConsts.cairo),
-              textDirection: TextDirection.rtl,
-            ),
-          ),
-        );
+        GoldToast.show(context, 'تم حفظ التذكير');
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تعذّر الحفظ، حاول مرة أخرى',
-            style: TextStyle(fontFamily: AppConsts.cairo),
-            textDirection: TextDirection.rtl,
-          ),
-        ),
+      GoldToast.show(
+        context,
+        'تعذّر الحفظ، حاول مرة أخرى',
+        variant: GoldPopupVariant.error,
       );
     }
     await _refresh();
@@ -258,7 +231,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
         title: const Text(
           'حذف التذكير؟',
           style: TextStyle(

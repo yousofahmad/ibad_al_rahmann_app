@@ -1,5 +1,6 @@
 import 'package:ibad_al_rahmann/features/wird/data/khatma_model.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -89,7 +90,6 @@ class KhatmaDetailsScreen extends StatelessWidget {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.black : Colors.white,
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -164,12 +164,14 @@ class KhatmaDetailsScreen extends StatelessWidget {
       try {
         await cubit.updatePrayerOffsets(khatma.id, result);
         if (context.mounted) {
-          messenger.showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+          GoldToast.show(context, 'تم الحفظ');
         }
       } catch (_) {
         if (context.mounted) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+          GoldToast.show(
+            context,
+            'تعذّر الحفظ، حاول مرة أخرى',
+            variant: GoldPopupVariant.error,
           );
         }
       }
@@ -234,13 +236,9 @@ class KhatmaDetailsScreen extends StatelessWidget {
           '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
       await cubit.updateDailyTime(khatmaId, newTime);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'تم ضبط وقت التنبيه اليومي على الساعة $newTime بنجاح',
-              style: const TextStyle(fontFamily: AppConsts.cairo),
-            ),
-          ),
+        GoldToast.show(
+          context,
+          'تم ضبط وقت التنبيه اليومي على الساعة $newTime بنجاح',
         );
       }
     }
@@ -271,14 +269,9 @@ class KhatmaDetailsScreen extends StatelessWidget {
     if (picked != null) {
       await cubit.updateKhatmaStartDate(khatmaId, picked);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم تعديل تاريخ بدء الختمة وتحديث جدول التأخير بنجاح',
-              style: TextStyle(fontFamily: AppConsts.cairo),
-            ),
-            backgroundColor: Colors.green,
-          ),
+        GoldToast.show(
+          context,
+          'تم تعديل تاريخ بدء الختمة وتحديث جدول التأخير بنجاح',
         );
       }
     }

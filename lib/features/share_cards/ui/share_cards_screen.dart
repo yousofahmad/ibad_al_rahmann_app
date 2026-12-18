@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/features/share_cards/models/share_card_model.dart';
@@ -74,23 +75,17 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
         displayName: 'صورة للمشاركة',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم تجهيز الصورة للمشاركة ✓',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontFamily: 'Cairo'),
-            ),
-          ),
-        );
+        GoldToast.show(context, 'تم تجهيز الصورة للمشاركة');
       }
       // ignore: deprecated_member_use
       await Share.shareXFiles([XFile(path)], text: 'من تطبيق عباد الرحمن');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        GoldToast.show(
           context,
-        ).showSnackBar(const SnackBar(content: Text('فشل في مشاركة الصورة')));
+          'فشل في مشاركة الصورة',
+          variant: GoldPopupVariant.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _downloadingUrls.remove(url));
@@ -110,21 +105,15 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
       );
       await Gal.putImage(path);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم حفظ الصورة في المعرض بنجاح ✓',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontFamily: 'Cairo'),
-            ),
-          ),
-        );
+        GoldToast.show(context, 'تم حفظ الصورة في المعرض بنجاح');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        GoldToast.show(
           context,
-        ).showSnackBar(const SnackBar(content: Text('فشل في حفظ الصورة')));
+          'فشل في حفظ الصورة',
+          variant: GoldPopupVariant.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _downloadingUrls.remove(url));

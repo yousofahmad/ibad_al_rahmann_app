@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -261,9 +262,11 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
 
   void _startKhatma() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
+      GoldToast.show(
         context,
-      ).showSnackBar(const SnackBar(content: Text("برجاء إدخال اسم الختمة")));
+        "برجاء إدخال اسم الختمة",
+        variant: GoldPopupVariant.info,
+      );
       return;
     }
 
@@ -305,12 +308,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     );
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("تم بدء الختمة بنجاح!"),
-          backgroundColor: Colors.green,
-        ),
-      );
+      GoldToast.show(context, "تم بدء الختمة بنجاح!");
       Navigator.pop(context);
     }
   }
@@ -1523,7 +1521,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
-          backgroundColor: isDark ? Colors.black : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1585,11 +1582,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   onChanged(parsed);
                   Navigator.pop(context);
                 } else {
-                  ScaffoldMessenger.of(this.context).showSnackBar(
-                    SnackBar(
-                      content: Text("الرجاء إدخال رقم بين $min و $max"),
-                      backgroundColor: Colors.red,
-                    ),
+                  GoldToast.show(
+                    this.context,
+                    "الرجاء إدخال رقم بين $min و $max",
+                    variant: GoldPopupVariant.error,
                   );
                 }
               },

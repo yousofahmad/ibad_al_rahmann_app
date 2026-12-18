@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/quran.dart' as quran;
@@ -177,9 +178,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
     if (!mounted) return;
     setState(() => _estimatingSize = false);
     if (estimate.remaining <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('القارئ منزّل كاملاً بالفعل ✓')),
-      );
+      GoldToast.show(context, 'القارئ منزّل كاملاً بالفعل');
       return;
     }
     final sizeText = estimate.estimatedBytes == null
@@ -203,7 +202,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           MetallicButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGold,
               foregroundColor: MetallicGold.onGold,
             ),
             child: const Text('بدء التحميل'),
@@ -254,16 +252,14 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
       _bulkDownloading = false;
       _downloadedSurahs = downloaded;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          errored
-              ? 'تعذّر بدء التحميل — قد يكون هناك تحميل آخر جارٍ'
-              : _bulkCancelled
-              ? 'تم إيقاف التحميل — $_downloadedSurahs من 114 سورة منزّلة'
-              : 'اكتمل تحميل القارئ — $_downloadedSurahs من 114 سورة منزّلة',
-        ),
-      ),
+    GoldToast.show(
+      context,
+      errored
+          ? 'تعذّر بدء التحميل — قد يكون هناك تحميل آخر جارٍ'
+          : _bulkCancelled
+          ? 'تم إيقاف التحميل — $_downloadedSurahs من 114 سورة منزّلة'
+          : 'اكتمل تحميل القارئ — $_downloadedSurahs من 114 سورة منزّلة',
+      variant: GoldPopupVariant.error,
     );
   }
 

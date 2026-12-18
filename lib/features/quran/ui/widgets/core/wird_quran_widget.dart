@@ -1,6 +1,7 @@
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/easy_page_scroll_physics.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -211,15 +212,12 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
               _wasAutoScrolling = state.isAutoScrolling;
               if (state.isAutoScrolling) {
                 if (_cachedPageHeight == 0) {
-                  _cachedPageHeight =
-                      MediaQuery.of(context).size.height * 0.9;
+                  _cachedPageHeight = MediaQuery.of(context).size.height * 0.9;
                 }
                 final relative = _relativeIndex(state);
                 if (!_ticker.isTicking) {
                   if (_autoScrollController.hasClients) {
-                    _autoScrollController.jumpTo(
-                      relative * _cachedPageHeight,
-                    );
+                    _autoScrollController.jumpTo(relative * _cachedPageHeight);
                   } else {
                     _autoScrollController.dispose();
                     _autoScrollController = ScrollController(
@@ -624,20 +622,17 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                                           try {
                                                             await WirdCompletionService.complete(
                                                               context: context,
-                                                              isKahfMode:
-                                                                  state
-                                                                      .isKahfMode,
-                                                              isWirdMode:
-                                                                  state
-                                                                      .isWirdMode,
-                                                              khatmaId:
-                                                                  state
-                                                                      .khatmaId,
-                                                              wirdIndex:
-                                                                  state
-                                                                      .wirdIndex,
+                                                              isKahfMode: state
+                                                                  .isKahfMode,
+                                                              isWirdMode: state
+                                                                  .isWirdMode,
+                                                              khatmaId: state
+                                                                  .khatmaId,
+                                                              wirdIndex: state
+                                                                  .wirdIndex,
                                                             );
-                                                            if (!context.mounted) {
+                                                            if (!context
+                                                                .mounted) {
                                                               return;
                                                             }
                                                             context
@@ -648,9 +643,8 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                                                   startPage:
                                                                       nextWird
                                                                           .startPage,
-                                                                  endPage:
-                                                                      nextWird
-                                                                          .endPage,
+                                                                  endPage: nextWird
+                                                                      .endPage,
                                                                   index: nextWird
                                                                       .wirdIndex,
                                                                 );
@@ -679,10 +673,13 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                                             SizedBox(
                                                               width: 16,
                                                               height: 16,
-                                                              child: CircularProgressIndicator(
-                                                                strokeWidth: 2,
-                                                                color: onBar,
-                                                              ),
+                                                              child:
+                                                                  CircularProgressIndicator(
+                                                                    strokeWidth:
+                                                                        2,
+                                                                    color:
+                                                                        onBar,
+                                                                  ),
                                                             ),
                                                             const SizedBox(
                                                               width: 8,
@@ -754,68 +751,10 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
     String message, {
     bool isError = false,
   }) {
-    showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Notification',
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 400),
-      pageBuilder: (ctx, anim1, anim2) {
-        return Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 25),
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  // Proposal #22: gold, not hardcoded green (Rule 9/24
-                  // theming). Errors stay red.
-                  color: isError ? Colors.red : const Color(0xFFD0A871),
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'cairo',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-      transitionBuilder: (ctx, anim1, anim2, child) {
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -1),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim1, curve: Curves.easeOutCubic)),
-          child: FadeTransition(opacity: anim1, child: child),
-        );
-      },
+    GoldToast.show(
+      context,
+      message.replaceAll('✅ ', '').replaceAll('❌ ', ''),
+      variant: isError ? GoldPopupVariant.error : GoldPopupVariant.success,
     );
-
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (context.mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
-      }
-    });
   }
 }

@@ -393,7 +393,6 @@ class _QadaaScreenState extends State<QadaaScreen> {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
             return AlertDialog(
-              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "إضافة فوائت",
                 textAlign: TextAlign.right,

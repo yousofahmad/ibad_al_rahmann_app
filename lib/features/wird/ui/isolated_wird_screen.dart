@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart'; // For Ticker
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -133,7 +134,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
   /// stays unset; the button falls back to the saved-page check).
   int? _currentWirdIndexFromCubit(String khatmaId) {
     try {
-      return context.read<KhatmaCubit>().getKhatmaById(khatmaId)
+      return context
+          .read<KhatmaCubit>()
+          .getKhatmaById(khatmaId)
           ?.currentWirdIndex;
     } catch (_) {
       return null;
@@ -237,18 +240,10 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
         khatmaName: khatmaName,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "أتممت القراءة بنجاح، تقبل الله منا ومنكم صالح الأعمال.",
-            style: TextStyle(
-              fontFamily: AppConsts.cairo,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          behavior: SnackBarBehavior.fixed,
-        ),
+      GoldToast.show(
+        context,
+        "أتممت القراءة بنجاح، تقبل الله منا ومنكم صالح الأعمال.",
+        variant: GoldPopupVariant.celebration,
       );
     }
 
@@ -304,16 +299,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
         Navigator.of(context).pop();
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "تم إتمام الورد بنجاح! جاري الانتقال للورد التالي...",
-            style: TextStyle(fontFamily: AppConsts.cairo),
-            textAlign: TextAlign.center,
-          ),
-          // Proposal #22: gold, not hardcoded green (Rule 9/24 theming).
-          duration: Duration(seconds: 2),
-        ),
+      GoldToast.show(
+        context,
+        "تم إتمام الورد بنجاح! جاري الانتقال للورد التالي...",
       );
       Navigator.pushReplacement(
         context,
@@ -558,9 +546,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                         controller: _scrollController,
                                         scrollDirection: Axis.vertical,
                                         cacheExtent:
-                                            MediaQuery.of(
-                                              context,
-                                            ).size.height *
+                                            MediaQuery.of(context).size.height *
                                             3.0,
                                         physics:
                                             const NeverScrollableScrollPhysics(),
@@ -876,7 +862,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                                             // _goToNextWird, which disables this
                                                             // button with a spinner while the
                                                             // P1-10 awaited completion write lands.
-                                                            onPressed: _isSavingNextWird
+                                                            onPressed:
+                                                                _isSavingNextWird
                                                                 ? null
                                                                 : () {
                                                                     unawaited(
@@ -886,7 +873,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                                                       ),
                                                                     );
                                                                   },
-                                                            child: _isSavingNextWird
+                                                            child:
+                                                                _isSavingNextWird
                                                                 ? Row(
                                                                     mainAxisSize:
                                                                         MainAxisSize

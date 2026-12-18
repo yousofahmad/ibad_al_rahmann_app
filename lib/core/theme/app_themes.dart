@@ -250,11 +250,20 @@ class AppThemes {
       ),
     ),
     floatingActionButtonTheme: _metallicFabTheme,
+    // Unified toast shape (Yousef 2026-12-18): any SnackBar that
+    // remains anywhere floats with the gold frame; routine
+    // confirmations go through GoldToast.
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Color(0xFFFFF9EC),
-      contentTextStyle: TextStyle(color: Color(0xFF4A3608)),
+      contentTextStyle: TextStyle(
+        color: Color(0xFF4A3608),
+        fontWeight: FontWeight.w700,
+      ),
+      actionTextColor: Color(0xFF7A5514),
+      behavior: SnackBarBehavior.floating,
+      elevation: 6,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.all(Radius.circular(16)),
         side: BorderSide(color: MetallicGold.border, width: 1.5),
       ),
     ),
@@ -433,9 +442,15 @@ class AppThemes {
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Color(0xFF171006),
-      contentTextStyle: TextStyle(color: MetallicGold.cream),
+      contentTextStyle: TextStyle(
+        color: MetallicGold.cream,
+        fontWeight: FontWeight.w700,
+      ),
+      actionTextColor: MetallicGold.brightGold,
+      behavior: SnackBarBehavior.floating,
+      elevation: 6,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
+        borderRadius: BorderRadius.all(Radius.circular(16)),
         side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
       ),
     ),

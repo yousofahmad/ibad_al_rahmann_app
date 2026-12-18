@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/services/backup_service.dart';
@@ -147,7 +148,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "تعديل التاريخ الهجري",
                 style: TextStyle(
@@ -450,7 +450,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: isDark ? Colors.black : Colors.white,
               title: Text(
                 "نظام التاريخ الهجري",
                 textAlign: TextAlign.right,
@@ -725,12 +724,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'تعذر تحديث الإشعار الثابت، حاول مرة أخرى',
-                          ),
-                        ),
+                      GoldToast.show(
+                        context,
+                        'تعذر تحديث الإشعار الثابت، حاول مرة أخرى',
+                        variant: GoldPopupVariant.error,
                       );
                     }
                   } finally {
@@ -939,12 +936,10 @@ class _SettingsScreenState extends State<SettingsScreen>
           if (mounted) AppLoadingDialog.hide(context); // Close loading
 
           if (success) {
-            scaffoldMessengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'تم استيراد البيانات بنجاح، يرجى إعادة تشغيل التطبيق',
-                ),
-              ),
+            GoldToast.show(
+              context,
+              'تم استيراد البيانات بنجاح، يرجى إعادة تشغيل التطبيق',
+              variant: GoldPopupVariant.info,
             );
             setState(() {
               _is24Hour = _prayerService.is24Hour;
@@ -954,10 +949,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             _loadSettings();
             _showRestartDialog();
           } else {
-            scaffoldMessengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text('فشل استيراد البيانات أو تم إلغاء العملية'),
-              ),
+            GoldToast.show(
+              context,
+              'فشل استيراد البيانات أو تم إلغاء العملية',
+              variant: GoldPopupVariant.error,
             );
           }
         },
@@ -974,12 +969,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             ? null
             : () async {
                 if (BackupService.isSyncing) {
-                  scaffoldMessengerKey.currentState?.showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
-                      ),
-                    ),
+                  GoldToast.show(
+                    context,
+                    'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
+                    variant: GoldPopupVariant.info,
                   );
                   return;
                 }
@@ -996,16 +989,12 @@ class _SettingsScreenState extends State<SettingsScreen>
                   }
 
                   if (success) {
-                    scaffoldMessengerKey.currentState?.showSnackBar(
-                      const SnackBar(
-                        content: Text('تمت المزامنة مع جوجل درايف بنجاح'),
-                      ),
-                    );
+                    GoldToast.show(context, 'تمت المزامنة مع جوجل درايف بنجاح');
                   } else {
-                    scaffoldMessengerKey.currentState?.showSnackBar(
-                      const SnackBar(
-                        content: Text('فشلت المزامنة أو تم إلغاء العملية'),
-                      ),
+                    GoldToast.show(
+                      context,
+                      'فشلت المزامنة أو تم إلغاء العملية',
+                      variant: GoldPopupVariant.error,
                     );
                   }
                 } finally {
@@ -1048,10 +1037,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                         _googleEmail = null;
                         _lastSyncTime = null;
                       });
-                      scaffoldMessengerKey.currentState?.showSnackBar(
-                        const SnackBar(
-                          content: Text('تم تسجيل الخروج من حساب المزامنة'),
-                        ),
+                      GoldToast.show(
+                        context,
+                        'تم تسجيل الخروج من حساب المزامنة',
                       );
                     },
                     child: const Text(
@@ -1073,10 +1061,10 @@ class _SettingsScreenState extends State<SettingsScreen>
         Icons.cloud_download_rounded,
         onTap: () async {
           if (BackupService.isSyncing || _isSyncingToDrive) {
-            scaffoldMessengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text('يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.'),
-              ),
+            GoldToast.show(
+              context,
+              'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
+              variant: GoldPopupVariant.info,
             );
             return;
           }
@@ -1098,11 +1086,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           }
 
           if (success) {
-            scaffoldMessengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text('تمت استعادة البيانات من جوجل درايف بنجاح'),
-              ),
-            );
+            GoldToast.show(context, 'تمت استعادة البيانات من جوجل درايف بنجاح');
             setState(() {
               _is24Hour = _prayerService.is24Hour;
               _hijriOffset = _prayerService.manualHijriOffset;
@@ -1111,12 +1095,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             _loadSettings();
             _showRestartDialog();
           } else {
-            scaffoldMessengerKey.currentState?.showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'لم يتم العثور على نسخة احتياطية سابقة على هذا الحساب، أو حدث خطأ في الاتصال.',
-                ),
-              ),
+            GoldToast.show(
+              context,
+              'لم يتم العثور على نسخة احتياطية سابقة على هذا الحساب، أو حدث خطأ في الاتصال.',
+              variant: GoldPopupVariant.error,
             );
           }
         },
@@ -1142,12 +1124,9 @@ class _SettingsScreenState extends State<SettingsScreen>
               final sTime = await BackupService.getNextAutoSyncTime();
               final timeStr =
                   "${sTime.hour > 12 ? sTime.hour - 12 : sTime.hour}:${sTime.minute.toString().padLeft(2, '0')} ${sTime.hour >= 12 ? 'م' : 'ص'}";
-              scaffoldMessengerKey.currentState?.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'تم تفعيل المزامنة التلقائية. ستعمل القادمة يوم ${sTime.day}/${sTime.month} الساعة $timeStr',
-                  ),
-                ),
+              GoldToast.show(
+                context,
+                'تم تفعيل المزامنة التلقائية. ستعمل القادمة يوم ${sTime.day}/${sTime.month} الساعة $timeStr',
               );
             }
           },
@@ -1343,12 +1322,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                         mode: LaunchMode.externalApplication,
                       );
                     } catch (e) {
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'لا يمكن فتح واتساب، يرجى التأكد من تثبيته.',
-                          ),
-                        ),
+                      GoldToast.show(
+                        context,
+                        'لا يمكن فتح واتساب، يرجى التأكد من تثبيته.',
+                        variant: GoldPopupVariant.info,
                       );
                     }
                   },
@@ -1376,12 +1353,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                     try {
                       await launchUrl(uri);
                     } catch (e) {
-                      messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'لا يمكن فتح البريد، يرجى التأكد من تثبيت تطبيق بريد.',
-                          ),
-                        ),
+                      GoldToast.show(
+                        context,
+                        'لا يمكن فتح البريد، يرجى التأكد من تثبيت تطبيق بريد.',
+                        variant: GoldPopupVariant.info,
                       );
                     }
                   },
@@ -1472,10 +1447,10 @@ class _SettingsScreenState extends State<SettingsScreen>
   /// (see BackupService.verifyDriveBackup).
   Future<void> _verifyDriveBackup() async {
     if (BackupService.isSyncing || _isSyncingToDrive) {
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        const SnackBar(
-          content: Text('يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.'),
-        ),
+      GoldToast.show(
+        context,
+        'يرجى الانتظار، هناك عملية مزامنة قيد التنفيذ.',
+        variant: GoldPopupVariant.info,
       );
       return;
     }
@@ -1485,8 +1460,10 @@ class _SettingsScreenState extends State<SettingsScreen>
     AppLoadingDialog.hide(context);
     final summary = result.summary;
     if (summary == null) {
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text(result.errorMessage ?? 'تعذر التحقق من النسخة')),
+      GoldToast.show(
+        context,
+        result.errorMessage ?? 'تعذر التحقق من النسخة',
+        variant: GoldPopupVariant.error,
       );
       return;
     }
@@ -1637,9 +1614,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF1A1A1A)
-            : Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20.r),
         ),
@@ -2156,16 +2130,12 @@ class _ExportSelectionBottomSheetState
                               categories: categoriesToExport,
                             );
                             if (success) {
-                              scaffoldMessengerKey.currentState?.showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم فتح نافذة المشاركة'),
-                                ),
-                              );
+                              GoldToast.show(context, 'تم فتح نافذة المشاركة');
                             } else {
-                              scaffoldMessengerKey.currentState?.showSnackBar(
-                                const SnackBar(
-                                  content: Text('فشل تصدير البيانات'),
-                                ),
+                              GoldToast.show(
+                                context,
+                                'فشل تصدير البيانات',
+                                variant: GoldPopupVariant.error,
                               );
                             }
                           },
@@ -2203,11 +2173,7 @@ class _ExportSelectionBottomSheetState
                                   categories: categoriesToExport,
                                 );
                             if (success) {
-                              scaffoldMessengerKey.currentState?.showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم حفظ البيانات بنجاح'),
-                                ),
-                              );
+                              GoldToast.show(context, 'تم حفظ البيانات بنجاح');
                             }
                           },
                   ),

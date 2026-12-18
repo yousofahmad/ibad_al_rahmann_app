@@ -120,7 +120,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     final qualities = [
       {
         'title': 'قياسية (1080p Full HD)',
-        'subtitle': 'مطابقة 100% لمقاس ستوري الواتساب وتمنع البكسلة (1080×1920)',
+        'subtitle':
+            'مطابقة 100% لمقاس ستوري الواتساب وتمنع البكسلة (1080×1920)',
         'value': 1.0,
         'badge': 'مثالية للواتس 📱',
       },
@@ -145,7 +146,6 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
@@ -157,7 +157,11 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   color: gold.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.photo_filter_rounded, color: gold, size: 22.sp),
+                child: Icon(
+                  Icons.photo_filter_rounded,
+                  color: gold,
+                  size: 22.sp,
+                ),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -190,8 +194,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                       color: isSelected
                           ? gold.withValues(alpha: 0.12)
                           : (isDark
-                              ? Colors.white.withValues(alpha: 0.04)
-                              : Colors.black.withValues(alpha: 0.03)),
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
                         color: isSelected ? gold : Colors.transparent,
@@ -223,7 +227,9 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                                         fontSize: 13.sp,
                                         color: isSelected
                                             ? gold
-                                            : (isDark ? Colors.white : Colors.black87),
+                                            : (isDark
+                                                  ? Colors.white
+                                                  : Colors.black87),
                                       ),
                                     ),
                                   ),
@@ -584,7 +590,11 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                           color: gold.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.tune_rounded, color: gold, size: 22.sp),
+                        child: Icon(
+                          Icons.tune_rounded,
+                          color: gold,
+                          size: 22.sp,
+                        ),
                       ),
                       SizedBox(width: 10.w),
                       Text(
@@ -781,13 +791,16 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
                   // 4. Intentions inclusion
                   Container(
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 8.h,
+                    ),
                     decoration: BoxDecoration(
                       color: _includeIntentions
                           ? gold.withValues(alpha: 0.12)
                           : (isDark
-                              ? Colors.white.withValues(alpha: 0.04)
-                              : Colors.black.withValues(alpha: 0.03)),
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
                         color: _includeIntentions ? gold : Colors.transparent,
@@ -887,8 +900,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           color: isSelected
               ? gold.withValues(alpha: 0.12)
               : (isDark
-                  ? Colors.white.withValues(alpha: 0.04)
-                  : Colors.black.withValues(alpha: 0.03)),
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.black.withValues(alpha: 0.03)),
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
             color: isSelected ? gold : Colors.transparent,
@@ -900,11 +913,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           children: [
             Row(
               children: [
-                Icon(
-                  icon,
-                  color: isSelected ? gold : Colors.grey,
-                  size: 18.sp,
-                ),
+                Icon(icon, color: isSelected ? gold : Colors.grey, size: 18.sp),
                 SizedBox(width: 6.w),
                 Expanded(
                   child: Text(
@@ -1029,7 +1038,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   Widget _buildTopControlBar(bool isDark) {
     const gold = Color(0xFFD0A871);
     final allSelected =
-        _fastingDays.isNotEmpty && _selectedForShare.length == _fastingDays.length;
+        _fastingDays.isNotEmpty &&
+        _selectedForShare.length == _fastingDays.length;
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
@@ -1067,8 +1077,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                     allSelected
                         ? Icons.check_box_rounded
                         : (_selectedForShare.isNotEmpty
-                            ? Icons.indeterminate_check_box_rounded
-                            : Icons.check_box_outline_blank_rounded),
+                              ? Icons.indeterminate_check_box_rounded
+                              : Icons.check_box_outline_blank_rounded),
                     color: gold,
                     size: 20.sp,
                   ),
@@ -1077,8 +1087,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                     allSelected
                         ? 'إلغاء الكل'
                         : (_selectedForShare.isEmpty
-                            ? 'تحديد الكل'
-                            : 'تحديد (${_selectedForShare.length})'),
+                              ? 'تحديد الكل'
+                              : 'تحديد (${_selectedForShare.length})'),
                     style: TextStyle(
                       fontFamily: 'Cairo',
                       fontSize: 12.sp,
@@ -1103,7 +1113,11 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.favorite_outline_rounded, size: 15.sp, color: gold),
+                  Icon(
+                    Icons.favorite_outline_rounded,
+                    size: 15.sp,
+                    color: gold,
+                  ),
                   SizedBox(width: 4.w),
                   Text(
                     'نوايا الصيام',
@@ -1374,7 +1388,6 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
       ),
     );
   }
-
 
   void _pickCustomColor() {
     showDialog(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
@@ -37,6 +38,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     final times = PrayerDayHelper.getActiveCyclePrayerTimes();
     return AccountabilityPrayerStatus.isPast(prayerName, times);
   }
+
   final List<String> _defaultPrayers = [
     'الفجر',
     'الظهر',
@@ -311,12 +313,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         key == 'temp_prayers' &&
         AccountabilityPrayerStatus.isObligatoryPrayer(itemKey) &&
         !PrayerDayHelper.hasPrayerTimeArrived(itemKey)) {
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        const SnackBar(
-          content: Text('لم يحن وقتها بعد'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      GoldToast.show(context, 'لم يحن وقتها بعد');
       return;
     }
 
@@ -401,10 +398,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
 
   // دالة حفظ الإحصائيات (بدون رسالة)
   Future<void> _saveStatsSilent() async {
-    
     final pastPrayers = _prayers.keys.where((k) => _isPrayerPast(k)).toList();
     int totalPrayerItems = pastPrayers.length;
-    int checkedPrayerItems = pastPrayers.where((k) => _prayers[k] == true).length;
+    int checkedPrayerItems = pastPrayers
+        .where((k) => _prayers[k] == true)
+        .length;
 
     double prayerScore = totalPrayerItems == 0
         ? 0.0
@@ -417,7 +415,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     if (_dynamicWirds.isNotEmpty) manualQuran.remove('ورد التلاوة');
     int totalQuranItems =
         manualQuran.length + _dynamicWirds.length + (_isKahfTime ? 1 : 0);
-    int checkedQuranItems = manualQuran.values.where((e) => e).length +
+    int checkedQuranItems =
+        manualQuran.values.where((e) => e).length +
         _dynamicWirds.values.where((e) => e).length +
         (_isKahfTime && _isKahfDone ? 1 : 0);
     double quranScore = totalQuranItems == 0
@@ -438,7 +437,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
 
     int totalAllItems =
         totalPrayerItems + totalQuranItems + totalAzkarItems + totalDeedsItems;
-    int totalAllChecked = checkedPrayerItems +
+    int totalAllChecked =
+        checkedPrayerItems +
         checkedQuranItems +
         checkedAzkarItems +
         checkedDeedsItems;
@@ -528,9 +528,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             builder: (ctx) {
               final textColor = isDark ? Colors.white : Colors.black87;
               return AlertDialog(
-                backgroundColor: isDark
-                    ? Colors.black
-                    : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.r),
                 ),
@@ -584,11 +581,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             },
           );
         } else {
-          scaffoldMessengerKey.currentState?.showSnackBar(
-            const SnackBar(
-              content: Text("لا توجد بيانات مسجلة لهذا اليوم"),
-              backgroundColor: Colors.redAccent,
-            ),
+          GoldToast.show(
+            context,
+            "لا توجد بيانات مسجلة لهذا اليوم",
+            variant: GoldPopupVariant.error,
           );
         }
       }
@@ -732,11 +728,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         final text = textController.text.trim();
                         if (text.isEmpty) return;
                         if (dataMap.containsKey(text)) {
-                          scaffoldMessengerKey.currentState?.showSnackBar(
-                            const SnackBar(
-                              content: Text("هذا البند موجود بالفعل"),
-                            ),
-                          );
+                          GoldToast.show(context, "هذا البند موجود بالفعل");
                           return;
                         }
 
@@ -883,193 +875,199 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         backgroundColor: bgColor,
         extendBodyBehindAppBar: true,
         appBar: AppBar(
-        title: const Text(
-          'حاسب نفسك',
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF3E2723),
-          ),
-        ),
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF3E2723)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+          title: const Text(
+            'حاسب نفسك',
+            style: TextStyle(
+              fontFamily: AppConsts.expoArabic,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF3E2723),
             ),
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
+          ),
+          centerTitle: true,
+          iconTheme: const IconThemeData(color: Color(0xFF3E2723)),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          flexibleSpace: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFF2D69D),
+                  Color(0xFFD0A871),
+                  Color(0xFFB88A4A),
+                ],
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(30.r),
+              ),
+            ),
           ),
         ),
-      ),
-      body: SafeArea(
-        child: _isLoading
-            ? ListView.builder(
-                padding: EdgeInsets.only(top: 20.h),
-                itemCount: 5,
-                itemBuilder: (_, __) => AppSkeleton.card(height: 60.h),
-              )
-            : SingleChildScrollView(
-                padding: EdgeInsets.only(top: 14.h),
-                child: Column(
-                  children: [
-                    // الشريط العلوي (أزرار التحكم)
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 6.h,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: MetallicButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD0A871),
-                                foregroundColor: MetallicGold.onGold,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15.r),
-                                ),
-                                elevation: 4,
-                                padding: EdgeInsets.symmetric(vertical: 12.h),
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const StatsScreen(),
+        body: SafeArea(
+          child: _isLoading
+              ? ListView.builder(
+                  padding: EdgeInsets.only(top: 20.h),
+                  itemCount: 5,
+                  itemBuilder: (_, __) => AppSkeleton.card(height: 60.h),
+                )
+              : SingleChildScrollView(
+                  padding: EdgeInsets.only(top: 14.h),
+                  child: Column(
+                    children: [
+                      // الشريط العلوي (أزرار التحكم)
+                      Container(
+                        margin: EdgeInsets.symmetric(
+                          horizontal: 20.w,
+                          vertical: 6.h,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: MetallicButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFD0A871),
+                                  foregroundColor: MetallicGold.onGold,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15.r),
                                   ),
-                                );
-                              },
-                              icon: Icon(Icons.bar_chart, size: 20.sp),
-                              label: Text(
-                                "الإحصائيات",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.bold,
+                                  elevation: 4,
+                                  padding: EdgeInsets.symmetric(vertical: 12.h),
                                 ),
-                              ),
-                            ),
-                          ),
-                          SizedBox(width: 15.w),
-                          Expanded(
-                            child: MetallicOutlinedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isDark
-                                    ? const Color(0xFF455A64)
-                                    : Colors.blueGrey,
-                                foregroundColor: MetallicGold.frameTextDark,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(15.r),
-                                ),
-                                elevation: 4,
-                                padding: EdgeInsets.symmetric(vertical: 12.h),
-                              ),
-                              onPressed: _reviewOldEntry,
-                              icon: Icon(Icons.calendar_month, size: 20.sp),
-                              label: Text(
-                                "مراجعة",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // ✅ بطاقة الإنجاز اليومي اللحظي
-                    _buildDailyAchievementCard(isDark, textColor),
-
-                    // باقي محتوى الصفحة (الـ Checkboxes)
-                    Padding(
-                      padding: EdgeInsets.all(16.w),
-                      child: Column(
-                        children: [
-                          _buildSection(
-                            "الصلاة",
-                            "الصلاة نور وبرهان",
-                            _prayers,
-                            "temp_prayers",
-                            _defaultPrayers,
-                          ),
-
-                          // ✅ القرآن الكريم مدمج مع الأوراد وسورة الكهف
-                          _buildQuranAndWirdSection(isDark, textColor),
-
-                          // ✅ عداد الصلاة على النبي ﷺ
-                          _buildSalawatCounterCard(isDark, textColor),
-
-                          _buildSection(
-                            "الأذكار",
-                            "ألا بذكر الله تطمئن القلوب",
-                            _azkar,
-                            "temp_azkar",
-                            _defaultAzkar,
-                          ),
-                          _buildSection(
-                            "الطاعات",
-                            "وسارعوا إلى مغفرة",
-                            _goodDeeds,
-                            "temp_deeds",
-                            _defaultGoodDeeds,
-                          ),
-
-                          SizedBox(height: 10.h),
-
-                          // مؤشر الحفظ التلقائي
-                          Container(
-                            width: double.infinity,
-                            padding: EdgeInsets.symmetric(
-                              vertical: 14.h,
-                              horizontal: 16.w,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(
-                                0xFFD0A871,
-                              ).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(15.r),
-                              border: Border.all(
-                                color: const Color(
-                                  0xFFD0A871,
-                                ).withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.check_circle_outline_rounded,
-                                  color: Color(0xFFD0A871),
-                                  size: 22,
-                                ),
-                                SizedBox(width: 8.w),
-                                Text(
-                                  "يتم حفظ إنجازك وسجل اليوم تلقائياً",
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const StatsScreen(),
+                                    ),
+                                  );
+                                },
+                                icon: Icon(Icons.bar_chart, size: 20.sp),
+                                label: Text(
+                                  "الإحصائيات",
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
                                     fontSize: 14.sp,
-                                    color: const Color(0xFFD0A871),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 20.h),
-                        ],
+                            SizedBox(width: 15.w),
+                            Expanded(
+                              child: MetallicOutlinedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isDark
+                                      ? const Color(0xFF455A64)
+                                      : Colors.blueGrey,
+                                  foregroundColor: MetallicGold.frameTextDark,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15.r),
+                                  ),
+                                  elevation: 4,
+                                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                                ),
+                                onPressed: _reviewOldEntry,
+                                icon: Icon(Icons.calendar_month, size: 20.sp),
+                                label: Text(
+                                  "مراجعة",
+                                  style: TextStyle(
+                                    fontFamily: AppConsts.expoArabic,
+                                    fontSize: 14.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+
+                      // ✅ بطاقة الإنجاز اليومي اللحظي
+                      _buildDailyAchievementCard(isDark, textColor),
+
+                      // باقي محتوى الصفحة (الـ Checkboxes)
+                      Padding(
+                        padding: EdgeInsets.all(16.w),
+                        child: Column(
+                          children: [
+                            _buildSection(
+                              "الصلاة",
+                              "الصلاة نور وبرهان",
+                              _prayers,
+                              "temp_prayers",
+                              _defaultPrayers,
+                            ),
+
+                            // ✅ القرآن الكريم مدمج مع الأوراد وسورة الكهف
+                            _buildQuranAndWirdSection(isDark, textColor),
+
+                            // ✅ عداد الصلاة على النبي ﷺ
+                            _buildSalawatCounterCard(isDark, textColor),
+
+                            _buildSection(
+                              "الأذكار",
+                              "ألا بذكر الله تطمئن القلوب",
+                              _azkar,
+                              "temp_azkar",
+                              _defaultAzkar,
+                            ),
+                            _buildSection(
+                              "الطاعات",
+                              "وسارعوا إلى مغفرة",
+                              _goodDeeds,
+                              "temp_deeds",
+                              _defaultGoodDeeds,
+                            ),
+
+                            SizedBox(height: 10.h),
+
+                            // مؤشر الحفظ التلقائي
+                            Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.symmetric(
+                                vertical: 14.h,
+                                horizontal: 16.w,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFD0A871,
+                                ).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(15.r),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFFD0A871,
+                                  ).withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    color: Color(0xFFD0A871),
+                                    size: 22,
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Text(
+                                    "يتم حفظ إنجازك وسجل اليوم تلقائياً",
+                                    style: TextStyle(
+                                      fontFamily: AppConsts.expoArabic,
+                                      fontSize: 14.sp,
+                                      color: const Color(0xFFD0A871),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
         ),
       ),
     );
@@ -1257,7 +1255,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
                             color: const Color(0xFFD0A871),
-                            ),
+                          ),
                         ),
                       ),
                       SizedBox(height: 4.h),
@@ -1373,7 +1371,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               fontSize: 18.sp,
                               fontWeight: FontWeight.normal,
                               color: const Color(0xFFD0A871),
-                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -1391,9 +1389,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         vertical: 10.h,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black
-                            : const Color(0xFFFBF8F3),
+                        color: isDark ? Colors.black : const Color(0xFFFBF8F3),
                         borderRadius: BorderRadius.circular(14.r),
                         border: Border.all(
                           color: isDone
@@ -1492,7 +1488,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontSize: 18.sp,
                           fontWeight: FontWeight.normal,
                           color: const Color(0xFFD0A871),
-                          ),
+                        ),
                       ),
                     ),
                     subtitle: Text(
@@ -1757,7 +1753,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
                             color: const Color(0xFFD0A871),
-                            ),
+                          ),
                         ),
                       ),
                       SizedBox(height: 4.h),

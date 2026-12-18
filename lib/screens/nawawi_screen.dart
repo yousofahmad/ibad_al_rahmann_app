@@ -1,5 +1,6 @@
 import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
@@ -543,12 +544,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                           text: "${widget.title}\n\n${widget.hadithText}",
                         ),
                       );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("تم نسخ الحديث"),
-                          duration: Duration(milliseconds: 500),
-                        ),
-                      );
+                      GoldToast.show(context, "تم نسخ الحديث");
                     },
                     borderRadius: BorderRadius.circular(20.r),
                     child: Container(

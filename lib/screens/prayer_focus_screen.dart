@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/salati_status_button.dart';
 import 'package:ibad_al_rahmann/features/accountability/accountability_sync_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -329,16 +332,14 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       _isReschedulingAdhan = false;
     });
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          check.failed
-              ? 'تعذّر فحص المنبهات — تحقق من السجل'
-              : check.missing.isEmpty
-                  ? 'تمت إعادة جدولة منبهات الأذان ✓'
-                  : 'ما زالت بعض المنبهات مفقودة (${check.missing.join('، ')}) — تحقق من إذن المنبهات الدقيقة',
-        ),
-      ),
+    GoldToast.show(
+      context,
+      check.failed
+          ? 'تعذّر فحص المنبهات — تحقق من السجل'
+          : check.missing.isEmpty
+          ? 'تمت إعادة جدولة منبهات الأذان'
+          : 'ما زالت بعض المنبهات مفقودة (${check.missing.join('، ')}) — تحقق من إذن المنبهات الدقيقة',
+      variant: GoldPopupVariant.error,
     );
   }
 
@@ -404,10 +405,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final lastScheduleMs = prefs.getInt('last_schedule_today_ms') ?? 0;
-      if (PrayerFocusHelpers.isRescheduleConfirmed(
-        lastScheduleMs,
-        changeMs,
-      )) {
+      if (PrayerFocusHelpers.isRescheduleConfirmed(lastScheduleMs, changeMs)) {
         if (!mounted) return;
         setState(() => _preAdhanScheduleState = 'done');
         AppLogger.log(
@@ -580,7 +578,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       if (!mounted || !_pendingEnableAfterPermission) return;
       bool hasPerm = false;
       try {
-        hasPerm = await _channel.invokeMethod('checkOverlayPermission') ?? false;
+        hasPerm =
+            await _channel.invokeMethod('checkOverlayPermission') ?? false;
       } catch (_) {}
       if (hasPerm) {
         _pendingEnableAfterPermission = false;
@@ -603,9 +602,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // cycle cannot be marked — refuse and record nothing.
     if (!PrayerDayHelper.hasPrayerTimeArrived(prayer)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لم يحن وقتها بعد')),
-      );
+      GoldToast.show(context, 'لم يحن وقتها بعد');
       return;
     }
     // يسأل: في وقتها أم متأخراً؟
@@ -860,7 +857,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     )
                   : Icon(Icons.refresh_rounded, size: 16.sp),
               label: Text(
-                _isReschedulingAdhan ? 'جارٍ إعادة الجدولة…' : 'أعد الجدولة الآن',
+                _isReschedulingAdhan
+                    ? 'جارٍ إعادة الجدولة…'
+                    : 'أعد الجدولة الآن',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 12.5.sp,
@@ -874,10 +873,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   0xFFE65100,
                 ).withValues(alpha: 0.5),
                 disabledForegroundColor: Colors.white70,
-                padding: EdgeInsets.symmetric(
-                  horizontal: 14.w,
-                  vertical: 8.h,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
@@ -902,9 +898,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   ) {
     final lastRefresh = _lastMidnightRefreshMs;
     final fajrArmed = !_missingAdhanAlarms.contains(100);
-    final refreshLabel = PrayerFocusHelpers.lastRefreshLabel(
-      lastRefresh ?? 0,
-    );
+    final refreshLabel = PrayerFocusHelpers.lastRefreshLabel(lastRefresh ?? 0);
     final Color fajrColor;
     final String fajrText;
     if (_adhanCheckFailed) {
@@ -1681,7 +1675,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         ? gold.withValues(alpha: 0.2)
                         : (selectedDoneCount > 0
                               ? gold.withValues(alpha: 0.15)
-                              : const Color(0xFFD0A871).withValues(alpha: 0.08)),
+                              : const Color(
+                                  0xFFD0A871,
+                                ).withValues(alpha: 0.08)),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
@@ -2545,9 +2541,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           // yesterday is already counted in `daysBeforeToday * 5`, so
           // today contributes 0.
           final cycleDay = _activeCycleDay();
-          final todayCivilKey = DateFormat(
-            'yyyy-MM-dd',
-          ).format(now);
+          final todayCivilKey = DateFormat('yyyy-MM-dd').format(now);
           if (cycleDay.activeKey == todayCivilKey) {
             expectedPrayers += cycleDay.passedCount;
           }
@@ -2759,64 +2753,71 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // ─── Confirm Dialog ─────────────────────────────────────────────────────────
 
   Widget _buildConfirmDialog(String prayer, BuildContext ctx) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      title: Text(
-        'صلاة $prayer',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: AppConsts.expoArabic,
-          fontSize: 18.sp,
-          fontWeight: FontWeight.bold,
-          color: const Color(0xFFD0A871),
+    // Unified GoldPopup shape (Yousef 2026-12-18: صلاتي popups
+    // included) with polished status buttons keeping their colours.
+    final dark = Theme.of(ctx).brightness == Brightness.dark;
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: GoldCard(
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const GoldMedallion(icon: Icons.mosque_rounded),
+              const SizedBox(height: 16),
+              Text(
+                'صلاة $prayer',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color: dark ? MetallicGold.cream : const Color(0xFF2A1D0B),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'هل صليتَها في وقتها أم متأخراً؟',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 15.sp,
+                  color: dark
+                      ? MetallicGold.cream.withValues(alpha: 0.78)
+                      : const Color(0xFF5A4517),
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: SalatiStatusButton(
+                      status: SalatiStatus.onTime,
+                      icon: Icons.check_rounded,
+                      label: 'في وقتها',
+                      onPressed: () => Navigator.pop(ctx, 'ontime'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SalatiStatusButton(
+                      status: SalatiStatus.late,
+                      icon: Icons.hourglass_bottom_rounded,
+                      label: 'متأخراً',
+                      onPressed: () => Navigator.pop(ctx, 'late'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      content: Text(
-        'هل صليتَها في وقتها أم متأخراً؟',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: AppConsts.expoArabic, fontSize: 14.sp),
-      ),
-      actionsAlignment: MainAxisAlignment.center,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, 'ontime'),
-          style: TextButton.styleFrom(
-            backgroundColor: const Color(0xFFD0A871).withValues(alpha: 0.15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-          ),
-          child: const Text(
-            'في وقتها ✓',
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 14,
-              color: Color(0xFFD0A871),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, 'late'),
-          style: TextButton.styleFrom(
-            backgroundColor: const Color(0xFFE65100).withValues(alpha: 0.1),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-          ),
-          child: Text(
-            'متأخراً ⏳',
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 14.sp,
-              color: const Color(0xFFE65100),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -2824,7 +2825,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
 
   String _progressMessage(int count) {
     if (count == 0) return 'لم تُسجَّل أي صلاة بعد — اضغط على الدائرة لتسجيل';
-    if (count == 5) return 'أتممتَ الصلوات الخمس! تقبّل الله طاعتك ✓';
+    if (count == 5) return 'أتممتَ الصلوات الخمس! تقبّل الله طاعتك';
     return 'باقي ${5 - count} صلاة';
   }
 }

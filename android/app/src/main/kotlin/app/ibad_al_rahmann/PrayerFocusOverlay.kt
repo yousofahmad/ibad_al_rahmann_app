@@ -1787,6 +1787,48 @@ object PrayerFocusOverlay {
         return (dp * dm.density).toInt()
     }
 
+    /**
+     * Polished صلاتي button shape (Yousef 2026-12-18: green/red
+     * buttons get a nice shape too, overlay and in-app alike):
+     * diagonal gradient derived from the status colour (light →
+     * base → deep), lighter frame stroke, elevation shadow, and a
+     * darker pressed state. Status colours keep their meaning.
+     */
+    private fun statusButtonBackground(
+        dm: android.util.DisplayMetrics,
+        bgColor: Int,
+        cornerRadiusDp: Float
+    ): android.graphics.drawable.StateListDrawable {
+        fun shade(color: Int, factor: Float): Int {
+            val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
+            val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
+            val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
+            return Color.rgb(r, g, b)
+        }
+        fun gradient(darkened: Boolean): android.graphics.drawable.GradientDrawable {
+            val f = if (darkened) 0.82f else 1f
+            return android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    shade(bgColor, 1.45f * f),
+                    shade(bgColor, 1.12f * f),
+                    shade(bgColor, f),
+                    shade(bgColor, 0.72f * f)
+                )
+            ).apply {
+                cornerRadius = cornerRadiusDp * dm.density
+                setStroke(
+                    (1.2f * dm.density).toInt().coerceAtLeast(1),
+                    shade(bgColor, 1.7f * f)
+                )
+            }
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), gradient(true))
+            addState(intArrayOf(), gradient(false))
+        }
+    }
+
     private fun buildFullWidthButton(
         context: Context,
         text: String,
@@ -1797,17 +1839,15 @@ object PrayerFocusOverlay {
         cornerRadiusDp: Float = 26f
     ): android.widget.Button {
         val dm = context.resources.displayMetrics
-        val bg = android.graphics.drawable.GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadius = cornerRadiusDp * dm.density
-        }
         val paddingH = dpToPx(dm, 20)
         val paddingV = dpToPx(dm, 15)
         val btn = android.widget.Button(context).apply {
             this.text = text
             this.textSize = textSizeSp
             setTextColor(textColor)
-            background = bg
+            background = statusButtonBackground(dm, bgColor, cornerRadiusDp)
+            elevation = 6f * dm.density
+            gravity = Gravity.CENTER
             setPadding(paddingH, paddingV, paddingH, paddingV)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             isAllCaps = false
@@ -1828,15 +1868,13 @@ object PrayerFocusOverlay {
         cornerRadiusDp: Float = 22f
     ): android.widget.Button {
         val dm = context.resources.displayMetrics
-        val bg = android.graphics.drawable.GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadius = cornerRadiusDp * dm.density
-        }
         return android.widget.Button(context).apply {
             this.text = text
             this.textSize = textSizeSp
             setTextColor(textColor)
-            background = bg
+            background = statusButtonBackground(dm, bgColor, cornerRadiusDp)
+            elevation = 6f * dm.density
+            gravity = Gravity.CENTER
             setPadding(dpToPx(dm, 12), dpToPx(dm, 14), dpToPx(dm, 12), dpToPx(dm, 14))
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             isAllCaps = false

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_format_repository.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/tajweed_color_legend.dart';
 
@@ -66,9 +67,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop();
-      messenger?.showSnackBar(
-        SnackBar(content: Text('تم تفعيل ${format.displayName}')),
-      );
+      GoldToast.show(context, 'تم تفعيل ${format.displayName}');
     } catch (error) {
       if (mounted && error is! MushafDownloadCancelledException) {
         setState(

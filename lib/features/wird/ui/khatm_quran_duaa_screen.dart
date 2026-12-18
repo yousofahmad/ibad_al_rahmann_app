@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -21,16 +22,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
 
   void _copyAll() {
     Clipboard.setData(ClipboardData(text: KhatmQuranDuaa.fullText));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          "تم نسخ دعاء ختم القرآن الكريم بنجاح",
-          style: TextStyle(fontFamily: AppConsts.cairo),
-          textAlign: TextAlign.center,
-        ),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    GoldToast.show(context, "تم نسخ دعاء ختم القرآن الكريم بنجاح");
   }
 
   void _shareText() {
@@ -121,7 +113,8 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         children: List.generate(themes.length, (idx) {
                           final isSel = selectedTheme == idx;
                           return GestureDetector(
-                            onTap: () => setSheetState(() => selectedTheme = idx),
+                            onTap: () =>
+                                setSheetState(() => selectedTheme = idx),
                             child: Container(
                               margin: EdgeInsets.only(left: 6.w),
                               padding: EdgeInsets.symmetric(
@@ -132,8 +125,12 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 color: isSel
                                     ? const Color(0xFFD0A871)
                                     : (isDark
-                                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                                        : Colors.black.withValues(alpha: 0.05)),
+                                          ? const Color(
+                                              0xFFD0A871,
+                                            ).withValues(alpha: 0.3)
+                                          : Colors.black.withValues(
+                                              alpha: 0.05,
+                                            )),
                                 borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(
                                   color: isSel
@@ -176,7 +173,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                             color: current['bg'] as Color,
                             borderRadius: BorderRadius.circular(20.r),
                             border: Border.all(
-                              color: (current['border'] as Color).withValues(alpha: 0.7),
+                              color: (current['border'] as Color).withValues(
+                                alpha: 0.7,
+                              ),
                               width: 2,
                             ),
                             boxShadow: [
@@ -218,13 +217,17 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 10.sp,
-                                  color: (current['text'] as Color).withValues(alpha: 0.6),
+                                  color: (current['text'] as Color).withValues(
+                                    alpha: 0.6,
+                                  ),
                                 ),
                                 textAlign: TextAlign.center,
                               ),
                               SizedBox(height: 14.h),
                               Divider(
-                                color: (current['accent'] as Color).withValues(alpha: 0.4),
+                                color: (current['accent'] as Color).withValues(
+                                  alpha: 0.4,
+                                ),
                                 thickness: 1,
                               ),
                               SizedBox(height: 12.h),
@@ -245,7 +248,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
 
                               // Footer App Branding
                               Divider(
-                                color: (current['accent'] as Color).withValues(alpha: 0.4),
+                                color: (current['accent'] as Color).withValues(
+                                  alpha: 0.4,
+                                ),
                                 thickness: 1,
                               ),
                               SizedBox(height: 6.h),
@@ -279,7 +284,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
 
                 // Action Buttons
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ),
                   decoration: BoxDecoration(
                     color: isDark ? Colors.black : Colors.grey[100],
                     border: Border(
@@ -651,17 +659,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               ),
                               tooltip: "نسخ هذا الدعاء",
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: sectionText));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      "تم نسخ الدعاء",
-                                      style: TextStyle(fontFamily: AppConsts.cairo),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    duration: Duration(seconds: 1),
-                                  ),
+                                Clipboard.setData(
+                                  ClipboardData(text: sectionText),
                                 );
+                                GoldToast.show(context, "تم نسخ الدعاء");
                               },
                             ),
                             IconButton(
@@ -671,7 +672,8 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 color: Color(0xFFD0A871),
                               ),
                               tooltip: "مشاركة هذا الدعاء كصورة",
-                              onPressed: () => _showImageShareSheet(sectionText),
+                              onPressed: () =>
+                                  _showImageShareSheet(sectionText),
                             ),
                           ],
                         ),

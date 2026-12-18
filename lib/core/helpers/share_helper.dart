@@ -7,6 +7,7 @@ import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class ShareHelper {
@@ -113,27 +114,11 @@ class ShareHelper {
     String message, {
     bool isError = false,
   }) {
-    final overlay = Overlay.of(context, rootOverlay: true);
-    late OverlayEntry entry;
-
-    entry = OverlayEntry(
-      builder: (ctx) => _TopNotificationWidget(
-        message: message,
-        isError: isError,
-        onDismiss: () {
-          if (entry.mounted) entry.remove();
-        },
-      ),
+    GoldToast.show(
+      context,
+      message.replaceAll('✅ ', '').replaceAll('❌ ', ''),
+      variant: isError ? GoldPopupVariant.error : GoldPopupVariant.success,
     );
-
-    overlay.insert(entry);
-
-    // Auto-dismiss after 2.5 seconds
-    Future.delayed(const Duration(milliseconds: 2500), () {
-      if (entry.mounted) {
-        entry.remove();
-      }
-    });
   }
 
   /// Shares the currently visible Mushaf page as an HD PNG image.
@@ -187,7 +172,7 @@ class ShareHelper {
       await Gal.putImage(filePath, album: 'عباد الرحمن');
 
       if (!context.mounted) return;
-      showTopNotification(context, '✅ تم حفظ الصفحة في المعرض بنجاح');
+      showTopNotification(context, 'تم حفظ الصفحة في المعرض بنجاح');
     } catch (e) {
       debugPrint('🔴 ShareHelper: Gallery save error: $e');
       if (!context.mounted) return;
@@ -296,90 +281,10 @@ class ShareHelper {
       }
 
       if (!context.mounted) return;
-      showTopNotification(context, '✅ تم حفظ $savedCount صفحة في المعرض بنجاح');
+      showTopNotification(context, 'تم حفظ $savedCount صفحة في المعرض بنجاح');
     } catch (e) {
       if (!context.mounted) return;
       showTopNotification(context, 'خطأ أثناء الحفظ: $e', isError: true);
     }
-  }
-}
-
-class _TopNotificationWidget extends StatefulWidget {
-  final String message;
-  final bool isError;
-  final VoidCallback onDismiss;
-
-  const _TopNotificationWidget({
-    required this.message,
-    required this.isError,
-    required this.onDismiss,
-  });
-
-  @override
-  State<_TopNotificationWidget> createState() => _TopNotificationWidgetState();
-}
-
-class _TopNotificationWidgetState extends State<_TopNotificationWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<Offset> _offsetAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    _offsetAnim = Tween<Offset>(
-      begin: const Offset(0, -1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: 40,
-      left: 20,
-      right: 20,
-      child: SlideTransition(
-        position: _offsetAnim,
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            decoration: BoxDecoration(
-              color: widget.isError ? Colors.red : Colors.green,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Text(
-              widget.message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontFamily: 'cairo',
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

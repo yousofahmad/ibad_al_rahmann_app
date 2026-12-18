@@ -205,7 +205,6 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          backgroundColor: isDark ? Colors.black : Colors.white,
           titlePadding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 10.h),
           contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
           actionsPadding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 16.h),
@@ -254,8 +253,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       color: isSelected
                           ? gold.withValues(alpha: 0.12)
                           : (isDark
-                              ? Colors.white.withValues(alpha: 0.04)
-                              : Colors.black.withValues(alpha: 0.03)),
+                                ? Colors.white.withValues(alpha: 0.04)
+                                : Colors.black.withValues(alpha: 0.03)),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
                         color: isSelected ? gold : Colors.transparent,
@@ -287,8 +286,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                       color: isSelected
                                           ? gold
                                           : (isDark
-                                              ? Colors.white
-                                              : Colors.black87),
+                                                ? Colors.white
+                                                : Colors.black87),
                                     ),
                                   ),
                                   const Spacer(),

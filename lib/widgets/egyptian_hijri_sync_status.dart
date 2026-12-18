@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
@@ -88,8 +89,10 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
           await _sync.deferConfirmation();
         } catch (error) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('تعذر حفظ تأجيل التأكيد: $error')),
+            GoldToast.show(
+              context,
+              'تعذر حفظ تأجيل التأكيد: $error',
+              variant: GoldPopupVariant.error,
             );
           }
         }
@@ -103,8 +106,10 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
         );
       } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر حفظ تأكيد التاريخ: $error')),
+          GoldToast.show(
+            context,
+            'تعذر حفظ تأكيد التاريخ: $error',
+            variant: GoldPopupVariant.error,
           );
         }
       }

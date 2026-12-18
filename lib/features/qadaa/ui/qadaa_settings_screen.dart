@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:intl/intl.dart' as intl;
@@ -385,7 +386,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? Colors.black : Colors.white,
         title: Text(
           "تأكيد التصفير",
           textAlign: TextAlign.right,
@@ -464,9 +464,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               widget.onSettingsChanged?.call();
               if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تم مسح البيانات')),
-                );
+                GoldToast.show(context, 'تم مسح البيانات');
               }
               // Rebuild the schedule in the background so the qadaa
               // reminder alarms (2700/2750/2800) are cancelled now that

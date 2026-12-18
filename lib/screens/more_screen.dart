@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -309,10 +310,10 @@ class _MoreScreenState extends State<MoreScreen> {
 
     if (!mounted) return;
     if (loadingError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تعذر تجهيز التقرير (${loadingError.runtimeType})'),
-        ),
+      GoldToast.show(
+        context,
+        'تعذر تجهيز التقرير (${loadingError.runtimeType})',
+        variant: GoldPopupVariant.error,
       );
       return;
     }
@@ -321,8 +322,10 @@ class _MoreScreenState extends State<MoreScreen> {
       await AppLogger.reportIssue(context, nativeLogContent: nativeLog);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر فتح المشاركة (${error.runtimeType})')),
+      GoldToast.show(
+        context,
+        'تعذر فتح المشاركة (${error.runtimeType})',
+        variant: GoldPopupVariant.error,
       );
     }
   }
@@ -348,9 +351,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 await Clipboard.setData(ClipboardData(text: content));
                 if (!dialogContext.mounted || !mounted) return;
                 Navigator.pop(dialogContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تم نسخ السجل كله')),
-                );
+                GoldToast.show(context, 'تم نسخ السجل كله');
               },
               child: const Text('نسخ السجل كله'),
             ),
@@ -363,27 +364,23 @@ class _MoreScreenState extends State<MoreScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر قراءة السجل (${error.runtimeType})')),
+      GoldToast.show(
+        context,
+        'تعذر قراءة السجل (${error.runtimeType})',
+        variant: GoldPopupVariant.error,
       );
     }
   }
 
   Future<void> _cleanLog() async {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('جاري تحليل السجل...')));
+    GoldToast.show(context, 'جاري تحليل السجل...');
     final result = await AppLogger.smartClean();
     if (!mounted) return;
     final kept = result['kept'] ?? 0;
     final removed = result['removed'] ?? 0;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم التنظيف: حُذف $removed سطر روتيني، تبقى $kept سطر مهم',
-        ),
-        duration: const Duration(seconds: 4),
-      ),
+    GoldToast.show(
+      context,
+      'تم التنظيف: حُذف $removed سطر روتيني، تبقى $kept سطر مهم',
     );
   }
 
@@ -428,10 +425,10 @@ class _MoreScreenState extends State<MoreScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تعذر تحميل معلومات التطبيق (${error.runtimeType})'),
-        ),
+      GoldToast.show(
+        context,
+        'تعذر تحميل معلومات التطبيق (${error.runtimeType})',
+        variant: GoldPopupVariant.error,
       );
     }
   }
@@ -606,7 +603,6 @@ class _MoreScreenState extends State<MoreScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? Colors.black : Colors.white,
         title: Row(
           children: [
             const Icon(Icons.gps_fixed, color: gold),
@@ -961,17 +957,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
 
     if (mounted) {
       Navigator.pop(context);
-      scaffoldMessengerKey.currentState?.showSnackBar(
-        SnackBar(
-          content: const Text(
-            'تم حفظ الإعدادات بنجاح',
-            style: TextStyle(fontFamily: AppConsts.expoArabic),
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.r),
-          ),
-        ),
-      );
+      GoldToast.show(context, 'تم حفظ الإعدادات بنجاح');
     }
 
     if (_isEnabled && minutes > 0 && _selectedDays.isNotEmpty) {

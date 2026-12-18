@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import '../widgets/app_skeleton.dart';
@@ -55,11 +56,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
     final target = DateTime(day.year, day.month, day.day);
 
     if (target.isAfter(today)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("لا يمكن تسجيل الصيام لموعد في المستقبل!"),
-        ),
-      );
+      GoldToast.show(context, "لا يمكن تسجيل الصيام لموعد في المستقبل!");
       return;
     }
 
@@ -103,14 +100,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
           IconButton(
             icon: const Icon(Icons.save_outlined),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    "تم حفظ سجل الصيام بنجاح 💾",
-                    style: TextStyle(fontFamily: 'Cairo'),
-                  ),
-                ),
-              );
+              GoldToast.show(context, "تم حفظ سجل الصيام بنجاح");
             },
           ),
           IconButton(
@@ -245,7 +235,9 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                             border: Border.all(
                               color: isFasted
                                   ? Colors.transparent
-                                  : const Color(0xFFD0A871).withValues(alpha: 0.3),
+                                  : const Color(
+                                      0xFFD0A871,
+                                    ).withValues(alpha: 0.3),
                             ),
                           ),
                           child: Center(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
@@ -288,13 +289,15 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
       });
       if (!mounted) return;
       setState(() => _saving = false);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+      GoldToast.show(
+        context,
+        'تعذّر الحفظ، حاول مرة أخرى',
+        variant: GoldPopupVariant.error,
       );
       return;
     }
     navigator.pop();
-    messenger.showSnackBar(const SnackBar(content: Text('تم الحفظ')));
+    GoldToast.show(context, 'تم الحفظ');
     unawaited(
       PrayerService().scheduleNotifications().catchError((Object error) {
         AppLogger.logEvent('AzkarAlerts', 'reschedule_failed', {

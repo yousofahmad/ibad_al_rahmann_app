@@ -147,7 +147,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).cardColor,
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(

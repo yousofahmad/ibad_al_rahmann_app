@@ -1,5 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -61,7 +62,6 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          backgroundColor: isDark ? Colors.black : Colors.white,
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -136,14 +136,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       try {
         await cubit.updatePrayerOffsets(khatma.id, result);
         if (mounted) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('تم الحفظ')),
-          );
+          GoldToast.show(context, 'تم الحفظ');
         }
       } catch (_) {
         if (mounted) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('تعذّر الحفظ، حاول مرة أخرى')),
+          GoldToast.show(
+            context,
+            'تعذّر الحفظ، حاول مرة أخرى',
+            variant: GoldPopupVariant.error,
           );
         }
       }
@@ -202,27 +202,19 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       builder: (ctx, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: MetallicGold.border,
-                onPrimary: MetallicGold.onGold,
-              ),
+            primary: MetallicGold.border,
+            onPrimary: MetallicGold.onGold,
+          ),
         ),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: child!,
-        ),
+        child: Directionality(textDirection: TextDirection.rtl, child: child!),
       ),
     );
     if (picked != null) {
       await cubit.updateKhatmaStartDate(kId, picked);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تم تعديل تاريخ بدء الختمة وتحديث جدول التأخير بنجاح',
-              style: TextStyle(fontFamily: AppConsts.cairo),
-            ),
-            backgroundColor: Colors.green,
-          ),
+        GoldToast.show(
+          context,
+          'تم تعديل تاريخ بدء الختمة وتحديث جدول التأخير بنجاح',
         );
       }
     }
@@ -251,13 +243,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
       await cubit.updateDailyTime(khatmaId, newTime);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'تم ضبط وقت التنبيه اليومي على الساعة $newTime بنجاح',
-              style: const TextStyle(fontFamily: AppConsts.cairo),
-            ),
-          ),
+        GoldToast.show(
+          context,
+          'تم ضبط وقت التنبيه اليومي على الساعة $newTime بنجاح',
         );
       }
     }
@@ -332,24 +320,25 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                           color: Color(0xFFD0A871),
                           size: 18,
                         ),
-                    onPressed: () {
-                      if (khatma.notificationType == 'prayer') {
-                        _showPrayerOffsetsDialog(
-                          context,
-                          context.read<KhatmaCubit>(),
-                          khatma,
-                        );
-                      } else {
-                        _showTimePickerDialog(
-                          context,
-                          context.read<KhatmaCubit>(),
-                          khatma.dailyTime,
-                          khatma.id,
-                        );
-                      }
-                    },
-                  ),
-                ]);
+                        onPressed: () {
+                          if (khatma.notificationType == 'prayer') {
+                            _showPrayerOffsetsDialog(
+                              context,
+                              context.read<KhatmaCubit>(),
+                              khatma,
+                            );
+                          } else {
+                            _showTimePickerDialog(
+                              context,
+                              context.read<KhatmaCubit>(),
+                              khatma.dailyTime,
+                              khatma.id,
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  );
                 }
                 return const SizedBox.shrink();
               },
@@ -366,40 +355,45 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             Expanded(
               child: ValueListenableBuilder(
                 valueListenable: Hive.box('appDataBox').listenable(),
-          builder: (context, box, _) {
-            // Force reload in case the cubit missed the update
-            final localState = context.read<KhatmaCubit>().state;
-            if (localState is KhatmaLoaded) {
-              // Try to reload from Hive silently to ensure sync
-              context.read<KhatmaCubit>().loadKhatma();
-            }
-            return BlocBuilder<KhatmaCubit, KhatmaState>(
-              builder: (context, state) {
-                if (state is KhatmaLoading) {
-                  return Padding(
-                    padding: EdgeInsets.only(top: 20.h),
-                    child: AppSkeleton.card(height: 200.h),
-                  );
-                } else if (state is KhatmaEmpty) {
-                  return _buildEmptyState(context);
-                } else if (state is KhatmaLoaded) {
-                  if (state.khatmas.isEmpty) return _buildEmptyState(context);
-                  if (state.khatmas.length == 1) {
-                    return KhatmaDetailsView(khatma: state.khatmas.first);
-                  } else {
-                    return _buildKhatmaList(context, state.khatmas, isDark);
+                builder: (context, box, _) {
+                  // Force reload in case the cubit missed the update
+                  final localState = context.read<KhatmaCubit>().state;
+                  if (localState is KhatmaLoaded) {
+                    // Try to reload from Hive silently to ensure sync
+                    context.read<KhatmaCubit>().loadKhatma();
                   }
-                } else if (state is KhatmaError) {
-                  return Center(
-                    child: Text(
-                      state.message,
-                      style: const TextStyle(color: Colors.red),
-                    ),
+                  return BlocBuilder<KhatmaCubit, KhatmaState>(
+                    builder: (context, state) {
+                      if (state is KhatmaLoading) {
+                        return Padding(
+                          padding: EdgeInsets.only(top: 20.h),
+                          child: AppSkeleton.card(height: 200.h),
+                        );
+                      } else if (state is KhatmaEmpty) {
+                        return _buildEmptyState(context);
+                      } else if (state is KhatmaLoaded) {
+                        if (state.khatmas.isEmpty)
+                          return _buildEmptyState(context);
+                        if (state.khatmas.length == 1) {
+                          return KhatmaDetailsView(khatma: state.khatmas.first);
+                        } else {
+                          return _buildKhatmaList(
+                            context,
+                            state.khatmas,
+                            isDark,
+                          );
+                        }
+                      } else if (state is KhatmaError) {
+                        return Center(
+                          child: Text(
+                            state.message,
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
                   );
-                }
-                return const SizedBox.shrink();
-              },
-            );
                 },
               ),
             ),

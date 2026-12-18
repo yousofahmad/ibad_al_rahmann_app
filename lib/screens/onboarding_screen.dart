@@ -32,7 +32,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
           title: const Text(
             "إذن الموقع",
             style: TextStyle(

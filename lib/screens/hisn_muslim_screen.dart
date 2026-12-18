@@ -2,6 +2,7 @@ import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
@@ -348,47 +349,43 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                             padding: EdgeInsets.only(top: 4.h),
                                             child: Text.rich(
                                               TextSpan(
-                                                children:
-                                                    ArabicSearchHelper.highlightMatch(
-                                                      snippet,
-                                                      _searchQuery,
-                                                      TextStyle(
-                                                        backgroundColor: isDark
-                                                            ? const Color(
-                                                                0xFFB88A4A,
-                                                              ).withValues(
-                                                                alpha: 0.45,
-                                                              )
-                                                            : const Color(
-                                                                0xFFFFE082,
-                                                              ).withValues(
-                                                                alpha: 0.8,
-                                                              ),
-                                                        color: isDark
-                                                            ? const Color(
-                                                                0xFFFFF8E1,
-                                                              )
-                                                            : const Color(
-                                                                0xFF4E342E,
-                                                              ),
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                      baseStyle: TextStyle(
-                                                        // Raddid #3: search snippet
-                                                        // is dua text, so it follows
-                                                        // the chosen azkar font.
-                                                        fontFamily:
-                                                            AzkarFontHelper
-                                                                .currentFamily(),
-                                                        fontSize: 12.5.sp,
-                                                        height: 1.4,
-                                                        color: textColor
-                                                            .withValues(
-                                                              alpha: 0.75,
-                                                            ),
-                                                      ),
+                                                children: ArabicSearchHelper.highlightMatch(
+                                                  snippet,
+                                                  _searchQuery,
+                                                  TextStyle(
+                                                    backgroundColor: isDark
+                                                        ? const Color(
+                                                            0xFFB88A4A,
+                                                          ).withValues(
+                                                            alpha: 0.45,
+                                                          )
+                                                        : const Color(
+                                                            0xFFFFE082,
+                                                          ).withValues(
+                                                            alpha: 0.8,
+                                                          ),
+                                                    color: isDark
+                                                        ? const Color(
+                                                            0xFFFFF8E1,
+                                                          )
+                                                        : const Color(
+                                                            0xFF4E342E,
+                                                          ),
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                  baseStyle: TextStyle(
+                                                    // Raddid #3: search snippet
+                                                    // is dua text, so it follows
+                                                    // the chosen azkar font.
+                                                    fontFamily:
+                                                        AzkarFontHelper.currentFamily(),
+                                                    fontSize: 12.5.sp,
+                                                    height: 1.4,
+                                                    color: textColor.withValues(
+                                                      alpha: 0.75,
                                                     ),
+                                                  ),
+                                                ),
                                               ),
                                               maxLines: 3,
                                               overflow: TextOverflow.ellipsis,
@@ -518,9 +515,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   /// numerals. Raddid #4 virtue (الفضل) / meaning (المعنى) are NOT here;
   /// they live in the (i) info sheet, so the detail screen keeps its full
   /// space for the dua text.
-  Widget _buildChapterNumberHeader({
-    required Color cardColor,
-  }) {
+  Widget _buildChapterNumberHeader({required Color cardColor}) {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
@@ -558,8 +553,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   void _showInfoSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : Colors.white;
-    final footnoteColor =
-        isDark ? Colors.grey.shade400 : Colors.grey.shade700;
+    final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final hasVirtue = widget.virtue?.isNotEmpty ?? false;
     final hasMeaning = widget.meaning?.isNotEmpty ?? false;
     showModalBottomSheet(
@@ -628,11 +622,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (hasVirtue) ...[
-                        _buildInfoBlock(
-                          'الفضل',
-                          widget.virtue!,
-                          footnoteColor,
-                        ),
+                        _buildInfoBlock('الفضل', widget.virtue!, footnoteColor),
                         SizedBox(height: 12.h),
                       ],
                       if (hasMeaning)
@@ -652,8 +642,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   width: double.infinity,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      backgroundColor:
-                          const Color(0xFFD0A871).withValues(alpha: 0.1),
+                      backgroundColor: const Color(
+                        0xFFD0A871,
+                      ).withValues(alpha: 0.1),
                       foregroundColor: const Color(0xFFD0A871),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15.r),
@@ -745,10 +736,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
         actions: [
           if (hasInfoSheet)
             IconButton(
-              icon: const Icon(
-                Icons.info_outline,
-                color: Color(0xFF3E2723),
-              ),
+              icon: const Icon(Icons.info_outline, color: Color(0xFF3E2723)),
               onPressed: _showInfoSheet,
             ),
           IconButton(
@@ -778,9 +766,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
         separatorBuilder: (context, index) => SizedBox(height: 15.h),
         itemBuilder: (context, index) {
           if (hasNumberHeader && index == 0) {
-            return _buildChapterNumberHeader(
-              cardColor: cardColor,
-            );
+            return _buildChapterNumberHeader(cardColor: cardColor);
           }
           final i = hasNumberHeader ? index - 1 : index;
           String currentFootnote = "";
@@ -852,12 +838,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 InkWell(
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: widget.texts[i]));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text("تم النسخ"),
-                        duration: Duration(milliseconds: 500),
-                      ),
-                    );
+                    GoldToast.show(context, "تم النسخ");
                   },
                   borderRadius: BorderRadius.circular(20.r),
                   child: Container(

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:gal/gal.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -1180,8 +1181,12 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    GoldToast.show(
+      context,
+      message,
+      variant: message.contains('تعذر') || message.contains('فشل')
+          ? GoldPopupVariant.error
+          : GoldPopupVariant.success,
+    );
   }
 }

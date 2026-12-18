@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -360,19 +361,11 @@ class _AzkarPageState extends State<AzkarPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (data.virtue != null) ...[
-                        _buildZekrMetaBlock(
-                          'الفضل',
-                          data.virtue!,
-                          isDark,
-                        ),
+                        _buildZekrMetaBlock('الفضل', data.virtue!, isDark),
                         SizedBox(height: 14.h),
                       ],
                       if (data.meaning != null) ...[
-                        _buildZekrMetaBlock(
-                          'المعنى',
-                          data.meaning!,
-                          isDark,
-                        ),
+                        _buildZekrMetaBlock('المعنى', data.meaning!, isDark),
                         SizedBox(height: 14.h),
                       ],
                       if (data.source.isNotEmpty) ...[
@@ -1006,9 +999,7 @@ class _AzkarPageState extends State<AzkarPage> {
     // the print-edition dhikr number (Raddid #8) in Arabic numerals.
     final String headerText = data.category.isNotEmpty
         ? data.category
-        : (data.number != null
-              ? 'الذكر رقم ${data.number!.toArabicNums}'
-              : '');
+        : (data.number != null ? 'الذكر رقم ${data.number!.toArabicNums}' : '');
     return Center(
       // إزالة SingleChildScrollView الخارجي لضمان ثبات الكارت في المنتصف واحترام القيود
       child: Padding(
@@ -1102,12 +1093,7 @@ class _AzkarPageState extends State<AzkarPage> {
                           ),
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: data.text));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text("تم النسخ"),
-                                duration: Duration(milliseconds: 500),
-                              ),
-                            );
+                            GoldToast.show(context, "تم النسخ");
                           },
                         ),
                         // Raddid #4: (i) opens the info sheet (virtue +
@@ -1190,14 +1176,10 @@ class _AzkarPageState extends State<AzkarPage> {
 
     // Suggest leaving or show completion
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            "تقبل الله! تم تسجيل الإنجاز ✅",
-            style: TextStyle(fontFamily: AppConsts.expoArabic),
-          ),
-          backgroundColor: _goldColor,
-        ),
+      GoldToast.show(
+        context,
+        "تقبل الله! تم تسجيل الإنجاز ✅",
+        variant: GoldPopupVariant.celebration,
       );
       // Check mounted again before navigation
       Future.delayed(const Duration(seconds: 2), () {
