@@ -389,7 +389,9 @@ class _PageActionBarState extends State<PageActionBar>
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    final gold = isDark
+        ? QuranColors.mushafGoldOnDark
+        : QuranColors.mushafGoldOnLight;
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -435,7 +437,7 @@ class _PageActionBarState extends State<PageActionBar>
                   color: gold.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.photo_filter_rounded,
                   color: gold,
                   size: 22,

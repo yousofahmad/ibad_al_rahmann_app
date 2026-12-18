@@ -277,4 +277,62 @@ void main() {
       expectReadable(theme.dark.primaryColor, Colors.black, 'dark $accent');
     }
   });
+
+  group('decorative Mushaf gold (item 7)', () {
+    test('one gold, two derivatives, readable on every paper', () {
+      for (final paper in QuranColors.paperOptions) {
+        final gold = QuranColors.mushafGold(paper);
+        expectReadable(
+          gold,
+          paper,
+          'mushaf gold on ${QuranColors.paperName(paper)}',
+        );
+        // Hizb-chip text sits on the gold's own 12% tint over the paper.
+        final chipBg = Color.alphaBlend(gold.withValues(alpha: 0.12), paper);
+        expectReadable(
+          gold,
+          chipBg,
+          'hizb chip on ${QuranColors.paperName(paper)}',
+        );
+        // Fehres star sits on the paper card; its number on the gold.
+        expectReadable(gold, QuranColors.paperCard(paper), 'fehres star');
+        expectReadable(QuranColors.onAccent(gold), gold, 'star number');
+      }
+      expect(
+        QuranColors.mushafGold(QuranColors.paperCream),
+        QuranColors.mushafGoldOnLight,
+      );
+      expect(
+        QuranColors.mushafGold(QuranColors.paperNavy),
+        QuranColors.mushafGoldOnDark,
+      );
+      // Dialogs on white / 1E1E1E (reciter picker, quality picker).
+      expectReadable(QuranColors.mushafGoldOnLight, Colors.white, 'gold/white');
+      expectReadable(
+        QuranColors.mushafGoldOnDark,
+        const Color(0xFF1E1E1E),
+        'gold/dark dialog',
+      );
+    });
+
+    test('verse-player gold stays visible on every family accent', () {
+      // The player pill is a bold label + icon on the accent surface;
+      // no gold reaches 4.5:1 there (white itself is 4.52–5.75), so
+      // the floor is the old FFD54F's neighbourhood, ≥2.9:1.
+      for (final accent in [
+        QuranColors.accentBlue,
+        QuranColors.accentRed,
+        QuranColors.accentCyan,
+        QuranColors.accentGreen,
+      ]) {
+        for (final surface in [accent, QuranColors.darkAccent(accent)]) {
+          expect(
+            QuranColors.contrastRatio(QuranColors.mushafGoldOnDark, surface),
+            greaterThanOrEqualTo(2.9),
+            reason: 'player gold on $surface',
+          );
+        }
+      }
+    });
+  });
 }

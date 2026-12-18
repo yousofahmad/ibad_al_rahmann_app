@@ -21,6 +21,32 @@ abstract final class QuranColors {
   /// Minimum WCAG contrast for body text.
   static const double minimumTextContrast = 4.5;
 
+  // ── Decorative gold inside the Mushaf (item 7, Yousef 2026-12-18) ──
+  // One gold family for every small decorative gold inside the reader
+  // (hizb chip, fehres stars, verse player, selected-page star,
+  // reciter/quality dialogs, wird progress) — the old five shades
+  // (D0A871 / FFD54F / D4AF37+B8860B / amber) are gone from the
+  // Mushaf. A single hex cannot read on both paper sides (≥4.5:1 on
+  // parchment needs luminance ≤0.13, on navy ≥0.23), so the one gold
+  // has two documented derivatives of the same hue (~42°), picked by
+  // paper side via [mushafGold]. Measured contrast:
+  //   onLight 6E5518 — ivory 6.38, cream 6.70, parchment 5.49,
+  //     white 7.06; hizb-chip text on its 12% tint over parchment
+  //     4.67 (the old D0A871 chip was 1.72–2.09 on light papers).
+  //   onDark F0CD7E — black 13.74, warm dark 11.91, navy 10.84;
+  //     on the verse player's accent surface 2.96–3.76 (bold label +
+  //     icon, close to the old FFD54F's 3.21–4.07).
+  // Functional colours are NOT this gold and stay untouched:
+  // recitation highlight E5A93C, tajweed colours, warning amber.
+  static const mushafGoldOnLight = Color(0xFF6E5518);
+  static const mushafGoldOnDark = Color(0xFFF0CD7E);
+
+  /// The decorative Mushaf gold for [paper]'s side. Surfaces that sit
+  /// on a dark accent instead of paper (verse player, active fehres
+  /// card) use [mushafGoldOnDark] directly.
+  static Color mushafGold(Color? paper) =>
+      isLightPaper(paper) ? mushafGoldOnLight : mushafGoldOnDark;
+
   // ── Paper palette ───────────────────────────────────────────────────────
   // The exact options offered by the Mushaf paper picker
   // (`PageActionBar.showColorPalette` in single_tap_menu.dart), plus the

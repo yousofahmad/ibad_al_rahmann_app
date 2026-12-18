@@ -13,6 +13,8 @@ import 'package:ibad_al_rahmann/core/theme/app_assets.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class QuranPagesList extends StatefulWidget {
   const QuranPagesList({super.key});
@@ -45,6 +47,7 @@ class _QuranPagesListState extends State<QuranPagesList> {
           itemBuilder: (context, index) {
             // We use the state's currentPage for visual selection to keep it reactive
             final isSelected = index == state.currentPage;
+            final gold = QuranColors.mushafGold(mushafPaperColorOf(context));
 
             return Center(
               child: GestureDetector(
@@ -87,8 +90,8 @@ class _QuranPagesListState extends State<QuranPagesList> {
                               AppAssets.svgsStar,
                               width: context.isTablet ? 20.w : 40.w,
                               height: context.isTablet ? 20.w : 40.w,
-                              colorFilter: const ColorFilter.mode(
-                                Color(0xFFD0A871),
+                              colorFilter: ColorFilter.mode(
+                                gold,
                                 BlendMode.srcIn,
                               ),
                             ),
@@ -100,7 +103,7 @@ class _QuranPagesListState extends State<QuranPagesList> {
                         style: AppStyles.style14u.copyWith(
                           fontSize: isSelected ? 14.sp : 12.sp,
                           color: isSelected
-                              ? const Color(0xFF3E2723)
+                              ? QuranColors.onAccent(gold)
                               : Theme.of(context).textTheme.bodyMedium?.color
                                         ?.withValues(alpha: 0.6) ??
                                     Colors.grey,

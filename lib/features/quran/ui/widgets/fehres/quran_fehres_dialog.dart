@@ -676,6 +676,9 @@ class _RubCard extends StatelessWidget {
             child: _RubMarker(
               entry: entry,
               primary: isActive ? activeTextColor : primary,
+              gold: isActive
+                  ? QuranColors.mushafGoldOnDark
+                  : QuranColors.mushafGold(paperColor),
               quarterLabel: quarterLabel,
             ),
           ),
@@ -845,19 +848,21 @@ class _IslamicStarPainter extends CustomPainter {
 class _RubMarker extends StatelessWidget {
   final _RubEntry entry;
   final Color primary;
+  final Color gold;
   final String quarterLabel;
 
   const _RubMarker({
     required this.entry,
     required this.primary,
+    required this.gold,
     required this.quarterLabel,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Gold kept pending Yousef item-7 decision (2026-12-18).
-    const Color starPrimary = Color(0xFFD4AF37);
-    const Color starSecondary = Color(0xFFB8860B);
+    // One Mushaf gold (item 7): outline and fill are the same shade.
+    final Color starPrimary = gold;
+    final Color starSecondary = gold;
 
     final size = entry.isHizbStart ? 34.0 : 26.0;
 
@@ -1080,6 +1085,9 @@ class _HizbCard extends StatelessWidget {
           _HizbMarker(
             hizbNum: entry.hizbIndex + 1,
             primary: isActive ? activeTextColor : primary,
+            gold: isActive
+                ? QuranColors.mushafGoldOnDark
+                : QuranColors.mushafGold(paperColor),
             label: hizbLabel,
           ),
           const SizedBox(width: 12),
@@ -1136,19 +1144,21 @@ class _HizbCard extends StatelessWidget {
 class _HizbMarker extends StatelessWidget {
   final int hizbNum;
   final Color primary;
+  final Color gold;
   final String label;
 
   const _HizbMarker({
     required this.hizbNum,
     required this.primary,
+    required this.gold,
     required this.label,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Gold kept pending Yousef item-7 decision (2026-12-18).
-    const Color starPrimary = Color(0xFFD4AF37);
-    const Color starSecondary = Color(0xFFB8860B);
+    // One Mushaf gold (item 7): outline and fill are the same shade.
+    final Color starPrimary = gold;
+    final Color starSecondary = gold;
 
     return Column(
       mainAxisSize: MainAxisSize.min,

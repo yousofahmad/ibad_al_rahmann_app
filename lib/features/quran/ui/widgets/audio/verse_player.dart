@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/audio/reciter_dropdown.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -96,12 +97,12 @@ class PortraitVersePlayer extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
                   decoration: BoxDecoration(
                     color: cubit.autoPlayNext
-                        ? const Color(0xFFFFD54F).withValues(alpha: 0.25)
+                        ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
                         : Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
                       color: cubit.autoPlayNext
-                          ? const Color(0xFFFFD54F)
+                          ? QuranColors.mushafGoldOnDark
                           : Colors.white.withValues(alpha: 0.3),
                       width: 1,
                     ),
@@ -115,7 +116,7 @@ class PortraitVersePlayer extends StatelessWidget {
                             : Icons.looks_one_rounded,
                         size: 13.sp,
                         color: cubit.autoPlayNext
-                            ? const Color(0xFFFFD54F)
+                            ? QuranColors.mushafGoldOnDark
                             : Colors.white,
                       ),
                       SizedBox(width: 3.w),
@@ -126,7 +127,7 @@ class PortraitVersePlayer extends StatelessWidget {
                           fontSize: 10.5.sp,
                           fontWeight: FontWeight.bold,
                           color: cubit.autoPlayNext
-                              ? const Color(0xFFFFD54F)
+                              ? QuranColors.mushafGoldOnDark
                               : Colors.white,
                         ),
                       ),
@@ -148,12 +149,12 @@ class PortraitVersePlayer extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: cubit.isHighlightWordByWord
-                          ? const Color(0xFFFFD54F).withValues(alpha: 0.25)
+                          ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
                           : Colors.white.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
                         color: cubit.isHighlightWordByWord
-                            ? const Color(0xFFFFD54F)
+                            ? QuranColors.mushafGoldOnDark
                             : Colors.white.withValues(alpha: 0.3),
                         width: 1,
                       ),
@@ -167,7 +168,7 @@ class PortraitVersePlayer extends StatelessWidget {
                               : Icons.auto_stories_rounded,
                           size: 13.sp,
                           color: cubit.isHighlightWordByWord
-                              ? const Color(0xFFFFD54F)
+                              ? QuranColors.mushafGoldOnDark
                               : Colors.white,
                         ),
                         SizedBox(width: 3.w),
@@ -178,7 +179,7 @@ class PortraitVersePlayer extends StatelessWidget {
                             fontSize: 10.5.sp,
                             fontWeight: FontWeight.bold,
                             color: cubit.isHighlightWordByWord
-                                ? const Color(0xFFFFD54F)
+                                ? QuranColors.mushafGoldOnDark
                                 : Colors.white,
                           ),
                         ),
@@ -226,7 +227,7 @@ class PortraitVersePlayer extends StatelessWidget {
                       : Icons.repeat_rounded,
                   size: 18.sp,
                   color: cubit.isLooping
-                      ? const Color(0xFFFFD54F)
+                      ? QuranColors.mushafGoldOnDark
                       : Colors.white.withValues(alpha: 0.7),
                 ),
                 tooltip: cubit.isLooping
@@ -338,12 +339,12 @@ class LandscapeVersePlayer extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: cubit.autoPlayNext
-                    ? const Color(0xFFFFD54F).withValues(alpha: 0.25)
+                    ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
                     : Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
                   color: cubit.autoPlayNext
-                      ? const Color(0xFFFFD54F)
+                      ? QuranColors.mushafGoldOnDark
                       : Colors.white.withValues(alpha: 0.3),
                 ),
               ),
@@ -356,7 +357,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                         : Icons.looks_one_rounded,
                     size: 13.sp,
                     color: cubit.autoPlayNext
-                        ? const Color(0xFFFFD54F)
+                        ? QuranColors.mushafGoldOnDark
                         : Colors.white,
                   ),
                   SizedBox(width: 3.w),
@@ -367,7 +368,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.bold,
                       color: cubit.autoPlayNext
-                          ? const Color(0xFFFFD54F)
+                          ? QuranColors.mushafGoldOnDark
                           : Colors.white,
                     ),
                   ),
@@ -385,12 +386,12 @@ class LandscapeVersePlayer extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
                 decoration: BoxDecoration(
                   color: cubit.isHighlightWordByWord
-                      ? const Color(0xFFFFD54F).withValues(alpha: 0.25)
+                      ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
                       : Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: cubit.isHighlightWordByWord
-                        ? const Color(0xFFFFD54F)
+                        ? QuranColors.mushafGoldOnDark
                         : Colors.white.withValues(alpha: 0.3),
                   ),
                 ),
@@ -403,7 +404,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                           : Icons.auto_stories_rounded,
                       size: 13.sp,
                       color: cubit.isHighlightWordByWord
-                          ? const Color(0xFFFFD54F)
+                          ? QuranColors.mushafGoldOnDark
                           : Colors.white,
                     ),
                     SizedBox(width: 3.w),
@@ -414,7 +415,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                         fontSize: 10.5.sp,
                         fontWeight: FontWeight.bold,
                         color: cubit.isHighlightWordByWord
-                            ? const Color(0xFFFFD54F)
+                            ? QuranColors.mushafGoldOnDark
                             : Colors.white,
                       ),
                     ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 
 class ReciterDropdown extends StatelessWidget {
@@ -72,7 +75,9 @@ class ReciterDropdown extends StatelessWidget {
                 final isDark = Theme.of(context).brightness == Brightness.dark;
                 final sheetBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
                 final textColor = isDark ? Colors.white : Colors.black87;
-                const gold = Color(0xFFD0A871);
+                final gold = isDark
+                    ? QuranColors.mushafGoldOnDark
+                    : QuranColors.mushafGoldOnLight;
 
                 final filteredReciters = ReciterDropdown.filterReciters(
                   reciters: allReciters,

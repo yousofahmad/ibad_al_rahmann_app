@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart'; // For Ticker
@@ -12,6 +14,7 @@ import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/theme/quran_theme_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/repo/quran_repo.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/single_tap_menu.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 import 'package:ibad_al_rahmann/features/wird/data/wird_model.dart';
@@ -753,7 +756,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                                         .withAlpha(20),
                                                     valueColor:
                                                         const AlwaysStoppedAnimation(
-                                                          Color(0xFFD0A871),
+                                                          QuranColors
+                                                              .mushafGoldOnDark,
                                                         ),
                                                     minHeight: 6,
                                                   ),
@@ -989,8 +993,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                       ? (_currentIndex / (_itemCount - 1))
                                       : 1.0,
                                   backgroundColor: Colors.transparent,
-                                  valueColor: const AlwaysStoppedAnimation(
-                                    Color(0xFFD0A871),
+                                  valueColor: AlwaysStoppedAnimation(
+                                    QuranColors.mushafGold(bgColor),
                                   ),
                                   minHeight: 4,
                                 ),

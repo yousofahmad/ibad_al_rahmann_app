@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:quran/quran.dart';
@@ -25,6 +27,7 @@ import '../../../../../core/helpers/mushaf_format_repository.dart';
 import '../../../../../core/helpers/mushaf_pagination.dart';
 import '../components/ayah_marker_widget.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
 
@@ -584,9 +587,9 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFD0A871,
-                                  ).withValues(alpha: 0.18),
+                                  color: QuranColors.mushafGold(
+                                    effectivePaperColor,
+                                  ).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -596,7 +599,9 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
-                                    color: const Color(0xFFD0A871),
+                                    color: QuranColors.mushafGold(
+                                      effectivePaperColor,
+                                    ),
                                     fontSize: isTablet ? 12 : 9.5,
                                     height: 1.1,
                                   ),

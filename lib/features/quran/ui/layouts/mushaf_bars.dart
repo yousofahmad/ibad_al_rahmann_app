@@ -18,6 +18,7 @@ import 'package:ibad_al_rahmann/features/quran/ui/quran_hizb_data.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/bookmark_widget/bookmarks_dialog.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/fehres/quran_fehres_dialog.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/mushaf_settings_panel.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/search/mobile_quran_search_widget.dart';
 
 /// Shared, parameterised Mushaf bars (phone + tablet, min layout).
@@ -288,6 +289,7 @@ class MinQuranBottomSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final contentColor = mushafBarContentColor(context);
+    final gold = QuranColors.mushafGold(mushafPaperColorOf(context));
     final row = Row(
       mainAxisSize: params.rowMainAxisSizeMin
           ? MainAxisSize.min
@@ -330,13 +332,11 @@ class MinQuranBottomSection extends StatelessWidget {
                     vertical: params.chipVerticalPadding!.resolve(),
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.18),
+                    color: gold.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(
                       params.chipRadius!.resolve(),
                     ),
-                    border: Border.all(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.3),
-                    ),
+                    border: Border.all(color: gold.withValues(alpha: 0.35)),
                   ),
                   child: Text(
                     hizbLabel,
@@ -344,7 +344,7 @@ class MinQuranBottomSection extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: params.chipFontSize!.resolve(),
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFFD0A871),
+                      color: gold,
                     ),
                   ),
                 ),
