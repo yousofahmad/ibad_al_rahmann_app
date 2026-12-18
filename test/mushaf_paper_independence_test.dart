@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// CRITICAL rule (Yousef 2026-12-18): main Mushaf, wird Mushaf and
 /// Kahf paper colours are fully independent — changing one must
-/// never affect the others. Papers are 3 light (light mode) + 3
+/// never affect the others. Papers are 4 light (light mode) + 3
 /// dark (dark mode).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,8 +18,8 @@ void main() {
     await CacheHelper.init();
   });
 
-  test('palette is 3 light + 3 dark, classified correctly', () {
-    expect(QuranColors.lightPapers, hasLength(3));
+  test('palette is 4 light + 3 dark, classified correctly', () {
+    expect(QuranColors.lightPapers, hasLength(4));
     expect(QuranColors.darkPapers, hasLength(3));
     for (final p in QuranColors.lightPapers) {
       expect(QuranColors.isLightPaper(p), isTrue, reason: '$p');
@@ -40,7 +40,7 @@ void main() {
   test('legacy papers normalize preserving light/dark intent', () {
     expect(
       QuranColors.normalizePaper(const Color(0xFFFFFFFF)),
-      QuranColors.paperIvory,
+      QuranColors.paperWhite,
     );
     expect(
       QuranColors.normalizePaper(const Color(0xFFF5F5DC)),

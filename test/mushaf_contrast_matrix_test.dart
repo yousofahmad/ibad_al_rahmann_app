@@ -11,8 +11,9 @@ import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 /// light/dark must keep its text readable.
 ///
 /// Paper options are the exact picker values from
-/// `PageActionBar.showColorPalette`: 3 light (ivory FAF3E3, cream
-/// FFF9E5 default, parchment F2E2B8) + 3 dark (black, warm dark
+/// `PageActionBar.showColorPalette`: 4 light (pure white FFFFFF,
+/// ivory FAF3E3, cream FFF9E5 default, parchment F2E2B8) + 3 dark
+/// (black, warm dark
 /// 1C1409, navy 001F3F). Light paper = light mode, dark = dark.
 void main() {
   const minimum = QuranColors.minimumTextContrast;
@@ -28,6 +29,7 @@ void main() {
   group('paper palette', () {
     test('options are the real picker papers, cream is the default', () {
       expect(QuranColors.lightPapers, const [
+        Color(0xFFFFFFFF),
         Color(0xFFFAF3E3),
         Color(0xFFFFF9E5),
         Color(0xFFF2E2B8),
@@ -38,6 +40,7 @@ void main() {
         Color(0xFF001F3F),
       ]);
       expect(QuranColors.paperOptions, const [
+        Color(0xFFFFFFFF),
         Color(0xFFFAF3E3),
         Color(0xFFFFF9E5),
         Color(0xFFF2E2B8),
@@ -49,6 +52,7 @@ void main() {
     });
 
     test('one threshold classifies every paper', () {
+      expect(QuranColors.isLightPaper(QuranColors.paperWhite), isTrue);
       expect(QuranColors.isLightPaper(QuranColors.paperIvory), isTrue);
       expect(QuranColors.isLightPaper(QuranColors.paperCream), isTrue);
       expect(QuranColors.isLightPaper(QuranColors.paperParchment), isTrue);

@@ -181,7 +181,7 @@ class PageActionBar extends StatefulWidget {
                                   ),
                                 ),
                               ),
-                              // Paper colours: 3 light (light mode) +
+                              // Paper colours: 4 light (light mode) +
                               // 3 dark (dark mode), clearly grouped.
                               for (final group in [
                                 ('فاتح', QuranColors.lightPapers),

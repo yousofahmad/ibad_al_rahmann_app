@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 /// Two independent systems:
 ///   • [accentColor] – the Mushaf primary color (blue/red/cyan/green/custom;
 ///     gold belongs to the app theme and is deliberately not a Mushaf option)
-///   • [paperColor]  – the page background (3 light + 3 dark papers)
+///   • [paperColor]  – the page background (4 light + 3 dark papers)
 abstract final class QuranColors {
   // ── Accent palette ──────────────────────────────────────────────────────
   static const accentBlue = Color(0xFF1565C0);
@@ -56,10 +56,13 @@ abstract final class QuranColors {
   // Light papers = light mode, dark papers = dark mode (Yousef
   // 2026-12-18: «كانو متقسمين الوان غامقة وفاتحة، الفاتح لايت
   // والغامق دارك... هما تلاتة فاتح وتلاتة غامق»). Light options are
-  // warm/comfortable for readers used to the yellow mushaf page —
-  // no glaring pure white. Measured black-text contrast: ivory
-  // 19.0:1, cream 19.9:1, parchment 16.4:1; white text on darks:
+  // warm/comfortable for readers used to the yellow mushaf page,
+  // plus pure white restored at Yousef's request («فين الابيض
+  // الناصع», 2026-12-18). Measured black-text contrast: white
+  // 21:1, ivory 19.0:1, cream 19.9:1, parchment 16.4:1; white
+  // text on darks:
   // black 21:1, warm dark 18.2:1, navy 16.6:1.
+  static const paperWhite = Color(0xFFFFFFFF); // أبيض ناصع
   static const paperIvory = Color(0xFFFAF3E3); // عاجي
   static const paperCream = Color(0xFFFFF9E5); // كريمي (default)
   static const paperParchment = Color(0xFFF2E2B8); // رقّي أصفر مريح
@@ -70,8 +73,13 @@ abstract final class QuranColors {
   /// Paper used when nothing is saved yet (QuranCubit's fallback).
   static const defaultPaper = paperCream;
 
-  /// The 3 light papers (light mode), in picker order.
-  static const lightPapers = <Color>[paperIvory, paperCream, paperParchment];
+  /// The 4 light papers (light mode), in picker order.
+  static const lightPapers = <Color>[
+    paperWhite,
+    paperIvory,
+    paperCream,
+    paperParchment,
+  ];
 
   /// The 3 dark papers (dark mode), in picker order.
   static const darkPapers = <Color>[paperBlack, paperWarmDark, paperNavy];
@@ -81,6 +89,7 @@ abstract final class QuranColors {
 
   /// Arabic picker label for a paper colour.
   static String paperName(Color paper) => switch (paper.toARGB32()) {
+    0xFFFFFFFF => 'أبيض ناصع',
     0xFFFAF3E3 => 'عاجي',
     0xFFFFF9E5 => 'كريمي',
     0xFFF2E2B8 => 'رقّي',
@@ -91,11 +100,11 @@ abstract final class QuranColors {
   };
 
   /// Maps a paper saved by an older palette to its closest current
-  /// option, preserving light/dark intent per surface: pure white →
-  /// ivory, antique → parchment, neutral dark grey → warm dark.
+  /// option, preserving light/dark intent per surface: antique →
+  /// parchment, neutral dark grey → warm dark. Pure white is a
+  /// current option again, so it passes through unchanged.
   /// Current and custom colours pass through unchanged.
   static Color normalizePaper(Color paper) => switch (paper.toARGB32()) {
-    0xFFFFFFFF => paperIvory,
     0xFFF5F5DC => paperParchment,
     0xFF1E1E1E => paperWarmDark,
     _ => paper,
