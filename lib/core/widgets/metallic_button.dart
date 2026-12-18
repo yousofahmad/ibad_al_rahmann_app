@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// Metallic gold button recipe measured from the Laz2a website's live
 /// CSS (`.btn-metallic-gold`), approved by Yousef 2026-12-17
@@ -264,76 +265,81 @@ class _MetallicButtonState extends State<MetallicButton> {
           maxWidth: _finite(fixedSize?.width) ?? double.infinity,
           maxHeight: _finite(fixedSize?.height) ?? double.infinity,
         ),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          decoration: decoration,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: widget.onPressed,
-              onLongPress: widget.onLongPress,
-              onTapDown: enabled ? (_) => _setPressed(true) : null,
-              onTapUp: enabled ? (_) => _setPressed(false) : null,
-              onTapCancel: enabled ? () => _setPressed(false) : null,
-              focusNode: widget.focusNode,
-              autofocus: widget.autofocus,
-              borderRadius: radius.resolve(Directionality.of(context)),
-              splashColor: MetallicGold.onGold.withValues(alpha: 0.14),
-              highlightColor: Colors.black.withValues(alpha: 0.06),
-              // alignment: center is load-bearing — Stack defaults
-              // to topStart, which pinned the shrink-wrapped label
-              // to the right edge in RTL whenever the button was
-              // wider than its label (Yousef 2026-12-17).
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Inset top highlight (Laz2a: inset 0 1px 2px
-                  // rgba(255,255,255,.6)).
-                  if (enabled)
-                    PositionedDirectional(
-                      start: 10,
-                      end: 10,
-                      top: 1,
-                      child: Container(
-                        height: 1.5,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0),
-                              Colors.white.withValues(alpha: 0.6),
-                              Colors.white.withValues(alpha: 0),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    padding: _centredPadding(
-                      padding,
-                      Directionality.of(context),
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      // One line, always: shrink to fit a narrow
-                      // button instead of wrapping the label.
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: DefaultTextStyle.merge(
-                          style: textStyle,
-                          child: IconTheme.merge(
-                            data: IconThemeData(
-                              color: textStyle.color,
-                              size: 20,
+        child: PressAnimation(
+          enabled: enabled,
+          borderRadius: radius.resolve(Directionality.of(context)),
+          glowColor: MetallicGold.border,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            decoration: decoration,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: widget.onPressed,
+                onLongPress: widget.onLongPress,
+                onTapDown: enabled ? (_) => _setPressed(true) : null,
+                onTapUp: enabled ? (_) => _setPressed(false) : null,
+                onTapCancel: enabled ? () => _setPressed(false) : null,
+                focusNode: widget.focusNode,
+                autofocus: widget.autofocus,
+                borderRadius: radius.resolve(Directionality.of(context)),
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                // alignment: center is load-bearing — Stack defaults
+                // to topStart, which pinned the shrink-wrapped label
+                // to the right edge in RTL whenever the button was
+                // wider than its label (Yousef 2026-12-17).
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Inset top highlight (Laz2a: inset 0 1px 2px
+                    // rgba(255,255,255,.6)).
+                    if (enabled)
+                      PositionedDirectional(
+                        start: 10,
+                        end: 10,
+                        top: 1,
+                        child: Container(
+                          height: 1.5,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.white.withValues(alpha: 0),
+                                Colors.white.withValues(alpha: 0.6),
+                                Colors.white.withValues(alpha: 0),
+                              ],
                             ),
-                            child: content,
+                            borderRadius: BorderRadius.circular(1),
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: _centredPadding(
+                        padding,
+                        Directionality.of(context),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        // One line, always: shrink to fit a narrow
+                        // button instead of wrapping the label.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: DefaultTextStyle.merge(
+                            style: textStyle,
+                            child: IconTheme.merge(
+                              data: IconThemeData(
+                                color: textStyle.color,
+                                size: 20,
+                              ),
+                              child: content,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -414,43 +420,53 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
           maxWidth: _finite(fixedSize?.width) ?? double.infinity,
           maxHeight: _finite(fixedSize?.height) ?? double.infinity,
         ),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.all(1.5),
-          decoration: BoxDecoration(
-            gradient: enabled ? MetallicGold.frameGradient : null,
-            color: enabled ? null : MetallicGold.border.withValues(alpha: 0.35),
-            borderRadius: radius,
-            boxShadow: enabled && _pressed
-                ? const [BoxShadow(color: MetallicGold.glow, blurRadius: 16)]
-                : null,
-          ),
-          child: Material(
-            color: dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
-            borderRadius: radius,
-            child: InkWell(
-              onTap: widget.onPressed,
-              onTapDown: enabled
-                  ? (_) => setState(() => _pressed = true)
+        child: PressAnimation(
+          enabled: enabled,
+          borderRadius: radius.resolve(Directionality.of(context)),
+          glowColor: MetallicGold.border,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.all(1.5),
+            decoration: BoxDecoration(
+              gradient: enabled ? MetallicGold.frameGradient : null,
+              color: enabled
+                  ? null
+                  : MetallicGold.border.withValues(alpha: 0.35),
+              borderRadius: radius,
+              boxShadow: enabled && _pressed
+                  ? const [BoxShadow(color: MetallicGold.glow, blurRadius: 16)]
                   : null,
-              onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-              onTapCancel: enabled
-                  ? () => setState(() => _pressed = false)
-                  : null,
-              borderRadius: radius.resolve(Directionality.of(context)),
-              splashColor: MetallicGold.border.withValues(alpha: 0.18),
-              child: Padding(
-                padding: _centredPadding(padding, Directionality.of(context)),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: DefaultTextStyle.merge(
-                      style: textStyle,
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: fg, size: 20),
-                        child: content,
+            ),
+            child: Material(
+              color: dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
+              borderRadius: radius,
+              child: InkWell(
+                onTap: widget.onPressed,
+                onTapDown: enabled
+                    ? (_) => setState(() => _pressed = true)
+                    : null,
+                onTapUp: enabled
+                    ? (_) => setState(() => _pressed = false)
+                    : null,
+                onTapCancel: enabled
+                    ? () => setState(() => _pressed = false)
+                    : null,
+                borderRadius: radius.resolve(Directionality.of(context)),
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: Padding(
+                  padding: _centredPadding(padding, Directionality.of(context)),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: DefaultTextStyle.merge(
+                        style: textStyle,
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: fg, size: 20),
+                          child: content,
+                        ),
                       ),
                     ),
                   ),
@@ -550,43 +566,49 @@ class MetallicChip extends StatelessWidget {
       enabled: enabled,
       child: Opacity(
         opacity: enabled ? 1 : 0.55,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.fastOutSlowIn,
-          constraints: const BoxConstraints(minHeight: 36),
-          decoration: BoxDecoration(
-            gradient: selected ? MetallicGold.gradient() : null,
-            color: selected
-                ? null
-                : (dark ? Colors.black : const Color(0xFFFFF9EC)),
-            borderRadius: radius,
-            border: Border.all(
+        child: PressAnimation(
+          enabled: enabled,
+          borderRadius: radius.resolve(Directionality.of(context)),
+          glowColor: MetallicGold.border,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.fastOutSlowIn,
+            constraints: const BoxConstraints(minHeight: 36),
+            decoration: BoxDecoration(
+              gradient: selected ? MetallicGold.gradient() : null,
               color: selected
-                  ? MetallicGold.border
-                  : (dark ? MetallicGold.brightGold : MetallicGold.border),
-              width: 1.2,
+                  ? null
+                  : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+              borderRadius: radius,
+              border: Border.all(
+                color: selected
+                    ? MetallicGold.border
+                    : (dark ? MetallicGold.brightGold : MetallicGold.border),
+                width: 1.2,
+              ),
             ),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: enabled ? () => onSelected!(!selected) : null,
-              borderRadius: radius.resolve(Directionality.of(context)),
-              splashColor: MetallicGold.border.withValues(alpha: 0.25),
-              child: Padding(
-                padding:
-                    padding ??
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: DefaultTextStyle.merge(
-                      style: style,
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: fg, size: 20),
-                        child: content,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: enabled ? () => onSelected!(!selected) : null,
+                borderRadius: radius.resolve(Directionality.of(context)),
+                splashColor: Colors.transparent,
+                highlightColor: Colors.transparent,
+                child: Padding(
+                  padding:
+                      padding ??
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: DefaultTextStyle.merge(
+                        style: style,
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: fg, size: 20),
+                          child: content,
+                        ),
                       ),
                     ),
                   ),
@@ -665,51 +687,61 @@ class MetallicSegmentedButton<T> extends StatelessWidget {
       button: true,
       selected: isSelected,
       enabled: enabled && segment.enabled,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.fastOutSlowIn,
-        constraints: const BoxConstraints(minHeight: 48),
-        decoration: BoxDecoration(
-          gradient: isSelected ? MetallicGold.gradient() : null,
-          color: isSelected
-              ? null
-              : (dark ? Colors.black : const Color(0xFFFFF9EC)),
-          borderRadius: radius,
-          border: Border.all(
-            color: dark ? MetallicGold.brightGold : MetallicGold.border,
-            width: 1.2,
+      child: PressAnimation(
+        enabled: enabled && segment.enabled,
+        borderRadius: radius.resolve(Directionality.of(context)),
+        glowColor: MetallicGold.border,
+        pressedScale: 0.98,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.fastOutSlowIn,
+          constraints: const BoxConstraints(minHeight: 48),
+          decoration: BoxDecoration(
+            gradient: isSelected ? MetallicGold.gradient() : null,
+            color: isSelected
+                ? null
+                : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+            borderRadius: radius,
+            border: Border.all(
+              color: dark ? MetallicGold.brightGold : MetallicGold.border,
+              width: 1.2,
+            ),
           ),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: enabled && segment.enabled
-                ? () => onSelectionChanged!({segment.value})
-                : null,
-            borderRadius: radius.resolve(Directionality.of(context)),
-            splashColor: MetallicGold.border.withValues(alpha: 0.25),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: DefaultTextStyle.merge(
-                    style: style,
-                    child: IconTheme.merge(
-                      data: IconThemeData(color: fg, size: 18),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (segment.icon != null) ...[
-                            segment.icon!,
-                            const SizedBox(width: 6),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: enabled && segment.enabled
+                  ? () => onSelectionChanged!({segment.value})
+                  : null,
+              borderRadius: radius.resolve(Directionality.of(context)),
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: DefaultTextStyle.merge(
+                      style: style,
+                      child: IconTheme.merge(
+                        data: IconThemeData(color: fg, size: 18),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (segment.icon != null) ...[
+                              segment.icon!,
+                              const SizedBox(width: 6),
+                            ],
+                            if (segment.label != null)
+                              oneLineLabel(segment.label!, fg),
                           ],
-                          if (segment.label != null)
-                            oneLineLabel(segment.label!, fg),
-                        ],
+                        ),
                       ),
                     ),
                   ),

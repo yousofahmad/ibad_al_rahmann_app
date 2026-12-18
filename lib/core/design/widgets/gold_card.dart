@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// Bright metallic-gold card frame + warm inner glow (Yousef approved
 /// the preview 2026-12-17, asking for the dark inner glow BRIGHTER —
@@ -153,11 +154,16 @@ class GoldCard extends StatelessWidget {
     if (onTap != null) {
       content = Material(
         color: Colors.transparent,
-        child: InkWell(onTap: onTap, child: content),
+        child: InkWell(
+          onTap: onTap,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          child: content,
+        ),
       );
     }
 
-    return Container(
+    final card = Container(
       margin: margin,
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -181,6 +187,14 @@ class GoldCard extends StatelessWidget {
       ),
       padding: const EdgeInsets.all(GoldCardStyle.frameWidth),
       child: ClipRRect(borderRadius: innerRadius, child: content),
+    );
+    if (onTap == null) return card;
+    return PressAnimation(
+      borderRadius: radius,
+      glowColor: const Color(0xFFD9B96A),
+      pressedScale: 0.985,
+      haptic: false,
+      child: card,
     );
   }
 }

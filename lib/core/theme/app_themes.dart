@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'app_styles.dart';
@@ -156,6 +157,7 @@ class AppThemes {
 
   // Standard App Themes (Gold - The Core Identity)
   static final goldLight = ThemeData(
+    splashFactory: const SheenSplashFactory(),
     useMaterial3: true,
     brightness: Brightness.light,
     scaffoldBackgroundColor: const Color(0xFFF8F9FA),
@@ -278,6 +280,7 @@ class AppThemes {
   );
 
   static final goldDark = ThemeData(
+    splashFactory: const SheenSplashFactory(),
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.black,
@@ -616,6 +619,7 @@ class AppThemes {
       );
 
       return ThemeData(
+        splashFactory: const SheenSplashFactory(),
         useMaterial3: true,
         brightness: brightness,
         scaffoldBackgroundColor: scaffold,

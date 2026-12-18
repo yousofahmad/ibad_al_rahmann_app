@@ -35,6 +35,7 @@ import '../features/wird/bloc/khatma_cubit.dart';
 import '../services/daily_tracker_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_bottom_nav.dart';
 
 class HomeScreen extends StatefulWidget {
   final int initialIndex;
@@ -955,77 +956,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       // Wrap the body or use Scaffold properties carefully to avoid layout errors
       body: bottomScreens[_currentIndex],
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFD0A871),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 20.r,
-              offset: Offset(0, -5.h),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
-          child: BottomNavigationBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: Colors.black,
-            unselectedItemColor: Colors.white.withValues(alpha: 0.8),
-            selectedFontSize: 12.sp,
-            unselectedFontSize: 12.sp,
-            selectedLabelStyle: TextStyle(
-              fontFamily: 'Cairo',
-              fontWeight: FontWeight.bold,
-              fontSize: 12.sp,
-            ),
-            unselectedLabelStyle: TextStyle(
-              fontFamily: 'Cairo',
-              fontWeight: FontWeight.normal,
-              fontSize: 12.sp,
-            ),
-            currentIndex: _currentIndex,
-            onTap: (index) async {
-              setState(() {
-                _currentIndex = index;
-                if (index == 0) _loadPrayerTimes();
-              });
-              final prefs = CacheHelper.prefs;
-              await prefs.setInt('last_home_tab_index', index);
-            },
-            items: const [
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.house),
-                label: "الرئيسية",
-              ),
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.clock),
-                label: "مواقيت",
-              ),
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.bookOpen),
-                label: "الورد اليومي",
-              ),
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.compass),
-                activeIcon: FaIcon(FontAwesomeIcons.solidCompass),
-                label: "القبلة",
-              ),
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.moon),
-                activeIcon: FaIcon(FontAwesomeIcons.solidMoon),
-                label: "رمضان",
-              ),
-              BottomNavigationBarItem(
-                icon: FaIcon(FontAwesomeIcons.ellipsis),
-                label: "المزيد",
-              ),
-            ],
+      bottomNavigationBar: GoldBottomNav(
+        currentIndex: _currentIndex,
+        onTap: (index) async {
+          setState(() {
+            _currentIndex = index;
+            if (index == 0) _loadPrayerTimes();
+          });
+          final prefs = CacheHelper.prefs;
+          await prefs.setInt('last_home_tab_index', index);
+        },
+        items: const [
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.house),
+            label: "الرئيسية",
           ),
-        ),
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.clock),
+            label: "مواقيت",
+          ),
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.bookOpen),
+            label: "الورد اليومي",
+          ),
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.compass),
+            activeIcon: FaIcon(FontAwesomeIcons.solidCompass),
+            label: "القبلة",
+          ),
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.moon),
+            activeIcon: FaIcon(FontAwesomeIcons.solidMoon),
+            label: "رمضان",
+          ),
+          GoldBottomNavItem(
+            icon: FaIcon(FontAwesomeIcons.ellipsis),
+            label: "المزيد",
+          ),
+        ],
       ),
     );
   }

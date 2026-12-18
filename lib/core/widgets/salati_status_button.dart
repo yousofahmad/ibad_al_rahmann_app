@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// صلاتي status buttons with a polished shape (Yousef 2026-12-18:
 /// «زراير صلاتي حتى اللي مش دهبي ادي الزرار الأخضر والأحمر شكل
@@ -77,81 +78,90 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
     final radius = BorderRadius.circular(18);
     return Opacity(
       opacity: enabled ? 1 : 0.55,
-      child: Container(
-        height: widget.height,
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: LinearGradient(
-            begin: _pressed ? const Alignment(-0.6, -1) : Alignment.topLeft,
-            end: _pressed ? const Alignment(1, 0.6) : Alignment.bottomRight,
-            colors: widget.status.gradientStops,
-          ),
-          border: Border.all(color: widget.status.frame, width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: widget.status.glow,
-              blurRadius: _pressed ? 18 : 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+      child: PressAnimation(
+        enabled: enabled,
+        borderRadius: radius,
+        glowColor: widget.status.frame,
+        child: Container(
+          height: widget.height,
+          decoration: BoxDecoration(
             borderRadius: radius,
-            onTap: widget.onPressed,
-            onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-            onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-            onTapCancel: enabled
-                ? () => setState(() => _pressed = false)
-                : null,
-            child: Stack(
-              children: [
-                // Inner top highlight, like the metallic recipe.
-                Positioned(
-                  top: 0,
-                  left: 14,
-                  right: 14,
-                  child: Container(
-                    height: 1,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          Colors.white.withValues(alpha: 0.55),
-                          Colors.transparent,
+            gradient: LinearGradient(
+              begin: _pressed ? const Alignment(-0.6, -1) : Alignment.topLeft,
+              end: _pressed ? const Alignment(1, 0.6) : Alignment.bottomRight,
+              colors: widget.status.gradientStops,
+            ),
+            border: Border.all(color: widget.status.frame, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: widget.status.glow,
+                blurRadius: _pressed ? 18 : 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: radius,
+              splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              onTap: widget.onPressed,
+              onTapDown: enabled
+                  ? (_) => setState(() => _pressed = true)
+                  : null,
+              onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+              onTapCancel: enabled
+                  ? () => setState(() => _pressed = false)
+                  : null,
+              child: Stack(
+                children: [
+                  // Inner top highlight, like the metallic recipe.
+                  Positioned(
+                    top: 0,
+                    left: 14,
+                    right: 14,
+                    child: Container(
+                      height: 1,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.55),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (widget.icon != null) ...[
+                            Icon(widget.icon, size: 19, color: Colors.white),
+                            const SizedBox(width: 8),
+                          ],
+                          Text(
+                            widget.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: widget.fontSize,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-                Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (widget.icon != null) ...[
-                          Icon(widget.icon, size: 19, color: Colors.white),
-                          const SizedBox(width: 8),
-                        ],
-                        Text(
-                          widget.label,
-                          maxLines: 1,
-                          softWrap: false,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: widget.fontSize,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

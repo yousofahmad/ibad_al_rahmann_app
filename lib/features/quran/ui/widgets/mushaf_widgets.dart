@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
+import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 /// Shared Mushaf button/card system (items 6+10).
@@ -67,53 +68,63 @@ class MushafPrimaryButton extends StatelessWidget {
             ]
           : [primary.withValues(alpha: 0.35), primary.withValues(alpha: 0.35)],
     );
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (child != null)
-                    DefaultTextStyle.merge(
-                      style: TextStyle(color: foreground),
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: foreground, size: 20),
-                        child: child!,
-                      ),
-                    )
-                  else ...[
-                    if (icon != null) ...[
-                      Icon(icon, color: foreground, size: 20),
-                      const SizedBox(width: 8),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'cairo',
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: foreground,
+    return PressAnimation(
+      enabled: enabled,
+      borderRadius: BorderRadius.circular(14),
+      glowColor: primary,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: InkWell(
+            onTap: onPressed,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (child != null)
+                      DefaultTextStyle.merge(
+                        style: TextStyle(color: foreground),
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: foreground, size: 20),
+                          child: child!,
+                        ),
+                      )
+                    else ...[
+                      if (icon != null) ...[
+                        Icon(icon, color: foreground, size: 20),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'cairo',
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: foreground,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -162,51 +173,63 @@ class MushafSecondaryButton extends StatelessWidget {
           )
         : base;
     final enabled = onPressed != null;
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: base.withValues(alpha: enabled ? 0.85 : 0.35),
-            width: 1.2,
+    return PressAnimation(
+      enabled: enabled,
+      borderRadius: BorderRadius.circular(14),
+      glowColor: base,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: base.withValues(alpha: enabled ? 0.85 : 0.35),
+              width: 1.2,
+            ),
           ),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[
-                    Icon(
-                      icon,
-                      color: foreground.withValues(alpha: enabled ? 1 : 0.5),
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'cairo',
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
+          child: InkWell(
+            onTap: onPressed,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        icon,
                         color: foreground.withValues(alpha: enabled ? 1 : 0.5),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'cairo',
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: foreground.withValues(
+                            alpha: enabled ? 1 : 0.5,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -265,9 +288,20 @@ class MushafCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
           borderRadius: radius,
           child: content,
         ),
+      );
+    }
+    if (onTap != null || onLongPress != null) {
+      content = PressAnimation(
+        borderRadius: radius,
+        glowColor: primary,
+        pressedScale: 0.985,
+        haptic: false,
+        child: content,
       );
     }
     if (margin != null) {
