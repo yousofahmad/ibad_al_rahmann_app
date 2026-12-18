@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/core/theme/custom_theme_model.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 class QuranThemeCubit extends ThemeCubit {
   QuranThemeCubit() : super() {
@@ -57,19 +58,38 @@ class QuranThemeCubit extends ThemeCubit {
 
   /// Mushaf light/dark toggle (isolated from the app mode key).
   void switchTheme() {
-    if (state.mode == ThemeMode.light) {
-      CacheHelper.prefs.setString(
-        CacheKeys.quranThemeMode,
-        CacheKeys.darkTheme,
-      );
-      emit(ThemeChanged(theme: state.theme, mode: ThemeMode.dark));
-    } else {
-      CacheHelper.prefs.setString(
-        CacheKeys.quranThemeMode,
-        CacheKeys.lightTheme,
-      );
-      emit(ThemeChanged(theme: state.theme, mode: ThemeMode.light));
-    }
+    setMode(state.mode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light);
+  }
+
+  /// Sets the Mushaf light/dark mode explicitly (the segmented
+  /// فاتح/غامق control in the colour-selection dialog). Persists to
+  /// the Mushaf-only mode key and keeps the selected colour family.
+  /// Paper colour is deliberately NOT touched here: mode and paper
+  /// are independent, and the dialog only hints when a bright paper
+  /// is paired with dark mode.
+  void setMode(ThemeMode mode) {
+    // Mushaf mode is explicitly light or dark; system is resolved at
+    // init and never persisted.
+    if (mode == ThemeMode.system || mode == state.mode) return;
+    CacheHelper.prefs.setString(
+      CacheKeys.quranThemeMode,
+      mode == ThemeMode.dark ? CacheKeys.darkTheme : CacheKeys.lightTheme,
+    );
+    emit(ThemeChanged(theme: state.theme, mode: mode));
+  }
+
+  /// The actual current Mushaf paper colour, for contrast checks and
+  /// previews in the colour-selection dialog (which is shown with
+  /// only this cubit in scope, not QuranCubit).
+  ///
+  /// Mirrors QuranCubit's saved value: pref `quran_paper_color`
+  /// (-1/absent = unset) with the cream default
+  /// [QuranColors.defaultPaper]. Keep the key/default in sync with
+  /// QuranCubit if either ever changes.
+  Color get currentPaperColor {
+    final saved = CacheHelper.prefs.getInt('quran_paper_color');
+    if (saved == null || saved == -1) return QuranColors.defaultPaper;
+    return Color(saved);
   }
 
   /// Mushaf colour selection: blue/red/cyan/green/custom only.

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/helpers/tafsir_catalog.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class TafsirLanguageSelector extends StatelessWidget {
   const TafsirLanguageSelector({
@@ -8,12 +10,16 @@ class TafsirLanguageSelector extends StatelessWidget {
     required this.selectedBookId,
     required this.onChanged,
     this.downloadedStatus = const {},
+    this.paperColor,
   });
 
   final TafsirBookGroup group;
   final String selectedBookId;
   final ValueChanged<TafsirBook> onChanged;
   final Map<String, bool> downloadedStatus;
+
+  /// Current Mushaf paper colour (passed by the verse sheet).
+  final Color? paperColor;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +34,8 @@ class TafsirLanguageSelector extends StatelessWidget {
       onTap: group.variants.length < 2 ? null : () => _choose(context),
       child: InputDecorator(
         decoration: InputDecoration(
+          filled: true,
+          fillColor: QuranColors.paperCard(paperColor),
           labelText: 'اللغة',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           contentPadding: const EdgeInsets.symmetric(
@@ -53,7 +61,8 @@ class TafsirLanguageSelector extends StatelessWidget {
                     ? TextDirection.rtl
                     : TextDirection.ltr,
                 softWrap: true,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: QuranColors.onPaper(paperColor)),
               ),
             ),
           ],
@@ -63,14 +72,17 @@ class TafsirLanguageSelector extends StatelessWidget {
   }
 
   Future<void> _choose(BuildContext context) async {
+    final paper = paperColor ?? mushafPaperColorOf(context);
     final selected = await showModalBottomSheet<TafsirBook>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: QuranColors.paperSurface(paper),
       builder: (_) => _TafsirLanguageSheet(
         group: group,
         selectedBookId: selectedBookId,
         downloadedStatus: downloadedStatus,
+        paperColor: paper,
       ),
     );
     if (selected != null) onChanged(selected);
@@ -82,15 +94,18 @@ class _TafsirLanguageSheet extends StatelessWidget {
     required this.group,
     required this.selectedBookId,
     required this.downloadedStatus,
+    required this.paperColor,
   });
 
   final TafsirBookGroup group;
   final String selectedBookId;
   final Map<String, bool> downloadedStatus;
+  final Color? paperColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(paperColor);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
@@ -106,12 +121,19 @@ class _TafsirLanguageSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('اختيار اللغة', style: theme.textTheme.titleLarge),
+                    Text(
+                      'اختيار اللغة',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: onPaper,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       group.displayName,
                       softWrap: true,
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onPaper.withValues(alpha: 0.7),
+                      ),
                     ),
                   ],
                 ),
@@ -128,6 +150,12 @@ class _TafsirLanguageSheet extends StatelessWidget {
                     final isSelected = book.id == selectedBookId;
                     return ListTile(
                       key: ValueKey('tafsir-language-option-${book.id}'),
+                      tileColor: isSelected
+                          ? theme.primaryColor.withValues(alpha: 0.10)
+                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       leading: Icon(
                         isDownloaded
                             ? Icons.offline_pin_outlined
@@ -140,6 +168,7 @@ class _TafsirLanguageSheet extends StatelessWidget {
                             ? TextDirection.rtl
                             : TextDirection.ltr,
                         softWrap: true,
+                        style: TextStyle(color: onPaper),
                       ),
                       trailing: isSelected
                           ? Icon(Icons.check_circle, color: theme.primaryColor)

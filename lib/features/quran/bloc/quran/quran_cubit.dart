@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -6,6 +7,7 @@ import 'package:ibad_al_rahmann/core/helpers/mushaf_format_repository.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
 import 'package:ibad_al_rahmann/core/services/intro_service.dart';
 import 'package:ibad_al_rahmann/features/quran/data/repo/quran_repo.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart'; // Ensure db helper import
 import 'package:ibad_al_rahmann/services/daily_tracker_service.dart';
@@ -179,8 +181,8 @@ class QuranCubit extends Cubit<QuranState> {
 
     // The Mushaf has 'special treatment' and does not strictly follow the app's
     // global theme or system brightness for its paper background.
-    // We default to a traditional cream color (0xFFFFF9E5).
-    const Color fallbackColor = Color(0xFFFFF9E5);
+    // Single source for the default (traditional cream) paper colour.
+    const Color fallbackColor = QuranColors.defaultPaper;
 
     final Color qColor = qColorSaved ?? fallbackColor;
     final Color wColor = wColorSaved ?? fallbackColor;

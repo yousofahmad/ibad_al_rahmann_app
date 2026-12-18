@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 class BookmarksDialogHeader extends StatelessWidget {
   final int bookmarkCount;
@@ -14,10 +15,7 @@ class BookmarksDialogHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
-    final onHeader =
-        ThemeData.estimateBrightnessForColor(primary) == Brightness.dark
-        ? Colors.white
-        : Colors.black87;
+    final onHeader = QuranColors.onAccent(primary);
 
     return Container(
       width: double.infinity,
@@ -25,7 +23,7 @@ class BookmarksDialogHeader extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: primary,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Text(
         'الفواصل المحفوظة',

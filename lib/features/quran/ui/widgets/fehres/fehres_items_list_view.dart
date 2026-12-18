@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/searching_surah_model.dart';
 import 'package:quran/quran.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 
 class FehresItemsListView extends StatelessWidget {
@@ -23,9 +24,8 @@ class FehresItemsListView extends StatelessWidget {
       );
     }
     final cubit = context.read<QuranCubit>();
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final defaultOnSurface =
-        onSurface ?? (isDarkMode ? Colors.white : Colors.black87);
+        onSurface ?? Theme.of(context).colorScheme.onSurface;
 
     return ListView.separated(
       itemCount: surahs.length,
@@ -37,12 +37,7 @@ class FehresItemsListView extends StatelessWidget {
         final Color primary = Theme.of(context).primaryColor;
         final Color bgColor = isActive ? primary : Colors.transparent;
 
-        // Force high contrast for active items based on primary color brightness
-        final bool isPrimaryDark =
-            ThemeData.estimateBrightnessForColor(primary) == Brightness.dark;
-        final Color activeTextColor = isPrimaryDark
-            ? Colors.white
-            : Colors.black87;
+        final Color activeTextColor = QuranColors.onAccent(primary);
 
         final Color textColor = isActive ? activeTextColor : defaultOnSurface;
         final Color subTextColor = isActive

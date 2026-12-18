@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class BookmarksSearchBar extends StatelessWidget {
   final TextEditingController controller;
@@ -9,16 +11,21 @@ class BookmarksSearchBar extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onClear,
+    this.paperColor,
   });
+
+  /// Current Mushaf paper colour; falls back to the cubit when null.
+  final Color? paperColor;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : Colors.white;
-    final borderColor = Theme.of(context).primaryColor;
-    final hintColor = isDark ? Colors.grey[400]! : Colors.grey[500]!;
-    final iconColor = isDark ? Colors.grey[400]! : Colors.grey[500]!;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final paper = paperColor ?? mushafPaperColorOf(context);
+    final bgColor = QuranColors.paperCard(paper);
+    final borderColor = Theme.of(context).primaryColor.withValues(alpha: 0.28);
+    final onPaper = QuranColors.onPaper(paper);
+    final hintColor = onPaper.withValues(alpha: 0.5);
+    final iconColor = onPaper.withValues(alpha: 0.5);
+    final textColor = onPaper;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w),

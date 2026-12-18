@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ibad_al_rahmann/core/theme/app_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 
 import 'bookmark_item.dart';
@@ -30,7 +29,7 @@ class BookmarksList extends StatelessWidget {
         );
       },
       separatorBuilder: (context, index) =>
-          const Divider(color: AppColors.greyYellow),
+          Divider(color: Theme.of(context).primaryColor.withValues(alpha: 0.2)),
     );
   }
 }

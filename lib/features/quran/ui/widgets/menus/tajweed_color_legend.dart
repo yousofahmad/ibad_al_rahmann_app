@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class TajweedColorLegend {
   const TajweedColorLegend._();
@@ -51,44 +53,57 @@ class TajweedColorLegend {
   ];
 
   static Future<void> show(BuildContext context) async {
+    // Capture the paper before the dialog route loses the cubit.
+    final paperColor = mushafPaperColorOf(context);
+    final onPaper = QuranColors.onPaper(paperColor);
     await showDialog<void>(
       context: context,
       builder: (context) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           scrollable: true,
-          title: const Text('دليل ألوان التجويد'),
+          backgroundColor: QuranColors.paperSurface(paperColor),
+          surfaceTintColor: Colors.transparent,
+          title: Text('دليل ألوان التجويد', style: TextStyle(color: onPaper)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('كل لون يميّز حكمًا محددًا في خطّ التجويد الملوّن:'),
+              Text(
+                'كل لون يميّز حكمًا محددًا في خطّ التجويد الملوّن:',
+                style: TextStyle(color: onPaper),
+              ),
               const SizedBox(height: 8),
               for (final rule in _rules)
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.circle, color: rule.color, size: 22),
-                  title: Text(rule.name),
-                  subtitle: Text(rule.detail),
+                  title: Text(rule.name, style: TextStyle(color: onPaper)),
+                  subtitle: Text(
+                    rule.detail,
+                    style: TextStyle(color: onPaper.withValues(alpha: 0.7)),
+                  ),
                 ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'ليس كل حكم تجويد ملوّنًا في هذا النظام؛ فالإظهار والإدغام والإخفاء لا تُعرض بألوان خاصة هنا.',
+                style: TextStyle(color: onPaper),
               ),
             ],
           ),
           actions: [
-            TextButton.icon(
+            MushafSecondaryButton(
+              label: 'المصدر: دليل Tarteel',
+              icon: Icons.open_in_new,
+              paperColor: paperColor,
               onPressed: () => launchUrl(
                 Uri.parse(_sourceUrl),
                 mode: LaunchMode.externalApplication,
               ),
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('المصدر: دليل Tarteel'),
             ),
-            TextButton(
+            MushafPrimaryButton(
+              label: 'إغلاق',
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('إغلاق'),
             ),
           ],
         ),

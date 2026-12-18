@@ -21,6 +21,41 @@ abstract final class QuranColors {
   /// Minimum WCAG contrast for body text.
   static const double minimumTextContrast = 4.5;
 
+  // ── Paper palette ───────────────────────────────────────────────────────
+  // The exact options offered by the Mushaf paper picker
+  // (`PageActionBar.showColorPalette` in single_tap_menu.dart), plus the
+  // default a fresh install starts on. Keep these in sync with that
+  // picker; everything paper-derived should start from these values
+  // instead of re-typing hexes.
+  static const paperWhite = Color(0xFFFFFFFF); // أبيض
+  static const paperCream = Color(0xFFFFF9E5); // كريمي (default)
+  static const paperAntique = Color(0xFFF5F5DC); // قديم
+  static const paperBlack = Color(0xFF000000); // أسود
+  static const paperDark = Color(0xFF1E1E1E); // داكن
+  static const paperNavy = Color(0xFF001F3F); // كحلي
+
+  /// Paper used when nothing is saved yet (QuranCubit's fallback).
+  static const defaultPaper = paperCream;
+
+  /// All picker papers, light group first, then dark group.
+  static const paperOptions = <Color>[
+    paperWhite,
+    paperCream,
+    paperAntique,
+    paperBlack,
+    paperDark,
+    paperNavy,
+  ];
+
+  /// The ONE light/dark paper threshold for the whole Mushaf.
+  ///
+  /// Historically different widgets compared paper luminance against
+  /// 0.15, 0.4 and 0.5, so the same paper could be "light" in one menu
+  /// and "dark" in another. Every paper-brightness decision must go
+  /// through [isLightPaper] (which uses this constant) instead of an
+  /// inline `computeLuminance()` comparison.
+  static const double lightPaperLuminanceThreshold = 0.5;
+
   /// Returns the accent [Color] for a stored theme key.
   ///
   /// Unknown keys — including a legacy `gold` value, should one ever be
@@ -105,11 +140,27 @@ abstract final class QuranColors {
       !hasReadableContrast(accent, paper) ||
       !hasReadableContrast(Colors.white, accent);
 
+  /// The accent as it should appear on a black (dark-mode) scaffold:
+  /// lightened just enough to read as text on black, hue kept.
+  /// Blue/red/green need lightening; cyan already clears 4.5:1 and is
+  /// returned unchanged.
+  static Color darkAccent(Color accent) =>
+      adjustedForText(accent, Colors.black);
+
+  /// The accent adjusted so it reads as text/heading on [paper].
+  static Color accentForPaper(Color accent, Color paper) =>
+      adjustedForText(accent, paper);
+
   // ── Paper-color helpers ─────────────────────────────────────────────────
 
-  /// `true` when the paper is light (luminance > 0.5).
+  /// `true` when the paper is light.
+  ///
+  /// The single paper-brightness decision for the Mushaf — see
+  /// [lightPaperLuminanceThreshold]. A null paper means "not chosen
+  /// yet", which renders on the light default, so it counts as light.
   static bool isLightPaper(Color? paperColor) =>
-      paperColor == null || paperColor.computeLuminance() > 0.5;
+      paperColor == null ||
+      paperColor.computeLuminance() > lightPaperLuminanceThreshold;
 
   /// Foreground (text / icon) color that contrasts against [paperColor].
   ///
@@ -117,6 +168,53 @@ abstract final class QuranColors {
   /// custom papers get whichever of black/white actually reads better.
   static Color onPaper(Color? paperColor) =>
       paperColor == null ? Colors.black : readableOn(paperColor);
+
+  /// Dialog / menu / bottom-sheet surface derived from the actual
+  /// [paper]: a slight shift away from the page colour so the sheet
+  /// reads as a layer above the page, never a hard-coded white/black
+  /// that clashes with a cream or navy page.
+  ///
+  /// Light papers shift toward white (pure-white paper shifts a step
+  /// down instead, so it still separates from the page); dark papers
+  /// shift a step up. [onPaper] text is guaranteed ≥4.5:1 on the
+  /// result, including for mid-tone custom papers.
+  static Color paperSurface(Color? paper) {
+    if (paper == null) return Colors.white;
+    final candidate = isLightPaper(paper)
+        ? (paper == Colors.white
+              ? const Color(0xFFF7F7F7)
+              : Color.lerp(paper, Colors.white, 0.55)!)
+        : Color.lerp(paper, Colors.white, 0.08)!;
+    return _ensureReadable(candidate, paper);
+  }
+
+  /// Card surface: one more step from [paperSurface], for cards and
+  /// list tiles sitting inside a paper-derived dialog/menu. Light
+  /// papers step back toward the paper tint; dark papers step up
+  /// again. [onPaper] text stays ≥4.5:1 on the result.
+  static Color paperCard(Color? paper) {
+    if (paper == null) return Colors.white;
+    final surface = paperSurface(paper);
+    final candidate = isLightPaper(paper)
+        ? Color.lerp(surface, paper, 0.65)!
+        : Color.lerp(surface, Colors.white, 0.07)!;
+    return _ensureReadable(candidate, paper);
+  }
+
+  /// Pulls [candidate] away from the [onPaper] text colour until that
+  /// text reads on it at ≥[minimumTextContrast]. A no-op for the
+  /// built-in papers; it only bites for mid-tone custom papers, where
+  /// a naive lightening step could wash white text out.
+  static Color _ensureReadable(Color candidate, Color paper) {
+    final text = onPaper(paper);
+    if (hasReadableContrast(text, candidate)) return candidate;
+    final away = text == Colors.white ? Colors.black : Colors.white;
+    for (var step = 1; step <= 100; step++) {
+      final shifted = Color.lerp(candidate, away, step / 100)!;
+      if (hasReadableContrast(text, shifted)) return shifted;
+    }
+    return away;
+  }
 
   // ── Overlay backgrounds ─────────────────────────────────────────────────
 
@@ -126,16 +224,27 @@ abstract final class QuranColors {
   static Color tapBarBg(Color? paperColor, Color accentColor) => accentColor;
 
   /// Foreground for text/icons on an accent-coloured header or tap bar.
-  static Color onAccent(Color accentColor) => readableOn(accentColor);
+  ///
+  /// White is preferred whenever it already reads (≥4.5:1) — Mushaf
+  /// headers have always carried white text, and the preset accents
+  /// (including their dark-mode lightened variants) are tuned so white
+  /// clears the floor. Only a genuinely light custom accent flips the
+  /// header text to black.
+  static Color onAccent(Color accentColor) =>
+      hasReadableContrast(Colors.white, accentColor)
+      ? Colors.white
+      : Colors.black;
 
-  /// Background for the *rest* of the menu (e.g. bottom sheet content body).
-  static Color menuBodyBg(Color? paperColor) =>
-      isLightPaper(paperColor) ? Colors.white : Colors.black;
+  /// Background for the *rest* of the menu (e.g. bottom sheet content
+  /// body): derived from the actual paper via [paperSurface] when the
+  /// paper is known, so a cream page gets a cream-tinted menu and a
+  /// navy page a navy-tinted one instead of stark white/black.
+  static Color menuBodyBg(Color? paperColor) => paperSurface(paperColor);
 
-  /// [AutoScrollControlOverlay] card background.
-  static Color autoScrollBg(Color? paperColor) => isLightPaper(paperColor)
-      ? Colors.white.withValues(alpha: 0.93)
-      : Colors.black.withValues(alpha: 0.93);
+  /// [AutoScrollControlOverlay] card background: the paper-derived
+  /// surface at 93% opacity.
+  static Color autoScrollBg(Color? paperColor) =>
+      paperSurface(paperColor).withValues(alpha: 0.93);
 
   /// [AutoScrollControlOverlay] content color.
   static Color autoScrollContent(Color? paperColor) => onPaper(paperColor);
@@ -150,8 +259,16 @@ abstract final class QuranColors {
   // ── Fehres dialog ───────────────────────────────────────────────────────
 
   /// Individual Juz/Hizb/Rub' card background in [QuranFehresDialog].
+  ///
+  /// Legacy boolean form kept for existing callers; new code that
+  /// knows the actual paper should use [fehresCardBgForPaper] so the
+  /// card follows the page tint.
   static Color fehresCardBg({required bool isLightBg}) =>
       isLightBg ? Colors.white : Colors.black;
+
+  /// Paper-derived form of [fehresCardBg]: the card step from the
+  /// paper surface (see [paperCard]).
+  static Color fehresCardBgForPaper(Color? paperColor) => paperCard(paperColor);
 
   /// Juz group-header tinted band background.
   static Color juzHeaderTint(Color accent, {required bool isLightBg}) =>

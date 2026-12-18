@@ -10,6 +10,8 @@ import 'package:ibad_al_rahmann/features/quran/bloc/search/search_cubit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/surahs_tashkeel.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 
 class VerseSearchingBottomSheet extends StatelessWidget {
@@ -17,15 +19,9 @@ class VerseSearchingBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final quranState = context.read<QuranCubit>().state;
-    final paperColor = quranState.isWirdMode
-        ? quranState.wirdPaperColor
-        : quranState.quranPaperColor;
-
-    final bool isPaperDark =
-        (paperColor ?? Colors.white).computeLuminance() < 0.5;
-    final dialogBg = isPaperDark ? const Color(0xFF000000) : Colors.white;
-    final onSurface = isPaperDark ? Colors.white : Colors.black87;
+    final paperColor = mushafPaperColorOf(context);
+    final dialogBg = QuranColors.paperSurface(paperColor);
+    final onSurface = QuranColors.onPaper(paperColor);
 
     return Container(
       width: context.screenWidth,
@@ -51,7 +47,9 @@ class VerseSearchingBottomSheet extends StatelessWidget {
                   ),
                   child: Text(
                     'النتائج: ${state.verses.length.toArabicNums}',
-                    style: context.titleSmall.copyWith(color: Colors.white),
+                    style: context.titleSmall.copyWith(
+                      color: QuranColors.onAccent(context.primaryColor),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -60,53 +58,53 @@ class VerseSearchingBottomSheet extends StatelessWidget {
                     itemCount: state.verses.length,
                     itemBuilder: (context, index) {
                       final verse = state.verses[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
+                      return MushafCard(
+                        paperColor: paperColor,
+                        margin: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 4,
                         ),
-                        child: GestureDetector(
-                          onTap: () async {
-                            FocusScope.of(context).unfocus();
-                            final quranCubit = context.read<QuranCubit>();
-                            context.pop();
-                            await quranCubit.navigateToVerse(
-                              surahNumber: verse.surahNumber,
-                              verseNumber: verse.verseNumber,
-                            );
-                          },
-                          child: Column(
-                            children: [
-                              Text(
-                                verse.content,
-                                style: context.titleSmall.copyWith(
-                                  fontFamily: AppConsts.amiri,
-                                  fontSize: 20,
-                                  color: onSurface,
-                                ),
-                                textAlign: TextAlign.center,
-                                textDirection: TextDirection.rtl,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        onTap: () async {
+                          FocusScope.of(context).unfocus();
+                          final quranCubit = context.read<QuranCubit>();
+                          context.pop();
+                          await quranCubit.navigateToVerse(
+                            surahNumber: verse.surahNumber,
+                            verseNumber: verse.verseNumber,
+                          );
+                        },
+                        child: Column(
+                          children: [
+                            Text(
+                              verse.content,
+                              style: context.titleSmall.copyWith(
+                                fontFamily: AppConsts.amiri,
+                                fontSize: 20,
+                                color: onSurface,
                               ),
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  'سورة ${surahArabicTashkel[verse.surahNumber - 1]} - الآية ${verse.verseNumber.toArabicNums}',
-                                  style: context.labelSmall.copyWith(
-                                    fontFamily: 'Cairo',
-                                    color: onSurface.withAlpha(180),
-                                  ),
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.rtl,
+                            ),
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'سورة ${surahArabicTashkel[verse.surahNumber - 1]} - الآية ${verse.verseNumber.toArabicNums}',
+                                style: context.labelSmall.copyWith(
+                                  fontFamily: 'Cairo',
+                                  color: onSurface.withAlpha(180),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       );
                     },
-                    separatorBuilder: (_, __) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Divider(color: onSurface.withAlpha(30)),
-                    ),
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
                   ),
                 ),
               ],

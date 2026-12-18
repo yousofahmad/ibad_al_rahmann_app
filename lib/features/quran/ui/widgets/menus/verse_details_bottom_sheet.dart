@@ -11,9 +11,11 @@ import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
-import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
+
 import 'tafsir_family_selector.dart';
 import 'tafsir_language_selector.dart';
 
@@ -179,17 +181,17 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
       activeVerse.verseNumber,
     );
 
-    final paperColor =
-        (context.findAncestorWidgetOfExactType<BlocProvider>() != null
-            ? context.read<QuranCubit>().state.quranPaperColor
-            : null) ??
-        (widget.isDarkOverride == true ? Colors.black : Colors.white);
+    // Paper captured from the cubit when in scope; the dark override
+    // (opened outside the reader) maps to a black paper.
+    final Color? paperColor =
+        mushafPaperColorOf(context) ??
+        (widget.isDarkOverride == true ? Colors.black : null);
 
-    final bool isPaperDark = paperColor.computeLuminance() < 0.5;
-    final Color sheetBg = isPaperDark ? const Color(0xFF000000) : Colors.white;
+    final Color sheetBg = QuranColors.paperSurface(paperColor);
     final Color headerBg = Theme.of(context).primaryColor;
-    final Color onSurface = isPaperDark ? Colors.white : Colors.black87;
-    const goldColor = Color(0xFFD0A871);
+    final Color onSurface = QuranColors.onPaper(paperColor);
+    // Family accent (never the app gold) for headings/icons/chips.
+    final Color accentColor = QuranColors.adjustedForText(headerBg, sheetBg);
 
     final books = TafsirHelper.availableBooks;
     final currentBook = books.firstWhere(
@@ -238,11 +240,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                   topRight: Radius.circular(20),
                 ),
                 border: Border(
-                  bottom: BorderSide(
-                    color: !isPaperDark
-                        ? Colors.grey.withAlpha(50)
-                        : Colors.white10,
-                  ),
+                  bottom: BorderSide(color: onSurface.withValues(alpha: 0.12)),
                 ),
               ),
               child: Row(
@@ -251,14 +249,16 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                   const SizedBox(width: 40),
                   Text(
                     'سورة ${getSurahNameArabic(activeVerse.surahNumber)}, الآية: ${activeVerse.verseNumber.toArabicNums}',
-                    style: context.headlineLarge.copyWith(color: Colors.white),
+                    style: context.headlineLarge.copyWith(
+                      color: QuranColors.onAccent(headerBg),
+                    ),
                   ),
                   IconButton(
                     onPressed: () => context.pop(),
                     icon: Icon(
                       Icons.close_rounded,
                       size: 20.sp,
-                      color: Colors.white,
+                      color: QuranColors.onAccent(headerBg),
                     ),
                   ),
                 ],
@@ -298,7 +298,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
-                          color: goldColor,
+                          color: accentColor,
                         ),
                       ),
                       if (isCurrentDownloaded && tafsirText.isNotEmpty)
@@ -314,10 +314,10 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                               vertical: 4.h,
                             ),
                             decoration: BoxDecoration(
-                              color: goldColor.withValues(alpha: 0.15),
+                              color: accentColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8.r),
                               border: Border.all(
-                                color: goldColor.withValues(alpha: 0.4),
+                                color: accentColor.withValues(alpha: 0.4),
                               ),
                             ),
                             child: Row(
@@ -326,7 +326,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                 Icon(
                                   Icons.copy_rounded,
                                   size: 14.sp,
-                                  color: goldColor,
+                                  color: accentColor,
                                 ),
                                 SizedBox(width: 4.w),
                                 Text(
@@ -334,7 +334,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                   style: TextStyle(
                                     fontFamily: AppConsts.cairo,
                                     fontSize: 12.sp,
-                                    color: goldColor,
+                                    color: accentColor,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -351,6 +351,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                     selectedGroupId: currentGroup.id,
                     downloadedStatus: _downloadedStatus,
                     downloadingStatus: _isDownloading,
+                    paperColor: paperColor,
                     onChanged: _handleGroupSelection,
                   ),
                   SizedBox(height: 14.h),
@@ -358,6 +359,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                     group: currentGroup,
                     selectedBookId: currentBook.id,
                     downloadedStatus: _downloadedStatus,
+                    paperColor: paperColor,
                     onChanged: _handleBookSelection,
                   ),
                   SizedBox(height: 14.h),
@@ -365,10 +367,10 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                   // Tafseer Content or Download Card
                   if (isCurrentDownloaded) ...[
                     if (_isLoadingTafsir) ...[
-                      const Center(
+                      Center(
                         child: Padding(
-                          padding: EdgeInsets.all(20.0),
-                          child: CircularProgressIndicator(color: goldColor),
+                          padding: const EdgeInsets.all(20.0),
+                          child: CircularProgressIndicator(color: accentColor),
                         ),
                       ),
                     ] else ...[
@@ -392,25 +394,16 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                     ],
                   ] else ...[
                     // Download Prompt Card
-                    Container(
-                      width: double.infinity,
+                    MushafCard(
+                      paperColor: paperColor,
                       padding: EdgeInsets.all(16.w),
-                      decoration: BoxDecoration(
-                        color: isPaperDark
-                            ? const Color(0xFF1E1E1E)
-                            : const Color(0xFFF9F9F9),
-                        borderRadius: BorderRadius.circular(16.r),
-                        border: Border.all(
-                          color: goldColor.withValues(alpha: 0.25),
-                        ),
-                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.menu_book_rounded,
                             size: 36.sp,
-                            color: goldColor,
+                            color: accentColor,
                           ),
                           SizedBox(height: 8.h),
                           Text(
@@ -419,7 +412,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 16.sp,
                               fontWeight: FontWeight.bold,
-                              color: goldColor,
+                              color: accentColor,
                             ),
                           ),
                           SizedBox(height: 2.h),
@@ -439,7 +432,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                 vertical: 3.h,
                               ),
                               decoration: BoxDecoration(
-                                color: goldColor.withValues(alpha: 0.12),
+                                color: accentColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
@@ -447,7 +440,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                 style: TextStyle(
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 10.5.sp,
-                                  color: goldColor,
+                                  color: accentColor,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -464,11 +457,11 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                         ? downloadProgressCurrent
                                         : null,
                                     minHeight: 8.h,
-                                    backgroundColor: goldColor.withValues(
+                                    backgroundColor: accentColor.withValues(
                                       alpha: 0.15,
                                     ),
-                                    valueColor: const AlwaysStoppedAnimation(
-                                      goldColor,
+                                    valueColor: AlwaysStoppedAnimation(
+                                      accentColor,
                                     ),
                                   ),
                                 ),
@@ -478,7 +471,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                                   style: TextStyle(
                                     fontFamily: AppConsts.cairo,
                                     fontSize: 11.sp,
-                                    color: goldColor,
+                                    color: accentColor,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -487,29 +480,10 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                           ] else ...[
                             SizedBox(
                               width: double.infinity,
-                              height: 42.h,
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: goldColor,
-                                  foregroundColor: Colors.black,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                  elevation: 0,
-                                ),
+                              child: MushafPrimaryButton(
+                                label: 'تحميل ${currentBook.languageLabel}',
+                                icon: Icons.download_rounded,
                                 onPressed: () => _startDownload(currentBook),
-                                icon: const Icon(
-                                  Icons.download_rounded,
-                                  size: 20,
-                                ),
-                                label: Text(
-                                  'تحميل ${currentBook.languageLabel}',
-                                  style: TextStyle(
-                                    fontFamily: AppConsts.expoArabic,
-                                    fontSize: 13.5.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
                               ),
                             ),
                           ],
@@ -534,7 +508,7 @@ class _VerseDetailsBottomSheetState extends State<VerseDetailsBottomSheet> {
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 15.sp,
                             fontWeight: FontWeight.bold,
-                            color: goldColor,
+                            color: accentColor,
                           ),
                         ),
                         Text(

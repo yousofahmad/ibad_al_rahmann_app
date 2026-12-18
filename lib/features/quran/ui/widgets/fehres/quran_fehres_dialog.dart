@@ -15,7 +15,10 @@ import 'package:ibad_al_rahmann/features/quran/data/models/searching_surah_model
 import 'package:quran/quran.dart' as quran;
 import 'package:quran/surah_data.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
+
 import './fehres_items_list_view.dart';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -117,20 +120,15 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final quranState = context.read<QuranCubit>().state;
-    final paperColor = quranState.isWirdMode
-        ? quranState.wirdPaperColor
-        : quranState.quranPaperColor;
+    final paperColor = mushafPaperColorOf(context);
 
-    // The dialog body background follows the Mushaf paper's brightness
-    final bool isPaperDark =
-        (paperColor ?? Colors.white).computeLuminance() < 0.5;
-
-    // Use true black for dark mode in index
-    final Color dialogBg = isPaperDark ? const Color(0xFF000000) : Colors.white;
+    // The dialog body is the paper-derived surface, never binary
+    // white/black.
+    final Color dialogBg = QuranColors.paperSurface(paperColor);
     final Color primary = Theme.of(context).primaryColor;
     final Color headerBg = primary;
-    final Color onSurface = isPaperDark ? Colors.white : Colors.black87;
+    final Color onSurface = QuranColors.onPaper(paperColor);
+    final Color accentText = QuranColors.adjustedForText(primary, dialogBg);
 
     final int currentPage = context.watch<QuranCubit>().state.currentPage ?? 0;
     int activeJuz = 0;
@@ -182,6 +180,8 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
     );
 
     return Dialog(
+      backgroundColor: dialogBg,
+      surfaceTintColor: Colors.transparent,
       child: DefaultTabController(
         length: 4,
         child: Container(
@@ -207,14 +207,16 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
                 ),
                 child: Text(
                   'فهرس القرآن',
-                  style: AppStyles.style16.copyWith(color: Colors.white),
+                  style: AppStyles.style16.copyWith(
+                    color: QuranColors.onAccent(headerBg),
+                  ),
                 ),
               ),
 
               // ── TabBar ─────────────────────────────────────────────────────
               TabBar(
-                indicatorColor: primary,
-                labelColor: primary,
+                indicatorColor: accentText,
+                labelColor: accentText,
                 unselectedLabelColor: onSurface.withValues(alpha: 0.6),
                 labelStyle: tabLabel,
                 unselectedLabelStyle: tabUnselected,
@@ -240,6 +242,7 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
                             notifier: _surahsNotifier,
                             onSearch: (q) => _loadSurahs(query: q),
                             onSurface: onSurface,
+                            paperColor: paperColor,
                           ),
 
                           // Tab 2: الأجزاء (30 items)
@@ -249,6 +252,7 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
                             subtitleBuilder: (i, item) =>
                                 'صفحة ${_pageForKey(item['first_verse_key'] as String).toArabicNums}',
                             onSurface: onSurface,
+                            paperColor: paperColor,
                             activeJuz: activeJuz,
                             onTap: (ctx, item) => _navigateToVerseKey(
                               ctx,
@@ -260,7 +264,7 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
                           _HizbTab(
                             hizbData: _hizbData,
                             onSurface: onSurface,
-                            isLightBg: !isPaperDark,
+                            paperColor: paperColor,
                             activeHizb: activeHizb,
                           ),
 
@@ -268,7 +272,7 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
                           _RubTab(
                             rubData: _rubData,
                             onSurface: onSurface,
-                            isLightBg: !isPaperDark,
+                            paperColor: paperColor,
                             activeRub: activeRub,
                           ),
                         ],
@@ -299,11 +303,13 @@ class _SurahTab extends StatelessWidget {
   final ValueNotifier<List<SearchingSurahModel>> notifier;
   final void Function(String) onSearch;
   final Color onSurface;
+  final Color? paperColor;
 
   const _SurahTab({
     required this.notifier,
     required this.onSearch,
     required this.onSurface,
+    required this.paperColor,
   });
 
   @override
@@ -318,6 +324,8 @@ class _SurahTab extends StatelessWidget {
             textDirection: TextDirection.rtl,
             style: context.bodySmall.copyWith(color: onSurface),
             decoration: InputDecoration(
+              filled: true,
+              fillColor: QuranColors.paperCard(paperColor),
               hintText: 'ابحث باسم السورة',
               hintStyle: context.bodySmall.copyWith(
                 color: onSurface.withValues(alpha: 0.5),
@@ -352,6 +360,7 @@ class _MetadataListTab extends StatelessWidget {
   final String Function(int index, Map<String, dynamic> item) subtitleBuilder;
   final void Function(BuildContext context, Map<String, dynamic> item) onTap;
   final Color onSurface;
+  final Color? paperColor;
   final int activeJuz;
 
   const _MetadataListTab({
@@ -360,15 +369,14 @@ class _MetadataListTab extends StatelessWidget {
     required this.subtitleBuilder,
     required this.onTap,
     required this.onSurface,
+    required this.paperColor,
     required this.activeJuz,
   });
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
-    final bool isPrimaryDark =
-        ThemeData.estimateBrightnessForColor(primary) == Brightness.dark;
-    final Color activeTextColor = isPrimaryDark ? Colors.white : Colors.black87;
+    final Color activeTextColor = QuranColors.onAccent(primary);
 
     return ListView.separated(
       itemCount: items.length,
@@ -397,7 +405,12 @@ class _MetadataListTab extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontWeight: FontWeight.bold,
-                  color: isActive ? activeTextColor : primary,
+                  color: isActive
+                      ? activeTextColor
+                      : QuranColors.adjustedForText(
+                          primary,
+                          QuranColors.paperSurface(paperColor),
+                        ),
                   fontSize: 13,
                 ),
               ),
@@ -503,13 +516,13 @@ List<_RubEntry> _buildRubEntries(List<Map<String, dynamic>> rubData) {
 class _RubTab extends StatefulWidget {
   final List<Map<String, dynamic>> rubData;
   final Color onSurface;
-  final bool isLightBg;
+  final Color? paperColor;
   final int activeRub;
 
   const _RubTab({
     required this.rubData,
     required this.onSurface,
-    required this.isLightBg,
+    required this.paperColor,
     required this.activeRub,
   });
 
@@ -544,13 +557,13 @@ class _RubTabState extends State<_RubTab> {
     for (final entry in _entries) {
       if (entry.juzNum != currentJuz) {
         currentJuz = entry.juzNum;
-        rows.add(_JuzHeader(juzNum: currentJuz, isLightBg: widget.isLightBg));
+        rows.add(_JuzHeader(juzNum: currentJuz, paperColor: widget.paperColor));
       }
       rows.add(
         _RubCard(
           entry: entry,
           onSurface: widget.onSurface,
-          isLightBg: widget.isLightBg,
+          paperColor: widget.paperColor,
           activeRub: widget.activeRub,
         ),
       );
@@ -568,18 +581,19 @@ class _RubTabState extends State<_RubTab> {
 
 class _JuzHeader extends StatelessWidget {
   final int juzNum;
-  final bool isLightBg;
+  final Color? paperColor;
 
-  const _JuzHeader({required this.juzNum, required this.isLightBg});
+  const _JuzHeader({required this.juzNum, required this.paperColor});
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
+    final isLightBg = QuranColors.isLightPaper(paperColor);
     return Container(
       margin: const EdgeInsets.only(top: 8, bottom: 2),
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
       decoration: BoxDecoration(
-        color: primary.withValues(alpha: isLightBg ? 0.08 : 0.18),
+        color: QuranColors.juzHeaderTint(primary, isLightBg: isLightBg),
         border: Border(right: BorderSide(color: primary, width: 3)),
       ),
       child: Text(
@@ -588,7 +602,10 @@ class _JuzHeader extends StatelessWidget {
         style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontWeight: FontWeight.bold,
-          color: primary,
+          color: QuranColors.juzHeaderText(
+            primary,
+            background: QuranColors.paperSurface(paperColor),
+          ),
           fontSize: 14,
         ),
       ),
@@ -601,27 +618,23 @@ class _JuzHeader extends StatelessWidget {
 class _RubCard extends StatelessWidget {
   final _RubEntry entry;
   final Color onSurface;
-  final bool isLightBg;
+  final Color? paperColor;
   final int activeRub;
 
   const _RubCard({
     required this.entry,
     required this.onSurface,
-    required this.isLightBg,
+    required this.paperColor,
     required this.activeRub,
   });
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
-    final bool isPrimaryDark =
-        ThemeData.estimateBrightnessForColor(primary) == Brightness.dark;
-    final Color activeTextColor = isPrimaryDark ? Colors.white : Colors.black87;
+    final Color activeTextColor = QuranColors.onAccent(primary);
 
     final bool isActive = (entry.rubIndex + 1) == activeRub;
-    final cardBg = isActive
-        ? primary
-        : (isLightBg ? Colors.white : const Color(0xFF000000));
+    final cardBg = isActive ? primary : QuranColors.paperCard(paperColor);
     final txtColor = isActive ? activeTextColor : onSurface;
     final subTxtColor = isActive
         ? activeTextColor.withValues(alpha: 0.8)
@@ -646,91 +659,76 @@ class _RubCard extends StatelessWidget {
         break;
     }
 
-    return InkWell(
+    return MushafCard(
+      paperColor: paperColor,
+      color: cardBg,
+      borderColor: isActive ? primary : null,
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(10),
-          // Clean solid look without borders
-          boxShadow: isLightBg && !isActive
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // ── Right: Rub' marker icon ─────────────────────────────────
+          SizedBox(
+            width: 45, // Allocate fixed width to keep text aligned
+            child: _RubMarker(
+              entry: entry,
+              primary: isActive ? activeTextColor : primary,
+              quarterLabel: quarterLabel,
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          // ── Center: Verse text + subtitle ───────────────────────────
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Verse snippet in Uthmanic font
+                Text(
+                  entry.verseText.isEmpty ? '...' : '${entry.verseText}…',
+                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppConsts.amiri,
+                    fontSize: 18,
+                    height: 1.8,
+                    color: txtColor,
                   ),
-                ]
-              : null,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // ── Right: Rub' marker icon ─────────────────────────────────
-              SizedBox(
-                width: 45, // Allocate fixed width to keep text aligned
-                child: _RubMarker(
-                  entry: entry,
-                  primary: isActive ? Colors.white : primary,
-                  quarterLabel: quarterLabel,
                 ),
-              ),
-
-              const SizedBox(width: 10),
-
-              // ── Center: Verse text + subtitle ───────────────────────────
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    // Verse snippet in Uthmanic font
                     Text(
-                      entry.verseText.isEmpty ? '...' : '${entry.verseText}…',
-                      textAlign: TextAlign.right,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      'الصفحة ${entry.pageNum.toArabicNums}',
                       style: TextStyle(
-                        fontFamily: AppConsts.amiri,
-                        fontSize: 18,
-                        height: 1.8,
-                        color: txtColor,
+                        fontFamily: AppConsts.cairo,
+                        color: subTxtColor,
+                        fontSize: 11,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'الصفحة ${entry.pageNum.toArabicNums}',
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: subTxtColor,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'سورة ${entry.surahName}',
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: subTxtColor,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Text(
+                      'سورة ${entry.surahName}',
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: subTxtColor,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -857,6 +855,7 @@ class _RubMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Gold kept pending Yousef item-7 decision (2026-12-18).
     const Color starPrimary = Color(0xFFD4AF37);
     const Color starSecondary = Color(0xFFB8860B);
 
@@ -889,8 +888,8 @@ class _RubMarker extends StatelessWidget {
                 ? Center(
                     child: Text(
                       entry.hizbNum.toArabicNums,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: QuranColors.onAccent(starPrimary),
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         fontFamily: AppConsts.cairo,
@@ -982,13 +981,13 @@ List<_HizbEntry> _buildHizbEntries(List<Map<String, dynamic>> hizbData) {
 class _HizbTab extends StatefulWidget {
   final List<Map<String, dynamic>> hizbData;
   final Color onSurface;
-  final bool isLightBg;
+  final Color? paperColor;
   final int activeHizb;
 
   const _HizbTab({
     required this.hizbData,
     required this.onSurface,
-    required this.isLightBg,
+    required this.paperColor,
     required this.activeHizb,
   });
 
@@ -1020,13 +1019,13 @@ class _HizbTabState extends State<_HizbTab> {
     for (final entry in _entries) {
       if (entry.juzNum != currentJuz) {
         currentJuz = entry.juzNum;
-        rows.add(_JuzHeader(juzNum: currentJuz, isLightBg: widget.isLightBg));
+        rows.add(_JuzHeader(juzNum: currentJuz, paperColor: widget.paperColor));
       }
       rows.add(
         _HizbCard(
           entry: entry,
           onSurface: widget.onSurface,
-          isLightBg: widget.isLightBg,
+          paperColor: widget.paperColor,
           activeHizb: widget.activeHizb,
         ),
       );
@@ -1043,27 +1042,23 @@ class _HizbTabState extends State<_HizbTab> {
 class _HizbCard extends StatelessWidget {
   final _HizbEntry entry;
   final Color onSurface;
-  final bool isLightBg;
+  final Color? paperColor;
   final int activeHizb;
 
   const _HizbCard({
     required this.entry,
     required this.onSurface,
-    required this.isLightBg,
+    required this.paperColor,
     required this.activeHizb,
   });
 
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
-    final bool isPrimaryDark =
-        ThemeData.estimateBrightnessForColor(primary) == Brightness.dark;
-    final Color activeTextColor = isPrimaryDark ? Colors.white : Colors.black87;
+    final Color activeTextColor = QuranColors.onAccent(primary);
 
     final bool isActive = (entry.hizbIndex + 1) == activeHizb;
-    final cardBg = isActive
-        ? primary
-        : (isLightBg ? Colors.white : const Color(0xFF000000));
+    final cardBg = isActive ? primary : QuranColors.paperCard(paperColor);
     final txtColor = isActive ? activeTextColor : onSurface;
     final subTxtColor = isActive
         ? activeTextColor.withValues(alpha: 0.8)
@@ -1071,82 +1066,68 @@ class _HizbCard extends StatelessWidget {
     final hizbInJuz = (entry.hizbIndex % 2) + 1;
     final hizbLabel = hizbInJuz == 1 ? 'الحزب الأول' : 'الحزب الثاني';
 
-    return InkWell(
+    return MushafCard(
+      paperColor: paperColor,
+      color: cardBg,
+      borderColor: isActive ? primary : null,
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: isLightBg && !isActive
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _HizbMarker(
+            hizbNum: entry.hizbIndex + 1,
+            primary: isActive ? activeTextColor : primary,
+            label: hizbLabel,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  entry.verseText.isEmpty ? '...' : '${entry.verseText}…',
+                  textAlign: TextAlign.right,
+                  textDirection: TextDirection.rtl,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppConsts.amiri,
+                    fontSize: 18,
+                    height: 1.8,
+                    color: txtColor,
                   ),
-                ]
-              : null,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _HizbMarker(
-                hizbNum: entry.hizbIndex + 1,
-                primary: isActive ? Colors.white : primary,
-                label: hizbLabel,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      entry.verseText.isEmpty ? '...' : '${entry.verseText}…',
-                      textAlign: TextAlign.right,
-                      textDirection: TextDirection.rtl,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      'الصفحة ${entry.pageNum.toArabicNums}',
                       style: TextStyle(
-                        fontFamily: AppConsts.amiri,
-                        fontSize: 18,
-                        height: 1.8,
-                        color: txtColor,
+                        fontFamily: AppConsts.cairo,
+                        color: subTxtColor,
+                        fontSize: 11,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'الصفحة ${entry.pageNum.toArabicNums}',
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: subTxtColor,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'سورة ${entry.surahName}',
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: subTxtColor,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Text(
+                      'سورة ${entry.surahName}',
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: subTxtColor,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1165,6 +1146,7 @@ class _HizbMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Gold kept pending Yousef item-7 decision (2026-12-18).
     const Color starPrimary = Color(0xFFD4AF37);
     const Color starSecondary = Color(0xFFB8860B);
 
@@ -1175,15 +1157,15 @@ class _HizbMarker extends StatelessWidget {
           width: 34.0,
           height: 34.0,
           child: CustomPaint(
-            painter: const _IslamicStarPainter(
+            painter: _IslamicStarPainter(
               primaryColor: starPrimary,
               secondaryColor: starSecondary,
             ),
             child: Center(
               child: Text(
                 hizbNum.toArabicNums,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: QuranColors.onAccent(starPrimary),
                   fontSize: 13,
                   fontFamily: 'Cairo',
                   fontWeight: FontWeight.bold,

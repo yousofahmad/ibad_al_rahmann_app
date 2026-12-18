@@ -1,36 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../../core/app_constants.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
+
 class DoubleTapDialog extends StatelessWidget {
-  const DoubleTapDialog({super.key});
+  const DoubleTapDialog({super.key, this.paperColor});
+
+  /// Current Mushaf paper colour (captured before opening, when known).
+  final Color? paperColor;
 
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).primaryColor;
-    const textColor = Colors.white;
-    final subTextColor = Colors.white.withValues(alpha: 0.8);
+    final paper = paperColor ?? mushafPaperColorOf(context);
+    final textColor = QuranColors.onPaper(paper);
+    final subTextColor = textColor.withValues(alpha: 0.75);
+    final accent = QuranColors.adjustedForText(
+      primaryColor,
+      QuranColors.paperSurface(paper),
+    );
 
     return AlertDialog(
-      backgroundColor: primaryColor,
+      backgroundColor: QuranColors.paperSurface(paper),
+      surfaceTintColor: Colors.transparent,
       contentPadding: EdgeInsets.fromLTRB(20.w, 15.h, 20.w, 10.h),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Column(
         children: [
-          Icon(
-            Icons.tips_and_updates_outlined,
-            color: Colors.white.withValues(alpha: 0.9),
-            size: 30,
-          ),
+          Icon(Icons.tips_and_updates_outlined, color: accent, size: 30),
           SizedBox(height: 10.h),
-          const Text(
+          Text(
             'تلميحات التصفح',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               fontWeight: FontWeight.bold,
               fontSize: 18,
-              color: Colors.white,
+              color: textColor,
             ),
           ),
         ],
@@ -46,6 +55,7 @@ class DoubleTapDialog extends StatelessWidget {
               'تبديل وضع العرض (إظهار/إخفاء العناوين وأرقام الصفحات)',
               textColor,
               subTextColor,
+              accent,
             ),
             SizedBox(height: 15.h),
             _buildHintRow(
@@ -54,6 +64,7 @@ class DoubleTapDialog extends StatelessWidget {
               'استخدم أصبعين (القرص) لتكبير وتصغير الصفحة يدوياً',
               textColor,
               subTextColor,
+              accent,
             ),
             SizedBox(height: 15.h),
             _buildHintRow(
@@ -62,6 +73,7 @@ class DoubleTapDialog extends StatelessWidget {
               'التفسير والمشاركة ومشغل الآيات لكل آية',
               textColor,
               subTextColor,
+              accent,
             ),
             SizedBox(height: 15.h),
             _buildHintRow(
@@ -70,6 +82,7 @@ class DoubleTapDialog extends StatelessWidget {
               'إظهار قائمة الخيارات (المحفوظات، الألوان، البحث، الأوتو سكرول)',
               textColor,
               subTextColor,
+              accent,
             ),
             SizedBox(height: 15.h),
             _buildHintRow(
@@ -78,28 +91,18 @@ class DoubleTapDialog extends StatelessWidget {
               'افتح أي تنسيق لقراءة وصفه ومعرفة الفرق قبل التنزيل أو التفعيل.',
               textColor,
               subTextColor,
+              accent,
             ),
           ],
         ),
       ),
       actions: [
         Center(
-          child: TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.15),
-              padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 8.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-            ),
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text(
-              'فهمت ذلك',
-              style: TextStyle(
-                color: Colors.white,
-                fontFamily: AppConsts.cairo,
-                fontWeight: FontWeight.bold,
-              ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24.w),
+            child: MushafPrimaryButton(
+              label: 'فهمت ذلك',
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ),
         ),
@@ -113,6 +116,7 @@ class DoubleTapDialog extends StatelessWidget {
     String desc,
     Color textColor,
     Color subTextColor,
+    Color accent,
   ) {
     return Row(
       textDirection: TextDirection.rtl,
@@ -121,10 +125,10 @@ class DoubleTapDialog extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
+            color: accent.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Colors.white, size: 20),
+          child: Icon(icon, color: accent, size: 20),
         ),
         SizedBox(width: 12.w),
         Expanded(

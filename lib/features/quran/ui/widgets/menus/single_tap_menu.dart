@@ -10,11 +10,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../bloc/quran/quran_cubit.dart';
 import '../../../bloc/verse_player/verse_player_cubit.dart';
 import '../bookmark_widget/bookmarks_dialog.dart';
-import 'mushaf_format_picker.dart';
+import 'mushaf_settings_panel.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/share_helper.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
-import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 
 // To access scaffoldMessengerKey
 
@@ -38,8 +37,6 @@ class PageActionBar extends StatefulWidget {
 
   static void showColorPalette(BuildContext context) {
     final quranCubit = context.read<QuranCubit>();
-    final isWirdMode = quranCubit.state.isWirdMode;
-    final isKahfMode = quranCubit.state.isKahfMode;
 
     // Safely look up QuranThemeCubit, if not found try casting ThemeCubit
     QuranThemeCubit themeCubit;
@@ -49,7 +46,27 @@ class PageActionBar extends StatefulWidget {
       themeCubit = context.read<ThemeCubit>() as QuranThemeCubit;
     }
 
-    final currentTheme = Theme.of(context);
+    showColorPaletteFor(
+      context: context,
+      quranCubit: quranCubit,
+      themeCubit: themeCubit,
+      theme: Theme.of(context),
+    );
+  }
+
+  /// Paper-colour palette with explicitly captured cubits/theme, for
+  /// callers whose context may be gone by tap time (the unified
+  /// MushafSettingsPanel, reached after this bar dismisses itself).
+  static void showColorPaletteFor({
+    required BuildContext context,
+    required QuranCubit quranCubit,
+    required QuranThemeCubit themeCubit,
+    ThemeData? theme,
+  }) {
+    final isWirdMode = quranCubit.state.isWirdMode;
+    final isKahfMode = quranCubit.state.isKahfMode;
+
+    final currentTheme = theme ?? Theme.of(context);
 
     showGeneralDialog(
       context: context,
@@ -674,27 +691,18 @@ class _PageActionBarState extends State<PageActionBar>
     });
   }
 
-  void _onOpenColorPalette() {
+  /// Unified Mushaf settings (Yousef 2026-12-18: «في الإعدادات بلاش
+  /// زراير كتير»): colours, paper colour, light/dark, formats and the
+  /// Personal Mushaf entry all live inside MushafSettingsPanel. The
+  /// standalone الألوان / تنسيقات المصحف / المصحف الشخصي buttons are
+  /// gone; this one settings button is the entry from every surface
+  /// that shows this bar (full, wird, Kahf, isolated wird).
+  /// show() captures the cubits synchronously, so dismissing the bar
+  /// right after is safe.
+  void _onOpenSettings() {
     if (_isBusy) return;
+    MushafSettingsPanel.show(context);
     widget.onDismiss();
-    PageActionBar.showColorPalette(context);
-  }
-
-  void _onOpenFormats() {
-    if (_isBusy) return;
-    widget.onDismiss();
-    MushafFormatPicker.show(context);
-  }
-
-  /// Personal Mushaf (mistake marking modes + students + sharing) —
-  /// reachable from every mushaf surface that shows this bar (full,
-  /// wird, Kahf, isolated wird), not only from the worship hub.
-  void _onOpenPersonalMushaf() {
-    if (_isBusy) return;
-    widget.onDismiss();
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const MushafModesScreen()));
   }
 
   @override
@@ -755,25 +763,9 @@ class _PageActionBarState extends State<PageActionBar>
                       ),
                       _divider(onBarSubtle),
                       _ActionButton(
-                        icon: Icons.color_lens_rounded,
-                        label: 'الألوان',
-                        onTap: _onOpenColorPalette,
-                        isEnabled: !_isBusy,
-                        color: onBar,
-                      ),
-                      _divider(onBarSubtle),
-                      _ActionButton(
-                        icon: Icons.auto_stories_outlined,
-                        label: 'تنسيقات المصحف',
-                        onTap: _onOpenFormats,
-                        isEnabled: !_isBusy,
-                        color: onBar,
-                      ),
-                      _divider(onBarSubtle),
-                      _ActionButton(
-                        icon: Icons.flag_rounded,
-                        label: 'المصحف الشخصي',
-                        onTap: _onOpenPersonalMushaf,
+                        icon: Icons.settings_rounded,
+                        label: 'الإعدادات',
+                        onTap: _onOpenSettings,
                         isEnabled: !_isBusy,
                         color: onBar,
                       ),

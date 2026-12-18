@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/alert_helper.dart';
-import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/data/quran_word.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_spans.dart';
@@ -13,7 +12,11 @@ import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/quran.dart' as quran;
+
 import '../../../../../screens/share_setup_screen.dart';
+
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 import './verse_details_bottom_sheet.dart';
 import '../audio/reciter_dropdown.dart';
@@ -53,6 +56,7 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
 
     // Background color: strictly use the solid primary color
     final Color bgColor = Theme.of(context).primaryColor;
+    final Color onBar = QuranColors.onAccent(bgColor);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -66,10 +70,7 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
             spreadRadius: 2,
           ),
         ],
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-          width: 0.5,
-        ),
+        border: Border.all(color: onBar.withValues(alpha: 0.2), width: 0.5),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -77,158 +78,155 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-          BlocBuilder<VersePlayerCubit, VersePlayerState>(
-            builder: (context, state) {
-              final isBookmarked = cubit.isCurrentVerseBookmarked();
-              return IconButton(
-                iconSize: 40.w,
+              BlocBuilder<VersePlayerCubit, VersePlayerState>(
+                builder: (context, state) {
+                  final isBookmarked = cubit.isCurrentVerseBookmarked();
+                  return IconButton(
+                    iconSize: 40.w,
+                    onPressed: _isOpeningShare
+                        ? null
+                        : () async {
+                            final navigator = Navigator.of(context);
+                            if (isBookmarked) {
+                              await cubit.toggleBookmark();
+                              if (context.mounted) {
+                                AlertHelper.showSuccessAlert(
+                                  context,
+                                  message: 'تم حذف الآية من المحفوظات',
+                                );
+                                navigator.pop();
+                              }
+                            } else {
+                              final label = await _showNamingDialog(context);
+                              if (label != null) {
+                                final wasAdded = await cubit.toggleBookmark(
+                                  label: label.isEmpty ? null : label,
+                                );
+                                if (context.mounted && wasAdded) {
+                                  AlertHelper.showSuccessAlert(
+                                    context,
+                                    message: 'تم حفظ الآية بنجاح',
+                                  );
+                                  navigator.pop();
+                                }
+                              }
+                            }
+                          },
+                    icon: Icon(
+                      isBookmarked
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_add_rounded,
+                      color: onBar,
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                iconSize: 32.w,
                 onPressed: _isOpeningShare
                     ? null
                     : () async {
-                        final navigator = Navigator.of(context);
-                        if (isBookmarked) {
-                          await cubit.toggleBookmark();
-                          if (context.mounted) {
-                            AlertHelper.showSuccessAlert(
-                              context,
-                              message: 'تم حذف الآية من المحفوظات',
-                            );
-                            navigator.pop();
-                          }
-                        } else {
-                          final label = await _showNamingDialog(context);
-                          if (label != null) {
-                            final wasAdded = await cubit.toggleBookmark(
-                              label: label.isEmpty ? null : label,
-                            );
-                            if (context.mounted && wasAdded) {
-                              AlertHelper.showSuccessAlert(
-                                context,
-                                message: 'تم حفظ الآية بنجاح',
-                              );
-                              navigator.pop();
-                            }
-                          }
-                        }
-                      },
-                icon: Icon(
-                  isBookmarked
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_add_rounded,
-                  color: isBookmarked ? Colors.amber : Colors.white,
-                ),
-              );
-            },
-          ),
-          IconButton(
-            iconSize: 32.w,
-            onPressed: _isOpeningShare
-                ? null
-                : () async {
-                    final currentVerse = cubit.currnetVerse;
-                    if (currentVerse == null) return;
+                        final currentVerse = cubit.currnetVerse;
+                        if (currentVerse == null) return;
 
-                    setState(() => _isOpeningShare = true);
+                        setState(() => _isOpeningShare = true);
 
-                    // Close the bottom sheet first
-                    Navigator.of(context).pop();
+                        // Close the bottom sheet first
+                        Navigator.of(context).pop();
 
-                    // Show the advanced share screen
-                    ShareSetupScreen.show(
-                      context,
-                      surahNumber: currentVerse.surahNumber,
-                      initialVerse: currentVerse.verseNumber,
-                    );
-                  },
-            icon: _isOpeningShare
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.share_rounded, color: Colors.white),
-          ),
-          IconButton(
-            iconSize: 32.w,
-            onPressed: _isOpeningShare
-                ? null
-                : () {
-                    final currentVerse = cubit.currnetVerse;
-                    if (currentVerse == null) return;
-                    final text = quran.getVerse(
-                      currentVerse.surahNumber,
-                      currentVerse.verseNumber,
-                      verseEndSymbol: true,
-                    );
-                    Clipboard.setData(ClipboardData(text: text));
-                    AlertHelper.showSuccessAlert(
-                      context,
-                      message: 'تم نسخ الآية',
-                    );
-                  },
-            icon: const Icon(Icons.copy_rounded, color: Colors.white),
-          ),
-          IconButton(
-            iconSize: 40.w,
-            onPressed: _isOpeningShare
-                ? null
-                : () {
-                    final currentVerse = cubit.currnetVerse!;
-
-                    showModalBottomSheet(
-                      barrierColor: Colors.transparent,
-                      context: context,
-                      builder: (_) {
-                        return BlocProvider.value(
-                          value: cubit,
-                          child: VerseDetailsBottomSheet(
-                            currentVerse: currentVerse,
-                            isDarkOverride: isDark,
-                          ),
+                        // Show the advanced share screen
+                        ShareSetupScreen.show(
+                          context,
+                          surahNumber: currentVerse.surahNumber,
+                          initialVerse: currentVerse.verseNumber,
                         );
                       },
-                    );
-                  },
-            icon: const Icon(Icons.menu_book_rounded, color: Colors.white),
-          ),
-          IconButton(
-            iconSize: 34.w,
-            tooltip: 'اختيار القارئ والتظليل',
-            onPressed: _isOpeningShare
-                ? null
-                : () {
-                    ReciterDropdown.showReciterSelectionModal(context, cubit);
-                  },
-            icon: const Icon(
-              Icons.record_voice_over_rounded,
-              color: Colors.white,
-            ),
-          ),
-          IconButton(
-            iconSize: 34.w,
-            tooltip: 'تشغيل الصوت',
-            onPressed: _isOpeningShare
-                ? null
-                : () {
-                    Navigator.of(context).pop();
-                    cubit.show();
-                    cubit.initVerse(autoPlay: true);
-                  },
-            icon: const Icon(
-              Icons.play_circle_filled_rounded,
-              color: Colors.white,
-            ),
-          ),
+                icon: _isOpeningShare
+                    ? SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: onBar,
+                        ),
+                      )
+                    : Icon(Icons.share_rounded, color: onBar),
+              ),
+              IconButton(
+                iconSize: 32.w,
+                onPressed: _isOpeningShare
+                    ? null
+                    : () {
+                        final currentVerse = cubit.currnetVerse;
+                        if (currentVerse == null) return;
+                        final text = quran.getVerse(
+                          currentVerse.surahNumber,
+                          currentVerse.verseNumber,
+                          verseEndSymbol: true,
+                        );
+                        Clipboard.setData(ClipboardData(text: text));
+                        AlertHelper.showSuccessAlert(
+                          context,
+                          message: 'تم نسخ الآية',
+                        );
+                      },
+                icon: Icon(Icons.copy_rounded, color: onBar),
+              ),
+              IconButton(
+                iconSize: 40.w,
+                onPressed: _isOpeningShare
+                    ? null
+                    : () {
+                        final currentVerse = cubit.currnetVerse!;
+
+                        showModalBottomSheet(
+                          barrierColor: Colors.transparent,
+                          context: context,
+                          builder: (_) {
+                            return BlocProvider.value(
+                              value: cubit,
+                              child: VerseDetailsBottomSheet(
+                                currentVerse: currentVerse,
+                                isDarkOverride: isDark,
+                              ),
+                            );
+                          },
+                        );
+                      },
+                icon: Icon(Icons.menu_book_rounded, color: onBar),
+              ),
+              IconButton(
+                iconSize: 34.w,
+                tooltip: 'اختيار القارئ والتظليل',
+                onPressed: _isOpeningShare
+                    ? null
+                    : () {
+                        ReciterDropdown.showReciterSelectionModal(
+                          context,
+                          cubit,
+                        );
+                      },
+                icon: Icon(Icons.record_voice_over_rounded, color: onBar),
+              ),
+              IconButton(
+                iconSize: 34.w,
+                tooltip: 'تشغيل الصوت',
+                onPressed: _isOpeningShare
+                    ? null
+                    : () {
+                        Navigator.of(context).pop();
+                        cubit.show();
+                        cubit.initVerse(autoPlay: true);
+                      },
+                icon: Icon(Icons.play_circle_filled_rounded, color: onBar),
+              ),
             ],
           ),
           // ── المصحف الشخصي ──────────────────────────────────────────
           // يظهر فقط عندما يكون أي وضع تعليم مفعّلًا؛ وإلا تبقى القائمة
           // كما هي تمامًا بدون أي زر إضافي.
           if (MushafMistakeService.isMarkingEnabled)
-            _buildMistakesRow(context),
+            _buildMistakesRow(context, onBar),
         ],
       ),
     );
@@ -263,7 +261,7 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
         null;
   }
 
-  Widget _buildMistakesRow(BuildContext context) {
+  Widget _buildMistakesRow(BuildContext context, Color onBar) {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Row(
@@ -282,13 +280,13 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
               icon: Icon(
                 Icons.flag_rounded,
                 size: 20,
-                color: _isWordMarked ? Colors.redAccent : Colors.white,
+                color: _isWordMarked ? Colors.redAccent : onBar,
               ),
               label: Text(
                 _isWordMarked ? 'الخطأ معلَّم — تعديل' : 'علّم خطأ',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'cairo',
-                  color: Colors.white,
+                  color: onBar,
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
@@ -298,21 +296,15 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
             onPressed: () {
               Navigator.of(context).pop();
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MistakesListScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const MistakesListScreen()),
               );
             },
-            icon: const Icon(
-              Icons.list_alt_rounded,
-              size: 20,
-              color: Colors.white,
-            ),
-            label: const Text(
+            icon: Icon(Icons.list_alt_rounded, size: 20, color: onBar),
+            label: Text(
               'قائمة الأخطاء',
               style: TextStyle(
                 fontFamily: 'cairo',
-                color: Colors.white,
+                color: onBar,
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
               ),
@@ -325,33 +317,49 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
 
   Future<String?> _showNamingDialog(BuildContext context) async {
     final controller = TextEditingController();
+    final paperColor = mushafPaperColorOf(context);
+    final onPaper = QuranColors.onPaper(paperColor);
     return showDialog<String>(
       context: context,
       builder: (context) {
         return AlertDialog(
+          backgroundColor: QuranColors.paperSurface(paperColor),
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'تسمية المحفوظة',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontFamily: 'cairo',
+              fontWeight: FontWeight.bold,
+              color: onPaper,
+            ),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'يمكنك كتابة اسم لهذا البوك مارك لسهولة الوصول إليه لاحقاً (مثال: مراجعة، جديد).',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'cairo', fontSize: 13),
+                style: TextStyle(
+                  fontFamily: 'cairo',
+                  fontSize: 13,
+                  color: onPaper,
+                ),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: controller,
                 autofocus: true,
                 textAlign: TextAlign.center,
+                style: TextStyle(color: onPaper),
                 decoration: InputDecoration(
+                  filled: true,
+                  fillColor: QuranColors.paperCard(paperColor),
                   hintText: 'أدخل الاسم هنا (اختياري)',
+                  hintStyle: TextStyle(color: onPaper.withValues(alpha: 0.5)),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -360,19 +368,14 @@ class _VerseBottomSheetState extends State<VerseBottomSheet> {
             ],
           ),
           actions: [
-            TextButton(
+            MushafSecondaryButton(
+              label: 'إلغاء',
+              paperColor: paperColor,
               onPressed: () => Navigator.pop(context),
-              child: const Text('إلغاء', style: TextStyle(color: Colors.red)),
             ),
-            ElevatedButton(
+            MushafPrimaryButton(
+              label: 'حفظ',
               onPressed: () => Navigator.pop(context, controller.text),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: const Text('حفظ', style: TextStyle(color: Colors.white)),
             ),
           ],
         );
@@ -397,19 +400,27 @@ class MistakeEditorSheet extends StatefulWidget {
     super.key,
     required this.word,
     this.defaultContext = MistakeContext.reading,
+    this.paperColor,
   });
+
+  /// Current Mushaf paper colour (captured by [show]).
+  final Color? paperColor;
 
   static Future<bool?> show(
     BuildContext context, {
     required QuranWord word,
     MistakeContext defaultContext = MistakeContext.reading,
   }) {
+    final paperColor = mushafPaperColorOf(context);
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) =>
-          MistakeEditorSheet(word: word, defaultContext: defaultContext),
+      builder: (_) => MistakeEditorSheet(
+        word: word,
+        defaultContext: defaultContext,
+        paperColor: paperColor,
+      ),
     );
   }
 
@@ -563,6 +574,10 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
                 ),
                 selected: _letterIndex == i,
                 selectedColor: Colors.red.shade100,
+                backgroundColor: QuranColors.paperCard(widget.paperColor),
+                labelStyle: TextStyle(
+                  color: QuranColors.onPaper(widget.paperColor),
+                ),
                 onSelected: (_) => setState(() {
                   if (_letterIndex == i) {
                     _letterIndex = null;
@@ -598,23 +613,26 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
                 ),
                 selected: _markIndex == null,
                 selectedColor: Colors.red.shade100,
+                backgroundColor: QuranColors.paperCard(widget.paperColor),
+                labelStyle: TextStyle(
+                  color: QuranColors.onPaper(widget.paperColor),
+                ),
                 onSelected: (_) => setState(() => _markIndex = null),
               ),
-              for (var m = 0;
-                  m < graphemes[_letterIndex!].marks.length;
-                  m++)
+              for (var m = 0; m < graphemes[_letterIndex!].marks.length; m++)
                 if (isTashkeelMark(graphemes[_letterIndex!].marks[m]))
                   ChoiceChip(
                     // ◌ dotted circle so the mark renders visibly alone.
                     label: Text(
                       '◌${String.fromCharCode(graphemes[_letterIndex!].marks[m])}',
-                      style: const TextStyle(
-                        fontFamily: 'cairo',
-                        fontSize: 20,
-                      ),
+                      style: const TextStyle(fontFamily: 'cairo', fontSize: 20),
                     ),
                     selected: _markIndex == m,
                     selectedColor: Colors.red.shade100,
+                    backgroundColor: QuranColors.paperCard(widget.paperColor),
+                    labelStyle: TextStyle(
+                      color: QuranColors.onPaper(widget.paperColor),
+                    ),
                     onSelected: (_) => setState(() => _markIndex = m),
                   ),
             ],
@@ -696,178 +714,167 @@ class _MistakeEditorSheetState extends State<MistakeEditorSheet> {
   Widget build(BuildContext context) {
     final word = widget.word;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final paperColor = widget.paperColor;
+    final onPaper = QuranColors.onPaper(paperColor);
+    final primary = Theme.of(context).primaryColor;
     return Container(
       padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: QuranColors.paperSurface(paperColor),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _existing != null ? 'تعديل الخطأ' : 'علّم خطأ',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'cairo',
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _buildWordPreview(),
-            Text(
-              'سورة ${quran.getSurahNameArabic(word.suraNumber ?? 1)} — آية ${word.ayahNumber ?? '؟'} • $_scopeLabel',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: 'cairo', fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'نوع الخطأ',
-              style: TextStyle(
-                fontFamily: 'cairo',
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: MistakeType.values.map((type) {
-                final selected = type == _selectedType;
-                return ChoiceChip(
-                  label: Text(
-                    type.label,
-                    style: const TextStyle(fontFamily: 'cairo'),
-                  ),
-                  selected: selected,
-                  selectedColor: Colors.red.shade100,
-                  onSelected: (_) => setState(() {
-                    _selectedType = type;
-                    if (type == MistakeType.wordSwap) {
-                      _letterIndex = null;
-                      _markIndex = null;
-                    }
-                    if (type != MistakeType.tashkeel) _markIndex = null;
-                  }),
-                );
-              }).toList(),
-            ),
-            if (_canPickLetter) ...[
-              const SizedBox(height: 16),
-              _buildLetterPicker(),
-            ],
-            const SizedBox(height: 16),
-            const Text(
-              'السياق',
-              style: TextStyle(
-                fontFamily: 'cairo',
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: MistakeContext.values.map((ctx) {
-                final selected = ctx == _selectedContext;
-                return ChoiceChip(
-                  label: Text(
-                    ctx.label,
-                    style: const TextStyle(fontFamily: 'cairo'),
-                  ),
-                  selected: selected,
-                  selectedColor: AppColors.primaryGold.withValues(alpha: 0.4),
-                  onSelected: (_) => setState(() => _selectedContext = ctx),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _noteController,
-              maxLines: 3,
-              textAlign: TextAlign.right,
-              decoration: InputDecoration(
-                hintText: 'ملاحظة على الخطأ (اختياري)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: onPaper),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _existing != null ? 'تعديل الخطأ' : 'علّم خطأ',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'cairo',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
               ),
-            ),
-            if (_teacherNeedsStudent) ...[
-              const SizedBox(height: 12),
-              const Text(
-                'وضع المعلم مفعّل ولا يوجد أي طالب — أضف طالبًا أولًا من شاشة أوضاع المصحف الشخصي.',
+              const SizedBox(height: 8),
+              _buildWordPreview(),
+              Text(
+                'سورة ${quran.getSurahNameArabic(word.suraNumber ?? 1)} — آية ${word.ayahNumber ?? '؟'} • $_scopeLabel',
                 textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'cairo', fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'نوع الخطأ',
                 style: TextStyle(
                   fontFamily: 'cairo',
-                  color: Colors.red,
-                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: (_saving || _teacherNeedsStudent)
-                        ? null
-                        : _save,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGold,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: MistakeType.values.map((type) {
+                  final selected = type == _selectedType;
+                  return ChoiceChip(
+                    label: Text(
+                      type.label,
+                      style: const TextStyle(fontFamily: 'cairo'),
                     ),
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            'حفظ',
-                            style: TextStyle(
-                              fontFamily: 'cairo',
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                    selected: selected,
+                    selectedColor: Colors.red.shade100,
+                    backgroundColor: QuranColors.paperCard(paperColor),
+                    labelStyle: TextStyle(color: onPaper),
+                    onSelected: (_) => setState(() {
+                      _selectedType = type;
+                      if (type == MistakeType.wordSwap) {
+                        _letterIndex = null;
+                        _markIndex = null;
+                      }
+                      if (type != MistakeType.tashkeel) _markIndex = null;
+                    }),
+                  );
+                }).toList(),
+              ),
+              if (_canPickLetter) ...[
+                const SizedBox(height: 16),
+                _buildLetterPicker(),
+              ],
+              const SizedBox(height: 16),
+              const Text(
+                'السياق',
+                style: TextStyle(
+                  fontFamily: 'cairo',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: MistakeContext.values.map((ctx) {
+                  final selected = ctx == _selectedContext;
+                  return ChoiceChip(
+                    label: Text(
+                      ctx.label,
+                      style: const TextStyle(fontFamily: 'cairo'),
+                    ),
+                    selected: selected,
+                    selectedColor: primary.withValues(alpha: 0.35),
+                    backgroundColor: QuranColors.paperCard(paperColor),
+                    labelStyle: TextStyle(color: onPaper),
+                    onSelected: (_) => setState(() => _selectedContext = ctx),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _noteController,
+                maxLines: 3,
+                textAlign: TextAlign.right,
+                style: TextStyle(color: onPaper),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: QuranColors.paperCard(paperColor),
+                  hintText: 'ملاحظة على الخطأ (اختياري)',
+                  hintStyle: TextStyle(color: onPaper.withValues(alpha: 0.5)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                if (_existing != null) ...[
-                  const SizedBox(width: 12),
+              ),
+              if (_teacherNeedsStudent) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'وضع المعلم مفعّل ولا يوجد أي طالب — أضف طالبًا أولًا من شاشة أوضاع المصحف الشخصي.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'cairo',
+                    color: Colors.red,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: _saving ? null : _delete,
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
-                        'حذف الخطأ',
-                        style: TextStyle(
-                          fontFamily: 'cairo',
-                          color: Colors.red,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    child: MushafPrimaryButton(
+                      label: 'حفظ',
+                      onPressed: (_saving || _teacherNeedsStudent)
+                          ? null
+                          : _save,
+                      child: _saving
+                          ? SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Theme.of(context).colorScheme.onPrimary,
+                              ),
+                            )
+                          : null,
                     ),
                   ),
+                  if (_existing != null) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: MushafSecondaryButton(
+                        label: 'حذف الخطأ',
+                        paperColor: paperColor,
+                        foregroundColor: Colors.red,
+                        onPressed: _saving ? null : _delete,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );

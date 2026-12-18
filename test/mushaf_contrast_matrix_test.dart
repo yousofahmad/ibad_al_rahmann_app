@@ -1,0 +1,269 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
+import 'package:ibad_al_rahmann/core/theme/custom_theme_model.dart';
+import 'package:ibad_al_rahmann/core/theme/quran_theme_extension.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+
+/// Contrast matrix for the Mushaf themes: every colour family
+/// (blue/red/cyan/green/custom) × every real paper option ×
+/// light/dark must keep its text readable.
+///
+/// Paper options are the exact picker values from
+/// `PageActionBar.showColorPalette`: white, cream FFF9E5 (default),
+/// antique F5F5DC, black, dark 1E1E1E, navy 001F3F.
+void main() {
+  const minimum = QuranColors.minimumTextContrast;
+
+  void expectReadable(Color foreground, Color background, String reason) {
+    expect(
+      QuranColors.contrastRatio(foreground, background),
+      greaterThanOrEqualTo(minimum),
+      reason: '$reason (fg $foreground on bg $background)',
+    );
+  }
+
+  group('paper palette', () {
+    test('options are the real picker papers, cream is the default', () {
+      expect(QuranColors.paperOptions, const [
+        Color(0xFFFFFFFF),
+        Color(0xFFFFF9E5),
+        Color(0xFFF5F5DC),
+        Color(0xFF000000),
+        Color(0xFF1E1E1E),
+        Color(0xFF001F3F),
+      ]);
+      expect(QuranColors.defaultPaper, const Color(0xFFFFF9E5));
+    });
+
+    test('one threshold classifies every paper', () {
+      expect(QuranColors.isLightPaper(QuranColors.paperWhite), isTrue);
+      expect(QuranColors.isLightPaper(QuranColors.paperCream), isTrue);
+      expect(QuranColors.isLightPaper(QuranColors.paperAntique), isTrue);
+      expect(QuranColors.isLightPaper(QuranColors.paperBlack), isFalse);
+      expect(QuranColors.isLightPaper(QuranColors.paperDark), isFalse);
+      expect(QuranColors.isLightPaper(QuranColors.paperNavy), isFalse);
+      expect(QuranColors.isLightPaper(null), isTrue);
+    });
+
+    test('paperSurface/paperCard derive from paper and stay readable', () {
+      for (final paper in QuranColors.paperOptions) {
+        final surface = QuranColors.paperSurface(paper);
+        final card = QuranColors.paperCard(paper);
+        final onPaper = QuranColors.onPaper(paper);
+        expectReadable(onPaper, paper, 'onPaper on $paper');
+        expectReadable(onPaper, surface, 'onPaper on surface of $paper');
+        expectReadable(onPaper, card, 'onPaper on card of $paper');
+        // Derived, not hard-coded white/black (white paper shifts a
+        // step down; every other paper shifts toward its tint).
+        expect(surface, isNot(paper), reason: 'surface of $paper');
+        expect(QuranColors.menuBodyBg(paper), surface);
+        expect(QuranColors.fehresCardBgForPaper(paper), card);
+      }
+      // Cream and navy menus keep their tint instead of stark B/W.
+      expect(
+        QuranColors.paperSurface(QuranColors.paperCream),
+        isNot(Colors.white),
+      );
+      expect(
+        QuranColors.paperSurface(QuranColors.paperNavy),
+        isNot(Colors.black),
+      );
+    });
+  });
+
+  testWidgets('contrast matrix: 5 families x 6 papers x light/dark', (
+    tester,
+  ) async {
+    // AppThemes text styles use ScreenUtil sizes.
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(392.72, 800.72),
+        builder: (context, child) => const SizedBox.shrink(),
+      ),
+    );
+
+    // A deliberately awkward custom sample: light amber, which needs
+    // black onPrimary and heavy adjustment on light papers.
+    const customAccent = Color(0xFFFFB300);
+    final families = <String, ({Color accent, CustomTheme theme})>{
+      'blue': (
+        accent: QuranColors.accentBlue,
+        theme: CustomTheme(
+          light: AppThemes.mushafBlue,
+          dark: AppThemes.darkBlue,
+        ),
+      ),
+      'red': (
+        accent: QuranColors.accentRed,
+        theme: CustomTheme(light: AppThemes.red, dark: AppThemes.darkRed),
+      ),
+      'cyan': (
+        accent: QuranColors.accentCyan,
+        theme: CustomTheme(light: AppThemes.cyan, dark: AppThemes.darkCyan),
+      ),
+      'green': (
+        accent: QuranColors.accentGreen,
+        theme: CustomTheme(light: AppThemes.green, dark: AppThemes.darkGreen),
+      ),
+      'custom': (
+        accent: customAccent,
+        theme: AppThemes.createCustomTheme(customAccent),
+      ),
+    };
+
+    // Preset light primaries are the vivid selection-circle colours.
+    expect(AppThemes.mushafBlue.primaryColor, const Color(0xFF1565C0));
+    expect(AppThemes.red.primaryColor, const Color(0xFFC62828));
+    expect(AppThemes.cyan.primaryColor, const Color(0xFF00838F));
+    expect(AppThemes.green.primaryColor, const Color(0xFF2E7D32));
+    // mushafBlue is generated blue now, not the old forced-dark look,
+    // and the paper extension survived the replacement.
+    expect(AppThemes.mushafBlue.brightness, Brightness.light);
+    expect(AppThemes.darkBlue.brightness, Brightness.dark);
+    expect(AppThemes.mushafBlue.extension<QuranThemeColors>(), isNotNull);
+    expect(AppThemes.darkBlue.extension<QuranThemeColors>(), isNotNull);
+
+    for (final entry in families.entries) {
+      final name = entry.key;
+      final accent = entry.value.accent;
+      for (final dark in [false, true]) {
+        final theme = dark ? entry.value.theme.dark : entry.value.theme.light;
+        final mode = dark ? 'dark' : 'light';
+        final primary = theme.primaryColor;
+        final scheme = theme.colorScheme;
+
+        expect(theme.brightness, dark ? Brightness.dark : Brightness.light);
+        expect(scheme.primary, primary, reason: '$name/$mode primary pin');
+        if (!dark) {
+          // Light pins the exact vivid accent.
+          expect(primary, accent, reason: '$name light primary');
+        } else {
+          // Dark primary reads as text on the black scaffold and
+          // keeps the family hue.
+          expectReadable(primary, Colors.black, '$name dark primary');
+          final hueDelta =
+              (HSLColor.fromColor(primary).hue - HSLColor.fromColor(accent).hue)
+                  .abs();
+          expect(
+            hueDelta < 12 || hueDelta > 348,
+            isTrue,
+            reason: '$name dark primary hue drifted ($hueDelta)',
+          );
+        }
+        expectReadable(scheme.onPrimary, primary, '$name/$mode onPrimary');
+        expectReadable(
+          scheme.onSurface,
+          scheme.surface,
+          '$name/$mode onSurface',
+        );
+        expectReadable(
+          scheme.onPrimaryContainer,
+          scheme.primaryContainer,
+          '$name/$mode onPrimaryContainer',
+        );
+
+        // Full generated surface set, all family-derived.
+        expect(theme.appBarTheme.backgroundColor, primary);
+        expect(theme.appBarTheme.foregroundColor, scheme.onPrimary);
+        expect(theme.dialogTheme.backgroundColor, scheme.surface);
+        expect(theme.bottomSheetTheme.backgroundColor, scheme.surface);
+        expect(theme.cardTheme.color, isNotNull);
+        expectReadable(
+          scheme.onSurface,
+          theme.cardTheme.color!,
+          '$name/$mode card text',
+        );
+        final elevated = theme.elevatedButtonTheme.style!;
+        expect(elevated.backgroundColor!.resolve({}), primary);
+        expect(elevated.foregroundColor!.resolve({}), scheme.onPrimary);
+        expect(theme.outlinedButtonTheme.style, isNotNull);
+        expectReadable(
+          theme.textButtonTheme.style!.foregroundColor!.resolve({})!,
+          theme.scaffoldBackgroundColor,
+          '$name/$mode text button',
+        );
+        expect(theme.chipTheme.selectedColor, primary);
+        expect(theme.chipTheme.secondaryLabelStyle!.color, scheme.onPrimary);
+        expect(
+          theme.switchTheme.trackColor!.resolve({WidgetState.selected}),
+          primary,
+        );
+        expect(
+          theme.switchTheme.thumbColor!.resolve({WidgetState.selected}),
+          scheme.onPrimary,
+        );
+        expectReadable(
+          theme.textTheme.bodyMedium!.color!,
+          theme.scaffoldBackgroundColor,
+          '$name/$mode body text',
+        );
+        expectReadable(
+          theme.textTheme.bodySmall!.color!,
+          theme.scaffoldBackgroundColor,
+          '$name/$mode small text',
+        );
+
+        for (final paper in QuranColors.paperOptions) {
+          // Accent headings/labels on the paper, adjusted, read.
+          expectReadable(
+            QuranColors.accentForPaper(primary, paper),
+            paper,
+            '$name/$mode adjusted primary on paper $paper',
+          );
+          expectReadable(
+            QuranColors.accentForPaper(accent, paper),
+            paper,
+            '$name/$mode adjusted accent on paper $paper',
+          );
+          // Paper text and paper-derived surfaces read.
+          final onPaper = QuranColors.onPaper(paper);
+          expectReadable(onPaper, paper, 'onPaper on $paper');
+          expectReadable(
+            onPaper,
+            QuranColors.paperSurface(paper),
+            'onPaper on surface of $paper',
+          );
+          expectReadable(
+            onPaper,
+            QuranColors.paperCard(paper),
+            'onPaper on card of $paper',
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets('custom white/black accents still generate readable themes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(392.72, 800.72),
+        builder: (context, child) => const SizedBox.shrink(),
+      ),
+    );
+    for (final accent in [
+      Colors.white,
+      Colors.black,
+      const Color(0xFF777777),
+    ]) {
+      final theme = AppThemes.createMushafTheme(accent);
+      for (final data in [theme.light, theme.dark]) {
+        expectReadable(
+          data.colorScheme.onPrimary,
+          data.primaryColor,
+          'onPrimary for custom $accent',
+        );
+        expectReadable(
+          data.colorScheme.onSurface,
+          data.colorScheme.surface,
+          'onSurface for custom $accent',
+        );
+      }
+      // Dark primary always reads on black, whatever was picked.
+      expectReadable(theme.dark.primaryColor, Colors.black, 'dark $accent');
+    }
+  });
+}

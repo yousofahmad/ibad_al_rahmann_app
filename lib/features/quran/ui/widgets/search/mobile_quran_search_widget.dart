@@ -7,6 +7,8 @@ import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/search/search_cubit.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+
 import '../../../bloc/quran/quran_cubit.dart';
 import './verse_searching_bottom_sheet.dart';
 
@@ -25,8 +27,7 @@ class _MobileQuranSearchState extends State<MobileQuranSearch> {
   Widget build(BuildContext context) {
     final cubit = context.read<SearchCubit>();
     final bg = Theme.of(context).scaffoldBackgroundColor;
-    final bool isLight = bg.computeLuminance() > 0.5;
-    final Color contentColor = isLight ? Colors.black : Colors.white;
+    final Color contentColor = QuranColors.readableOn(bg);
 
     return Expanded(
       child: Padding(

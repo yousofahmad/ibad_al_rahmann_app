@@ -66,7 +66,13 @@ void main() {
 
     quran.selectTheme('custom_FF1565C0');
     await tester.runAsync(pumpEventQueue);
-    expect(quran.state.theme.dark.primaryColor, const Color(0xFF1565C0));
+    // Light primary is the exact custom colour; dark primary is the
+    // same hue lightened to read on black (item 1, 2026-12-18).
+    expect(quran.state.theme.light.primaryColor, const Color(0xFF1565C0));
+    expect(
+      quran.state.theme.dark.primaryColor.computeLuminance(),
+      greaterThan(const Color(0xFF1565C0).computeLuminance()),
+    );
     expect(
       CacheHelper.prefs.getString(CacheKeys.quranSelectedTheme),
       'custom_FF1565C0',

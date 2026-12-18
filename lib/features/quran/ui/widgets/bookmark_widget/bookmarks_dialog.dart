@@ -10,6 +10,8 @@ import 'package:ibad_al_rahmann/features/quran/ui/widgets/bookmark_widget/bookma
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/bookmark_widget/bookmarks_empty_state.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/bookmark_widget/bookmark_item.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class BookmarksDialog extends StatefulWidget {
   const BookmarksDialog({super.key});
@@ -64,23 +66,16 @@ class _BookmarksDialogState extends State<BookmarksDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final quranState = context.read<QuranCubit>().state;
-    final paperColor = quranState.isWirdMode
-        ? quranState.wirdPaperColor
-        : quranState.quranPaperColor;
-
-    // Body background follows the Mushaf paper's brightness
-    final bool isPaperDark =
-        (paperColor ?? Colors.white).computeLuminance() < 0.5;
-
-    final dialogBg = isPaperDark ? const Color(0xFF000000) : Colors.white;
+    final paperColor = mushafPaperColorOf(context);
+    final dialogBg = QuranColors.paperSurface(paperColor);
+    final onPaper = QuranColors.onPaper(paperColor);
 
     return Dialog(
       backgroundColor: dialogBg,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: isPaperDark ? Colors.white10 : Colors.transparent,
-          width: 1.5,
+          color: Theme.of(context).primaryColor.withValues(alpha: 0.28),
         ),
         borderRadius: BorderRadius.circular(20.r),
       ),
@@ -96,7 +91,7 @@ class _BookmarksDialogState extends State<BookmarksDialog> {
             SizedBox(height: 16.h),
             Expanded(
               child: filteredBookmarks.isEmpty
-                  ? const BookmarksEmptyState()
+                  ? BookmarksEmptyState(paperColor: paperColor)
                   : ListView.builder(
                       itemCount: filteredBookmarks.length,
                       itemBuilder: (context, index) {
@@ -116,9 +111,7 @@ class _BookmarksDialogState extends State<BookmarksDialog> {
                                 IconButton(
                                   icon: Icon(
                                     Icons.play_arrow_rounded,
-                                    color: !isPaperDark
-                                        ? Colors.black
-                                        : Colors.white,
+                                    color: onPaper,
                                   ),
                                   tooltip: 'تشغيل الآية',
                                   onPressed: () => _playVerse(bookmark),
@@ -132,25 +125,33 @@ class _BookmarksDialogState extends State<BookmarksDialog> {
                                   onPressed: () => showDialog(
                                     context: context,
                                     builder: (context) => AlertDialog(
-                                      title: const Text('تأكيد الحذف'),
-                                      content: const Text(
+                                      backgroundColor: QuranColors.paperSurface(
+                                        paperColor,
+                                      ),
+                                      surfaceTintColor: Colors.transparent,
+                                      title: Text(
+                                        'تأكيد الحذف',
+                                        style: TextStyle(color: onPaper),
+                                      ),
+                                      content: Text(
                                         'هل أنت متأكد من حذف هذه الآية المحفوظة؟',
+                                        style: TextStyle(color: onPaper),
                                       ),
                                       actions: [
-                                        TextButton(
+                                        MushafSecondaryButton(
+                                          label: 'إلغاء',
+                                          paperColor: paperColor,
                                           onPressed: () =>
                                               Navigator.pop(context),
-                                          child: const Text('إلغاء'),
                                         ),
-                                        TextButton(
+                                        MushafSecondaryButton(
+                                          label: 'حذف',
+                                          paperColor: paperColor,
+                                          foregroundColor: Colors.red,
                                           onPressed: () {
                                             Navigator.pop(context);
                                             _removeBookmark(bookmark);
                                           },
-                                          child: const Text(
-                                            'حذف',
-                                            style: TextStyle(color: Colors.red),
-                                          ),
                                         ),
                                       ],
                                     ),

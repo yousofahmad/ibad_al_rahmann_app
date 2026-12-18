@@ -349,8 +349,14 @@ void main() {
       );
       expect(theme.chipTheme.selectedColor, MetallicGold.border);
     }
-    // Mushaf themes untouched by the metallic recipe.
-    expect(AppThemes.mushafBlue.elevatedButtonTheme.style, isNull);
+    // Mushaf themes untouched by the metallic recipe: their button
+    // theme is the family blue, never gold (items 2/6, 2026-12-18).
+    expect(AppThemes.mushafBlue.primaryColor, const Color(0xFF1565C0));
+    final mushafBtn = AppThemes.mushafBlue.elevatedButtonTheme.style!;
+    expect(
+      mushafBtn.backgroundColor!.resolve(<WidgetState>{}),
+      const Color(0xFF1565C0),
+    );
   });
 
   // Regression (Yousef screenshot 2026-12-17): in the wird share

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
-import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -489,160 +488,368 @@ class AppThemes {
     ],
   );
 
-  // Specialized Mushaf Theme (Blue background, forced visual-darkness for readability)
-  static final mushafBlue = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: AppColors.blue,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.blue,
-      scrolledUnderElevation: 0,
-      elevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-    ),
-    primaryColor: AppColors.blue,
-    colorScheme: const ColorScheme.dark(
-      primary: AppColors.blue,
-      secondary: AppColors.darkBlue,
-      surface: AppColors.lightBlue,
-      onPrimary: AppColors.lightYellow,
-      onSecondary: Colors.black,
-    ),
-    textTheme: TextTheme(
-      headlineLarge: AppStyles.style24u.copyWith(color: Colors.white),
-      headlineMedium: AppStyles.style22u.copyWith(color: Colors.white),
-      headlineSmall: AppStyles.style18u.copyWith(color: Colors.white),
-      displaySmall: AppStyles.style22u.copyWith(color: Colors.white),
-      titleSmall: TextStyle(
-        fontFamily: AppConsts.uthmanic,
-        fontSize: 24.sp,
-        fontWeight: FontWeight.normal,
-        color: Colors.white,
-      ),
-      bodyMedium: const TextStyle(color: Colors.white),
-    ),
-    extensions: const [
-      QuranThemeColors(
-        paperColorLight: Colors.white,
-        paperColorDark: Colors.black,
-      ),
-    ],
-  );
+  // ── Mushaf themes (isolated from the app gold theme above) ──────────
+  // ONE generator builds the full light+dark ThemeData for every
+  // Mushaf colour family (blue/red/cyan/green/custom). The family
+  // primary is the vivid accent itself — the same colour as the
+  // selection circles (QuranColors.accentBlue 1565C0, accentRed
+  // C62828, accentCyan 00838F, accentGreen 2E7D32) — never the
+  // near-black AppColors seeds (AppColors.blue 162238 etc.), which the
+  // rest of the app still uses and which stay untouched. In dark mode
+  // the primary is that accent lightened just enough to read as text
+  // on the black scaffold, hue kept (QuranColors.darkAccent); cyan
+  // already clears 4.5:1 on black and stays exact.
+  //
+  // The old special "mushafBlue" dark-blue look is gone: blue is now
+  // generated like every other family (light blue + dark blue), with
+  // the paper extension kept. Public names are unchanged so existing
+  // callers (QuranThemeCubit) keep working.
+  static final _mushafBlueTheme = createMushafTheme(QuranColors.accentBlue);
+  static final _mushafRedTheme = createMushafTheme(QuranColors.accentRed);
+  static final _mushafCyanTheme = createMushafTheme(QuranColors.accentCyan);
+  static final _mushafGreenTheme = createMushafTheme(QuranColors.accentGreen);
 
-  static final darkBlue = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    primaryColor: AppColors.blue,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.blue,
-      brightness: Brightness.dark,
-      surface: Colors.black,
-    ),
-  );
+  static final mushafBlue = _mushafBlueTheme.light;
+  static final darkBlue = _mushafBlueTheme.dark;
+  static final red = _mushafRedTheme.light;
+  static final darkRed = _mushafRedTheme.dark;
+  static final cyan = _mushafCyanTheme.light;
+  static final darkCyan = _mushafCyanTheme.dark;
+  static final green = _mushafGreenTheme.light;
+  static final darkGreen = _mushafGreenTheme.dark;
 
-  // Other colors...
-  static final red = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: AppColors.red,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.red,
-      brightness: Brightness.light,
-    ),
-  );
-  static final darkRed = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    primaryColor: AppColors.red,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.red,
-      brightness: Brightness.dark,
-      surface: Colors.black,
-    ),
-  );
+  /// Mushaf-only custom accent theme: the exact user colour, generated
+  /// by the same [createMushafTheme] as the preset families.
+  static CustomTheme createCustomTheme(Color color) => createMushafTheme(color);
 
-  static final cyan = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: AppColors.cyan,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.cyan,
-      brightness: Brightness.light,
-    ),
-  );
-  static final darkCyan = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    primaryColor: AppColors.cyan,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.cyan,
-      brightness: Brightness.dark,
-      surface: Colors.black,
-    ),
-  );
+  /// The single Mushaf theme generator: full light + dark [ThemeData]
+  /// for one accent colour.
+  ///
+  /// Light pins the exact accent as primary; dark pins its lightened
+  /// readable-on-black variant. `onPrimary` is contrast-derived
+  /// (white whenever it reads, black only for light custom accents),
+  /// and every surface/button/chip/switch/dialog colour is derived
+  /// from the accent + brightness so no family falls back to a
+  /// seed-derived near-black or an unreadable pairing. Paper colour
+  /// itself stays independent (QuranCubit paper prefs +
+  /// [QuranColors.paperSurface]/[QuranColors.paperCard] for
+  /// paper-derived sheets); the scaffold here is the neutral
+  /// light/dark base behind the page.
+  static CustomTheme createMushafTheme(Color accent) {
+    // A custom pick may carry alpha from the colour picker; theme
+    // primaries must be opaque or contrast math stops meaning
+    // anything.
+    accent = accent.withValues(alpha: 1);
+    ThemeData build(Brightness brightness) {
+      final dark = brightness == Brightness.dark;
+      final primary = dark ? QuranColors.darkAccent(accent) : accent;
+      final onPrimary = QuranColors.onAccent(primary);
+      final scaffold = dark ? Colors.black : const Color(0xFFF8F9FA);
+      // Accent-tinted neutral surfaces: a whisper of the family colour
+      // over white/black, so dialogs and cards belong to the family
+      // without becoming coloured blocks.
+      final surface = dark
+          ? Color.lerp(Colors.black, primary, 0.10)!
+          : Color.lerp(Colors.white, primary, 0.04)!;
+      final card = dark
+          ? Color.lerp(Colors.black, primary, 0.16)!
+          : Colors.white;
+      final onSurface = QuranColors.readableOn(surface);
+      final onSurfaceVariant = Color.lerp(onSurface, surface, 0.28)!;
+      final primaryContainer = Color.lerp(
+        surface,
+        primary,
+        dark ? 0.32 : 0.16,
+      )!;
+      final onPrimaryContainer = QuranColors.adjustedForText(
+        primary,
+        primaryContainer,
+      );
+      // Accent as *text* on the scaffold (text/outlined buttons,
+      // labels): adjusted so even cyan-on-light or a pale custom
+      // colour stays readable, while filled surfaces keep the exact
+      // vivid primary.
+      final accentText = QuranColors.adjustedForText(primary, scaffold);
+      final outline = Color.lerp(onSurface, surface, 0.55)!;
 
-  static final green = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: AppColors.darkGreen,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.darkGreen,
-      brightness: Brightness.light,
-    ),
-  );
-  static final darkGreen = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    primaryColor: AppColors.darkGreen,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.darkGreen,
-      brightness: Brightness.dark,
-      surface: Colors.black,
-    ),
-  );
+      final colorScheme = ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: brightness,
+        primary: primary,
+        onPrimary: onPrimary,
+        primaryContainer: primaryContainer,
+        onPrimaryContainer: onPrimaryContainer,
+        surface: surface,
+        onSurface: onSurface,
+        onSurfaceVariant: onSurfaceVariant,
+        surfaceContainerLowest: dark ? Colors.black : Colors.white,
+        surfaceContainerLow: surface,
+        surfaceContainer: card,
+        surfaceContainerHigh: card,
+        surfaceContainerHighest: card,
+        outline: outline,
+        outlineVariant: Color.lerp(onSurface, surface, 0.75)!,
+      );
 
-  /// Mushaf-only custom accent theme. The exact user colour stays the
-  /// primary, but the foreground placed on it is contrast-derived so
-  /// header/button text remains readable for any chosen colour.
-  static CustomTheme createCustomTheme(Color color) {
-    final onColor = QuranColors.readableOn(color);
+      final buttonShape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      );
+      final filledStyle = ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? Color.lerp(primary, scaffold, 0.55)
+              : primary,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? onSurfaceVariant
+              : onPrimary,
+        ),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700),
+        ),
+        shape: WidgetStatePropertyAll(buttonShape),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+      );
+
+      return ThemeData(
+        useMaterial3: true,
+        brightness: brightness,
+        scaffoldBackgroundColor: scaffold,
+        primaryColor: primary,
+        colorScheme: colorScheme,
+        appBarTheme: AppBarTheme(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          iconTheme: IconThemeData(color: onPrimary),
+          actionsIconTheme: IconThemeData(color: onPrimary),
+          titleTextStyle: TextStyle(
+            fontFamily: 'cairo',
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: onPrimary,
+          ),
+          scrolledUnderElevation: 0,
+          elevation: 0,
+          systemOverlayStyle: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: onPrimary == Colors.white
+                ? Brightness.light
+                : Brightness.dark,
+            statusBarBrightness: onPrimary == Colors.white
+                ? Brightness.dark
+                : Brightness.light,
+          ),
+        ),
+        iconTheme: IconThemeData(color: onSurface),
+        dividerTheme: DividerThemeData(
+          color: primary.withValues(alpha: dark ? 0.35 : 0.25),
+        ),
+        cardTheme: CardThemeData(
+          color: card,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: primary.withValues(alpha: 0.35)),
+          ),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: surface,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: TextStyle(
+            fontFamily: 'cairo',
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: onSurface,
+          ),
+          contentTextStyle: TextStyle(fontFamily: 'cairo', color: onSurface),
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(24)),
+            side: BorderSide(color: primary.withValues(alpha: 0.45)),
+          ),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: surface,
+          surfaceTintColor: Colors.transparent,
+          modalBackgroundColor: surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            side: BorderSide(color: primary.withValues(alpha: 0.45)),
+          ),
+        ),
+        popupMenuTheme: PopupMenuThemeData(
+          color: surface,
+          surfaceTintColor: Colors.transparent,
+          textStyle: TextStyle(fontFamily: 'cairo', color: onSurface),
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.all(Radius.circular(12)),
+            side: BorderSide(color: primary.withValues(alpha: 0.35)),
+          ),
+        ),
+        listTileTheme: ListTileThemeData(
+          textColor: onSurface,
+          iconColor: accentText,
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(style: filledStyle),
+        filledButtonTheme: FilledButtonThemeData(style: filledStyle),
+        textButtonTheme: TextButtonThemeData(
+          style: ButtonStyle(
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? onSurfaceVariant
+                  : accentText,
+            ),
+            textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: ButtonStyle(
+            foregroundColor: WidgetStatePropertyAll(accentText),
+            backgroundColor: WidgetStatePropertyAll(surface),
+            textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontWeight: FontWeight.w700),
+            ),
+            side: WidgetStatePropertyAll(
+              BorderSide(color: accentText, width: 1.5),
+            ),
+            shape: WidgetStatePropertyAll(buttonShape),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+          ),
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: surface,
+          selectedColor: primary,
+          labelStyle: TextStyle(color: onSurface, fontWeight: FontWeight.w600),
+          secondaryLabelStyle: TextStyle(
+            color: onPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+          checkmarkColor: onPrimary,
+          disabledColor: surface,
+          side: BorderSide(color: primary.withValues(alpha: 0.55), width: 1.2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+        segmentedButtonTheme: SegmentedButtonThemeData(
+          style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.selected) ? primary : surface,
+            ),
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.selected) ? onPrimary : onSurface,
+            ),
+            textStyle: const WidgetStatePropertyAll(
+              TextStyle(fontWeight: FontWeight.w700),
+            ),
+            side: WidgetStatePropertyAll(
+              BorderSide(color: primary.withValues(alpha: 0.55), width: 1.2),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+        switchTheme: SwitchThemeData(
+          trackColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? primary
+                : Color.lerp(surface, onSurface, 0.18),
+          ),
+          thumbColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? onPrimary
+                : onSurfaceVariant,
+          ),
+          trackOutlineColor: WidgetStatePropertyAll(
+            primary.withValues(alpha: 0.65),
+          ),
+          trackOutlineWidth: const WidgetStatePropertyAll(1.2),
+        ),
+        sliderTheme: SliderThemeData(
+          activeTrackColor: primary,
+          thumbColor: primary,
+          inactiveTrackColor: primaryContainer,
+        ),
+        progressIndicatorTheme: ProgressIndicatorThemeData(
+          color: primary,
+          linearTrackColor: primaryContainer,
+          circularTrackColor: primaryContainer,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: surface,
+          labelStyle: TextStyle(color: onSurfaceVariant),
+          hintStyle: TextStyle(color: onSurfaceVariant),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: outline),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: outline),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: accentText, width: 1.5),
+          ),
+        ),
+        textTheme: TextTheme(
+          headlineLarge: AppStyles.style24u.copyWith(color: onSurface),
+          headlineMedium: AppStyles.style22u.copyWith(color: onSurface),
+          headlineSmall: AppStyles.style18u.copyWith(color: onSurface),
+          displaySmall: AppStyles.style22u.copyWith(color: onSurface),
+          titleLarge: TextStyle(
+            fontFamily: 'cairo',
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: onSurface,
+          ),
+          titleMedium: TextStyle(
+            fontFamily: 'cairo',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: onSurface,
+          ),
+          titleSmall: TextStyle(
+            fontFamily: AppConsts.uthmanic,
+            fontSize: 24.sp,
+            fontWeight: FontWeight.normal,
+            color: onSurface,
+          ),
+          bodyLarge: TextStyle(color: onSurface),
+          bodyMedium: TextStyle(color: onSurface),
+          bodySmall: TextStyle(color: onSurfaceVariant),
+          labelLarge: TextStyle(color: onSurface, fontWeight: FontWeight.w700),
+          labelMedium: TextStyle(color: onSurfaceVariant),
+        ),
+        extensions: const [
+          QuranThemeColors(
+            paperColorLight: Colors.white,
+            paperColorDark: Colors.black,
+          ),
+        ],
+      );
+    }
+
     return CustomTheme(
-      light: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-        primaryColor: color,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: color,
-          brightness: Brightness.light,
-          primary: color,
-          onPrimary: onColor,
-        ),
-      ),
-      dark: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: Colors.black,
-        primaryColor: color,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: color,
-          brightness: Brightness.dark,
-          surface: Colors.black,
-          primary: color,
-          onPrimary: onColor,
-        ),
-      ),
+      light: build(Brightness.light),
+      dark: build(Brightness.dark),
     );
   }
 }

@@ -3,19 +3,27 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_format_repository.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/tajweed_color_legend.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class MushafFormatPicker extends StatefulWidget {
   final MushafFormatRepository? repository;
 
-  const MushafFormatPicker({super.key, this.repository});
+  /// Current Mushaf paper colour (captured by [show] before the sheet
+  /// route loses the cubit provider).
+  final Color? paperColor;
+
+  const MushafFormatPicker({super.key, this.repository, this.paperColor});
 
   static Future<void> show(BuildContext context) async {
+    final paperColor = mushafPaperColorOf(context);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const MushafFormatPicker(),
+      backgroundColor: QuranColors.paperSurface(paperColor),
+      builder: (_) => MushafFormatPicker(paperColor: paperColor),
     );
   }
 
@@ -65,7 +73,6 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
       if (!mounted) return;
       await _repository.select(format.id);
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.of(context).pop();
       GoldToast.show(context, 'تم تفعيل ${format.displayName}');
     } catch (error) {
@@ -84,6 +91,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(widget.paperColor);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AnimatedBuilder(
@@ -119,7 +127,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: theme.dividerColor,
+                      color: onPaper.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -127,39 +135,53 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                     padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                     child: Row(
                       children: [
-                        const Icon(Icons.auto_stories_outlined),
+                        Icon(
+                          Icons.auto_stories_outlined,
+                          color: QuranColors.adjustedForText(
+                            theme.primaryColor,
+                            QuranColors.paperSurface(widget.paperColor),
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'تنسيقات المصحف',
-                            style: theme.textTheme.titleLarge,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: onPaper,
+                            ),
                           ),
                         ),
                         IconButton(
                           tooltip: 'تحديث القائمة',
                           onPressed: _refreshing ? null : _refresh,
-                          icon: const Icon(Icons.refresh),
+                          icon: Icon(Icons.refresh, color: onPaper),
                         ),
                       ],
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Text(
                       'مصحف المدينة (1405هـ) موجود في التطبيق. اضغط على بطاقة أي تنسيق لمعرفة وصفه والفرق قبل التنزيل أو التفعيل. يستمر التنزيل في الخلفية، ويمكن متابعة تفاصيله من الإشعار.',
+                      style: TextStyle(color: onPaper),
                     ),
                   ),
                   if (hasTajweedFormat)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        onPressed: () =>
-                            unawaited(TajweedColorLegend.show(context)),
-                        icon: const Icon(Icons.colorize_outlined),
-                        label: const Text('دليل ألوان التجويد'),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                        child: MushafSecondaryButton(
+                          label: 'دليل ألوان التجويد',
+                          icon: Icons.colorize_outlined,
+                          paperColor: widget.paperColor,
+                          onPressed: () =>
+                              unawaited(TajweedColorLegend.show(context)),
+                        ),
                       ),
                     ),
-                  if (_refreshing) const LinearProgressIndicator(),
+                  if (_refreshing)
+                    LinearProgressIndicator(color: theme.primaryColor),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -175,14 +197,15 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                       itemCount:
                           visibleFormats.length +
                           (!hasAdditionalFormats && !_refreshing ? 1 : 0),
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         if (index == visibleFormats.length) {
-                          return const Padding(
-                            padding: EdgeInsets.all(16),
+                          return Padding(
+                            padding: const EdgeInsets.all(16),
                             child: Text(
                               'تعذّر تحميل التنسيقات الإضافية الآن. حدّث القائمة عند الاتصال بالإنترنت.',
                               textAlign: TextAlign.center,
+                              style: TextStyle(color: onPaper),
                             ),
                           );
                         }
@@ -204,8 +227,10 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: QuranColors.paperSurface(widget.paperColor),
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
+        final onPaper = QuranColors.onPaper(widget.paperColor);
         final isCurrent = _repository.current.id == format.id;
         final downloading = _repository.isDownloading(format.id);
         final installed = _repository.isInstalled(format.id);
@@ -239,31 +264,45 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                         width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: theme.dividerColor,
+                          color: onPaper.withValues(alpha: 0.25),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
                     const SizedBox(height: 18),
-                    Text(format.displayName, style: theme.textTheme.titleLarge),
+                    Text(
+                      format.displayName,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: onPaper,
+                      ),
+                    ),
                     const SizedBox(height: 10),
-                    Text(_formatDescription(format)),
+                    Text(
+                      _formatDescription(format),
+                      style: TextStyle(color: onPaper),
+                    ),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Chip(label: Text('${format.pageCount} صفحة')),
-                        Chip(label: Text('${format.lineCount} سطرًا للصفحة')),
-                        if (format.hasTajweed)
-                          const Chip(label: Text('ألوان لأحكام التجويد')),
-                        if (format.isUnicodeFont)
-                          const Chip(label: Text('خط موحّد للصفحات')),
-                        if (size != null && size > 0)
+                        for (final chipLabel in [
+                          '${format.pageCount} صفحة',
+                          '${format.lineCount} سطرًا للصفحة',
+                          if (format.hasTajweed) 'ألوان لأحكام التجويد',
+                          if (format.isUnicodeFont) 'خط موحّد للصفحات',
+                          if (size != null && size > 0)
+                            '${(size / (1024 * 1024)).ceil()} م.ب للتنزيل',
+                        ])
                           Chip(
-                            label: Text(
-                              '${(size / (1024 * 1024)).ceil()} م.ب للتنزيل',
+                            label: Text(chipLabel),
+                            backgroundColor: QuranColors.paperCard(
+                              widget.paperColor,
                             ),
+                            side: BorderSide(
+                              color: theme.primaryColor.withValues(alpha: 0.3),
+                            ),
+                            labelStyle: TextStyle(color: onPaper),
                           ),
                       ],
                     ),
@@ -273,31 +312,33 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                       Text(
                         'قد يختلف توزيع الآيات على الصفحات عن نسخة 1405هـ؛ '
                         'ويعتمد الانتقال على فهرس هذا التنسيق.',
-                        style: theme.textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: onPaper.withValues(alpha: 0.7),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 18),
                     Row(
                       children: [
                         Expanded(
-                          child: TextButton(
+                          child: MushafSecondaryButton(
+                            label: 'إغلاق',
+                            paperColor: widget.paperColor,
                             onPressed: () =>
                                 Navigator.of(sheetContext).pop(false),
-                            child: const Text('إغلاق'),
                           ),
                         ),
+                        const SizedBox(width: 12),
                         Expanded(
                           flex: 2,
-                          child: FilledButton.icon(
+                          child: MushafPrimaryButton(
+                            label: buttonLabel,
+                            icon: installed
+                                ? Icons.check_circle_outline
+                                : Icons.download_outlined,
                             onPressed: canSelect
                                 ? () => Navigator.of(sheetContext).pop(true)
                                 : null,
-                            icon: Icon(
-                              installed
-                                  ? Icons.check_circle_outline
-                                  : Icons.download_outlined,
-                            ),
-                            label: Text(buttonLabel),
                           ),
                         ),
                       ],
@@ -342,33 +383,54 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
     final downloadDetails = _repository.downloadDetails(format.id);
     Widget action;
     if (isCurrent) {
-      action = const Chip(
-        avatar: Icon(Icons.check_circle_outline, size: 18),
-        label: Text('الحالي'),
+      action = Chip(
+        avatar: Icon(
+          Icons.check_circle_outline,
+          size: 18,
+          color: QuranColors.adjustedForText(
+            Theme.of(context).primaryColor,
+            QuranColors.paperCard(widget.paperColor),
+          ),
+        ),
+        label: Text(
+          'الحالي',
+          style: TextStyle(color: QuranColors.onPaper(widget.paperColor)),
+        ),
+        backgroundColor: QuranColors.paperCard(widget.paperColor),
+        side: BorderSide(
+          color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+        ),
       );
     } else if (downloading) {
       action = IconButton(
         tooltip: 'إلغاء التنزيل',
         onPressed: () => unawaited(_repository.cancelDownload(format.id)),
-        icon: const Icon(Icons.close),
+        icon: Icon(Icons.close, color: QuranColors.onPaper(widget.paperColor)),
       );
     } else if (_workingId == format.id) {
-      action = const SizedBox(
+      action = SizedBox(
         width: 24,
         height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: Theme.of(context).primaryColor,
+        ),
       );
     } else if (!format.compatible) {
-      action = const Tooltip(
+      action = Tooltip(
         message: 'غير متوافق مع المصحف الحالي',
-        child: Icon(Icons.block_outlined),
+        child: Icon(
+          Icons.block_outlined,
+          color: QuranColors.onPaper(widget.paperColor).withValues(alpha: 0.6),
+        ),
       );
     } else {
-      action = TextButton(
+      action = MushafSecondaryButton(
+        label: installed ? 'تفعيل' : 'تنزيل',
+        paperColor: widget.paperColor,
         onPressed: _workingId == null
             ? () => _choose(format, download: !installed)
             : null,
-        child: Text(installed ? 'تفعيل' : 'تنزيل'),
       );
     }
     final size = format.sizeBytes;
@@ -382,35 +444,59 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
       if (format.isUnicodeFont) 'خط موحّد للصفحات',
       if (size != null && size > 0) '${(size / (1024 * 1024)).ceil()} م.ب',
     ].where((value) => value.isNotEmpty).join(' · ');
-    return ListTile(
-      leading: Icon(
-        format.hasTajweed ? Icons.colorize_outlined : Icons.menu_book_outlined,
-      ),
-      title: Text(format.displayName, softWrap: true),
-      onTap: () => unawaited(_showFormatDetails(format)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(detail, softWrap: true),
-          if (downloading && downloadDetails != null) ...[
-            const SizedBox(height: 8),
-            _buildDownloadDetails(downloadDetails),
+    final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(widget.paperColor);
+    return MushafCard(
+      paperColor: widget.paperColor,
+      borderColor: isCurrent ? theme.primaryColor : null,
+      child: ListTile(
+        leading: Icon(
+          format.hasTajweed
+              ? Icons.colorize_outlined
+              : Icons.menu_book_outlined,
+          color: QuranColors.adjustedForText(
+            theme.primaryColor,
+            QuranColors.paperCard(widget.paperColor),
+          ),
+        ),
+        title: Text(
+          format.displayName,
+          softWrap: true,
+          style: TextStyle(color: onPaper),
+        ),
+        onTap: () => unawaited(_showFormatDetails(format)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              detail,
+              softWrap: true,
+              style: TextStyle(color: onPaper.withValues(alpha: 0.7)),
+            ),
+            if (downloading && downloadDetails != null) ...[
+              const SizedBox(height: 8),
+              _buildDownloadDetails(downloadDetails),
+            ],
+            if (downloading && downloadDetails == null) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(color: theme.primaryColor),
+              const SizedBox(height: 4),
+              Text(
+                'جارٍ تجهيز التنزيل…',
+                style: TextStyle(color: onPaper.withValues(alpha: 0.7)),
+              ),
+            ],
           ],
-          if (downloading && downloadDetails == null) ...[
-            const SizedBox(height: 8),
-            const LinearProgressIndicator(),
-            const SizedBox(height: 4),
-            const Text('جارٍ تجهيز التنزيل…'),
-          ],
-        ],
+        ),
+        trailing: action,
       ),
-      trailing: action,
     );
   }
 
   Widget _buildDownloadDetails(MushafDownloadDetails details) {
     final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(widget.paperColor);
     final progress = details.progress?.clamp(0.0, 1.0).toDouble();
     final phaseLabel = switch (details.phase) {
       MushafDownloadPhase.queued => 'بانتظار بدء التنزيل',
@@ -432,7 +518,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LinearProgressIndicator(value: progress),
+        LinearProgressIndicator(value: progress, color: theme.primaryColor),
         const SizedBox(height: 5),
         Text(
           [
@@ -441,7 +527,9 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
             if (progress != null) '${(progress * 100).round()}٪',
             ...extraDetails,
           ].join(' · '),
-          style: theme.textTheme.bodySmall,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: onPaper.withValues(alpha: 0.7),
+          ),
         ),
       ],
     );

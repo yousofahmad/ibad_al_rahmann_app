@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/helpers/tafsir_catalog.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class TafsirFamilySelector extends StatelessWidget {
   const TafsirFamilySelector({
@@ -9,6 +11,7 @@ class TafsirFamilySelector extends StatelessWidget {
     required this.onChanged,
     this.downloadedStatus = const {},
     this.downloadingStatus = const {},
+    this.paperColor,
   });
 
   final List<TafsirBookGroup> groups;
@@ -16,6 +19,10 @@ class TafsirFamilySelector extends StatelessWidget {
   final ValueChanged<TafsirBookGroup> onChanged;
   final Map<String, bool> downloadedStatus;
   final Map<String, bool> downloadingStatus;
+
+  /// Current Mushaf paper colour (passed by the verse sheet, which
+  /// captured it before opening).
+  final Color? paperColor;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +37,8 @@ class TafsirFamilySelector extends StatelessWidget {
       onTap: groups.length < 2 ? null : () => _choose(context),
       child: InputDecorator(
         decoration: InputDecoration(
+          filled: true,
+          fillColor: QuranColors.paperCard(paperColor),
           labelText: 'التفسير',
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           contentPadding: const EdgeInsets.symmetric(
@@ -49,7 +58,8 @@ class TafsirFamilySelector extends StatelessWidget {
               child: Text(
                 selected.displayName,
                 softWrap: true,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: QuranColors.onPaper(paperColor)),
               ),
             ),
           ],
@@ -59,15 +69,18 @@ class TafsirFamilySelector extends StatelessWidget {
   }
 
   Future<void> _choose(BuildContext context) async {
+    final paper = paperColor ?? mushafPaperColorOf(context);
     final selected = await showModalBottomSheet<TafsirBookGroup>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: QuranColors.paperSurface(paper),
       builder: (_) => _TafsirFamilySheet(
         groups: groups,
         selectedGroupId: selectedGroupId,
         downloadedStatus: downloadedStatus,
         downloadingStatus: downloadingStatus,
+        paperColor: paper,
       ),
     );
     if (selected != null) onChanged(selected);
@@ -80,12 +93,14 @@ class _TafsirFamilySheet extends StatefulWidget {
     required this.selectedGroupId,
     required this.downloadedStatus,
     required this.downloadingStatus,
+    required this.paperColor,
   });
 
   final List<TafsirBookGroup> groups;
   final String selectedGroupId;
   final Map<String, bool> downloadedStatus;
   final Map<String, bool> downloadingStatus;
+  final Color? paperColor;
 
   @override
   State<_TafsirFamilySheet> createState() => _TafsirFamilySheetState();
@@ -97,6 +112,7 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(widget.paperColor);
     final query = _query.trim().toLowerCase();
     final visibleGroups = widget.groups.where((group) {
       return query.isEmpty ||
@@ -125,7 +141,7 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     'اختيار التفسير',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleLarge?.copyWith(color: onPaper),
                   ),
                 ),
               ),
@@ -134,8 +150,12 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
                 child: TextField(
                   autofocus: false,
                   onChanged: (value) => setState(() => _query = value),
+                  style: TextStyle(color: onPaper),
                   decoration: InputDecoration(
+                    filled: true,
+                    fillColor: QuranColors.paperCard(widget.paperColor),
                     hintText: 'ابحث عن تفسير',
+                    hintStyle: TextStyle(color: onPaper.withValues(alpha: 0.5)),
                     prefixIcon: const Icon(Icons.search_rounded),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -146,7 +166,12 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
               ),
               Flexible(
                 child: visibleGroups.isEmpty
-                    ? const Center(child: Text('لا توجد نتائج مطابقة'))
+                    ? Center(
+                        child: Text(
+                          'لا توجد نتائج مطابقة',
+                          style: TextStyle(color: onPaper),
+                        ),
+                      )
                     : ListView.builder(
                         shrinkWrap: true,
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
@@ -168,6 +193,12 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
                               .join('، ');
                           return ListTile(
                             key: ValueKey('tafsir-family-option-${group.id}'),
+                            tileColor: isSelected
+                                ? theme.primaryColor.withValues(alpha: 0.10)
+                                : null,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             leading: isDownloading
                                 ? SizedBox(
                                     width: 24,
@@ -183,12 +214,19 @@ class _TafsirFamilySheetState extends State<_TafsirFamilySheet> {
                                         : Icons.cloud_download_outlined,
                                     color: theme.primaryColor,
                                   ),
-                            title: Text(group.displayName, softWrap: true),
+                            title: Text(
+                              group.displayName,
+                              softWrap: true,
+                              style: TextStyle(color: onPaper),
+                            ),
                             subtitle: Text(
                               group.variants.length == 1
                                   ? languages
                                   : 'اللغات: $languages',
                               softWrap: true,
+                              style: TextStyle(
+                                color: onPaper.withValues(alpha: 0.65),
+                              ),
                             ),
                             trailing: isSelected
                                 ? Icon(
