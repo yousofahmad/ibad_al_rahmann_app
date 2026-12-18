@@ -9,6 +9,8 @@ import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 /// gold icon + label for contrast pop; the pill glides smoothly
 /// between tabs. Same six items, labels and bar height as before;
 /// each item gets the shared [PressAnimation] (Rule 47).
+/// The bar floats with fully rounded ends (Yousef 2026-12-18:
+/// «أطرافه مدورة مش حادة») — page background shows at the corners.
 class GoldBottomNavItem {
   const GoldBottomNavItem({
     required this.icon,
@@ -42,41 +44,50 @@ class GoldBottomNav extends StatelessWidget {
   /// family, softened for unselected items).
   static const Color unselectedColor = Color(0xB30F1520);
 
+  /// Fully rounded ends: radius = half the 64dp bar height, so the
+  /// bar reads as one smooth pill with no sharp corners anywhere.
+  static const double cornerRadius = 32;
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return Container(
-      decoration: BoxDecoration(
-        gradient: MetallicGold.gradient(),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-        border: const Border(
-          top: BorderSide(color: MetallicGold.border, width: 1),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 20,
-            offset: Offset(0, -5),
-          ),
-        ],
+    // Float above the screen edge: side margins + a bottom gap that
+    // never drops below the system safe-area inset.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        0,
+        12,
+        bottomInset > 10 ? bottomInset : 10,
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-        child: Stack(
-          children: [
-            // Inset top highlight, like the metallic buttons.
-            Positioned(
-              top: 1,
-              left: 24,
-              right: 24,
-              child: Container(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.55),
-              ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: MetallicGold.gradient(),
+          borderRadius: BorderRadius.circular(cornerRadius),
+          border: Border.all(color: MetallicGold.border, width: 1),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 20,
+              offset: Offset(0, 4),
             ),
-            Padding(
-              padding: EdgeInsets.only(bottom: bottomInset),
-              child: SizedBox(
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(cornerRadius),
+          child: Stack(
+            children: [
+              // Inset top highlight, like the metallic buttons.
+              Positioned(
+                top: 1,
+                left: 24,
+                right: 24,
+                child: Container(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.55),
+                ),
+              ),
+              SizedBox(
                 height: 64,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -109,8 +120,9 @@ class GoldBottomNav extends StatelessWidget {
                                 ],
                               ),
                               border: Border.all(
-                                color: const Color(0xFFF7E2A4)
-                                    .withValues(alpha: 0.75),
+                                color: const Color(
+                                  0xFFF7E2A4,
+                                ).withValues(alpha: 0.75),
                                 width: 1,
                               ),
                               boxShadow: const [
@@ -142,8 +154,8 @@ class GoldBottomNav extends StatelessWidget {
                   },
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

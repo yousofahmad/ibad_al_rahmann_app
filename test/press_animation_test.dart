@@ -155,6 +155,28 @@ void main() {
       expect(unselected.style!.color, GoldBottomNav.unselectedColor);
       expect(GoldBottomNav.selectedPill, const Color(0xFF0A0703));
       expect(find.byType(AnimatedPositioned), findsOneWidget);
+      // Fully rounded floating ends (Yousef: «أطرافه مدورة مش حادة»):
+      // radius = half the bar height on every corner, side margins so
+      // the page background shows at the corners.
+      final bar = tester.widget<Container>(
+        find.descendant(
+          of: find.byType(GoldBottomNav),
+          matching: find.byType(Container),
+        ).first,
+      );
+      final decoration = bar.decoration! as BoxDecoration;
+      expect(
+        decoration.borderRadius,
+        BorderRadius.circular(GoldBottomNav.cornerRadius),
+      );
+      expect(GoldBottomNav.cornerRadius, 32);
+      final outerPadding = tester.widget<Padding>(
+        find.descendant(
+          of: find.byType(GoldBottomNav),
+          matching: find.byType(Padding),
+        ).first,
+      );
+      expect(outerPadding.padding, const EdgeInsets.fromLTRB(12, 0, 12, 10));
       await tester.tap(find.text('القبلة'));
       expect(tapped, 3);
     },
