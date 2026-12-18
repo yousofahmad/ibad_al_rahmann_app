@@ -146,7 +146,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               child: Column(
                 children: [
                   TabBar(
-                    indicatorColor: const Color(0xFFD0A871),
+                    indicatorColor: const Color(0xFFE9CE85),
                     labelColor: const Color(0xFFD0A871),
                     unselectedLabelColor: isDark
                         ? Colors.white38

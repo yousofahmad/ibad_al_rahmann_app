@@ -3,11 +3,12 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// Bottom navigation bar in the app identity (Yousef 2026-12-18):
-/// pure-black background (never beige/grey/navy), bright metallic
-/// gold selected icon + label inside a glowing gold pill indicator,
-/// muted warm unselected, inner top glow under a gold hairline.
-/// Same six items, labels and bar height as before; each item gets
-/// the shared [PressAnimation] (scale + sheen + glow, Rule 47).
+/// the whole bar is metallic gold, exactly like the primary
+/// [MetallicButton]s (Laz2a 135° gradient), with dark icons/labels.
+/// The selected item sits in a deep-black inset pill with bright
+/// gold icon + label for contrast pop; the pill glides smoothly
+/// between tabs. Same six items, labels and bar height as before;
+/// each item gets the shared [PressAnimation] (Rule 47).
 class GoldBottomNavItem {
   const GoldBottomNavItem({
     required this.icon,
@@ -32,21 +33,28 @@ class GoldBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  static const Color background = Colors.black;
+  /// Deep-black inset pill behind the selected item.
+  static const Color selectedPill = Color(0xFF0A0703);
   static const Color selectedColor = Color(0xFFF7E2A4);
   static const Color selectedLabelColor = Color(0xFFE9CE85);
-  static const Color unselectedColor = Color(0xFFB3A284);
+
+  /// Dark brown/black on the gold gradient (MetallicGold.onGold
+  /// family, softened for unselected items).
+  static const Color unselectedColor = Color(0xB30F1520);
 
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        boxShadow: [
+      decoration: BoxDecoration(
+        gradient: MetallicGold.gradient(),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        border: const Border(
+          top: BorderSide(color: MetallicGold.border, width: 1),
+        ),
+        boxShadow: const [
           BoxShadow(
-            color: Color(0x402A1D0B),
+            color: Color(0x66000000),
             blurRadius: 20,
             offset: Offset(0, -5),
           ),
@@ -56,49 +64,82 @@ class GoldBottomNav extends StatelessWidget {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
         child: Stack(
           children: [
-            // Inner top glow: warm light falling from the hairline.
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(0, -1.6),
-                    radius: 1.4,
-                    colors: [Color(0x59E9CE85), Colors.transparent],
-                    stops: [0, 0.75],
-                  ),
-                ),
-              ),
-            ),
-            // Gold hairline along the top edge.
+            // Inset top highlight, like the metallic buttons.
             Positioned(
-              top: 0,
+              top: 1,
               left: 24,
               right: 24,
               child: Container(
-                height: 1.5,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      MetallicGold.border.withValues(alpha: 0),
-                      const Color(0xFFF7E2A4),
-                      MetallicGold.border,
-                      const Color(0xFFF7E2A4),
-                      MetallicGold.border.withValues(alpha: 0),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(1),
-                ),
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.55),
               ),
             ),
             Padding(
               padding: EdgeInsets.only(bottom: bottomInset),
               child: SizedBox(
                 height: 64,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(child: _item(context, i)),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemWidth = constraints.maxWidth / items.length;
+                    final rtl = Directionality.of(context) == TextDirection.rtl;
+                    final visualIndex = rtl
+                        ? items.length - 1 - currentIndex
+                        : currentIndex;
+                    return Stack(
+                      children: [
+                        // Deep-black inset pill gliding to the
+                        // selected tab, soft inner shadow + gold glow.
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 340),
+                          curve: Curves.easeOutCubic,
+                          left: visualIndex * itemWidth + 5,
+                          top: 4,
+                          width: itemWidth - 10,
+                          height: 56,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(28),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0xFF050302),
+                                  Color(0xFF171006),
+                                  Color(0xFF0A0703),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: const Color(0xFFF7E2A4)
+                                    .withValues(alpha: 0.75),
+                                width: 1,
+                              ),
+                              boxShadow: const [
+                                // Inset feel: dark lip above, gold
+                                // glow spilling onto the bar below.
+                                BoxShadow(
+                                  color: Color(0x99000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                                BoxShadow(
+                                  color: Color(0x59F7E2A4),
+                                  blurRadius: 16,
+                                  spreadRadius: 1,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < items.length; i++)
+                              Expanded(child: _item(context, i)),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -118,7 +159,7 @@ class GoldBottomNav extends StatelessWidget {
       label: item.label,
       child: PressAnimation(
         borderRadius: BorderRadius.circular(20),
-        glowColor: MetallicGold.border,
+        glowColor: selected ? MetallicGold.border : Colors.white,
         pressedScale: 0.92,
         child: InkWell(
           onTap: () => onTap(index),
@@ -128,46 +169,11 @@ class GoldBottomNav extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  gradient: selected
-                      ? LinearGradient(
-                          colors: [
-                            MetallicGold.border.withValues(alpha: 0.38),
-                            const Color(0xFFF7E2A4).withValues(alpha: 0.22),
-                            MetallicGold.border.withValues(alpha: 0.38),
-                          ],
-                        )
-                      : null,
-                  border: Border.all(
-                    color: selected
-                        ? const Color(0xFFF7E2A4).withValues(alpha: 0.85)
-                        : Colors.transparent,
-                    width: 1,
-                  ),
-                  boxShadow: selected
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x80C9A84C),
-                            blurRadius: 14,
-                            spreadRadius: 1,
-                          ),
-                        ]
-                      : null,
-                ),
-                child: IconTheme(
-                  data: IconThemeData(color: color, size: 22),
-                  child: selected && item.activeIcon != null
-                      ? item.activeIcon!
-                      : item.icon,
-                ),
+              IconTheme(
+                data: IconThemeData(color: color, size: 22),
+                child: selected && item.activeIcon != null
+                    ? item.activeIcon!
+                    : item.icon,
               ),
               const SizedBox(height: 3),
               Text(

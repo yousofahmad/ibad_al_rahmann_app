@@ -84,7 +84,7 @@ class AppThemes {
   static ChipThemeData _metallicChipTheme(bool dark) {
     return ChipThemeData(
       backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
-      selectedColor: MetallicGold.border,
+      selectedColor: MetallicGold.brightGold,
       labelStyle: TextStyle(
         color: dark ? MetallicGold.cream : MetallicGold.frameTextLight,
         fontWeight: FontWeight.w600,
@@ -108,7 +108,7 @@ class AppThemes {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? MetallicGold.border
+              ? MetallicGold.brightGold
               : (dark ? Colors.black : const Color(0xFFFFF9EC)),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
@@ -221,7 +221,7 @@ class AppThemes {
       ),
     ),
     navigationBarTheme: const NavigationBarThemeData(
-      indicatorColor: Color(0xFFF5E6B8),
+      indicatorColor: Color(0xFF0A0703),
     ),
     dividerTheme: const DividerThemeData(color: Color(0x66C9A84C)),
     textTheme: TextTheme(
@@ -375,11 +375,11 @@ class AppThemes {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: MetallicGold.border,
+      indicatorColor: Color(0xFF0A0703),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
-              ? MetallicGold.onGold
+              ? MetallicGold.brightGold
               : MetallicGold.cream.withValues(alpha: 0.75),
         ),
       ),

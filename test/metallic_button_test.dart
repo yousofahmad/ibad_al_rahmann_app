@@ -347,7 +347,7 @@ void main() {
         theme.floatingActionButtonTheme.backgroundColor,
         MetallicGold.border,
       );
-      expect(theme.chipTheme.selectedColor, MetallicGold.border);
+      expect(theme.chipTheme.selectedColor, MetallicGold.brightGold);
     }
     // Mushaf themes untouched by the metallic recipe: their button
     // theme is the family blue, never gold (items 2/6, 2026-12-18).
@@ -561,12 +561,12 @@ void main() {
         sw.thumbColor!.resolve({WidgetState.selected}),
         MetallicGold.onGold,
       );
-      expect(theme.chipTheme.selectedColor, MetallicGold.border);
+      expect(theme.chipTheme.selectedColor, MetallicGold.brightGold);
       expect(
         theme.segmentedButtonTheme.style!.backgroundColor!.resolve({
           WidgetState.selected,
         }),
-        MetallicGold.border,
+        MetallicGold.brightGold,
       );
     }
     // Unselected dark switch: warm-black track, cream thumb.

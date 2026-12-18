@@ -119,36 +119,44 @@ void main() {
     expect(AppThemes.mushafBlue.splashFactory, isA<SheenSplashFactory>());
   });
 
-  testWidgets('bottom nav: black bar, gold selected, six items, taps', (
-    tester,
-  ) async {
-    var tapped = -1;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          bottomNavigationBar: GoldBottomNav(
-            currentIndex: 2,
-            onTap: (i) => tapped = i,
-            items: const [
-              GoldBottomNavItem(icon: Icon(Icons.home), label: 'الرئيسية'),
-              GoldBottomNavItem(icon: Icon(Icons.schedule), label: 'مواقيت'),
-              GoldBottomNavItem(icon: Icon(Icons.book), label: 'الورد اليومي'),
-              GoldBottomNavItem(icon: Icon(Icons.explore), label: 'القبلة'),
-              GoldBottomNavItem(icon: Icon(Icons.nightlight), label: 'رمضان'),
-              GoldBottomNavItem(icon: Icon(Icons.more_horiz), label: 'المزيد'),
-            ],
+  testWidgets(
+    'bottom nav: all-gold bar, black pill selected, six items, taps',
+    (tester) async {
+      var tapped = -1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: GoldBottomNav(
+              currentIndex: 2,
+              onTap: (i) => tapped = i,
+              items: const [
+                GoldBottomNavItem(icon: Icon(Icons.home), label: 'الرئيسية'),
+                GoldBottomNavItem(icon: Icon(Icons.schedule), label: 'مواقيت'),
+                GoldBottomNavItem(
+                  icon: Icon(Icons.book),
+                  label: 'الورد اليومي',
+                ),
+                GoldBottomNavItem(icon: Icon(Icons.explore), label: 'القبلة'),
+                GoldBottomNavItem(icon: Icon(Icons.nightlight), label: 'رمضان'),
+                GoldBottomNavItem(
+                  icon: Icon(Icons.more_horiz),
+                  label: 'المزيد',
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    expect(find.byType(PressAnimation), findsNWidgets(6));
-    final selected = tester.widget<Text>(find.text('الورد اليومي'));
-    expect(selected.style!.color, GoldBottomNav.selectedLabelColor);
-    expect(selected.style!.fontWeight, FontWeight.bold);
-    final unselected = tester.widget<Text>(find.text('الرئيسية'));
-    expect(unselected.style!.color, GoldBottomNav.unselectedColor);
-    expect(GoldBottomNav.background, Colors.black);
-    await tester.tap(find.text('القبلة'));
-    expect(tapped, 3);
-  });
+      );
+      expect(find.byType(PressAnimation), findsNWidgets(6));
+      final selected = tester.widget<Text>(find.text('الورد اليومي'));
+      expect(selected.style!.color, GoldBottomNav.selectedLabelColor);
+      expect(selected.style!.fontWeight, FontWeight.bold);
+      final unselected = tester.widget<Text>(find.text('الرئيسية'));
+      expect(unselected.style!.color, GoldBottomNav.unselectedColor);
+      expect(GoldBottomNav.selectedPill, const Color(0xFF0A0703));
+      expect(find.byType(AnimatedPositioned), findsOneWidget);
+      await tester.tap(find.text('القبلة'));
+      expect(tapped, 3);
+    },
+  );
 }
