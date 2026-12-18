@@ -559,6 +559,16 @@ class QuranVideoExportService {
     required QuranVideoProgressCallback onProgress,
   }) async {
     final completion = Completer<FFmpegSession>();
+    // Progress watchdog: statistics callbacks are the encoder's heartbeat.
+    // h264_mediacodec hung on device with no statistics at all while the
+    // attempt waited out the full timeout before falling back
+    // (2026-12-18); 25 s without progress cancels into the fallback.
+    var lastProgressAt = DateTime.now();
+    var lastFrame = 0;
+    var lastMediaTimeMs = 0;
+    var lastSpeed = 0.0;
+    var hangDetected = false;
+    final hangSignal = Completer<void>();
     // Bounded tail of FFmpeg's own output (loglevel is already 'error'),
     // kept so a failed attempt can log why it failed. Sanitized before it
     // reaches diagnostics; raw logs may contain private paths/URLs.
@@ -578,6 +588,13 @@ class QuranVideoExportService {
         }
       },
       (Statistics statistics) {
+        if (statistics.getVideoFrameNumber() > lastFrame ||
+            statistics.getTime() > lastMediaTimeMs) {
+          lastProgressAt = DateTime.now();
+        }
+        lastFrame = statistics.getVideoFrameNumber();
+        lastMediaTimeMs = statistics.getTime();
+        lastSpeed = statistics.getSpeed();
         final fraction = durationMs <= 0
             ? 0.65
             : (statistics.getTime() / durationMs).clamp(0.0, 1.0);
@@ -617,22 +634,53 @@ class QuranVideoExportService {
       );
     }
     _activeSessionId = session.getSessionId();
+    lastProgressAt = DateTime.now();
+    final watchdog = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (completion.isCompleted || hangDetected) return;
+      if (!QuranVideoEncoderPolicy.isHung(
+        lastProgressAt: lastProgressAt,
+        now: DateTime.now(),
+      )) {
+        return;
+      }
+      hangDetected = true;
+      _logDiagnostic('encoding_hang_detected', {
+        'operation_id': _activeOperationId,
+        'encoder': encoder,
+        'last_frame': lastFrame,
+        'last_media_time_ms': lastMediaTimeMs,
+        'last_speed': lastSpeed,
+        'hang_threshold_ms':
+            QuranVideoEncoderPolicy.hangThreshold.inMilliseconds,
+      });
+      if (!hangSignal.isCompleted) hangSignal.complete();
+    });
     if (_cancelRequested) {
       await FFmpegKit.cancel(_activeSessionId);
     }
 
     try {
-      final completed = await completion.future.timeout(
-        _encoderTimeout(durationMs),
-      );
-      return _EncoderAttempt(
-        session: completed,
-        ffmpegLogTail: _sanitizedLogTail(ffmpegLog.toString()),
-      );
+      final completed = await Future.any<FFmpegSession?>([
+        completion.future,
+        hangSignal.future.then<FFmpegSession?>((_) => null),
+      ]).timeout(_encoderTimeout(durationMs));
+      if (completed != null) {
+        return _EncoderAttempt(
+          session: completed,
+          ffmpegLogTail: _sanitizedLogTail(ffmpegLog.toString()),
+        );
+      }
+      // Hung encoder: fall through to the cancel + timedOut path below so
+      // export() retries with the fallback encoder immediately.
+      throw TimeoutException('encoder_hang');
     } on TimeoutException {
       _logDiagnostic('encoding_timeout', {
         'operation_id': _activeOperationId,
         'encoder': encoder,
+        'reason': hangDetected ? 'hang_no_progress' : 'overall_timeout',
+        'last_frame': lastFrame,
+        'last_media_time_ms': lastMediaTimeMs,
+        'last_speed': lastSpeed,
         'timeout_ms': _encoderTimeout(durationMs).inMilliseconds,
       });
       final sessionId = _activeSessionId;
@@ -666,6 +714,7 @@ class QuranVideoExportService {
         );
       }
     } finally {
+      watchdog.cancel();
       _activeSessionId = null;
     }
   }

@@ -39,6 +39,28 @@ void main() {
       );
     });
 
+    test('hang watchdog fires only after 25s without progress', () {
+      final start = DateTime(2026, 12, 18, 15);
+      expect(
+        QuranVideoEncoderPolicy.isHung(
+          lastProgressAt: start,
+          now: start.add(const Duration(seconds: 24)),
+        ),
+        isFalse,
+      );
+      expect(
+        QuranVideoEncoderPolicy.isHung(
+          lastProgressAt: start,
+          now: start.add(const Duration(seconds: 25)),
+        ),
+        isTrue,
+      );
+      expect(
+        QuranVideoEncoderPolicy.hangThreshold,
+        const Duration(seconds: 25),
+      );
+    });
+
     test('falls back after encoder startup failure unless export was cancelled', () {
       expect(
         QuranVideoEncoderPolicy.shouldRetryAfterStartupFailure(

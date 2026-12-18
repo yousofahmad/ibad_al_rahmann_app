@@ -3,6 +3,13 @@ import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.
 class QuranVideoCommandBuilder {
   const QuranVideoCommandBuilder._();
 
+  /// Ayah frames are static between verse changes, so 12 fps carries the
+  /// same picture as 30 fps at 40% of the frames. On Yousef's phone the
+  /// 30 fps 1080x1920 encode starved h264_mediacodec and then mpeg4 into
+  /// the 171 s timeout for a 50 s video (2026-12-18 device report);
+  /// bitrate/resolution are unchanged, so quality is preserved.
+  static const int frameRate = 12;
+
   static List<String> build({
     required QuranVideoAudioKind audioKind,
     required String audioInput,
@@ -44,7 +51,7 @@ class QuranVideoCommandBuilder {
         '-loop',
         '1',
         '-framerate',
-        '30',
+        '$frameRate',
         '-i',
         backgroundPath,
       ]);
@@ -63,7 +70,7 @@ class QuranVideoCommandBuilder {
     // subtitles, so the visual difference is negligible.
     final videoFilter =
         '[1:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
-        'crop=$width:$height,setsar=1,fps=30,$subtitleFilter[v]';
+        'crop=$width:$height,setsar=1,fps=$frameRate,$subtitleFilter[v]';
     final audioFilter = audioKind == QuranVideoAudioKind.concatenatedVerses
         ? '[0:a:0]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]'
         : '[0:a:0]atrim=start=${_seconds(audioClipStartMs)}:end=${_seconds(audioClipEndMs)},'
@@ -81,11 +88,11 @@ class QuranVideoCommandBuilder {
       '-b:v',
       '${options.videoBitrateKbps}k',
       '-g',
-      '60',
+      '${frameRate * 2}',
       '-pix_fmt',
       'yuv420p',
       '-r',
-      '30',
+      '$frameRate',
       // avc1 is the H.264 sample-entry tag; the native mpeg4 fallback must
       // keep its default mp4v tag or players reject the stream.
       if (videoEncoder.contains('264')) ...['-tag:v', 'avc1'],

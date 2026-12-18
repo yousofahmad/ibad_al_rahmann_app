@@ -19,4 +19,15 @@ class QuranVideoEncoderPolicy {
 
   static bool shouldRetryAfterStartupFailure({required bool cancelled}) =>
       !cancelled;
+
+  /// No statistics progress for this long means the encoder is hung
+  /// (h264_mediacodec on Yousef's phone, 2026-12-18): cancel the attempt
+  /// and fall back instead of waiting out the whole encode timeout.
+  static const Duration hangThreshold = Duration(seconds: 25);
+
+  static bool isHung({
+    required DateTime lastProgressAt,
+    required DateTime now,
+    Duration threshold = hangThreshold,
+  }) => now.difference(lastProgressAt) >= threshold;
 }

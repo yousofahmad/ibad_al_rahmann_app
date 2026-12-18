@@ -129,11 +129,15 @@ void main() {
       final filterGraph = args[args.indexOf('-filter_complex') + 1];
 
       expect(args, contains('h264_videotoolbox'));
-      expect(args, containsAllInOrder(['-loop', '1', '-framerate', '30']));
+      expect(args, containsAllInOrder(['-loop', '1', '-framerate', '12']));
       expect(filterGraph, contains('atrim=start=1.234:end=5.678'));
       expect(filterGraph, contains('scale=1280:720'));
       expect(filterGraph, isNot(contains('aresample')));
       expect(args, contains('2400k'));
+      // Static ayah frames: 12 fps everywhere, bitrate unchanged.
+      expect(filterGraph, contains('fps=12'));
+      expect(args, containsAllInOrder(['-r', '12']));
+      expect(args, containsAllInOrder(['-g', '24']));
     });
 
     test(
