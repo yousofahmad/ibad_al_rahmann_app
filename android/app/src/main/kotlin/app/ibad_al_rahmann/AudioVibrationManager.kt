@@ -1,7 +1,6 @@
 package app.ibad_al_rahmann
 
 import android.content.Context
-import android.media.AudioManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -18,36 +17,26 @@ object AudioVibrationManager {
      *    إلا إذا كان overrideSilent = true.
      * 4. بخلاف ذلك (وضع رنين عادي + صوت غير صامت) -> السماح بتشغيل الصوت (true).
      */
-    fun evaluateAudioVibrationState(context: Context, soundName: String, overrideSilent: Boolean = false): Boolean {
-        val cleanSoundName = soundName.replace(".mp3", "").lowercase().trim()
-        if (cleanSoundName == "none" || cleanSoundName == "null" || cleanSoundName.isEmpty()) return false
-
-        val isAppSilent = cleanSoundName == "silent_notif" || cleanSoundName == "ruqyah" || cleanSoundName == "silent"
-        if (isAppSilent) {
-            if (cleanSoundName != "ruqyah") {
-                triggerVibration(context)
-            }
-            return false
+    fun evaluateAudioVibrationState(
+        context: Context,
+        soundName: String,
+        overrideSilent: Boolean = false,
+        prayerSilenceManagedActive: Boolean = false,
+    ): SilentModePolicy.Decision {
+        val ringerMode = SilentModePolicy.ringerMode(context)
+        val filter = SilentModePolicy.interruptionFilter(context)
+        val decision = SilentModePolicy.decide(
+            soundName, ringerMode, filter, overrideSilent, prayerSilenceManagedActive,
+        )
+        // Vibration only where the phone itself allows it: vibrate
+        // mode yes, ringer-silent / DND-NONE never.
+        val clean = soundName.replace(".mp3", "").lowercase().trim()
+        if (decision != SilentModePolicy.Decision.PLAY && clean != "ruqyah" &&
+            SilentModePolicy.vibrationAllowed(ringerMode, filter)
+        ) {
+            triggerVibration(context)
         }
-
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val ringerMode = audioManager.ringerMode
-
-        // "Override silent" means the sound is allowed even when the phone
-        // itself is silent or on vibrate — e.g. the ringer was silenced by
-        // Prayer Silence for the prayer window, which must never silence
-        // the adhan itself. (The app-level silent sounds above still win:
-        // overrideSilent never forces a sound the user set to "silent".)
-        if (overrideSilent) {
-            return true
-        }
-
-        // إذا كان الموبايل في وضع صامت أو اهتزاز -> منع الصوت منعاً باتاً
-        if (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-            return false
-        }
-
-        return true
+        return decision
     }
 
     private fun triggerVibration(context: Context) {

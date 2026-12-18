@@ -107,16 +107,18 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
 
         if (mode == "none") return
 
-        // Check Silent / Vibrate mode - never play sound if user set device to Silent or Vibrate
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        if (audioManager != null) {
-            val ringerMode = audioManager.ringerMode
-            if (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE) {
-                // P3-7 (Rule 28): skip reasons belong in native_prayer_log.txt,
-                // not Log.d only, so a missing salawat is diagnosable.
-                NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat because device is in Silent/Vibrate mode (ringerMode=$ringerMode)")
-                return
-            }
+        // Central silent policy: ringer silent/vibrate or DND blocks
+        // unless «تخطي الوضع الصامت» is on (same gate as adhan).
+        val overrideSilent = prefs.getBoolean("flutter.override_silent_mode", false)
+        val decision = SilentModePolicy.decide(
+            "saly_3ala_mo7amad",
+            SilentModePolicy.ringerMode(context),
+            SilentModePolicy.interruptionFilter(context),
+            overrideSilent,
+        )
+        if (decision != SilentModePolicy.Decision.PLAY) {
+            NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat reason=$decision overrideSilent=$overrideSilent")
+            return
         }
 
         // Quiet hours for Salawat unlock — Rule 19: only when the toggle is ON.

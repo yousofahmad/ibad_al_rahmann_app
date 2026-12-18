@@ -233,29 +233,31 @@ class PrayerNotificationService : Service() {
         // cleared when the user changes the ringer by hand or the window
         // ends, so a stale "managed" state cannot leak into a later adhan.
         val isPrayerAdhanSound = alarmId in 100..114 || alarmId in 3000..3099 || alarmId in 5000..5099
-        val prayerSilenceManaged = getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
-            .getBoolean("prayer_silence_managed_ringer_mode", false)
-        val effectiveOverrideSilent = overrideSilent || (isPrayerAdhanSound && prayerSilenceManaged)
+        // Managed flag alone is not enough: it must still be inside
+        // its window. A stale flag (boundary missed / app killed)
+        // used to leak forever and turn a later MANUAL silent into
+        // an audible adhan (Yousef, 2026-12-18).
+        val prayerSilenceManaged = isPrayerAdhanSound &&
+            SilentModePolicy.prayerSilenceManagedActive(this)
+        val effectiveOverrideSilent = overrideSilent || prayerSilenceManaged
 
         // 1. Evaluate State FIRST before initializing MediaPlayer
-        if (!AudioVibrationManager.evaluateAudioVibrationState(this, soundName, effectiveOverrideSilent)) {
-            // Log WHY audio was suppressed: the prayer-silence gate (phone
-            // ringer SILENT/VIBRATE with no override) vs. an app-level
-            // silent sound choice ("silent"/"silent_notif"/"ruqyah").
-            val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val ringerMode = audioManager.ringerMode
-            val suppressedBySilenceGate = !effectiveOverrideSilent &&
-                (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE)
-            val suppressionReason = if (suppressedBySilenceGate) {
-                "silence_gate"
-            } else {
-                "app_silent_sound"
+        val silentDecision = AudioVibrationManager.evaluateAudioVibrationState(
+            this, soundName, overrideSilent, prayerSilenceManaged,
+        )
+        if (silentDecision != SilentModePolicy.Decision.PLAY) {
+            val ringerMode = SilentModePolicy.ringerMode(this)
+            val suppressionReason = when (silentDecision) {
+                SilentModePolicy.Decision.APP_SILENT -> "app_silent_sound"
+                SilentModePolicy.Decision.DND -> "dnd_gate"
+                else -> "silence_gate"
             }
             NativeLogger.log(
                 this,
                 "Audio suppressed: alarmId=$alarmId sound=$cleanSoundName reason=$suppressionReason " +
                     "ringerMode=$ringerMode overrideSilent=$overrideSilent " +
-                    "effectiveOverrideSilent=$effectiveOverrideSilent isAdhan=$isPrayerAdhanSound " +
+                    "effectiveOverrideSilent=$effectiveOverrideSilent decision=$silentDecision " +
+                    "interruptionFilter=${SilentModePolicy.interruptionFilter(this)} isAdhan=$isPrayerAdhanSound " +
                     "prayerSilenceManaged=$prayerSilenceManaged",
             )
             showSoundNotification(intent, alarmId, isSilent = true, reason = suppressionReason) // Visual only

@@ -19,6 +19,7 @@ object PrayerSilenceScheduler {
     private const val BEFORE_KEY = "flutter.prayer_silence_before_minutes"
     private const val AFTER_KEY = "flutter.prayer_silence_after_minutes"
     private const val MANAGED_KEY = "prayer_silence_managed_ringer_mode"
+    private const val MANAGED_UNTIL_KEY = "prayer_silence_managed_until_ms"
     private const val ORIGINAL_RINGER_MODE_KEY = "prayer_silence_original_ringer_mode"
 
     // Used only to restore DND that an earlier app version enabled.
@@ -46,13 +47,13 @@ object PrayerSilenceScheduler {
         val beforeMinutes = safeInt(flutterPrefs.all[BEFORE_KEY], 5).coerceIn(0, 180)
         val afterMinutes = safeInt(flutterPrefs.all[AFTER_KEY], 30).coerceIn(0, 180)
         if (!enabled || (beforeMinutes == 0 && afterMinutes == 0)) {
-            reconcileRingerMode(context, shouldMute = false)
+            reconcileRingerMode(context, null)
             return
         }
 
         val now = System.currentTimeMillis()
         val windows = buildMergedWindows(context, now, beforeMinutes, afterMinutes)
-        reconcileRingerMode(context, windows.any { now >= it.startMs && now < it.endMs })
+        reconcileRingerMode(context, windows.firstOrNull { now >= it.startMs && now < it.endMs }?.endMs)
 
         val horizon = now + TWO_DAYS_MS
         val boundaries = windows.flatMap { listOf(it.startMs, it.endMs) }
@@ -127,7 +128,8 @@ object PrayerSilenceScheduler {
         return merged
     }
 
-    private fun reconcileRingerMode(context: Context, shouldMute: Boolean) {
+    private fun reconcileRingerMode(context: Context, windowEndMs: Long?) {
+        val shouldMute = windowEndMs != null
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
         val managed = state.getBoolean(MANAGED_KEY, false)
@@ -135,9 +137,12 @@ object PrayerSilenceScheduler {
 
         if (shouldMute) {
             if (managed) {
+                // Refresh the expiry so the adhan carve-out can tell
+                // a live window from a stale flag.
+                state.edit().putLong(MANAGED_UNTIL_KEY, windowEndMs ?: 0L).apply()
                 // Respect a manual ringer-mode change made during a quiet window.
                 if (currentMode != AudioManager.RINGER_MODE_SILENT) {
-                    state.edit().remove(MANAGED_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
+                    state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
                 }
                 return
             }
@@ -147,12 +152,13 @@ object PrayerSilenceScheduler {
             state.edit()
                 .putInt(ORIGINAL_RINGER_MODE_KEY, currentMode)
                 .putBoolean(MANAGED_KEY, true)
+                .putLong(MANAGED_UNTIL_KEY, windowEndMs ?: 0L)
                 .apply()
             try {
                 audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
                 NativeLogger.log(context, "PrayerSilence: enabled phone silent ringer mode")
             } catch (e: Exception) {
-                state.edit().remove(MANAGED_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
+                state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
                 NativeLogger.log(context, "PrayerSilence: unable to enable silent ringer mode: ${e.message}")
             }
             return
@@ -169,7 +175,7 @@ object PrayerSilenceScheduler {
                 audioManager.ringerMode = originalMode
                 NativeLogger.log(context, "PrayerSilence: restored previous ringer mode $originalMode")
             }
-            state.edit().remove(MANAGED_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
+            state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
         } catch (e: Exception) {
             NativeLogger.log(context, "PrayerSilence: unable to restore ringer mode: ${e.message}")
         }
