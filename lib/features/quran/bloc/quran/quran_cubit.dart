@@ -113,6 +113,9 @@ class QuranCubit extends Cubit<QuranState> {
   static const String _lastPageKey = 'last_quran_page';
   static const String _lastWirdPageKey = 'last_wird_page';
   static const String _lastLayoutKey = 'last_quran_layout';
+  // CRITICAL independence rule (Yousef 2026-12-18): main Mushaf,
+  // wird Mushaf and Kahf paper colours are three SEPARATE keys —
+  // changing one must NEVER affect the others. Do not merge.
   static const String _quranColorKey = 'quran_paper_color';
   static const String _wirdColorKey = 'wird_paper_color';
   static const String _kahfColorKey = 'kahf_paper_color';
@@ -170,13 +173,13 @@ class QuranCubit extends Cubit<QuranState> {
     final double savedMargin =
         (CacheHelper.prefs.getDouble(_quranMarginKey) ?? 16.0).clamp(0.0, 40.0);
     final Color? qColorSaved = (quranColorVal != null && quranColorVal != -1)
-        ? Color(quranColorVal)
+        ? QuranColors.normalizePaper(Color(quranColorVal))
         : null;
     final Color? wColorSaved = (wirdColorVal != null && wirdColorVal != -1)
-        ? Color(wirdColorVal)
+        ? QuranColors.normalizePaper(Color(wirdColorVal))
         : null;
     final Color? kColorSaved = (kahfColorVal != null && kahfColorVal != -1)
-        ? Color(kahfColorVal)
+        ? QuranColors.normalizePaper(Color(kahfColorVal))
         : null;
 
     // The Mushaf has 'special treatment' and does not strictly follow the app's
@@ -591,6 +594,7 @@ class QuranCubit extends Cubit<QuranState> {
 
   /// Set color for regular Mushaf only (does NOT change app theme).
   void setPaperColor(Color? color) {
+    color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_quranColorKey, color?.toARGB32() ?? -1);
     emit(
       state.copyWith(quranPaperColor: color, clearPaperColor: color == null),
@@ -599,12 +603,14 @@ class QuranCubit extends Cubit<QuranState> {
 
   /// Set color for Wird Mushaf only (does NOT change app theme).
   void setWirdColor(Color? color) {
+    color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_wirdColorKey, color?.toARGB32() ?? -1);
     emit(state.copyWith(wirdPaperColor: color, clearWirdColor: color == null));
   }
 
   /// Set color for Kahf Mushaf only.
   void setKahfColor(Color? color) {
+    color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_kahfColorKey, color?.toARGB32() ?? -1);
     emit(state.copyWith(kahfPaperColor: color, clearKahfColor: color == null));
   }

@@ -9,6 +9,7 @@ import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import '../themes/quran_theme_selection_dialog.dart';
 import 'mushaf_format_picker.dart';
 import 'single_tap_menu.dart';
+import '../../quran_colors.dart';
 
 /// Unified Mushaf settings panel — THE settings entry inside the Mushaf
 /// (Yousef 2026-12-18: «في الإعدادات بلاش زراير كتير»).
@@ -140,7 +141,19 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
     }
     final quranCubit = widget.quranCubit;
     if (quranCubit != null) {
-      final color = dark ? Colors.black : const Color(0xFFFFF9E5);
+      // Keep this surface's own paper when it already matches the
+      // side (light paper = light, dark paper = dark); each surface
+      // (main/wird/Kahf) keeps its independent colour.
+      final current = quranCubit.state.isKahfMode
+          ? quranCubit.state.kahfPaperColor
+          : quranCubit.state.isWirdMode
+          ? quranCubit.state.wirdPaperColor
+          : quranCubit.state.quranPaperColor;
+      if (current != null && QuranColors.isLightPaper(current) != dark) {
+        setState(() {});
+        return;
+      }
+      final color = dark ? QuranColors.paperBlack : QuranColors.defaultPaper;
       if (quranCubit.state.isKahfMode) {
         quranCubit.setKahfColor(color);
       } else if (quranCubit.state.isWirdMode) {

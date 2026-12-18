@@ -11,8 +11,9 @@ import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 /// light/dark must keep its text readable.
 ///
 /// Paper options are the exact picker values from
-/// `PageActionBar.showColorPalette`: white, cream FFF9E5 (default),
-/// antique F5F5DC, black, dark 1E1E1E, navy 001F3F.
+/// `PageActionBar.showColorPalette`: 3 light (ivory FAF3E3, cream
+/// FFF9E5 default, parchment F2E2B8) + 3 dark (black, warm dark
+/// 1C1409, navy 001F3F). Light paper = light mode, dark = dark.
 void main() {
   const minimum = QuranColors.minimumTextContrast;
 
@@ -26,23 +27,33 @@ void main() {
 
   group('paper palette', () {
     test('options are the real picker papers, cream is the default', () {
-      expect(QuranColors.paperOptions, const [
-        Color(0xFFFFFFFF),
+      expect(QuranColors.lightPapers, const [
+        Color(0xFFFAF3E3),
         Color(0xFFFFF9E5),
-        Color(0xFFF5F5DC),
+        Color(0xFFF2E2B8),
+      ]);
+      expect(QuranColors.darkPapers, const [
         Color(0xFF000000),
-        Color(0xFF1E1E1E),
+        Color(0xFF1C1409),
+        Color(0xFF001F3F),
+      ]);
+      expect(QuranColors.paperOptions, const [
+        Color(0xFFFAF3E3),
+        Color(0xFFFFF9E5),
+        Color(0xFFF2E2B8),
+        Color(0xFF000000),
+        Color(0xFF1C1409),
         Color(0xFF001F3F),
       ]);
       expect(QuranColors.defaultPaper, const Color(0xFFFFF9E5));
     });
 
     test('one threshold classifies every paper', () {
-      expect(QuranColors.isLightPaper(QuranColors.paperWhite), isTrue);
+      expect(QuranColors.isLightPaper(QuranColors.paperIvory), isTrue);
       expect(QuranColors.isLightPaper(QuranColors.paperCream), isTrue);
-      expect(QuranColors.isLightPaper(QuranColors.paperAntique), isTrue);
+      expect(QuranColors.isLightPaper(QuranColors.paperParchment), isTrue);
       expect(QuranColors.isLightPaper(QuranColors.paperBlack), isFalse);
-      expect(QuranColors.isLightPaper(QuranColors.paperDark), isFalse);
+      expect(QuranColors.isLightPaper(QuranColors.paperWarmDark), isFalse);
       expect(QuranColors.isLightPaper(QuranColors.paperNavy), isFalse);
       expect(QuranColors.isLightPaper(null), isTrue);
     });

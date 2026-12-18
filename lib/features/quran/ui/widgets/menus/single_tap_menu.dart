@@ -8,6 +8,7 @@ import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../bloc/quran/quran_cubit.dart';
+import '../../quran_colors.dart';
 import '../../../bloc/verse_player/verse_player_cubit.dart';
 import '../bookmark_widget/bookmarks_dialog.dart';
 import 'mushaf_settings_panel.dart';
@@ -99,6 +100,15 @@ class PageActionBar extends StatefulWidget {
                                     : const Color(0xFFFFF9E5))));
 
                 void updateColorLocal(Color? color) {
+                  // Light paper = light mode, dark paper = dark mode:
+                  // selecting a paper sets the Mushaf mode to match.
+                  if (color != null) {
+                    themeCubit.setMode(
+                      QuranColors.isLightPaper(color)
+                          ? ThemeMode.light
+                          : ThemeMode.dark,
+                    );
+                  }
                   if (isKahfMode) {
                     quranCubit.setKahfColor(color);
                   } else if (isWirdMode) {
@@ -171,91 +181,45 @@ class PageActionBar extends StatefulWidget {
                                   ),
                                 ),
                               ),
-                              // Color circles row (scrollable if too many, but centered)
-                              SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
+                              // Paper colours: 3 light (light mode) +
+                              // 3 dark (dark mode), clearly grouped.
+                              for (final group in [
+                                ('فاتح', QuranColors.lightPapers),
+                                ('غامق', QuranColors.darkPapers),
+                              ]) ...[
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Text(
+                                    group.$1,
+                                    style: TextStyle(
+                                      fontFamily: 'cairo',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: headerColorSubtle,
+                                    ),
+                                  ),
+                                ),
+                                Row(
                                   mainAxisSize: MainAxisSize.min,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    _ColorCircle(
-                                      color: Colors.white,
-                                      label: 'أبيض',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          Colors.white.toARGB32(),
-                                      onTap: () =>
-                                          updateColorLocal(Colors.white),
-                                      onHeaderColor: headerColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _ColorCircle(
-                                      color: const Color(0xFFFFF9E5),
-                                      label: 'كريمي',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          const Color(0xFFFFF9E5).toARGB32(),
-                                      onTap: () => updateColorLocal(
-                                        const Color(0xFFFFF9E5),
+                                    for (final paper in group.$2) ...[
+                                      if (paper != group.$2.first)
+                                        const SizedBox(width: 12),
+                                      _ColorCircle(
+                                        color: paper,
+                                        label: QuranColors.paperName(paper),
+                                        isSelected:
+                                            currentColor.toARGB32() ==
+                                            paper.toARGB32(),
+                                        onTap: () => updateColorLocal(paper),
+                                        onHeaderColor: headerColor,
                                       ),
-                                      onHeaderColor: headerColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _ColorCircle(
-                                      color: const Color(0xFFF5F5DC),
-                                      label: 'قديم',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          const Color(0xFFF5F5DC).toARGB32(),
-                                      onTap: () => updateColorLocal(
-                                        const Color(0xFFF5F5DC),
-                                      ),
-                                      onHeaderColor: headerColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Container(
-                                      width: 1,
-                                      height: 30,
-                                      color: Colors.white30,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _ColorCircle(
-                                      color: Colors.black,
-                                      label: 'أسود',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          Colors.black.toARGB32(),
-                                      onTap: () =>
-                                          updateColorLocal(Colors.black),
-                                      onHeaderColor: headerColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _ColorCircle(
-                                      color: const Color(0xFF1E1E1E),
-                                      label: 'داكن',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          const Color(0xFF1E1E1E).toARGB32(),
-                                      onTap: () => updateColorLocal(
-                                        const Color(0xFF1E1E1E),
-                                      ),
-                                      onHeaderColor: headerColor,
-                                    ),
-                                    const SizedBox(width: 12),
-                                    _ColorCircle(
-                                      color: const Color(0xFF001F3F),
-                                      label: 'كحلي',
-                                      isSelected:
-                                          currentColor.toARGB32() ==
-                                          const Color(0xFF001F3F).toARGB32(),
-                                      onTap: () => updateColorLocal(
-                                        const Color(0xFF001F3F),
-                                      ),
-                                      onHeaderColor: headerColor,
-                                    ),
+                                    ],
                                   ],
                                 ),
-                              ),
+                                const SizedBox(height: 8),
+                              ],
                               // ليل/نهار — Mushaf light/dark toggle
                               // (Yousef 2026-12-18: «المصحف المفروض
                               // قايمة الالوان اللي بتغير لايت ودارك»).
@@ -287,11 +251,20 @@ class PageActionBar extends StatefulWidget {
                                             darkMode) {
                                           themeCubit.switchTheme();
                                         }
-                                        updateColorLocal(
-                                          darkMode
-                                              ? Colors.black
-                                              : const Color(0xFFFFF9E5),
-                                        );
+                                        // Keep the surface's own paper
+                                        // when it already matches the
+                                        // side; only fall back to the
+                                        // side default when switching.
+                                        if (QuranColors.isLightPaper(
+                                              currentColor,
+                                            ) ==
+                                            darkMode) {
+                                          updateColorLocal(
+                                            darkMode
+                                                ? QuranColors.paperBlack
+                                                : QuranColors.defaultPaper,
+                                          );
+                                        }
                                       },
                                     ),
                                   ],
