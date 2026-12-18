@@ -32,19 +32,43 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   late List<Map<String, dynamic>> _filteredData;
   String? _localPath;
 
-  // Sounds that are already built into the app's res/raw folder
+  // Sounds that are already built into the app's res/raw folder.
+  // full_adhan_makkah/madina and takbeer_makkah/madina were listed
+  // here but are NOT in res/raw, and their download URLs 404
+  // (verified 2026-12-18): selecting them silently fell back to a
+  // generic tone. They are unavailable (below) until real files exist.
   final Set<String> _builtInIds = {
     'nafis',
-    'full_adhan_makkah',
-    'full_adhan_madina',
-    'takbeer_makkah',
-    'takbeer_madina',
     'eid_takbeerat',
     'iqama',
     'sabah',
     'masaa',
     'saly_3ala_mo7amad',
   };
+
+  // No built-in file and no downloadable file: hide from the catalog
+  // and block selection honestly instead of pretending they work.
+  static const Set<String> _unavailableIds = {
+    'full_adhan_makkah',
+    'full_adhan_madina',
+    'takbeer_makkah',
+    'takbeer_madina',
+  };
+
+  List<Map<String, dynamic>> _withoutUnavailable(
+    List<Map<String, dynamic>> categories,
+  ) {
+    return [
+      for (final cat in categories)
+        {
+          ...cat,
+          'muezzins': [
+            for (final m in (cat['muezzins'] as List? ?? []))
+              if (!_unavailableIds.contains((m as Map)['id'])) m,
+          ],
+        },
+    ].where((cat) => (cat['muezzins'] as List).isNotEmpty).toList();
+  }
 
   static const String _baseUrl =
       'https://raw.githubusercontent.com/yousofahmad/ibad-alrahman-features/main/';
@@ -165,7 +189,9 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     final remote = MuezzinCatalogService.categoriesNotifier.value;
     if (!mounted || remote.isEmpty) return;
     setState(() {
-      muezzinData = List<Map<String, dynamic>>.from(remote);
+      muezzinData = _withoutUnavailable(
+        List<Map<String, dynamic>>.from(remote),
+      );
       _filteredData = List.from(muezzinData);
     });
     _checkDownloads();
@@ -177,7 +203,9 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     MuezzinCatalogService.loadCachedCatalog();
     final cached = MuezzinCatalogService.categoriesNotifier.value;
     if (cached.isNotEmpty) {
-      muezzinData = List<Map<String, dynamic>>.from(cached);
+      muezzinData = _withoutUnavailable(
+        List<Map<String, dynamic>>.from(cached),
+      );
     }
     _filteredData = List.from(muezzinData);
     MuezzinCatalogService.categoriesNotifier.addListener(_onCatalogChanged);
@@ -236,6 +264,16 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   }
 
   Future<void> _saveSelection(String id) async {
+    if (_unavailableIds.contains(id)) {
+      if (mounted) {
+        GoldToast.show(
+          context,
+          "هذا الصوت غير متاح حاليًا",
+          variant: GoldPopupVariant.info,
+        );
+      }
+      return;
+    }
     // ── Rule 2: Selection Guard ──
     // Built-in sounds are always available
     if (!_builtInIds.contains(id)) {
@@ -259,9 +297,14 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
       await prefs.setString(widget.prefsKey!, id);
     } else {
       await prefs.setString('adhan_muezzin_id', id);
-      final prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+      // Write BOTH casings: native reads adhan_sound_<Name>
+      // (capitalised), older Dart display code reads lowercase.
+      // Writing only lowercase made the global pick invisible to
+      // the native scheduler (rule 43).
+      final prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
       for (var p in prayers) {
         await prefs.setString('adhan_sound_$p', id);
+        await prefs.setString('adhan_sound_${p.toLowerCase()}', id);
       }
     }
 

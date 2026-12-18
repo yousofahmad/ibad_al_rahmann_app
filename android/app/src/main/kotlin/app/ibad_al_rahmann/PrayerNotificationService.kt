@@ -94,7 +94,18 @@ class PrayerNotificationService : Service() {
         when (action) {
             "PLAY_SOUND" -> handlePlaySound(intent)
             "STOP_SOUND" -> {
-                stopAudio(reason = "explicit_stop", continueQueue = false)
+                // Targeted stop (dismiss/action for one alarm) only
+                // stops that alarm's sound; an untargeted stop (flip
+                // to mute, app open) stops whatever is playing.
+                val targetId = intent?.getIntExtra("notification_id", -1) ?: -1
+                if (targetId != -1 && activeAlarmId != -1 && targetId != activeAlarmId) {
+                    NativeLogger.log(
+                        this,
+                        "STOP_SOUND ignored: target=$targetId active=$activeAlarmId",
+                    )
+                } else {
+                    stopAudio(reason = "explicit_stop", continueQueue = false)
+                }
             }
             "UPDATE_PRAYER_NOTIFICATION" -> handleUpdateIntent(intent!!)
             else -> {
@@ -116,7 +127,69 @@ class PrayerNotificationService : Service() {
     private fun handlePlaySound(intent: Intent?) {
         if (intent == null) return
         val alarmId = intent.getIntExtra("notification_id", -1)
+        // FGS contract: callers start us with startForegroundService,
+        // so promote immediately — before any early return — or
+        // Android kills the process (ForegroundServiceDidNotStartInTime).
+        // The adhan notification itself is the foreground notification;
+        // showSoundNotification re-posts the same ID with full actions.
+        try {
+            val title = intent.getStringExtra("title") ?: "تنبيه"
+            val body = intent.getStringExtra("body") ?: ""
+            val fgId = if (alarmId > 0) alarmId else 777
+            val fgNotification = NotificationCompat.Builder(this, "prayer_sound_channel_v14")
+                .setSmallIcon(smallIconForPayload(intent.getStringExtra("target_page") ?: "home", alarmId))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setOngoing(true)
+                .build()
+            startForegroundSafe(fgId, fgNotification)
+        } catch (e: Exception) {
+            NativeLogger.log(this, "handlePlaySound foreground promotion failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+        if (alarmId == -1) {
+            NativeLogger.log(this, "handlePlaySound ignored: alarmId=-1 (no valid alarm)")
+            // Remove the placeholder foreground notification again.
+            if (isPersistentNotificationEnabled()) {
+                enqueueSync()
+            } else {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                    } else {
+                        @Suppress("DEPRECATION") stopForeground(true)
+                    }
+                } catch (_: Exception) {}
+                isForegroundPromoted = false
+            }
+            return
+        }
         playSoundAndNotify(intent, alarmId)
+    }
+
+    /**
+     * After a sound ends (or is suppressed), hand the foreground slot
+     * back: persistent bar re-promotes via sync when enabled; when
+     * disabled, detach so the adhan notification stays visible as a
+     * normal notification instead of being removed with the FGS.
+     */
+    private fun restoreForegroundAfterSound() {
+        // Another sound (the adhan) is still playing: its finish
+        // restores the foreground slot, not this suppressed one.
+        if (mediaPlayer != null) return
+        if (isPersistentNotificationEnabled()) {
+            enqueueSync()
+        } else if (isForegroundPromoted) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_DETACH)
+                } else {
+                    @Suppress("DEPRECATION") stopForeground(false)
+                }
+            } catch (_: Exception) {}
+            isForegroundPromoted = false
+        }
     }
 
     private fun playSoundAndNotify(intent: Intent, alarmId: Int) {
@@ -125,6 +198,7 @@ class PrayerNotificationService : Service() {
         val isQueuedAudio = intent.getBooleanExtra("is_queued", false)
         NativeLogger.log(this, "Audio playback requested: alarmId=$alarmId sound=$cleanSoundName queued=$isQueuedAudio")
         if (cleanSoundName == "none" || cleanSoundName == "null" || cleanSoundName.isEmpty()) {
+            restoreForegroundAfterSound()
             if (isQueuedAudio) {
                 NotificationQueueManager.onAudioFinished(this)
             }
@@ -134,8 +208,15 @@ class PrayerNotificationService : Service() {
         val flutterPrefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val customSoundName = intent.getStringExtra("custom_sound_name")
         val audioPath = intent.getStringExtra("audio_path")
-        val overrideSilent = flutterPrefs.getBoolean("flutter.override_silent_mode", true)
-        val useCustomVolume = flutterPrefs.getBoolean("flutter.custom_notif_volume", false)
+        // Rule 13/D2: manual silent = silent. The UI default is
+        // override_silent_mode=false, so native must default false too
+        // (it defaulted true, overriding silent for users who never
+        // touched the toggle).
+        val overrideSilent = flutterPrefs.getBoolean("flutter.override_silent_mode", false)
+        // UI writes use_custom_notif_volume; native used to read the
+        // never-written custom_notif_volume, so the slider never applied.
+        val useCustomVolume = flutterPrefs.getBoolean("flutter.use_custom_notif_volume", false) ||
+            flutterPrefs.getBoolean("flutter.custom_notif_volume", false)
         val volumePercent = (flutterPrefs.all["flutter.custom_notif_volume_level"] as? Number)?.toInt() ?: 100
 
         // Adhan / pre-adhan reminder / iqama sounds (100-114, 3000s, 5000s)
@@ -165,15 +246,39 @@ class PrayerNotificationService : Service() {
             val ringerMode = audioManager.ringerMode
             val suppressedBySilenceGate = !effectiveOverrideSilent &&
                 (ringerMode == AudioManager.RINGER_MODE_SILENT || ringerMode == AudioManager.RINGER_MODE_VIBRATE)
-            if (suppressedBySilenceGate) {
-                NativeLogger.log(this, "Audio suppressed by silence gate: alarmId=$alarmId sound=$cleanSoundName ringerMode=$ringerMode overrideSilent=$overrideSilent isAdhan=$isPrayerAdhanSound prayerSilenceManaged=$prayerSilenceManaged")
+            val suppressionReason = if (suppressedBySilenceGate) {
+                "silence_gate"
             } else {
-                NativeLogger.log(this, "Audio suppressed (app silent sound): alarmId=$alarmId sound=$cleanSoundName")
+                "app_silent_sound"
             }
-            showSoundNotification(intent, alarmId, isSilent = true) // Visual only
+            NativeLogger.log(
+                this,
+                "Audio suppressed: alarmId=$alarmId sound=$cleanSoundName reason=$suppressionReason " +
+                    "ringerMode=$ringerMode overrideSilent=$overrideSilent " +
+                    "effectiveOverrideSilent=$effectiveOverrideSilent isAdhan=$isPrayerAdhanSound " +
+                    "prayerSilenceManaged=$prayerSilenceManaged",
+            )
+            showSoundNotification(intent, alarmId, isSilent = true, reason = suppressionReason) // Visual only
+            restoreForegroundAfterSound()
             if (isQueuedAudio) {
                 NotificationQueueManager.onAudioFinished(this)
             }
+            return
+        }
+
+        // Overlap guard (rule 43): a lower-priority sound must never
+        // replace a playing adhan (100-114). Show it visually only;
+        // the adhan keeps playing and its finish drives the queue.
+        if (mediaPlayer != null && AlarmIdPolicy.isAdhanId(activeAlarmId) &&
+            !AlarmIdPolicy.isAdhanId(alarmId) && alarmId != activeAlarmId
+        ) {
+            NativeLogger.log(
+                this,
+                "Audio suppressed: alarmId=$alarmId sound=$cleanSoundName " +
+                    "reason=adhan_playing activeAlarmId=$activeAlarmId",
+            )
+            showSoundNotification(intent, alarmId, isSilent = true, reason = "adhan_playing")
+            // Adhan still playing: keep its foreground promotion.
             return
         }
 
@@ -183,7 +288,14 @@ class PrayerNotificationService : Service() {
         audioVolumeManager.captureState()
         val forceSpeaker = flutterPrefs.getBoolean("flutter.force_speaker", false)
         if (useCustomVolume || effectiveOverrideSilent || forceSpeaker) {
-            audioVolumeManager.applySettings(volumePercent, effectiveOverrideSilent, forceSpeaker)
+            // The slider applies ONLY when custom volume is on;
+            // -1 leaves stream volumes untouched (override-silent and
+            // force-speaker must not force the slider level).
+            audioVolumeManager.applySettings(
+                if (useCustomVolume) volumePercent else -1,
+                effectiveOverrideSilent,
+                forceSpeaker,
+            )
         }
 
         requestAudioFocus()
@@ -198,6 +310,7 @@ class PrayerNotificationService : Service() {
                 val player = MediaPlayer()
                 mediaPlayer = player
                 activeAlarmId = alarmId
+                activeAlarmIdSnapshot = alarmId
                 activeSoundStartedAtElapsedMs = 0L
                 player.apply {
                     setWakeMode(this@PrayerNotificationService, PowerManager.PARTIAL_WAKE_LOCK)
@@ -243,9 +356,9 @@ class PrayerNotificationService : Service() {
                     setOnErrorListener { _, what, extra ->
                         if (mediaPlayer === player) {
                             NativeLogger.log(this@PrayerNotificationService, "Audio player error: alarmId=$alarmId what=$what extra=$extra")
-                            stopAudio(reason = "player_error")
+                            retryWithNafisIfAdhan(intent, alarmId, "player_error")
                         }
-                        true 
+                        true
                     }
                     prepareAsync()
                 }
@@ -257,13 +370,14 @@ class PrayerNotificationService : Service() {
                 
             } catch (e: Exception) {
                 NativeLogger.log(this, "Audio setup failed: alarmId=$alarmId errorType=${e.javaClass.simpleName}")
-                stopAudio(reason = "setup_error")
+                retryWithNafisIfAdhan(intent, alarmId, "setup_error")
             }
         } else {
             NativeLogger.log(this, "Audio source unavailable: alarmId=$alarmId")
             abandonAudioFocus()
             releaseWakeLock()
             audioVolumeManager.restoreState()
+            restoreForegroundAfterSound()
             NotificationQueueManager.onAudioFinished(this)
         }
     }
@@ -349,27 +463,69 @@ class PrayerNotificationService : Service() {
         audioFocusRequest = null
     }
 
+    /**
+     * One retry with the built-in nafis adhan when a downloaded
+     * muezzin file is corrupt/unplayable. Adhan IDs only, once only
+     * (nafis_retry extra), so a broken file can never silence the
+     * adhan or loop.
+     */
+    private fun retryWithNafisIfAdhan(intent: Intent, alarmId: Int, reason: String) {
+        val alreadyRetried = intent.getBooleanExtra("nafis_retry", false)
+        val soundName = intent.getStringExtra("sound_name") ?: ""
+        if (!AlarmIdPolicy.isAdhanId(alarmId) || alreadyRetried ||
+            soundName.replace(".mp3", "").lowercase().trim() == "nafis"
+        ) {
+            stopAudio(reason = reason)
+            return
+        }
+        NativeLogger.log(
+            this,
+            "Audio fallback: alarmId=$alarmId reason=$reason — retrying with built-in nafis",
+        )
+        stopAudio(reason = reason, notifyQueue = false)
+        val retryIntent = Intent(intent).apply {
+            putExtra("sound_name", "nafis")
+            putExtra("custom_sound_name", "nafis")
+            removeExtra("audio_path")
+            putExtra("nafis_retry", true)
+        }
+        playSoundAndNotify(retryIntent, alarmId)
+    }
+
     private fun resolveSoundUri(soundName: String, audioPath: String?, customSoundName: String?, alarmId: Int): Uri? {
         val cleanName = soundName.replace(".mp3", "").lowercase().trim()
         val cleanCustomName = customSoundName?.replace(".mp3", "")?.lowercase()?.trim()
 
-        if (audioPath != null && File(audioPath).exists()) {
-            return Uri.fromFile(File(audioPath))
+        fun usableFile(path: String?): Uri? {
+            if (path.isNullOrBlank()) return null
+            val file = File(path)
+            // Zero-length = corrupt/partial download: treat as missing.
+            return if (file.exists() && file.length() > 0L) Uri.fromFile(file) else null
         }
 
-        // Prioritize custom sound if valid
+        // 1. Explicit path from the scheduler.
+        usableFile(audioPath)?.let { return it }
+
+        // 2. Shared downloaded-muezzin locations (rule 43): Dart
+        //    downloads to filesDir/adhans/<id>.mp3
+        //    (getApplicationSupportDirectory); older native builds
+        //    looked in app_flutter/adhan/. Check both, for the sound
+        //    name and the custom name.
+        for (name in listOfNotNull(cleanName, cleanCustomName)) {
+            if (name.isEmpty() || name == "default" || name == "silent" ||
+                name == "silent_notif" || name == "none" || name == "null"
+            ) continue
+            usableFile(File(filesDir, "adhans/$name.mp3").absolutePath)?.let { return it }
+            usableFile(
+                File(getDir("flutter", Context.MODE_PRIVATE), "adhan/$name.mp3").absolutePath,
+            )?.let { return it }
+        }
+
+        // 3. Built-in raw resource (custom name first, then sound name).
         if (cleanCustomName != null && cleanCustomName != "default" && cleanCustomName.isNotEmpty()) {
             val resId = resources.getIdentifier(cleanCustomName, "raw", packageName)
             if (resId != 0) return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$resId")
         }
-
-        // Fallback for Adhan
-        if (isAdhan(alarmId) && (cleanName == "default" || cleanName == "" || cleanName == "null")) {
-            val nafisId = resources.getIdentifier("nafis", "raw", packageName)
-            if (nafisId != 0) return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$nafisId")
-        }
-
-        // Try standard sound name
         if (cleanName != "default" && cleanName != "silent" && cleanName != "none" && cleanName != "null") {
             var resId = resources.getIdentifier(cleanName, "raw", packageName)
             if (resId == 0) resId = resources.getIdentifier("adhan_$cleanName", "raw", packageName)
@@ -377,16 +533,30 @@ class PrayerNotificationService : Service() {
             if (resId != 0) return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$resId")
         }
 
-        // Ultimate Fallback to App Default Tone
+        // 4. Adhan with a missing/corrupt downloaded file (or a fake
+        //    built-in that is not in res/raw): fall back to nafis,
+        //    never to a generic tone and never to silence.
+        if (AlarmIdPolicy.isAdhanId(alarmId)) {
+            val nafisId = resources.getIdentifier("nafis", "raw", packageName)
+            if (nafisId != 0) {
+                NativeLogger.log(
+                    this,
+                    "Audio fallback: alarmId=$alarmId sound=$cleanName file missing/corrupt — using nafis",
+                )
+                return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$nafisId")
+            }
+        }
+
+        // 5. Ultimate fallback to app default tone (non-adhan only).
         val appToneId = resources.getIdentifier("ibad_al_rahmann_tone", "raw", packageName)
         if (appToneId != 0) {
             return Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/$appToneId")
         }
-        
+
         return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
     }
 
-    private fun isAdhan(id: Int): Boolean = id in 100..139 || id == 110 || id == 99999
+    private fun isAdhan(id: Int): Boolean = AlarmIdPolicy.isAdhanId(id) || id == 99999
 
     private fun stopAudio(
         reason: String = "stopped",
@@ -413,11 +583,17 @@ class PrayerNotificationService : Service() {
             NativeLogger.log(this, "Audio playback stopped: alarmId=$activeAlarmId reason=$reason elapsedMs=$elapsedMs")
         }
         activeAlarmId = -1
+        activeAlarmIdSnapshot = -1
         activeSoundStartedAtElapsedMs = 0L
         flipToMuteManager?.stopListening()
         abandonAudioFocus()
         releaseWakeLock()
         audioVolumeManager.restoreState() // Restoration guarantee
+        if (notifyQueue) {
+            // Real finish (not replace/retry): hand the foreground
+            // slot back before the queue SYNC can remove it.
+            restoreForegroundAfterSound()
+        }
         if (notifyQueue) {
             NotificationQueueManager.onAudioFinished(
                 this,
@@ -427,14 +603,25 @@ class PrayerNotificationService : Service() {
         }
     }
 
-    private fun showSoundNotification(intent: Intent, alarmId: Int, isSilent: Boolean = false) {
+    private fun showSoundNotification(
+        intent: Intent,
+        alarmId: Int,
+        isSilent: Boolean = false,
+        reason: String = "fired",
+    ) {
         val title = intent.getStringExtra("title") ?: "تنبيه"
         val body = intent.getStringExtra("body") ?: ""
-        
-        NativeLogger.log(this, "Notification Fired! AlarmId: $alarmId | Silent: $isSilent")
-        
+
         val payload = intent.getStringExtra("target_page") ?: "home"
         val soundName = intent.getStringExtra("sound_name") ?: "default"
+
+        // The single "Notification Fired" line (AlarmReceiver no
+        // longer logs a duplicate): payload + sound + reason included.
+        NativeLogger.log(
+            this,
+            "Notification Fired! AlarmId: $alarmId | Silent: $isSilent | " +
+                "payload=$payload sound=$soundName reason=$reason",
+        )
         val customSoundName = intent.getStringExtra("custom_sound_name")
         val audioPath = intent.getStringExtra("audio_path")
 
@@ -484,6 +671,30 @@ class PrayerNotificationService : Service() {
 
         val channelId = if (isSilentNotif) "prayer_silent_channel_v1" else "prayer_sound_channel_v14"
 
+        // Channel importance + DND at fire time: a user-lowered channel
+        // or an active interruption filter explains a "silent" adhan
+        // in the log instead of looking like an app bug.
+        try {
+            val channelImportance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                notificationManager.getNotificationChannel(channelId)?.importance
+            } else {
+                null
+            }
+            val interruptionFilter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                notificationManager.currentInterruptionFilter
+            } else {
+                null
+            }
+            val ringerMode = (getSystemService(Context.AUDIO_SERVICE) as AudioManager).ringerMode
+            NativeLogger.log(
+                this,
+                "Notification channel: alarmId=$alarmId channel=$channelId " +
+                    "importance=$channelImportance interruptionFilter=$interruptionFilter " +
+                    "ringerMode=$ringerMode",
+            )
+        } catch (_: Exception) {
+        }
+
         val isPrayerGroup = alarmId in 100..139 || alarmId in 1000..1014 || alarmId in 3000..3099 || alarmId in 5000..5099 || alarmId == 110 || alarmId in 730..739
         val notifGroup    = if (isPrayerGroup) "PRAYER_GROUP" else "GENERAL_GROUP"
         val summaryTitle  = if (isPrayerGroup) "مواقيت الصلاة" else "تنبيهات عامة"
@@ -531,7 +742,29 @@ class PrayerNotificationService : Service() {
                     powerManager.isScreenOn
                 }
                 if (!isScreenOn) {
-                    builder.setFullScreenIntent(fullPendingIntent, true)
+                    // Full-screen launch is NOT a user tap: it must not
+                    // stop the adhan it just started. MainActivity
+                    // stops sound on open for payload=prayer unless
+                    // stop_sound_on_open=false — the content intent
+                    // (real tap) keeps the default, this separate
+                    // PendingIntent (distinct request code, extras are
+                    // ignored for identity) carries false. This was an
+                    // adhan-only silence: iqama/salawat have no
+                    // full-screen intent.
+                    val fullScreenIntent = Intent(this, MainActivity::class.java).apply {
+                        putExtra("payload", payload)
+                        putExtra("from_notification", true)
+                        putExtra("alarm_id", alarmId)
+                        putExtra("stop_sound_on_open", false)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    val fullScreenPendingIntent = PendingIntent.getActivity(
+                        this,
+                        alarmId + 30000,
+                        fullScreenIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    builder.setFullScreenIntent(fullScreenPendingIntent, true)
                 }
             }
         }
@@ -1053,6 +1286,13 @@ class PrayerNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        /**
+         * Alarm ID whose sound is currently playing, or -1. Read by
+         * NotificationDismissReceiver so dismissing an unrelated
+         * notification never stops the adhan (rule 43).
+         */
+        @Volatile var activeAlarmIdSnapshot: Int = -1
+
         /**
          * Flutter's shared_preferences plugin stores doubles on Android as raw Long bits
          * (Double.doubleToRawLongBits). However, some plugin versions or manual saves

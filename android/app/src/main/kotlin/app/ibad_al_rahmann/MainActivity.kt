@@ -120,8 +120,6 @@ class MainActivity: AudioServiceFragmentActivity() {
                 if (customSoundName != null) putExtra("custom_sound_name", customSoundName)
             }
             
-            val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            
             val calendar = Calendar.getInstance().apply {
                 if (year != -1 && month != -1 && day != -1) {
                     set(Calendar.YEAR, year)
@@ -159,6 +157,13 @@ class MainActivity: AudioServiceFragmentActivity() {
                     calendar.timeInMillis = System.currentTimeMillis() + 2000 // 2 seconds from now
                 }
             }
+
+            // Epoch-drift guard (rule 43): the exact trigger epoch rides
+            // in the intent and in prefs, so AlarmReceiver can tell a
+            // real firing from a stale/chained one.
+            intent.putExtra("scheduled_epoch", calendar.timeInMillis)
+            editor.putLong("alarm_${id}_scheduled_epoch", calendar.timeInMillis)
+            val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
             try {
                 val exactAlarmAccessAvailable =
@@ -287,10 +292,26 @@ class MainActivity: AudioServiceFragmentActivity() {
     private fun handleMigrationCleanup() {
         AppMigrationManager.checkAndPerformMigration(this)
         val prefs = getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
-        val currentMigrationVersion = 12 // Bump for fresh clean slate in v1.1.5
+        // v12: fresh clean slate in v1.1.5 (huge wipe below).
+        // v13 (rule 43): targeted stale-ID sweep only — legacy ranges
+        // plus stale fasting/qiyam IDs, cancel + wipe prefs. It must
+        // NOT re-run the v12 wipe, which would cancel live salawat/
+        // seasonal chains that only Dart re-arms.
+        val currentMigrationVersion = 13
         val lastMigrationVersion = prefs.getInt("migration_version", 0)
 
-        if (lastMigrationVersion < currentMigrationVersion) {
+        if (lastMigrationVersion in 12 until currentMigrationVersion) {
+            val staleIds = AlarmIdPolicy.legacySweepIds + AlarmIdPolicy.staleMigrationIds
+            val wiped = AlarmIdPolicy.cancelAndWipe(this, staleIds)
+            prefs.edit().putInt("migration_version", currentMigrationVersion).apply()
+            NativeLogger.log(
+                this,
+                "Migration v13: stale-ID sweep cancelled+wiped $wiped alarm(s) " +
+                    "(legacy 2000-2007/720-729/2350-2362, stale fasting/qiyam)",
+            )
+        }
+
+        if (lastMigrationVersion < 12) {
             val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
             
             // Comprehensive list of IDs from old and current systems to wipe the slate clean
@@ -324,6 +345,11 @@ class MainActivity: AudioServiceFragmentActivity() {
             }
             editor.putInt("migration_version", currentMigrationVersion)
             editor.apply()
+            // A pre-v12 install also needs the v13 stale sweep: the
+            // huge wipe above cancels alarms but only flips _active
+            // flags, leaving stale prefs behind.
+            val staleIds = AlarmIdPolicy.legacySweepIds + AlarmIdPolicy.staleMigrationIds
+            AlarmIdPolicy.cancelAndWipe(this, staleIds)
         }
     }
 
@@ -443,17 +469,15 @@ class MainActivity: AudioServiceFragmentActivity() {
             )
             notificationManager.createNotificationChannelGroups(groups)
 
-            // Re-create the standard channels here too to ensure they exist with the right names/groups
-            val adhanChannel = NotificationChannel("prayer_sound_channel_v8", "الأذان والتنبيهات الصوتية", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(null, null)
-                enableVibration(false)
-                group = "prayers_group"
-            }
-            val silentChannel = NotificationChannel("strictly_silent_channel_v8", "التنبيهات الصامتة", NotificationManager.IMPORTANCE_LOW).apply {
-                setSound(null, null)
-                enableVibration(false)
-                group = "reminders_group"
-            }
+            // The v8 channels (prayer_sound_channel_v8 /
+            // strictly_silent_channel_v8) are dead: nothing posts to
+            // them since prayer_sound_channel_v14 /
+            // prayer_silent_channel_v1 took over. Delete leftovers so
+            // users don't see phantom channels in system settings.
+            try {
+                notificationManager.deleteNotificationChannel("prayer_sound_channel_v8")
+                notificationManager.deleteNotificationChannel("strictly_silent_channel_v8")
+            } catch (_: Exception) {}
             // FCM announcements (topic all_users): background/killed messages
             // land here via the default_notification_channel_id meta-data in
             // AndroidManifest.xml. Default sound + vibration so an important
@@ -461,7 +485,7 @@ class MainActivity: AudioServiceFragmentActivity() {
             val announcementsChannel = NotificationChannel("announcements_channel_v1", "إعلانات", NotificationManager.IMPORTANCE_HIGH).apply {
                 group = "reminders_group"
             }
-            notificationManager.createNotificationChannels(listOf(adhanChannel, silentChannel, announcementsChannel))
+            notificationManager.createNotificationChannels(listOf(announcementsChannel))
         }
     }
 }

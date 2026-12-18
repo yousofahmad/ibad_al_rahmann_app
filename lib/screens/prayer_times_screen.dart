@@ -127,6 +127,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           names[p.id] = 'تنبيه الثلث الأخير';
         } else {
           final soundId =
+              prefs.getString('adhan_sound_$capKey') ??
               prefs.getString('adhan_sound_$id') ??
               prefs.getString('adhan_muezzin_id') ??
               'nafis';

@@ -114,4 +114,38 @@ class NotificationScheduleHelpers {
 
   static int clampMinute(int value, {int fallback = 0}) =>
       value >= 0 && value <= 59 ? value : fallback;
+
+  /// Salawat chain fingerprint (rule 43): the 950 interval chain is
+  /// only reset when interval, allowed days, or sound actually
+  /// change. Resetting on every scheduleAll restarted the interval
+  /// from "now", so salawat drifted and could fire immediately after
+  /// every app open.
+  static String salawatChainFingerprint({
+    required int intervalMinutes,
+    required List<int> days,
+    required String soundName,
+  }) {
+    final sortedDays = days.where((d) => d >= 1 && d <= 7).toSet().toList()
+      ..sort();
+    return '$intervalMinutes|${sortedDays.join(',')}|$soundName';
+  }
+
+  /// True when the existing salawat chain must be cancelled and
+  /// re-armed: disabled, never armed, or fingerprint changed.
+  static bool shouldResetSalawatChain({
+    required int intervalMinutes,
+    required List<int> days,
+    required String soundName,
+    required String? previousFingerprint,
+    required bool chainArmed,
+  }) {
+    if (intervalMinutes <= 0 || days.isEmpty) return true;
+    if (!chainArmed || previousFingerprint == null) return true;
+    return previousFingerprint !=
+        salawatChainFingerprint(
+          intervalMinutes: intervalMinutes,
+          days: days,
+          soundName: soundName,
+        );
+  }
 }

@@ -198,6 +198,29 @@ object NativePrayerScheduler {
             return // Complete failure, no data available
         }
 
+        // Plausible-ordering validation (rule 43): a corrupt cache or
+        // calculation must never arm e.g. Fajr at midnight. Previously
+        // armed alarms stay untouched; the next refresh retries.
+        if (!AlarmIdPolicy.arePrayerEpochsPlausible(todayEpochs)) {
+            NativeLogger.log(
+                context,
+                "CRITICAL ERROR: Implausible prayer epochs ${todayEpochs.joinToString()} — " +
+                    "aborting scheduling, keeping previously armed alarms.",
+            )
+            return
+        }
+        if (tomorrowFajrEpoch != null &&
+            (tomorrowFajrEpoch <= todayEpochs[4] ||
+                tomorrowFajrEpoch - todayEpochs[0] > 36 * 60 * 60 * 1000L)
+        ) {
+            NativeLogger.log(
+                context,
+                "Tomorrow Fajr epoch implausible ($tomorrowFajrEpoch vs today fajr " +
+                    "${todayEpochs[0]}, isha ${todayEpochs[4]}) — ignoring it, 100 covers Fajr.",
+            )
+            tomorrowFajrEpoch = null
+        }
+
         // Rule 26 (D1, P0-4): keep flutter.fajr_epoch_today fresh natively, so
         // the overlay's post-midnight Isha resolution never depends on Dart
         // having run after midnight. todayEpochs[0] is today's Fajr epoch.
@@ -211,7 +234,13 @@ object NativePrayerScheduler {
         }
 
         val globalDefault = flutterPrefs.getString("flutter.adhan_muezzin_id", "nafis") ?: "nafis"
-        val adhanDirPath = context.getDir("flutter", Context.MODE_PRIVATE).absolutePath + "/adhan/"
+        // Shared downloaded-muezzin path (rule 43): Dart downloads to
+        // getApplicationSupportDirectory()/adhans/<id>.mp3, which is
+        // filesDir/adhans on Android. The old native path
+        // (app_flutter/adhan/) never matched, so downloaded muezzins
+        // silently fell back. resolveSoundUri also checks the old
+        // location for files placed there by older builds.
+        val adhanDirPath = context.filesDir.absolutePath + "/adhans/"
         
         var scheduledCount = 0
         // Epoch actually scheduled for Fajr (100), if any — used to dedupe
@@ -286,7 +315,7 @@ object NativePrayerScheduler {
                     val adhanMode = adhanMode(flutterPrefs, engName)
                     NativeLogger.log(context, "Adhan $engName (id ${PRAYER_IDS[i]}): mode=$adhanMode epoch=$epoch")
                     if (adhanMode != "none") {
-                        val sound = flutterPrefs.getString("flutter.adhan_sound_$engName", null) ?: globalDefault
+                        val sound = adhanSoundFor(flutterPrefs, engName, globalDefault)
                         safeSchedule(
                             context, alarmManager,
                             id              = PRAYER_IDS[i],
@@ -409,7 +438,7 @@ object NativePrayerScheduler {
                     safeCancel(context, alarmManager, 110)
                     NativeLogger.log(context, "Tomorrow Fajr: 100 already covers tomorrow's Fajr — 110 cancelled (dedupe)")
                 } else {
-                    val sound = flutterPrefs.getString("flutter.adhan_sound_Fajr", null) ?: globalDefault
+                    val sound = adhanSoundFor(flutterPrefs, "Fajr", globalDefault)
                     safeSchedule(
                         context, alarmManager,
                         id              = 110,
@@ -690,6 +719,18 @@ object NativePrayerScheduler {
     }
 
     /**
+     * Per-prayer muezzin: canonical key adhan_sound_<Name> (capitalised,
+     * written by prayer_alarms_screen), then the legacy lowercase key
+     * adhan_sound_<name> (written by the global muezzin picker), then
+     * the global default. Both Dart writers now write both casings.
+     */
+    fun adhanSoundFor(flutterPrefs: SharedPreferences, engName: String, globalDefault: String): String {
+        return flutterPrefs.getString("flutter.adhan_sound_$engName", null)
+            ?: flutterPrefs.getString("flutter.adhan_sound_${engName.lowercase()}", null)
+            ?: globalDefault
+    }
+
+    /**
      * One alarm's failure (e.g. SecurityException from setAlarmClock when
      * exact-alarm access was revoked) must not abort the whole day's
      * scheduling — scheduleToday keeps going and the self-check at the end
@@ -815,6 +856,9 @@ object NativePrayerScheduler {
             putExtra("sound_name",        soundName)
             putExtra("custom_sound_name", customSoundName)
             putExtra("payload",           payload)
+            // Epoch-drift guard (rule 43): AlarmReceiver suppresses an
+            // adhan firing >10 min from this epoch.
+            putExtra("scheduled_epoch",   epochMs)
             if (audioPath != null) putExtra("audio_path", audioPath)
         }
 
@@ -881,6 +925,11 @@ object NativePrayerScheduler {
             putInt("alarm_${id}_year",            triggerCal.get(java.util.Calendar.YEAR))
             putInt("alarm_${id}_month",           triggerCal.get(java.util.Calendar.MONTH) + 1)
             putInt("alarm_${id}_day",             triggerCal.get(java.util.Calendar.DAY_OF_MONTH))
+            putLong("alarm_${id}_scheduled_epoch", epochMs)
+            // Persist the downloaded-muezzin path so a boot reschedule
+            // keeps it (it was intent-only before, so reboot lost it).
+            if (audioPath != null) putString("alarm_${id}_audioPath", audioPath)
+            else remove("alarm_${id}_audioPath")
             if (customSoundName != null) putString("alarm_${id}_custom_sound", customSoundName)
             apply()
         }

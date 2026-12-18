@@ -82,11 +82,9 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
                 val stopAdhanIntent = Intent(context, PrayerNotificationService::class.java).apply {
                     action = "STOP_SOUND"
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    try { context.startForegroundService(stopAdhanIntent) } catch (e: Exception) { e.printStackTrace(); try { context.startService(stopAdhanIntent) } catch (e2: Exception) {} }
-                } else {
-                    context.startService(stopAdhanIntent)
-                }
+                // Explicit flip-to-mute stop: startService only, never
+                // startForegroundService for a STOP (rule 43).
+                try { context.startService(stopAdhanIntent) } catch (e: Exception) { e.printStackTrace() }
 
                 // Also broadcast to NotificationDismissReceiver for any legacy stop handlers
                 val stopGeneralIntent = Intent(context, NotificationDismissReceiver::class.java).apply {

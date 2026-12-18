@@ -236,6 +236,54 @@ void main() {
       });
     });
 
+    group('salawat chain preservation (rule 43)', () {
+      String fingerprint({
+        int interval = 60,
+        List<int> days = const [5],
+        String sound = 'saly_3ala_mo7amad',
+      }) => NotificationScheduleHelpers.salawatChainFingerprint(
+        intervalMinutes: interval,
+        days: days,
+        soundName: sound,
+      );
+
+      bool shouldReset({
+        int interval = 60,
+        List<int> days = const [5],
+        String sound = 'saly_3ala_mo7amad',
+        String? previous,
+        bool armed = true,
+      }) => NotificationScheduleHelpers.shouldResetSalawatChain(
+        intervalMinutes: interval,
+        days: days,
+        soundName: sound,
+        previousFingerprint: previous,
+        chainArmed: armed,
+      );
+
+      test('unchanged interval/days/sound preserves the chain', () {
+        expect(shouldReset(previous: fingerprint()), isFalse);
+        // Day order does not matter.
+        expect(
+          shouldReset(days: [5, 1], previous: fingerprint(days: [1, 5])),
+          isFalse,
+        );
+      });
+
+      test('interval, days, or sound change resets the chain', () {
+        expect(shouldReset(interval: 30, previous: fingerprint()), isTrue);
+        expect(shouldReset(days: [1], previous: fingerprint()), isTrue);
+        expect(shouldReset(sound: 'other', previous: fingerprint()), isTrue);
+      });
+
+      test('disabled, unarmed, or first run resets (cancels/arms)', () {
+        expect(shouldReset(interval: 0, previous: fingerprint()), isTrue);
+        expect(shouldReset(days: [], previous: fingerprint()), isTrue);
+        expect(shouldReset(previous: fingerprint(), armed: false), isTrue);
+        expect(shouldReset(previous: null), isTrue);
+      });
+    });
+
     test('invalid clock components fall back instead of rolling date', () {
       expect(NotificationScheduleHelpers.clampHour(24, fallback: 8), 8);
       expect(NotificationScheduleHelpers.clampMinute(60, fallback: 10), 10);

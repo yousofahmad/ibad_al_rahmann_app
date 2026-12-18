@@ -1086,13 +1086,18 @@ class NotificationService {
       // must not cancel them if native rescheduling is unavailable.
       if (id == 1 || id == 3 || id == 4 || id == 5) continue;
 
+      // Salawat chain (950) is preserved across scheduleAll (rule 43);
+      // scheduleSalawatReminders alone cancels it when disabled or
+      // when interval/days/sound change.
+      if (id == 950) continue;
+
       // Determine if it's a Wird ID
       bool isWirdId = (id >= 600 && id < 700) || (id >= 100000 && id < 600000);
       if (!includeWird && isWirdId) continue;
 
       // Determine if it's an interval alarm ID
       bool isIntervalAlarm =
-          (id >= 8000 && id < 8500) || (id >= 9000 && id < 9200);
+          id == 950 || (id >= 8000 && id < 8500) || (id >= 9000 && id < 9200);
       if (excludeIntervalAlarms && isIntervalAlarm) continue;
 
       // Prayer IDs are intentionally excluded in Dart side
@@ -1571,6 +1576,36 @@ class NotificationService {
     int intervalMinutes,
     List<int> days,
   ) async {
+    days = days.where((day) => day >= 1 && day <= 7).toSet().toList();
+    final prefs = await SharedPreferences.getInstance();
+    final soundName =
+        prefs.getString('salawat_periodic_sound') ?? 'saly_3ala_mo7amad';
+
+    // Rule 43: preserve the running 950 chain unless interval, days,
+    // or sound changed. Cancelling + re-arming on every scheduleAll
+    // restarted the interval from "now" (drift + an immediate salawat
+    // after app opens). cancelAll also preserves 950 as an interval
+    // alarm, so a preserved chain is still actually armed.
+    final fingerprint = NotificationScheduleHelpers.salawatChainFingerprint(
+      intervalMinutes: intervalMinutes,
+      days: days,
+      soundName: soundName,
+    );
+    final shouldReset = NotificationScheduleHelpers.shouldResetSalawatChain(
+      intervalMinutes: intervalMinutes,
+      days: days,
+      soundName: soundName,
+      previousFingerprint: prefs.getString('salawat_chain_fingerprint'),
+      chainArmed: prefs.getBool('salawat_chain_armed') ?? false,
+    );
+    if (!shouldReset) {
+      AppLogger.logEvent('NotificationService', 'salawat_chain_preserved', {
+        'interval_minutes': intervalMinutes,
+        'days': days.join(','),
+      });
+      return;
+    }
+
     final List<int> cancelIds = [950, ...List.generate(500, (i) => 8000 + i)];
     // A failed cancel must not abort the rebuild (background isolates have
     // no channel). Scheduling below is still safe: the native side replaces
@@ -1583,8 +1618,11 @@ class NotificationService {
         'alarm_count': cancelIds.length,
       });
     }
-    days = days.where((day) => day >= 1 && day <= 7).toSet().toList();
-    if (intervalMinutes <= 0 || days.isEmpty) return;
+    if (intervalMinutes <= 0 || days.isEmpty) {
+      await prefs.remove('salawat_chain_fingerprint');
+      await prefs.setBool('salawat_chain_armed', false);
+      return;
+    }
 
     DateTime now = DateTime.now();
     DateTime targetDate = now.add(const Duration(seconds: 5));
@@ -1597,10 +1635,6 @@ class NotificationService {
       }
       targetDate = DateTime(now.year, now.month, now.day + daysUntilNext, 6, 0);
     }
-
-    final prefs = await SharedPreferences.getInstance();
-    final soundName =
-        prefs.getString('salawat_periodic_sound') ?? 'saly_3ala_mo7amad';
 
     await _scheduleNative(
       950,
@@ -1617,6 +1651,8 @@ class NotificationService {
       allowedDays: days.join(','),
       customSoundName: soundName,
     );
+    await prefs.setString('salawat_chain_fingerprint', fingerprint);
+    await prefs.setBool('salawat_chain_armed', true);
   }
 
   static Future<void> scheduleEidAlert(

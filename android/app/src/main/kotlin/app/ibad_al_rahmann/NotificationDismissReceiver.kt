@@ -15,7 +15,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
         var originalVolume: Int = -1
         var originalStreamType: Int = AudioManager.STREAM_MUSIC
 
-        fun stopSound(context: Context? = null) {
+        fun stopSound(context: Context? = null, targetAlarmId: Int = -1) {
             try {
                 flipToMuteManager?.stopListening()
                 activeMediaPlayer?.let {
@@ -51,17 +51,17 @@ class NotificationDismissReceiver : BroadcastReceiver() {
             if (context != null) {
                 val stopIntent = Intent(context, PrayerNotificationService::class.java).apply {
                     action = "STOP_SOUND"
+                    if (targetAlarmId != -1) putExtra("notification_id", targetAlarmId)
                 }
+                // STOP must never startForegroundService: promoting a
+                // service just to stop it risks
+                // ForegroundServiceDidNotStartInTime and revives a
+                // service the user is trying to silence.
                 try {
-                    androidx.core.content.ContextCompat.startForegroundService(context, stopIntent)
-                    NativeLogger.log(context, "NotificationDismissReceiver: forwarded audio stop to PrayerNotificationService")
+                    context.startService(stopIntent)
+                    NativeLogger.log(context, "NotificationDismissReceiver: forwarded audio stop to PrayerNotificationService target=$targetAlarmId")
                 } catch (e: Exception) {
-                    NativeLogger.log(context, "NotificationDismissReceiver: foreground stop request failed; errorType=${e.javaClass.simpleName}")
-                    try {
-                        context.startService(stopIntent)
-                    } catch (fallbackError: Exception) {
-                        NativeLogger.log(context, "NotificationDismissReceiver: stop fallback failed; errorType=${fallbackError.javaClass.simpleName}")
-                    }
+                    NativeLogger.log(context, "NotificationDismissReceiver: stop request failed; errorType=${e.javaClass.simpleName}")
                 }
             }
         }
@@ -124,7 +124,22 @@ class NotificationDismissReceiver : BroadcastReceiver() {
         val action = intent.action
         val alarmId = intent.getIntExtra("alarm_id", -1)
         NativeLogger.log(context, "NotificationDismissReceiver: Action: $action. AlarmId: $alarmId")
-        stopSound(context)
+        // Only stop sound when the dismissed alarm is the one playing.
+        // alarm_id=-1 is ignored, except the explicit flip-to-mute
+        // action, which stops whatever is playing (rule 43).
+        val activeId = PrayerNotificationService.activeAlarmIdSnapshot
+        when {
+            action == "app.ibad_al_rahmann.ACTION_STOP_SOUND" -> stopSound(context)
+            alarmId == -1 -> NativeLogger.log(
+                context,
+                "NotificationDismissReceiver: dismiss with alarm_id=-1 ignored for sound (active=$activeId)",
+            )
+            alarmId == activeId -> stopSound(context, targetAlarmId = alarmId)
+            else -> NativeLogger.log(
+                context,
+                "NotificationDismissReceiver: dismiss alarmId=$alarmId does not match active player $activeId — sound kept",
+            )
+        }
         // The summary must only be cancelled when the group is truly empty.
         // An ID is passed as "dismissed" ONLY when its cancel actually
         // succeeded: a failed cancel leaves the notification active, and

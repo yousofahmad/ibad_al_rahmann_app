@@ -126,7 +126,8 @@ object NotificationQueueManager {
         val stopIntent = Intent(context, PrayerNotificationService::class.java).apply {
             action = "STOP_SOUND"
         }
-        try { androidx.core.content.ContextCompat.startForegroundService(context, stopIntent) } catch (e: Exception) { e.printStackTrace() }
+        // STOP via startService only — never promote an FGS to stop it.
+        try { context.startService(stopIntent) } catch (e: Exception) { e.printStackTrace() }
     }
 
     private fun showVisualNotification(context: Context, intent: Intent) {
@@ -141,7 +142,9 @@ object NotificationQueueManager {
         AlarmReceiver.buildAndShowNotification(context, id, title, body, soundName, payload, null, null)
     }
 
-    private fun isAdhan(id: Int): Boolean = id in 100..139 || id in 400..799 || id in 9000..9199 || id == 950 || id == 99999
+    // Adhan priority is adhan IDs only (100-114): suhoor/iftar,
+    // takbeerat and salawat must not preempt a playing adhan.
+    private fun isAdhan(id: Int): Boolean = AlarmIdPolicy.isAdhanId(id) || id == 99999
     
     private fun isSilent(soundName: String?): Boolean {
         if (soundName == null) return false

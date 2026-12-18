@@ -340,7 +340,44 @@ class AlarmReceiver : BroadcastReceiver() {
         // This solves the bug where a rogue "تنبيه / حان الوقت" notification
         // appears alongside normal alarms (like Adhan).
         if (alarmId == 0) return
-        
+
+        // Widget next-prayer update (999): refresh widgets/persistent
+        // bar and let onPrayerAlarmFired arm the next update. It carries
+        // no title/sound and must NEVER fall through to the generic
+        // notification + chaining path (it used to chain daily 00:00).
+        if (alarmId == 999) {
+            WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
+            return
+        }
+
+        // ── Adhan epoch-drift guard (100-114, rule 43) ─────────────────
+        // An adhan firing >10 min from the epoch it was scheduled for is
+        // a stale/chained alarm (e.g. a chained 110 at midnight), never
+        // a real prayer: reschedule only — no adhan, no overlay.
+        if (AlarmIdPolicy.isAdhanId(alarmId)) {
+            val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+                .takeIf { it > 0L } ?: readScheduledEpoch(context, alarmId) ?: 0L
+            val firedAtMs = System.currentTimeMillis()
+            if (AlarmIdPolicy.isEpochDriftTooLarge(scheduledEpoch, firedAtMs)) {
+                NativeLogger.log(
+                    context,
+                    "Adhan epoch guard: alarmId=$alarmId scheduledEpoch=$scheduledEpoch " +
+                        "firedAt=$firedAtMs driftMs=${firedAtMs - scheduledEpoch} — " +
+                        "suppressing adhan/overlay, rescheduling only",
+                )
+                context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                    .edit().putBoolean("alarm_${alarmId}_active", false).apply()
+                refreshFromStoredEpochs(context)
+                return
+            }
+            if (scheduledEpoch <= 0L) {
+                NativeLogger.log(
+                    context,
+                    "Adhan epoch guard: alarmId=$alarmId has no scheduled epoch recorded — proceeding",
+                )
+            }
+        }
+
         // If tomorrow's Fajr fires (110), reschedule all of the new day's prayers
         if (alarmId == 110) {
             NativeLogger.log(context, "AlarmReceiver: Tomorrow Fajr (110) fired — rescheduling today's prayers")
@@ -513,8 +550,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 val khatmaId = parts[1]
                 if (!KhatmaHelper.isKhatmaValid(context, khatmaId)) {
                     NativeLogger.log(context, "AlarmReceiver: Dropping khatma notification since khatma_khatmaId was deleted.")
-                    // Make sure we still chain if this was a repeating alarm, but for khatmas we usually don't chain here.
-                    // Actually, if it's deleted, we don't want to chain. We want to kill the sequence!
+                    // Deleted khatma: kill the sequence and deactivate
+                    // so rescheduleAllAlarms cannot resurrect it.
+                    context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                        .edit().putBoolean("alarm_${alarmId}_active", false).apply()
                     return
                 }
                 val delayText = KhatmaHelper.getDelayText(context, khatmaId)
@@ -595,7 +634,8 @@ class AlarmReceiver : BroadcastReceiver() {
             }
 
             if (!skipNotif) {
-                NativeLogger.log(context, "Notification Fired! AlarmId: $alarmId")
+                // No "Notification Fired" line here: PrayerNotificationService
+                // logs the single fired line with payload/sound/reason.
                 // Diagnostics (Dec 9 2026, Yousef): battery level at every
                 // pre-adhan reminder (3000-3004), the last proof the phone
                 // was alive before a prayer.
@@ -663,6 +703,18 @@ class AlarmReceiver : BroadcastReceiver() {
 
             2000, 2001, 2002 -> if (fp.contains("flutter.notif_qiyam") && !fp.getBoolean("flutter.notif_qiyam", false)) return true
 
+            // Suhoor/iftar dated one-shots (400-429): honour the toggles
+            // at fire time so a stale alarm cannot fire after the user
+            // turns suhoor/iftar off (or leaves Ramadan/all-year mode).
+            // 400-409 = iftar, 410-419 = suhoor (420-429 legacy spare,
+            // gated on either toggle being explicitly off).
+            in 400..409 -> if (fp.contains("flutter.iftar_alarm") && !fp.getBoolean("flutter.iftar_alarm", false)) return true
+            in 410..419 -> if (fp.contains("flutter.suhoor_alarm") && !fp.getBoolean("flutter.suhoor_alarm", false)) return true
+            in 420..429 -> if (
+                (fp.contains("flutter.iftar_alarm") && !fp.getBoolean("flutter.iftar_alarm", false)) ||
+                (fp.contains("flutter.suhoor_alarm") && !fp.getBoolean("flutter.suhoor_alarm", false))
+            ) return true
+
             // Fasting reminders: a stale alarm scheduled while the toggle
             // was ON must not fire after the user turns it OFF (the Dart
             // scheduler cancels it on the next foreground rebuild, but a
@@ -672,6 +724,31 @@ class AlarmReceiver : BroadcastReceiver() {
             2407 -> if (fp.contains("flutter.notif_fasting_monday") && !fp.getBoolean("flutter.notif_fasting_monday", true)) return true
             2453 -> if (fp.contains("flutter.notif_fasting_thursday") && !fp.getBoolean("flutter.notif_fasting_thursday", true)) return true
             in 2501..2507 -> if (fp.contains("flutter.notif_fasting_white_days") && !fp.getBoolean("flutter.notif_fasting_white_days", true)) return true
+
+            // Whole fasting range (2400-2549), including stale IDs from
+            // older schemes (2450/2452 etc.): a stale alarm must never
+            // fire when every fasting toggle is off. Current IDs above
+            // keep their specific toggle; this is the range safety net.
+            in 2400..2549 -> if (
+                fp.contains("flutter.notif_fasting_monday") && !fp.getBoolean("flutter.notif_fasting_monday", true) &&
+                fp.contains("flutter.notif_fasting_thursday") && !fp.getBoolean("flutter.notif_fasting_thursday", true) &&
+                fp.contains("flutter.notif_fasting_white_days") && !fp.getBoolean("flutter.notif_fasting_white_days", true)
+            ) return true
+
+            // Qiyam / first-third / midnight (2550-2699, current
+            // 2551-2557 / 2600-2602 / 2650-2652 plus stale IDs): honour
+            // the mode prefs at fire time, legacy bools as fallback.
+            in 2550..2699 -> {
+                val qiyamOff = (fp.getString("flutter.adhan_mode_Last_third", null) ?: if (fp.getBoolean("flutter.notif_qiyam", false)) "sound" else "none") == "none"
+                val firstOff = (fp.getString("flutter.adhan_mode_First_third", null) ?: if (fp.getBoolean("flutter.notif_first_third", false)) "silent_notif" else "none") == "none"
+                val midnightOff = (fp.getString("flutter.adhan_mode_Midnight", null) ?: if (fp.getBoolean("flutter.notif_midnight", false)) "silent_notif" else "none") == "none"
+                val off = when (alarmId) {
+                    in 2600..2649 -> firstOff
+                    in 2650..2699 -> midnightOff
+                    else -> qiyamOff
+                }
+                if (off) return true
+            }
         }
         return false
     }
@@ -725,16 +802,35 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun rescheduleAllAlarms(context: Context) {
+        // Legacy IDs are cancelled + wiped first so they can never be
+        // resurrected below (rule 43).
+        try {
+            val wiped = AlarmIdPolicy.cancelAndWipe(context, AlarmIdPolicy.legacySweepIds)
+            if (wiped > 0) {
+                NativeLogger.log(context, "rescheduleAllAlarms: legacy sweep wiped $wiped alarm(s)")
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(context, "rescheduleAllAlarms legacy sweep failed: ${e.message}")
+        }
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         val allEntries = prefs.all
-        
+
         for ((key, value) in allEntries) {
             // We look for keys like "alarm_123_active" where value is true
             if (key.startsWith("alarm_") && key.endsWith("_active") && value == true) {
                 try {
                     val idStr = key.substring(6, key.length - 7)
                     val id = idStr.toIntOrNull() ?: continue
-                    
+
+                    // Owner filter: native-owned IDs (adhan/pre/iqama/
+                    // overlay/sunrise/duha/widget/midnight/self-checks)
+                    // are re-armed by their own scheduler, and legacy/
+                    // stale IDs are dead. Rebuilding them here armed
+                    // 110 next to 100 for the same Fajr (duplicate).
+                    if (!AlarmIdPolicy.mayRescheduleFromPrefs(id)) {
+                        continue
+                    }
+
                     val hour = getSafeInt(prefs, "alarm_${id}_hour", 6)
                     val minute = getSafeInt(prefs, "alarm_${id}_minute", 0)
                     val savedSound = prefs.getString("alarm_${id}_sound", null)
@@ -772,6 +868,26 @@ class AlarmReceiver : BroadcastReceiver() {
                     val day = getSafeInt(prefs, "alarm_${id}_day", -1)
                     val allowedDays = prefs.getString("alarm_${id}_allowed_days", null)
                     val seasonEnd = prefs.getLong("alarm_${id}_season_end", 0L).takeIf { it > 0L }
+
+                    // Drop + deactivate past dated one-shots instead of
+                    // re-arming them (interval chains catch up by
+                    // interval and are exempt).
+                    if (interval <= 0 && year != -1 && month != -1 && day != -1) {
+                        val datedCal = Calendar.getInstance().apply {
+                            set(Calendar.YEAR, year)
+                            set(Calendar.MONTH, month - 1)
+                            set(Calendar.DAY_OF_MONTH, day)
+                            set(Calendar.HOUR_OF_DAY, hour)
+                            set(Calendar.MINUTE, minute)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }
+                        if (datedCal.timeInMillis <= System.currentTimeMillis()) {
+                            prefs.edit().putBoolean("alarm_${id}_active", false).apply()
+                            NativeLogger.log(context, "rescheduleAllAlarms: dropped past dated alarm $id (${datedCal.timeInMillis})")
+                            continue
+                        }
+                    }
 
                     MainActivity.scheduleAlarm(context, id, year, month, day, hour, minute, soundName, title, body, payload, false, audioPath, interval, customSound, allowedDays, seasonEnd)
                 } catch (e: Exception) {
@@ -881,6 +997,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // when the notification itself was skipped/stale, and
             // scheduleAzkar re-checks the toggle, so a disabled reminder
             // stays cancelled. Wird is left to its own passes.
+            prefs.edit().putBoolean("alarm_${alarmId}_active", false).apply()
             try {
                 NativeAzkarScheduler.scheduleAzkar(context, scheduleWirdAfter = false)
             } catch (error: Exception) {
@@ -889,6 +1006,14 @@ class AlarmReceiver : BroadcastReceiver() {
                     "After-prayer azkar top-up failed: ${error.message}",
                 )
             }
+            return
+        }
+
+        // Allowlist only (rule 43): everything else is a dated one-shot.
+        // Deactivate it so rescheduleAllAlarms can never resurrect it;
+        // its owning scheduler re-arms the next occurrence.
+        if (AlarmIdPolicy.chainingFor(alarmId) == AlarmIdPolicy.Chaining.NONE) {
+            prefs.edit().putBoolean("alarm_${alarmId}_active", false).apply()
             return
         }
 
@@ -904,7 +1029,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 hour, minute, soundName, title, body, payload, false, audioPath, 0
             )
             return
-        } else if (alarmId < 1000 && alarmId != 950 && alarmId !in 100..105 && alarmId !in 9..11 && alarmId != 732 && alarmId != 736) {
+        } else if (alarmId in AlarmIdPolicy.dailyIds) {
+            // Daily azkar/ruqyah only (1, 3, 4, 5). The old "<1000"
+            // default chained 110/400-429/999 daily at 00:00.
             val isActive = prefs.getBoolean("alarm_${alarmId}_active", true)
             if (!isActive) return
 
@@ -923,6 +1050,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 // Rule 20: Cancel repeat if interval <= duration
                 if (interval * 60000L <= durationMs) {
                     NativeLogger.log(context, "AlarmReceiver: Dropping repeat alarm $alarmId because interval ($interval min) <= duration (${durationMs/1000} sec)")
+                    prefs.edit().putBoolean("alarm_${alarmId}_active", false).apply()
                     return
                 }
 
@@ -1001,6 +1129,10 @@ class AlarmReceiver : BroadcastReceiver() {
                     intent.getStringExtra("allowed_days"),
                     seasonEndEpoch
                 )
+            } else {
+                // Interval-range ID with no interval (e.g. restricted
+                // takbeerat one-shot 9020-9034): dated one-shot, done.
+                prefs.edit().putBoolean("alarm_${alarmId}_active", false).apply()
             }
         } else if (alarmId in 10000..10011) {
             // Custom reminders (Raddid #6): fixed daily clock time, no
