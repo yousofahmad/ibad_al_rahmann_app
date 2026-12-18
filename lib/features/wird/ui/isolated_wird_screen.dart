@@ -21,6 +21,7 @@ import 'package:ibad_al_rahmann/features/wird/data/wird_model.dart';
 import 'package:ibad_al_rahmann/features/wird/services/wird_completion_service.dart';
 import 'package:ibad_al_rahmann/features/wird/services/wird_opened.dart';
 import 'package:ibad_al_rahmann/features/wird/ui/khatma_stats_screen.dart';
+import 'package:ibad_al_rahmann/features/wird/ui/delayed_completion_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/selected_mushaf_page_widget.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -243,10 +244,12 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
         khatmaName: khatmaName,
       );
     } else {
-      GoldToast.show(
+      await GoldPopup.show(
         context,
-        "أتممت القراءة بنجاح، تقبل الله منا ومنكم صالح الأعمال.",
+        title: 'تقبل الله طاعتكم',
+        message: 'أتممت القراءة بنجاح، تقبل الله منا ومنكم صالح الأعمال.',
         variant: GoldPopupVariant.celebration,
+        icon: Icons.check_circle_rounded,
       );
     }
 
@@ -779,42 +782,11 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                             child: Row(
                                               children: [
                                                 Expanded(
-                                                  child: ElevatedButton(
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: onBar
-                                                          .withValues(
-                                                            alpha: 0.15,
-                                                          ),
-                                                      foregroundColor: onBar,
-                                                      elevation: 0,
-                                                      shape: RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              12,
-                                                            ),
-                                                        side: BorderSide(
-                                                          color: onBar
-                                                              .withValues(
-                                                                alpha: 0.3,
-                                                              ),
-                                                        ),
+                                                  child:
+                                                      DelayedCompletionButton(
+                                                        onPressed:
+                                                            _onFinishWird,
                                                       ),
-                                                      padding:
-                                                          EdgeInsets.symmetric(
-                                                            vertical: 10.h,
-                                                          ),
-                                                    ),
-                                                    onPressed: _onFinishWird,
-                                                    child: const Text(
-                                                      "أتممت القراءة",
-                                                      style: TextStyle(
-                                                        fontFamily:
-                                                            AppConsts.cairo,
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                  ),
                                                 ),
                                                 // Next Wird Button (if available)
                                                 if (widget.isWirdMode &&

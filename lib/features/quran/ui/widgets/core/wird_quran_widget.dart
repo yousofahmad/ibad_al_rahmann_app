@@ -13,6 +13,7 @@ import 'package:ibad_al_rahmann/core/services/intro_service.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
 import 'package:ibad_al_rahmann/features/wird/services/wird_completion_service.dart';
+import 'package:ibad_al_rahmann/features/wird/ui/delayed_completion_button.dart';
 
 import '../../../../../core/app_constants.dart';
 import '../menus/single_tap_menu.dart';
@@ -63,6 +64,9 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
     // (mirrors FullQuranWidget).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      // First entry to the wird/Kahf reader: explain all controls
+      // once (double-tap min/full, single-tap controls), never again.
+      IntroService.showWirdIntroOnce(context);
       final state = context.read<QuranCubit>().state;
       if (state.isAutoScrolling && !_ticker.isTicking) {
         _wasAutoScrolling = true;
@@ -540,24 +544,16 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                       ),
                                     ],
                                   ),
-                                  if (state.isWirdMode &&
-                                      state.khatmaId != null &&
-                                      state.wirdIndex != null)
+                                  if (state.isKahfMode ||
+                                      (state.isWirdMode &&
+                                          state.khatmaId != null &&
+                                          state.wirdIndex != null))
                                     Padding(
                                       padding: EdgeInsets.only(top: 8.h),
                                       child: Row(
                                         children: [
                                           Expanded(
-                                            child: ElevatedButton(
-                                              style: ElevatedButton.styleFrom(
-                                                backgroundColor: onBar,
-                                                foregroundColor: barBg,
-                                                elevation: 0,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                              ),
+                                            child: DelayedCompletionButton(
                                               onPressed: () async {
                                                 await WirdCompletionService.complete(
                                                   context: context,
@@ -566,150 +562,163 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                                   khatmaId: state.khatmaId,
                                                   wirdIndex: state.wirdIndex,
                                                 );
-                                                _showTopNotification(
+                                                if (!context.mounted) return;
+                                                await GoldPopup.show(
                                                   context,
-                                                  'تقبل الله طاعتكم! تم إتمام القراءة بنجاح',
+                                                  title: 'تقبل الله طاعتكم',
+                                                  message:
+                                                      'أتممت القراءة بنجاح، تقبل الله منا ومنكم صالح الأعمال.',
+                                                  variant: GoldPopupVariant
+                                                      .celebration,
+                                                  icon: Icons
+                                                      .check_circle_rounded,
                                                 );
                                               },
-                                              child: const Text(
-                                                'أتممت الورد',
-                                                style: TextStyle(
-                                                  fontFamily: AppConsts.cairo,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
                                             ),
                                           ),
-                                          const SizedBox(width: 10),
-                                          BlocBuilder<KhatmaCubit, KhatmaState>(
-                                            builder: (context, khatmaState) {
-                                              final nextWird = context
-                                                  .read<KhatmaCubit>()
-                                                  .getNextWird(state.khatmaId!);
-                                              if (nextWird == null)
-                                                return const SizedBox.shrink();
+                                          if (state.isWirdMode &&
+                                              state.khatmaId != null) ...[
+                                            const SizedBox(width: 10),
+                                            BlocBuilder<
+                                              KhatmaCubit,
+                                              KhatmaState
+                                            >(
+                                              builder: (context, khatmaState) {
+                                                final nextWird = context
+                                                    .read<KhatmaCubit>()
+                                                    .getNextWird(
+                                                      state.khatmaId!,
+                                                    );
+                                                if (nextWird == null)
+                                                  return const SizedBox.shrink();
 
-                                              return Expanded(
-                                                child: ElevatedButton(
-                                                  style: ElevatedButton.styleFrom(
-                                                    backgroundColor: Colors
-                                                        .white
-                                                        .withAlpha(40),
-                                                    foregroundColor: onBar,
-                                                    elevation: 0,
-                                                    shape: RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                      side: BorderSide(
-                                                        color: onBar,
-                                                        width: 1,
+                                                return Expanded(
+                                                  child: ElevatedButton(
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: Colors
+                                                          .white
+                                                          .withAlpha(40),
+                                                      foregroundColor: onBar,
+                                                      elevation: 0,
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                        side: BorderSide(
+                                                          color: onBar,
+                                                          width: 1,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                  onPressed: _isSavingNextWird
-                                                      ? null
-                                                      : () async {
-                                                          if (_isSavingNextWird) {
-                                                            return;
-                                                          }
-                                                          setState(
-                                                            () =>
-                                                                _isSavingNextWird =
-                                                                    true,
-                                                          );
-                                                          try {
-                                                            await WirdCompletionService.complete(
-                                                              context: context,
-                                                              isKahfMode: state
-                                                                  .isKahfMode,
-                                                              isWirdMode: state
-                                                                  .isWirdMode,
-                                                              khatmaId: state
-                                                                  .khatmaId,
-                                                              wirdIndex: state
-                                                                  .wirdIndex,
-                                                            );
-                                                            if (!context
-                                                                .mounted) {
+                                                    onPressed: _isSavingNextWird
+                                                        ? null
+                                                        : () async {
+                                                            if (_isSavingNextWird) {
                                                               return;
                                                             }
-                                                            context
-                                                                .read<
-                                                                  QuranCubit
-                                                                >()
-                                                                .jumpToWird(
-                                                                  startPage:
-                                                                      nextWird
-                                                                          .startPage,
-                                                                  endPage: nextWird
-                                                                      .endPage,
-                                                                  index: nextWird
-                                                                      .wirdIndex,
-                                                                );
-                                                            _showTopNotification(
-                                                              context,
-                                                              'تقبل الله طاعتكم! تم الانتقال للورد التالي',
+                                                            setState(
+                                                              () =>
+                                                                  _isSavingNextWird =
+                                                                      true,
                                                             );
-                                                          } finally {
-                                                            if (mounted) {
-                                                              setState(
-                                                                () =>
-                                                                    _isSavingNextWird =
-                                                                        false,
+                                                            try {
+                                                              await WirdCompletionService.complete(
+                                                                context:
+                                                                    context,
+                                                                isKahfMode: state
+                                                                    .isKahfMode,
+                                                                isWirdMode: state
+                                                                    .isWirdMode,
+                                                                khatmaId: state
+                                                                    .khatmaId,
+                                                                wirdIndex: state
+                                                                    .wirdIndex,
                                                               );
+                                                              if (!context
+                                                                  .mounted) {
+                                                                return;
+                                                              }
+                                                              context
+                                                                  .read<
+                                                                    QuranCubit
+                                                                  >()
+                                                                  .jumpToWird(
+                                                                    startPage:
+                                                                        nextWird
+                                                                            .startPage,
+                                                                    endPage:
+                                                                        nextWird
+                                                                            .endPage,
+                                                                    index: nextWird
+                                                                        .wirdIndex,
+                                                                  );
+                                                              _showTopNotification(
+                                                                context,
+                                                                'تقبل الله طاعتكم! تم الانتقال للورد التالي',
+                                                              );
+                                                            } finally {
+                                                              if (mounted) {
+                                                                setState(
+                                                                  () =>
+                                                                      _isSavingNextWird =
+                                                                          false,
+                                                                );
+                                                              }
                                                             }
-                                                          }
-                                                        },
-                                                  child: _isSavingNextWird
-                                                      ? Row(
-                                                          mainAxisSize:
-                                                              MainAxisSize.min,
-                                                          mainAxisAlignment:
-                                                              MainAxisAlignment
-                                                                  .center,
-                                                          children: [
-                                                            SizedBox(
-                                                              width: 16,
-                                                              height: 16,
-                                                              child:
-                                                                  CircularProgressIndicator(
-                                                                    strokeWidth:
-                                                                        2,
-                                                                    color:
-                                                                        onBar,
-                                                                  ),
-                                                            ),
-                                                            const SizedBox(
-                                                              width: 8,
-                                                            ),
-                                                            const Text(
-                                                              'جارٍ الحفظ...',
-                                                              style: TextStyle(
-                                                                fontFamily:
-                                                                    AppConsts
-                                                                        .cairo,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
+                                                          },
+                                                    child: _isSavingNextWird
+                                                        ? Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              SizedBox(
+                                                                width: 16,
+                                                                height: 16,
+                                                                child:
+                                                                    CircularProgressIndicator(
+                                                                      strokeWidth:
+                                                                          2,
+                                                                      color:
+                                                                          onBar,
+                                                                    ),
                                                               ),
+                                                              const SizedBox(
+                                                                width: 8,
+                                                              ),
+                                                              const Text(
+                                                                'جارٍ الحفظ...',
+                                                                style: TextStyle(
+                                                                  fontFamily:
+                                                                      AppConsts
+                                                                          .cairo,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          )
+                                                        : const Text(
+                                                            'الورد التالي',
+                                                            style: TextStyle(
+                                                              fontFamily:
+                                                                  AppConsts
+                                                                      .cairo,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
                                                             ),
-                                                          ],
-                                                        )
-                                                      : const Text(
-                                                          'الورد التالي',
-                                                          style: TextStyle(
-                                                            fontFamily:
-                                                                AppConsts.cairo,
-                                                            fontWeight:
-                                                                FontWeight.bold,
                                                           ),
-                                                        ),
-                                                ),
-                                              );
-                                            },
-                                          ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),

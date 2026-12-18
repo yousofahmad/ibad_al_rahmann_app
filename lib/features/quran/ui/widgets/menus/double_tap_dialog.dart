@@ -52,7 +52,7 @@ class DoubleTapDialog extends StatelessWidget {
             _buildHintRow(
               Icons.fullscreen_rounded,
               'ضغطتين',
-              'تبديل وضع العرض (إظهار/إخفاء العناوين وأرقام الصفحات)',
+              'التبديل بين الوضع المصغر (التحكمات ظاهرة فوق وتحت) والوضع المكبر (الصفحة كاملة) — وضغطتين تاني ترجعك للوضع اللي كنت فيه',
               textColor,
               subTextColor,
               accent,
@@ -79,7 +79,7 @@ class DoubleTapDialog extends StatelessWidget {
             _buildHintRow(
               Icons.touch_app,
               'ضغطة واحدة',
-              'إظهار قائمة الخيارات (المحفوظات، الألوان، البحث، الأوتو سكرول)',
+              'إظهار/إخفاء التحكمات وقائمة الخيارات (المحفوظات، الألوان، البحث، الأوتو سكرول)',
               textColor,
               subTextColor,
               accent,

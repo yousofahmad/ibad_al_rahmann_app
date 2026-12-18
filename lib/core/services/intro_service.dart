@@ -33,6 +33,21 @@ class IntroService {
     await CacheHelper.prefs.setBool(_wirdDoubleTapIntroKey, false);
   }
 
+  static const String _seenWirdInstructionsKey = 'seen_wird_instructions';
+
+  /// First entry to the wird / Surah Al-Kahf reader only: explain
+  /// all controls once (double-tap min/full layout, single-tap
+  /// controls, long-press, pinch), dismissible, never repeated.
+  /// Shares the flag IsolatedWirdScreen already wrote, so whichever
+  /// reader the user meets first is the only showing.
+  static void showWirdIntroOnce(BuildContext context) {
+    if (CacheHelper.prefs.getBool(_seenWirdInstructionsKey) ?? false) {
+      return;
+    }
+    CacheHelper.prefs.setBool(_seenWirdInstructionsKey, true);
+    showQuranIntro(context);
+  }
+
   /// Show the detailed Quran navigation hints dialog
   static void showQuranIntro(BuildContext context) {
     showDialog(
