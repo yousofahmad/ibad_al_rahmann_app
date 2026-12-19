@@ -236,7 +236,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     Text(
                       khatma.name.isNotEmpty ? khatma.name : "الورد الحالي",
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF0F1520),
                         fontSize: 22,
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
@@ -272,7 +272,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       child: Text(
                         "صفحة ${currentWird.startPage} إلى ${currentWird.endPage}",
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF0F1520),
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -287,12 +287,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           child: ElevatedButton.icon(
                             icon: const FaIcon(
                               FontAwesomeIcons.bookQuran,
-                              color: Color(0xFFB58B54),
+                              color: Color(0xFF5C4310),
                             ),
                             label: Text(
                               hasStartedReading ? "أكمل القراءة" : "اقرأ الورد",
                               style: const TextStyle(
-                                color: Color(0xFFB58B54),
+                                color: Color(0xFF5C4310),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -328,18 +328,18 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           child: OutlinedButton.icon(
                             icon: const FaIcon(
                               FontAwesomeIcons.check,
-                              color: Colors.white,
+                              color: Color(0xFF0F1520),
                             ),
                             label: const Text(
                               "أتممت القراءة",
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF0F1520),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(
-                                color: Colors.white,
+                                color: Color(0xFF0F1520),
                                 width: 2,
                               ),
                               shape: RoundedRectangleBorder(
@@ -398,20 +398,20 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           child: OutlinedButton.icon(
                             icon: const Icon(
                               Icons.share_rounded,
-                              color: Colors.white,
+                              color: Color(0xFF0F1520),
                               size: 18,
                             ),
                             label: const Text(
                               "مشاركة الورد",
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF0F1520),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(
-                                color: Colors.white54,
+                                color: Color(0xFF3A2A08),
                                 width: 1,
                               ),
                               shape: RoundedRectangleBorder(
@@ -435,20 +435,20 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           child: OutlinedButton.icon(
                             icon: const Icon(
                               Icons.download_rounded,
-                              color: Colors.white,
+                              color: Color(0xFF0F1520),
                               size: 18,
                             ),
                             label: const Text(
                               "حفظ صور الورد",
                               style: TextStyle(
-                                color: Colors.white,
+                                color: Color(0xFF0F1520),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(
-                                color: Colors.white54,
+                                color: Color(0xFF3A2A08),
                                 width: 1,
                               ),
                               shape: RoundedRectangleBorder(
@@ -477,13 +477,13 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       child: ElevatedButton.icon(
                         icon: const Icon(
                           Icons.message_rounded,
-                          color: Color(0xFFB58B54),
+                          color: Color(0xFF5C4310),
                           size: 18,
                         ),
                         label: const Text(
                           "مشاركة نص الورد",
                           style: TextStyle(
-                            color: Color(0xFFB58B54),
+                            color: Color(0xFF5C4310),
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),

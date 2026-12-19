@@ -460,8 +460,11 @@ class _GoldToastBarState extends State<_GoldToastBar>
                           onPressed: widget.onAction,
                           child: Text(
                             widget.actionLabel!,
-                            style: const TextStyle(
-                              color: MetallicGold.brightGold,
+                            style: TextStyle(
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? MetallicGold.brightGold
+                                  : MetallicGold.frameTextLight,
                               fontWeight: FontWeight.w800,
                             ),
                           ),

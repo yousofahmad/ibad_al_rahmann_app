@@ -256,6 +256,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
         bool? confirm = await showDialog(
           context: context,
           builder: (_) => AlertDialog(
+            backgroundColor: const Color(0xFF171006),
             title: const Text(
               "حذف المدينة",
               style: TextStyle(
@@ -275,7 +276,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                 child: const Text(
                   "إلغاء",
                   style: TextStyle(
-                    color: Colors.grey,
+                    color: Color(0xFFCBB98A),
                     fontFamily: AppConsts.expoArabic,
                   ),
                 ),

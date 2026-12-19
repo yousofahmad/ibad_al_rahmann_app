@@ -1308,7 +1308,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           ),
                           child: CheckboxListTile(
                             activeColor: const Color(0xFFE9CE85),
-                            checkColor: Colors.white,
+                            checkColor: const Color(0xFF0F1520),
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               key,
@@ -1475,7 +1475,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   ),
                   CheckboxListTile(
                     activeColor: const Color(0xFFE9CE85),
-                    checkColor: Colors.white,
+                    checkColor: const Color(0xFF0F1520),
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
                     onChanged: (val) => _toggleKahf(val ?? false),
@@ -1816,7 +1816,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             ),
                             child: CheckboxListTile(
                               activeColor: const Color(0xFFE9CE85),
-                              checkColor: Colors.white,
+                              checkColor: const Color(0xFF0F1520),
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                 key == 'أذكار الصلاة'

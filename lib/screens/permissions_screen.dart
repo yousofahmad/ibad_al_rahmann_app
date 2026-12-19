@@ -133,7 +133,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'إلغاء',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Colors.grey,
+                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
                   fontSize: 14.sp,
                 ),
               ),
@@ -181,7 +181,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(24.w),
@@ -198,7 +198,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 child: Icon(
                   Icons.security_rounded,
                   size: 60.sp,
-                  color: const Color(0xFFE9CE85),
+                  color: const Color(0xFF7A5514),
                 ),
               ),
               SizedBox(height: 20.h),
@@ -208,7 +208,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 22.sp,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               SizedBox(height: 8.h),
@@ -218,7 +218,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 14.sp,
-                  color: Colors.grey,
+                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
                 ),
               ),
               SizedBox(height: 32.h),
@@ -226,7 +226,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // ── Card 1: Notifications ──
               _PermissionCard(
                 icon: Icons.notifications_active_rounded,
-                iconColor: Colors.green,
+                iconColor: const Color(0xFF2E7D32),
                 title: 'إشعارات الصلاة والأذكار',
                 subtitle: 'ضروري لإعلامك بأوقات الأذان والأذكار اليومية',
                 isGranted: isNotificationGranted,
@@ -238,7 +238,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // ── Card 2: Exact Alarm ──
               _PermissionCard(
                 icon: Icons.alarm_on_rounded,
-                iconColor: const Color(0xFFE9CE85),
+                iconColor: const Color(0xFF7A5514),
                 title: 'دقة مواعيد الأذان',
                 subtitle:
                     'يضمن وصول الأذان في وقته الدقيق حتى في وضع توفير الطاقة',
@@ -279,7 +279,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         : 'يرجى السماح بالإشعارات أولاً',
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: isNotificationGranted ? Colors.white : Colors.grey,
+                      color: isNotificationGranted ? const Color(0xFF0F1520) : Colors.black54,
                       fontSize: 16.sp,
                     ),
                   ),
@@ -302,7 +302,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   'دخول التطبيق بدون تنبيهات',
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Colors.grey,
+                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
                     fontSize: 13.sp,
                     decoration: TextDecoration.underline,
                   ),

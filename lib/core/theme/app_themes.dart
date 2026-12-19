@@ -145,14 +145,18 @@ class AppThemes {
   static SwitchThemeData _metallicSwitchTheme(bool dark) {
     return SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
+        (states) => states.contains(WidgetState.disabled)
+            ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
+            : states.contains(WidgetState.selected)
             ? MetallicGold.border
             : (dark ? MetallicGold.warmBlack : const Color(0xFFFFF9EC)),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
+        (states) => states.contains(WidgetState.disabled)
+            ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
+            : states.contains(WidgetState.selected)
             ? MetallicGold.onGold
-            : (dark ? MetallicGold.brightGold : MetallicGold.border),
+            : (dark ? MetallicGold.brightGold : const Color(0xFF7A5514)),
       ),
       trackOutlineColor: WidgetStatePropertyAll(
         dark ? MetallicGold.brightGold : MetallicGold.border,
@@ -797,7 +801,7 @@ class AppThemes {
           trackColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? primary
-                : Color.lerp(surface, onSurface, 0.18),
+                : (brightness == Brightness.dark ? const Color(0xFF171006) : const Color(0xFFFFF9EC)),
           ),
           thumbColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)

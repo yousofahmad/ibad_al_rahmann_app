@@ -281,7 +281,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               : "باقي ${event.daysLeft} يوم",
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
-                            color: isNext ? Colors.white : activeColor,
+                            color: isNext ? const Color(0xFF0F1520) : activeColor,
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
                           ),

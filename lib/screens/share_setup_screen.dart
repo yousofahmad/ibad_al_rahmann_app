@@ -536,7 +536,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: Colors.white,
+                        color: const Color(0xFF0F1520),
                         size: 20.w,
                       ),
                     ),
@@ -549,7 +549,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: const Color(0xFF0F1520),
                           fontSize: 14.sp,
                         ),
                       ),
