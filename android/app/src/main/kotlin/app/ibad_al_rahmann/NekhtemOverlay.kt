@@ -665,7 +665,12 @@ object NekhtemOverlay {
                 // Flat light dark scrim (no gradient) + FLAG_NOT_TOUCHABLE:
                 // every tap outside the card passes through underneath.
                 val visualsLayout = FrameLayout(context).apply {
-                    setBackgroundColor(palette.scrim)
+                    // Dark scrim must actually dim the wallpaper: the
+                    // theme scrim alone was so light on device that
+                    // the card looked background-less (2026-12-19).
+                    setBackgroundColor(
+                        if (palette.label == "light") palette.scrim else 0xB3000000.toInt(),
+                    )
                 }
 
                 // ── 2. Card (Yousef screenshot spec, 2026-12-17) ─────────────
@@ -677,16 +682,17 @@ object NekhtemOverlay {
                 val goldBright = if (darkCard) 0xFFE9CE85.toInt() else 0xFFB38728.toInt()
                 val ayahColor = if (darkCard) 0xFFF5E7C8.toInt() else 0xFF3A2A10.toInt()
                 val cardMargin = dpToPx(dm, 16)
-                val card = FrameLayout(context).apply {
+                // The card ITSELF draws the ornate frame in onDraw,
+                // sized to the card's final bounds. The previous
+                // OrnateFrameView child measured 0x0 (so the card
+                // would wrap content), but FrameLayout lays children
+                // out at their MEASURED size — it never stretched
+                // the MATCH_PARENT frame child, so on device the
+                // frame/background/medallion ring never drew at all
+                // and the ayah floated on the wallpaper (2026-12-19).
+                val card = OrnateCardLayout(context, darkCard).apply {
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
                 }
-                card.addView(
-                    OrnateFrameView(context, darkCard),
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                    ),
-                )
                 val mainContent = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -733,12 +739,24 @@ object NekhtemOverlay {
                 // same scroll area but HIDDEN until «؟» is pressed.
                 // AmiriQuran glyphs sit smaller than the system font at
                 // the same sp, hence the slightly larger sizes.
-                val ayahTextSizeSp = when {
-                    ayahText.length <= 150 -> 32f
-                    ayahText.length <= 260 -> 29f
-                    else -> 26f
-                }
                 val ayahFont = ayahTypeface(context)
+                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 20)
+                // Sane base size, then auto-fit: shrink until the
+                // ayah fits its share of the screen (floor 18sp) so
+                // long ayahs never blow up the card. 32sp on device
+                // read as huge/full-width (2026-12-19).
+                var ayahTextSizeSp = when {
+                    ayahText.length <= 90 -> 27f
+                    ayahText.length <= 180 -> 24f
+                    ayahText.length <= 320 -> 21f
+                    else -> 19f
+                }
+                while (ayahTextSizeSp > 18f &&
+                    measureTextHeightPx(ayahText, ayahTextSizeSp, 1.6f, contentWidthPx, dm, ayahFont) >
+                    dm.heightPixels * 0.34f
+                ) {
+                    ayahTextSizeSp -= 1f
+                }
                 val scrollContent = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
@@ -761,11 +779,10 @@ object NekhtemOverlay {
                 scrollContent.addView(ayahView)
 
                 // Tafsir section: ornamental divider, book heading, text.
-                // GONE by default — «؟» toggles it (Yousef, 2026-12-17).
+                // Its panel is GONE by default — «؟» toggles it.
                 val tafsirSection = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
-                    visibility = View.GONE
                 }
                 tafsirSection.addView(
                     OrnamentDividerView(context, darkCard),
@@ -789,7 +806,21 @@ object NekhtemOverlay {
                     setLineSpacing(0f, 1.65f)
                     setPadding(0, dpToPx(dm, 6), 0, 0)
                 })
-                scrollContent.addView(tafsirSection)
+                // Tafsir lives in its OWN panel added between the
+                // ayah scroll and the bottom buttons row, so it
+                // always opens ABOVE those buttons (2026-12-19:
+                // inside the ayah scroll it read as below them).
+                val tafsirScroll = ScrollView(context).apply {
+                    isVerticalScrollBarEnabled = false
+                    visibility = View.GONE
+                    addView(
+                        tafsirSection,
+                        FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT,
+                        ),
+                    )
+                }
 
                 val scrollView = ScrollView(context).apply {
                     isVerticalScrollBarEnabled = false
@@ -801,7 +832,6 @@ object NekhtemOverlay {
                         ),
                     )
                 }
-                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 20)
                 val ayahHeightPx = measureTextHeightPx(
                     ayahText, ayahTextSizeSp, 1.6f, contentWidthPx, dm, ayahFont,
                 ) + dpToPx(dm, 20)
@@ -811,15 +841,19 @@ object NekhtemOverlay {
                     )
                 } else 0
                 fun applyScrollHeight(tafsirVisible: Boolean) {
-                    val cap = (dm.heightPixels * if (tafsirVisible) 0.58f else 0.40f).toInt()
-                    val wanted = ayahHeightPx + if (tafsirVisible) tafsirHeightPx else 0
                     scrollView.layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
-                        minOf(wanted, cap),
+                        minOf(ayahHeightPx, (dm.heightPixels * 0.40f).toInt()),
+                    )
+                    tafsirScroll.layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        minOf(tafsirHeightPx, (dm.heightPixels * 0.30f).toInt()),
                     )
                 }
                 applyScrollHeight(false)
                 mainContent.addView(scrollView)
+                // Tafsir panel sits above the bottom buttons row.
+                mainContent.addView(tafsirScroll)
 
                 // Bottom row (physical, screenshot): LEFT = next ayah,
                 // centre = share beside the reference label, RIGHT =
@@ -891,7 +925,7 @@ object NekhtemOverlay {
                 )
 
                 // Logo medallion top-centre overlapping the frame; the
-                // ring/flourishes are drawn by OrnateFrameView. The
+                // ring/flourishes are drawn by OrnateCardLayout. The
                 // artwork is the calligraphy ONLY (logo_calligraphy,
                 // cropped tight from the hollow logo, transparent —
                 // no black fill): the full logo drawable carries its
@@ -928,8 +962,8 @@ object NekhtemOverlay {
                     if (tafsirText.isEmpty()) {
                         Toast.makeText(context, "التفسير غير متاح لهذه الآية", Toast.LENGTH_SHORT).show()
                     } else {
-                        val show = tafsirSection.visibility != View.VISIBLE
-                        tafsirSection.visibility = if (show) View.VISIBLE else View.GONE
+                        val show = tafsirScroll.visibility != View.VISIBLE
+                        tafsirScroll.visibility = if (show) View.VISIBLE else View.GONE
                         helpBtn.contentDescription = if (show) "إخفاء التفسير" else "إظهار التفسير"
                         applyScrollHeight(show)
                     }
@@ -1358,20 +1392,13 @@ object NekhtemOverlay {
      * Frame rect starts 34dp below the view top so the medallion
      * (centre 40dp, radius 38dp) overlaps it.
      */
-    private class OrnateFrameView(context: Context, private val dark: Boolean) : View(context) {
-        init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
-
-        /**
-         * Measures 0x0 so the card WRAPS the content height. This view
-         * is MATCH_PARENT inside the wrap-content card; the default
-         * View.onMeasure answers an AT_MOST spec with the full spec
-         * size, which stretched the card to full screen height with a
-         * giant empty bottom on device. FrameLayout still stretches
-         * MATCH_PARENT children to the card's final size in onLayout,
-         * so the frame is drawn full-card.
-         */
-        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            setMeasuredDimension(0, 0)
+    private class OrnateCardLayout(context: Context, private val dark: Boolean) :
+        FrameLayout(context) {
+        init {
+            setLayerType(LAYER_TYPE_SOFTWARE, null)
+            // FrameLayout skips onDraw by default; the frame is the
+            // card background, drawn behind the content children.
+            setWillNotDraw(false)
         }
 
         override fun onDraw(canvas: Canvas) {

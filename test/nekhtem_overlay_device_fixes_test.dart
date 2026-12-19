@@ -39,12 +39,20 @@ void main() {
       expect(overlaySource, contains('Medallion interior is TRANSPARENT'));
     });
 
-    test('(b) frame view measures 0x0 so the card wraps content height', () {
-      final frameStart = overlaySource.indexOf('class OrnateFrameView');
-      expect(frameStart, greaterThanOrEqualTo(0));
-      final frameSource = overlaySource.substring(frameStart);
-      expect(frameSource, contains('override fun onMeasure'));
-      expect(frameSource, contains('setMeasuredDimension(0, 0)'));
+    test('(b) card draws its own frame; tafsir panel above bottom row', () {
+      // Regression 2026-12-19: a frame child measuring 0x0 is laid
+      // out at 0x0 by FrameLayout, so frame/background never drew.
+      expect(overlaySource, contains('class OrnateCardLayout'));
+      expect(overlaySource, contains('setWillNotDraw(false)'));
+      expect(overlaySource, isNot(contains('setMeasuredDimension(0, 0)')));
+      // Tafsir panel is added before the bottom buttons row.
+      final tafsirAdd = overlaySource.indexOf('mainContent.addView(tafsirScroll)');
+      final bottomAdd = overlaySource.indexOf('mainContent.addView(\n                    bottomRow,');
+      expect(tafsirAdd, greaterThanOrEqualTo(0));
+      expect(bottomAdd, greaterThan(tafsirAdd));
+      // Ayah auto-fit: sane base, shrink loop with 18sp floor.
+      expect(overlaySource, contains('ayahText.length <= 90 -> 27f'));
+      expect(overlaySource, contains('while (ayahTextSizeSp > 18f'));
       // Window still wrap-content height, centred vertically.
       expect(
         overlaySource,
