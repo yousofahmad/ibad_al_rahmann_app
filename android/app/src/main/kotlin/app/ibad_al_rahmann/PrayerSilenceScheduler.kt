@@ -21,6 +21,12 @@ object PrayerSilenceScheduler {
     private const val MANAGED_KEY = "prayer_silence_managed_ringer_mode"
     private const val MANAGED_UNTIL_KEY = "prayer_silence_managed_until_ms"
     private const val ORIGINAL_RINGER_MODE_KEY = "prayer_silence_original_ringer_mode"
+    private const val MANAGED_KIND_KEY = "prayer_silence_managed_kind"
+    private const val ORIGINAL_RING_VOLUME_KEY = "prayer_silence_original_ring_volume"
+    private const val ORIGINAL_NOTIF_VOLUME_KEY = "prayer_silence_original_notif_volume"
+
+    // Read by BackgroundMethodChannelPlugin for the settings prompt, so public.
+    const val NEEDS_PERMISSION_KEY = "prayer_silence_needs_permission"
 
     // Used only to restore DND that an earlier app version enabled.
     private const val LEGACY_MANAGED_DND_KEY = "prayer_silence_managed_dnd"
