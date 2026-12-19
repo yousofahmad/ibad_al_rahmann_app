@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../firebase_options.dart';
 import 'notification_service.dart';
+import 'app_logger.dart';
 
 /// Notification messages in the background are displayed by Firebase/Android.
 /// Do not display them again here, which would create duplicate notifications.
@@ -62,7 +63,10 @@ class FCMService {
             const Duration(seconds: 5),
             onTimeout: () => _messaging.getNotificationSettings(),
           );
-      debugPrint('FCM permission: ${settings.authorizationStatus}');
+      AppLogger.logEvent('Permissions', 'permission_request_result', {
+        'permission': 'fcmNotification',
+        'status': settings.authorizationStatus.name,
+      });
       _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
         unawaited(handleForegroundMessage(message));
       });
@@ -71,14 +75,19 @@ class FCMService {
       );
       final initial = await _messaging.getInitialMessage();
       if (initial != null) _openMessage(initial);
-      await _messaging.subscribeToTopic('all_users').catchError((_) {});
-    } catch (e) {
+      await _messaging.subscribeToTopic('all_users').catchError((
+        Object e,
+        StackTrace stack,
+      ) {
+        AppLogger.logFailure('FCM', 'topic_subscribe_failed', e, stack);
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('FCM', 'init_failed', e, stack);
       await _foregroundSubscription?.cancel();
       await _openedSubscription?.cancel();
       _foregroundSubscription = null;
       _openedSubscription = null;
       _initialized = false;
-      debugPrint('FCM Init Error: $e');
     }
   }
 }

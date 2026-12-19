@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'app_logger.dart';
+
 /// Shared SYSTEM_ALERT_WINDOW ("draw over other apps") permission.
 ///
 /// The Nekhtem ayah overlay and the صلاتي overlay use the SAME system
@@ -24,11 +26,22 @@ class OverlayPermissionService {
   /// enable button instead of claiming a permission that may not exist.
   static Future<bool> isGranted() async {
     try {
-      return await _channel.invokeMethod<bool>('checkOverlayPermission') ??
-          false;
-    } on MissingPluginException {
+      final granted =
+          await _channel.invokeMethod<bool>('checkOverlayPermission') ?? false;
+      AppLogger.logEvent('Permissions', 'permission_check', {
+        'permission': 'overlay',
+        'granted': granted,
+      });
+      return granted;
+    } on MissingPluginException catch (e, stack) {
+      AppLogger.logFailure('Permissions', 'permission_check_failed', e, stack, {
+        'permission': 'overlay',
+      });
       return false;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('Permissions', 'permission_check_failed', e, stack, {
+        'permission': 'overlay',
+      });
       return false;
     }
   }
@@ -41,10 +54,27 @@ class OverlayPermissionService {
   static Future<bool> request() async {
     try {
       await _channel.invokeMethod<void>('requestOverlayPermission');
+      AppLogger.logEvent('Permissions', 'permission_settings_opened', {
+        'permission': 'overlay',
+      });
       return true;
-    } on MissingPluginException {
+    } on MissingPluginException catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'permission_settings_open_failed',
+        e,
+        stack,
+        {'permission': 'overlay'},
+      );
       return false;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'permission_settings_open_failed',
+        e,
+        stack,
+        {'permission': 'overlay'},
+      );
       return false;
     }
   }

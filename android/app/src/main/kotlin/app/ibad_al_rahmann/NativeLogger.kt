@@ -20,6 +20,12 @@ object NativeLogger {
     private const val TAG  = "IbadAlRahman"
     private const val FILE = "native_prayer_log.txt"
     private const val MAX_SIZE = 400 * 1024L  // 400 KB
+    private const val KEEP_SIZE = 200 * 1024L
+    private const val MAX_ARCHIVES = 2
+    private const val MAX_LINE_CHARS = 2000
+    private val dateFormat = ThreadLocal.withInitial {
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+    }
     private val emailPattern = Regex(
         """\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b""",
         RegexOption.IGNORE_CASE,
@@ -37,21 +43,32 @@ object NativeLogger {
         RegexOption.IGNORE_CASE,
     )
 
+    private val locationPattern = Regex(
+        """\b(?:lat|latitude|lng|lon|longitude)\s*[:=]\s*-?\d+(?:\.\d+)?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val phonePattern = Regex("""(?:\+\d{1,3}[\s-]?)?\b01[0125]\d{8}\b|\+\d{10,15}\b""")
+    private val pathPattern = Regex("""/(?:data|storage|sdcard|home)/[^\s,;]+""")
+
     private fun redactSensitiveData(message: String): String = message
         .replace(emailPattern, "[email redacted]")
         .replace(bearerPattern, "Bearer [redacted]")
         .replace(secretAssignmentPattern) { match -> "${match.groupValues[1]}[redacted]" }
         .replace(urlCredentialsPattern, "https://[redacted]@")
+        .replace(locationPattern, "location=[redacted]")
+        .replace(phonePattern, "[phone redacted]")
+        .replace(pathPattern, "[path redacted]")
 
     fun log(context: Context, message: String) {
         try {
-            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-            if (prefs.contains("flutter.enable_native_logging") &&
-                !prefs.getBoolean("flutter.enable_native_logging", true)) return
-
-            val safeMessage = redactSensitiveData(message)
-            val sdf  = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
-            val time = sdf.format(Date())
+            // Always on for every user by default (Yousef, Dec 19 2026):
+            // diagnostics must already exist when a failure happens, so
+            // there is no opt-in / disable gate on this path.
+            val capped = if (message.length > MAX_LINE_CHARS) {
+                message.substring(0, MAX_LINE_CHARS) + "…[truncated]"
+            } else message
+            val safeMessage = redactSensitiveData(capped)
+            val time = dateFormat.get()!!.format(Date())
             val line = "[$time] $safeMessage"
 
             // 1. LogCat — يظهر في adb logcat وفي Android Studio
@@ -60,10 +77,17 @@ object NativeLogger {
             // 2. ملف على الجهاز — يمكن مشاركته أو قراءته من الإعدادات
             val file = File(context.filesDir, FILE)
             if (file.exists() && file.length() > MAX_SIZE) {
-                // احتفظ بنصف الملف الأخير عند الامتلاء (بدل حذفه كلياً)
-                val content = file.readText()
-                val half = content.substring(content.length / 2)
-                file.writeText("... [truncated] ...\n$half")
+                // Bounded rotation: keep only the newest tail, cut on a
+                // line boundary, reading just the tail bytes.
+                java.io.RandomAccessFile(file, "r").use { raf ->
+                    raf.seek(raf.length() - KEEP_SIZE)
+                    val bytes = ByteArray(KEEP_SIZE.toInt())
+                    raf.readFully(bytes)
+                    var tail = String(bytes, Charsets.UTF_8)
+                    val nl = tail.indexOf('\n')
+                    if (nl >= 0) tail = tail.substring(nl + 1)
+                    file.writeText("... [truncated] ...\n$tail")
+                }
             }
             FileWriter(file, true).use { fw ->
                 fw.append("$line\n")
@@ -71,6 +95,33 @@ object NativeLogger {
         } catch (e: Exception) {
             Log.e(TAG, "NativeLogger error: ${e.message}")
         }
+    }
+
+    /** Structured event line: Diagnostics: event=<name> k=v ... */
+    fun logEvent(context: Context, event: String, fields: Map<String, Any?> = emptyMap()) {
+        val details = fields.entries
+            .filter { it.value != null }
+            .joinToString(" ") { "${it.key}=${it.value}" }
+        log(context, "Diagnostics: event=$event" + if (details.isEmpty()) "" else " $details")
+    }
+
+    /** Failure line with time (line prefix), reason and battery context. */
+    fun logFailure(
+        context: Context,
+        event: String,
+        error: Throwable,
+        fields: Map<String, Any?> = emptyMap(),
+    ) {
+        logEvent(
+            context,
+            event,
+            fields + mapOf(
+                "outcome" to "failure",
+                "errorType" to error.javaClass.simpleName,
+                "reason" to (error.message ?: "unknown"),
+                "battery" to BatteryInfo.summary(context).removePrefix("Battery: "),
+            ),
+        )
     }
 
     /** يُعيد مسار ملف اللوغ */
@@ -111,9 +162,21 @@ object NativeLogger {
                 }
             }
             prefs.edit().putString(KEY_LAST_VERSION, current).apply()
+            pruneArchives(context)
         } catch (_: Exception) {
             // Rotation must never break startup; keep the current log as-is.
         }
+    }
+
+    /** Bounded total storage: current log + at most MAX_ARCHIVES archives. */
+    private fun pruneArchives(context: Context) {
+        try {
+            val archives = context.filesDir.listFiles { f ->
+                f.isFile && f.name.startsWith("native_prayer_log_") &&
+                    f.name.endsWith(".txt") && f.name != FILE
+            }?.sortedByDescending { it.name } ?: return
+            archives.drop(MAX_ARCHIVES).forEach { it.delete() }
+        } catch (_: Exception) {}
     }
 
     /** "1.2.0+14" from platform package metadata — never hardcoded. */

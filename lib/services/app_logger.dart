@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,6 +20,9 @@ import 'package:ibad_al_rahmann/services/background_service.dart';
 /// • استخدام: AppLogger.log('تسمية', 'الرسالة')
 class AppLogger {
   static const int _maxBytes = 500 * 1024; // 500 KB
+  static const int _keepBytes = 250 * 1024;
+  static const int _maxArchives = 2;
+  static const int _maxLineChars = 2000;
   static const String _fileName = 'ibad_app_log.txt';
 
   static File? _logFile;
@@ -49,6 +53,22 @@ class AppLogger {
       _secretAssignmentPattern,
       (match) => '${match.group(1)}[redacted]',
     );
+    // Location / personal identifiers never belong in a shared report.
+    safe = safe.replaceAll(
+      RegExp(
+        r'\b(?:lat|latitude|lng|lon|longitude)\s*[:=]\s*-?\d+(?:\.\d+)?',
+        caseSensitive: false,
+      ),
+      'location=[redacted]',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'(?:\+\d{1,3}[\s-]?)?\b01[0125]\d{8}\b|\+\d{10,15}\b'),
+      '[phone redacted]',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'/(?:data|storage|sdcard|home)/[^\s,;]+'),
+      '[path redacted]',
+    );
     return safe;
   }
 
@@ -77,7 +97,9 @@ class AppLogger {
       final rotationNote = await _rotateLogOnUpdate(dir);
       _logFile = File('${dir.path}/$_fileName');
       _initialized = true;
-      log('AppLogger', 'initialized — log file: ${_logFile!.path}');
+      logEvent('AppLogger', 'initialized', {'alwaysOn': true});
+      _installLifecycleObserver();
+      unawaited(_pruneArchives(dir));
       if (rotationNote != null) log('AppLogger', rotationNote);
       // Battery at app open (Dec 9 2026, Yousef) — best effort, never blocks
       // startup: fire-and-forget, the channel may be unavailable early.
@@ -158,7 +180,10 @@ class AppLogger {
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:'
         '${now.second.toString().padLeft(2, '0')}.${now.millisecond.toString().padLeft(3, '0')}';
-    final line = '[$ts] [$safeTag] $safeMessage\n';
+    final capped = safeMessage.length > _maxLineChars
+        ? '${safeMessage.substring(0, _maxLineChars)}…[truncated]'
+        : safeMessage;
+    final line = '[$ts] [$safeTag] $capped\n';
 
     // دائماً اطبع في الـ console كذلك
     debugPrint('LOG [$safeTag] $safeMessage');
@@ -185,6 +210,101 @@ class AppLogger {
         .map((entry) => '${entry.key}=${entry.value}')
         .join(' ');
     log(tag, 'event=$event${details.isEmpty ? '' : ' $details'}');
+  }
+
+  static bool _globalHandlersInstalled = false;
+  static bool _lifecycleInstalled = false;
+  static AppLifecycleState? _lastLifecycleState;
+
+  /// Always-on diagnostics (Yousef, Dec 19 2026): uncaught Flutter and
+  /// platform errors are recorded with time + sanitized reason for every
+  /// user by default. Only the exception type, a capped sanitized message
+  /// and the first stack frames are kept — never user content.
+  static void installGlobalErrorHandlers() {
+    if (_globalHandlersInstalled) return;
+    _globalHandlersInstalled = true;
+    final previousFlutterHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      logFailure(
+        'FlutterError',
+        'uncaught_flutter_error',
+        details.exception,
+        details.stack,
+      );
+      previousFlutterHandler?.call(details);
+    };
+    WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+      logFailure('PlatformError', 'uncaught_platform_error', error, stack);
+      return true;
+    };
+  }
+
+  static void logFailure(
+    String tag,
+    String event,
+    Object error, [
+    StackTrace? stack,
+    Map<String, Object?> fields = const {},
+  ]) {
+    final frames = stack
+        ?.toString()
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .take(5)
+        .join(' | ');
+    logEvent(tag, event, {
+      ...fields,
+      'outcome': 'failure',
+      'errorType': error.runtimeType,
+      'reason': error.toString(),
+      if (frames != null && frames.isNotEmpty) 'stack': frames,
+    });
+  }
+
+  static void _installLifecycleObserver() {
+    if (_lifecycleInstalled) return;
+    _lifecycleInstalled = true;
+    WidgetsBinding.instance.addObserver(_DiagnosticLifecycleObserver());
+    logEvent('AppLifecycle', 'app_open', {'state': 'started'});
+  }
+
+  static void _onLifecycleState(AppLifecycleState state) {
+    if (state == _lastLifecycleState) return;
+    _lastLifecycleState = state;
+    logEvent('AppLifecycle', 'state_changed', {'state': state.name});
+    if (state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.detached) {
+      BackgroundService.getBatteryInfo()
+          .then(
+            (info) => logEvent('AppLifecycle', 'battery', {
+              'state': state.name,
+              'battery': info,
+            }),
+          )
+          .catchError((_) {});
+      unawaited(_flushBuffer());
+    }
+  }
+
+  /// Bounded total storage: current log + at most [_maxArchives] update
+  /// archives. Older archives are deleted, newest kept.
+  static Future<void> _pruneArchives(Directory dir) async {
+    try {
+      final archives = await dir
+          .list()
+          .where(
+            (e) =>
+                e is File &&
+                e.path.split('/').last.startsWith('ibad_app_log_') &&
+                e.path.endsWith('.txt'),
+          )
+          .cast<File>()
+          .toList();
+      archives.sort((a, b) => b.path.compareTo(a.path));
+      for (final old in archives.skip(_maxArchives)) {
+        await old.delete();
+      }
+    } catch (_) {}
   }
 
   /// تحليل شامل للسجل: عدّاد حسب الوسم، سطور الأخطاء، آخر خطأ،
@@ -302,11 +422,23 @@ class AppLogger {
       final file = _logFile;
       if (file == null) return;
 
-      // Rotation: لو الملف أكبر من 500 KB، احتفظ بنصفه الأخير
+      // Bounded rotation: keep only the newest ~250 KB, cut on a line
+      // boundary, reading just the tail instead of the whole file.
       if (await file.exists() && await file.length() > _maxBytes) {
-        final existing = await file.readAsString();
-        final half = existing.substring(existing.length ~/ 2);
-        await file.writeAsString('... [truncated] ...\n$half');
+        final raf = await file.open();
+        try {
+          final length = await raf.length();
+          await raf.setPosition(length - _keepBytes);
+          var tail = utf8.decode(
+            await raf.read(_keepBytes),
+            allowMalformed: true,
+          );
+          final firstNewline = tail.indexOf('\n');
+          if (firstNewline >= 0) tail = tail.substring(firstNewline + 1);
+          await file.writeAsString('... [truncated] ...\n$tail');
+        } finally {
+          await raf.close();
+        }
       }
 
       await file.writeAsString(content, mode: FileMode.append);
@@ -588,5 +720,12 @@ class AppLogger {
         );
       }
     }
+  }
+}
+
+class _DiagnosticLifecycleObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    AppLogger._onLifecycleState(state);
   }
 }

@@ -31,12 +31,28 @@ class MainApplication : Application() {
         // tell a dead phone apart from an app bug.
         NativeLogger.rotateOnUpdateIfNeeded(this)
         NativeLogger.log(this, "MainApplication: app started — ${BatteryInfo.summary(this)}")
+        NativeLogger.logEvent(
+            this, "app_process_started",
+            mapOf("battery" to BatteryInfo.summary(this).removePrefix("Battery: ")),
+        )
+        // Uncaught native crashes: record time + reason, then let the
+        // previous handler do its normal job (crash dialog / process end).
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                NativeLogger.logFailure(
+                    this, "uncaught_native_exception", error,
+                    mapOf("thread" to thread.name),
+                )
+            } catch (_: Exception) {}
+            previousHandler?.uncaughtException(thread, error)
+        }
 
         // Ensure prayer epoch data is always available for widgets & notification
         Thread {
             try {
                 PrayerDataPatcher.patchTodayEpochsFrom30d(this)
-            } catch (e: Exception) { e.printStackTrace() }
+            } catch (e: Exception) { NativeLogger.logFailure(this@MainApplication, "epoch_patch_failed", e) }
         }.start()
 
         // Register ScreenUnlockReceiver dynamically so it receives USER_PRESENT reliably
@@ -55,7 +71,7 @@ class MainApplication : Application() {
             }
             android.util.Log.d("MainApplication", "ScreenUnlockReceiver registered dynamically successfully")
         } catch (e: Exception) {
-            android.util.Log.e("MainApplication", "Failed to register ScreenUnlockReceiver: ${e.message}", e)
+            NativeLogger.logFailure(this, "screen_unlock_receiver_register_failed", e)
         }
     }
 }

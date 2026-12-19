@@ -19,6 +19,7 @@ import '../services/notification_schedule_helpers.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 
 import '../services/notification_service.dart';
+import '../services/app_logger.dart';
 import 'prayer_times_screen.dart';
 import 'muslim_azkar_screen.dart';
 import 'azkar_page.dart';
@@ -113,12 +114,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         // Request essential permissions on startup
         try {
-          await Permission.notification.request();
+          final notif = await Permission.notification.request();
+          AppLogger.logEvent('Permissions', 'permission_request_result', {
+            'permission': 'notification',
+            'status': notif.name,
+            'source': 'home_startup',
+          });
           if (await Permission.scheduleExactAlarm.isDenied) {
-            await Permission.scheduleExactAlarm.request();
+            final exact = await Permission.scheduleExactAlarm.request();
+            AppLogger.logEvent('Permissions', 'permission_request_result', {
+              'permission': 'exactAlarm',
+              'status': exact.name,
+              'source': 'home_startup',
+            });
           }
-        } catch (e) {
-          debugPrint("Failed to request permissions: $e");
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'Permissions',
+            'permission_request_failed',
+            e,
+            stack,
+            {'source': 'home_startup'},
+          );
         }
         if (mounted) {
           NotificationService.checkAndRequestBatteryPermission(context);

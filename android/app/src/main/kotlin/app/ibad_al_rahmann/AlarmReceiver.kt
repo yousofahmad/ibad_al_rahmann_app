@@ -32,6 +32,10 @@ class AlarmReceiver : BroadcastReceiver() {
         android.util.Log.d("PrayerApp", "AlarmReceiver triggered with action: $action, alarmId: $alarmIdForLog")
 
         if (action == Intent.ACTION_SHUTDOWN) {
+            NativeLogger.logEvent(
+                context, "device_shutdown",
+                mapOf("battery" to BatteryInfo.summary(context).removePrefix("Battery: ")),
+            )
             val flutterPrefs = context.getSharedPreferences(
                 "FlutterSharedPreferences",
                 Context.MODE_PRIVATE,
@@ -84,23 +88,68 @@ class AlarmReceiver : BroadcastReceiver() {
                     .remove("flutter.auto_sync_last_shutdown_epoch_ms")
                     .apply()
             }
-            rescheduleAllAlarms(context)
-            if (!intent.getBooleanExtra("app_reschedule_only", false)) {
-                rescheduleAzkar(context)
+            val bootStartedAt = System.currentTimeMillis()
+            val bootSteps = linkedMapOf<String, String>()
+            fun bootStep(name: String, block: () -> Unit) {
+                try {
+                    block(); bootSteps[name] = "success"
+                } catch (e: Exception) {
+                    bootSteps[name] = "failure:${e.javaClass.simpleName}:${e.message}"
+                    NativeLogger.logFailure(context, "boot_reschedule_step_failed", e, mapOf("step" to name))
+                }
             }
-            refreshFromStoredEpochs(context)
-            WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
-            WidgetUpdateHelper.scheduleMidnightRefresh(context) // تشغيل محرك منتصف الليل
+            bootStep("alarms") { rescheduleAllAlarms(context) }
+            if (!intent.getBooleanExtra("app_reschedule_only", false)) {
+                bootStep("azkar") { rescheduleAzkar(context) }
+            }
+            bootStep("prayer_refresh") { refreshFromStoredEpochs(context) }
+            bootStep("widgets") {
+                WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
+                WidgetUpdateHelper.scheduleMidnightRefresh(context)
+            }
+            NativeLogger.logEvent(
+                context, "boot_reschedule_finished",
+                mapOf(
+                    "outcome" to if (bootSteps.values.all { it == "success" }) "success" else "partial_failure",
+                    "steps" to bootSteps.entries.joinToString(",") { "${it.key}:${it.value}" },
+                    "elapsedMs" to (System.currentTimeMillis() - bootStartedAt),
+                    "battery" to BatteryInfo.summary(context).removePrefix("Battery: "),
+                    "missingAdhanAlarms" to NativePrayerScheduler.verifyAdhanAlarms(context, applyFiredGrace = true).toString(),
+                ),
+            )
             return
         }
 
         if (action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
         ) {
-            rescheduleAllAlarms(context)
-            rescheduleAzkar(context)
-            refreshFromStoredEpochs(context)
-            WidgetUpdateHelper.scheduleMidnightRefresh(context)
+            val trigger = if (action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                "package_replaced"
+            } else {
+                "exact_alarm_permission_changed"
+            }
+            NativeLogger.logEvent(
+                context, "reschedule_triggered",
+                mapOf(
+                    "trigger" to trigger,
+                    "battery" to BatteryInfo.summary(context).removePrefix("Battery: "),
+                ),
+            )
+            try {
+                rescheduleAllAlarms(context)
+                rescheduleAzkar(context)
+                refreshFromStoredEpochs(context)
+                WidgetUpdateHelper.scheduleMidnightRefresh(context)
+                NativeLogger.logEvent(
+                    context, "reschedule_finished",
+                    mapOf(
+                        "trigger" to trigger, "outcome" to "success",
+                        "missingAdhanAlarms" to NativePrayerScheduler.verifyAdhanAlarms(context, applyFiredGrace = true).toString(),
+                    ),
+                )
+            } catch (e: Exception) {
+                NativeLogger.logFailure(context, "reschedule_failed", e, mapOf("trigger" to trigger))
+            }
             return
         }
 
@@ -108,8 +157,20 @@ class AlarmReceiver : BroadcastReceiver() {
         if (action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_DATE_CHANGED ||
             action == "android.intent.action.TIME_SET") {
-            refreshFromStoredEpochs(context)
-            rescheduleAzkar(context)
+            NativeLogger.logEvent(context, "reschedule_triggered", mapOf("trigger" to "time_or_timezone_changed"))
+            try {
+                refreshFromStoredEpochs(context)
+                rescheduleAzkar(context)
+                NativeLogger.logEvent(
+                    context, "reschedule_finished",
+                    mapOf("trigger" to "time_or_timezone_changed", "outcome" to "success"),
+                )
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    context, "reschedule_failed", e,
+                    mapOf("trigger" to "time_or_timezone_changed"),
+                )
+            }
             return
         }
 
@@ -1380,13 +1441,20 @@ class AlarmReceiver : BroadcastReceiver() {
                 // Use startForegroundService on Android 8+ (it works reliably from alarm receivers)
                 // On Android 12+ it may throw, which we catch below
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    try { context.startForegroundService(svcIntent) } catch (e: Exception) { e.printStackTrace(); try { context.startService(svcIntent) } catch (e2: Exception) {} }
+                    try {
+                        context.startForegroundService(svcIntent)
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(context, "persistent_service_start_failed", e, mapOf("mode" to "foreground"))
+                        try { context.startService(svcIntent) } catch (e2: Exception) {
+                            NativeLogger.logFailure(context, "persistent_service_start_failed", e2, mapOf("mode" to "background"))
+                        }
+                    }
                 } else {
                     context.startService(svcIntent)
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "persistent_service_refresh_failed", e)
         }
         // END FIX
 

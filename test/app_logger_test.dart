@@ -38,6 +38,19 @@ void main() {
       },
     );
 
+    test('redacts location, phone and local paths', () {
+      const input =
+          'lat=30.0444 lng=31.2357 latitude: 30.1 phone=01012345678 '
+          'path=/data/user/0/app.ibad/files/log.txt epoch=1766000000000';
+      final safe = AppLogger.redactForTesting(input);
+      expect(safe, isNot(contains('30.0444')));
+      expect(safe, isNot(contains('31.2357')));
+      expect(safe, isNot(contains('01012345678')));
+      expect(safe, isNot(contains('/data/user/0')));
+      // Timestamps/epochs are diagnostics, not phone numbers.
+      expect(safe, contains('1766000000000'));
+    });
+
     test(
       'uses the installed version and build number for diagnostic reports',
       () async {

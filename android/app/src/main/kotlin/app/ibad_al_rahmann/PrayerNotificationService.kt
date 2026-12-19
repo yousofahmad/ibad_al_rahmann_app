@@ -1315,6 +1315,10 @@ class PrayerNotificationService : Service() {
     }
 
     override fun onDestroy() {
+        NativeLogger.logEvent(
+            this, "persistent_service_destroyed",
+            mapOf("battery" to BatteryInfo.summary(this).removePrefix("Battery: ")),
+        )
         syncGeneration.incrementAndGet()
         syncExecutor.shutdownNow()
         cancelNextUpdateAlarm()

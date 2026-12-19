@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'splash_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -28,6 +29,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Future<void> _checkPermissions() async {
     final notifStatus = await Permission.notification.status;
     final exactStatus = await Permission.scheduleExactAlarm.status;
+    AppLogger.logEvent('Permissions', 'permission_check', {
+      'notification': notifStatus.name,
+      'exactAlarm': exactStatus.name,
+    });
     if (!mounted) return;
     setState(() {
       isNotificationGranted = notifStatus.isGranted;
@@ -95,6 +100,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     }
 
     final status = await Permission.notification.request();
+    AppLogger.logEvent('Permissions', 'permission_request_result', {
+      'permission': 'notification',
+      'status': status.name,
+    });
 
     if (status.isPermanentlyDenied && mounted) {
       await showDialog(
@@ -155,6 +164,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   // ── Request: SCHEDULE_EXACT_ALARM ───────────────────────────────────────────
   Future<void> _requestExactAlarm() async {
     final status = await Permission.scheduleExactAlarm.request();
+    AppLogger.logEvent('Permissions', 'permission_request_result', {
+      'permission': 'exactAlarm',
+      'status': status.name,
+    });
     if (status.isGranted) {
       await _checkPermissions();
     } else {

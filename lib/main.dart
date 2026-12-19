@@ -112,6 +112,7 @@ Future<void> main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   final startupStopwatch = Stopwatch()..start();
+  AppLogger.installGlobalErrorHandlers();
   AppLogger.logEvent('Startup', 'main_started');
 
   // Keep the logger immediately after preferences, then initialize independent

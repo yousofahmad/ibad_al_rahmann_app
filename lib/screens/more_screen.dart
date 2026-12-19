@@ -47,8 +47,6 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   void initState() {
     super.initState();
-    _enableNativeLogging =
-        CacheHelper.prefs.getBool('enable_native_logging') ?? true;
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -178,8 +176,6 @@ class _MoreScreenState extends State<MoreScreen> {
     );
   }
 
-  bool _enableNativeLogging = true;
-
   Future<void> _openGathered(
     String title,
     List<Widget> Function() childrenBuilder,
@@ -209,9 +205,7 @@ class _MoreScreenState extends State<MoreScreen> {
       _buildMenuButton(
         context: context,
         title: 'سجل الإشعارات',
-        subtitle: _enableNativeLogging
-            ? 'مفعّل • عرض السجل وتنظيفه'
-            : 'مغلق • تفعيل التسجيل وعرضه وتنظيفه',
+        subtitle: 'مفعّل دائمًا • عرض السجل وتنظيفه',
         icon: Icons.receipt_long_rounded,
         onTap: () => _openGathered('سجل الإشعارات', _logEntries),
       ),
@@ -227,26 +221,17 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   List<Widget> _logEntries() {
+    // Diagnostic logging is always on for every user by default
+    // (Yousef, Dec 19 2026) — no toggle: the log must already exist
+    // when a failure happens.
     return [
       _buildMenuButton(
         context: context,
-        title: 'تفعيل سجل الإشعارات',
-        subtitle: 'تسجيل أحداث الإشعارات للمساعدة في حل المشاكل',
-        icon: Icons.receipt_long_rounded,
-        trailing: Switch(
-          value: _enableNativeLogging,
-          onChanged: _setNativeLogging,
-        ),
-        onTap: () => _setNativeLogging(!_enableNativeLogging),
+        title: 'عرض سجل الإشعارات',
+        subtitle: 'التسجيل مفعّل دائمًا • قراءة سجل الإشعارات ونسخه',
+        icon: Icons.receipt_rounded,
+        onTap: _showNativeLog,
       ),
-      if (_enableNativeLogging)
-        _buildMenuButton(
-          context: context,
-          title: 'عرض سجل الإشعارات',
-          subtitle: 'قراءة سجل الإشعارات ونسخه',
-          icon: Icons.receipt_rounded,
-          onTap: _showNativeLog,
-        ),
       _buildMenuButton(
         context: context,
         title: 'تنظيف السجل',
@@ -273,19 +258,6 @@ class _MoreScreenState extends State<MoreScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _setNativeLogging(bool enabled) async {
-    final prefs = CacheHelper.prefs;
-    await prefs.setBool('enable_native_logging', enabled);
-    if (enabled) {
-      try {
-        final dir = await getApplicationSupportDirectory();
-        final file = File('${dir.path}/native_prayer_log.txt');
-        if (await file.exists()) await file.delete();
-      } catch (_) {}
-    }
-    if (mounted) setState(() => _enableNativeLogging = enabled);
   }
 
   Future<void> _reportIssueWithLog() async {
