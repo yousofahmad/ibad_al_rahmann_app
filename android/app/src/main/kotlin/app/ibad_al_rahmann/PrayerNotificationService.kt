@@ -1291,6 +1291,20 @@ class PrayerNotificationService : Service() {
         return NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_stat_persistent)
             .setColor(NOTIFICATION_GOLD)
+            // Gold status-bar glyph (Yousef 2026-12-20: it used to show
+            // gold). Android 12+ derives the small-icon colour from
+            // setColor only for foreground-service notifications, and the
+            // documented recipe pairs it with setColorized(true) +
+            // DecoratedCustomViewStyle. This bar IS the FGS notification
+            // (startForeground 777) and a high-priority ongoing task, the
+            // legitimate colorized case. The custom RemoteViews carry
+            // their own black rounded background, so the colorized
+            // background stays covered in the shade. Before Dec 16 the
+            // small icon was the full-colour launcher PNG, which Samsung
+            // One UI vivid-icon rendering showed in colour; the alpha
+            // silhouette that replaced it needs this path instead.
+            // OEM rendering varies — device verdict is Yousef's build.
+            .setColorized(true)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -1347,9 +1361,11 @@ class PrayerNotificationService : Service() {
         /**
          * Metallic-gold notification accent (Yousef 2026-12-19: the small
          * logo icon gold, not white). setColor tints the small icon and
-         * app name in the notification shade header; the status-bar glyph
-         * itself stays system-tinted monochrome — Android gives apps no
-         * control over that colour.
+         * app name in the notification shade header. The collapsed
+         * status-bar glyph takes this colour only on the persistent
+         * foreground-service notification via setColorized(true)
+         * (Android 12+ documented recipe); general/group notifications
+         * are not FGS, so their glyph stays system-tinted monochrome.
          */
         const val NOTIFICATION_GOLD: Int = 0xFFC9A84C.toInt()
 
