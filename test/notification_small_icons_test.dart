@@ -60,6 +60,25 @@ void main() {
       expect(salawat, contains('صلى الله عليه وسلم'));
     });
 
+    test('small icons carry the metallic-gold accent', () {
+      // Yousef 2026-12-19: gold, not white. setColor tints the shade
+      // header icon; the status-bar glyph stays system monochrome.
+      final service =
+          File('$kotlinDir/PrayerNotificationService.kt').readAsStringSync();
+      expect(service, contains('const val NOTIFICATION_GOLD'));
+      expect('setColor(NOTIFICATION_GOLD)'.allMatches(service).length, 4,
+          reason: 'persistent, group, general and foreground builders');
+      final manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest,
+          contains('com.google.firebase.messaging.default_notification_color'));
+      expect(manifest, contains('@color/notification_gold'));
+      final color =
+          File('android/app/src/main/res/values/notification_color.xml')
+              .readAsStringSync();
+      expect(color, contains('#C9A84C'));
+    });
+
     test('FCM default icon and audio icon are wired', () {
       final manifest =
           File('android/app/src/main/AndroidManifest.xml')

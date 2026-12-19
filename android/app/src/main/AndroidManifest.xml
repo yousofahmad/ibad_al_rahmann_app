@@ -34,6 +34,7 @@
         android:label="عِبَادُ الرَّحْمَٰن"
         android:name=".MainApplication"
         android:icon="@mipmap/launcher_icon"
+        android:roundIcon="@mipmap/launcher_icon"
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/egyptian_calendar_network_security"
         android:fullBackupContent="false"
@@ -49,6 +50,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_stat_fcm" />
+        <!-- Gold accent for the FCM small icon in the shade header. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_gold" />
 
         <!-- Audio Service Service -->
         <service android:name="com.ryanheise.audioservice.AudioService"

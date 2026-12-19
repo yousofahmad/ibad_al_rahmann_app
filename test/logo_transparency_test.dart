@@ -51,14 +51,33 @@ void main() {
       expect(svg, contains('fill="none"')); // the ring
     });
 
-    test('adaptive icon background stays transparent', () {
-      final bg = File('android/app/src/main/res/values/ic_launcher_background.xml')
-          .readAsStringSync();
-      expect(bg, contains('#00000000'));
+    test('no adaptive icon layer for launchers to fill black', () {
+      // Yousef 2026-12-19: launcher icon still showed a black
+      // background. The assets were already transparent; launchers
+      // (Samsung) fill a transparent adaptive-icon background with
+      // black. Ship only the legacy transparent PNG (icon + roundIcon).
+      for (final name in ['ic_launcher', 'launcher_icon']) {
+        expect(
+          File('android/app/src/main/res/mipmap-anydpi-v26/$name.xml')
+              .existsSync(),
+          isFalse,
+          reason: '$name adaptive layer must not return',
+        );
+      }
+      final manifest =
+          File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      expect(manifest, contains('android:icon="@mipmap/launcher_icon"'));
+      expect(
+          manifest, contains('android:roundIcon="@mipmap/launcher_icon"'));
       final pubspec = File('pubspec.yaml').readAsStringSync();
-      expect(pubspec, contains('adaptive_icon_background: "#00000000"'));
-      // Dark splash surface is pure black, never grey.
+      expect(pubspec, isNot(contains('adaptive_icon_background')));
+      // Splash surface is pure black in both modes, never grey/white,
+      // so the hollow logo never sits in a contrasting box.
       expect(pubspec, isNot(contains('#121212')));
+      expect(pubspec, isNot(contains('color: "#ffffff"')));
+      final v31 = File('android/app/src/main/res/values-v31/styles.xml')
+          .readAsStringSync();
+      expect(v31, contains('windowSplashScreenBackground">#000000'));
     });
 
     test('share logo toggle shows the full cut-out, uncropped', () {

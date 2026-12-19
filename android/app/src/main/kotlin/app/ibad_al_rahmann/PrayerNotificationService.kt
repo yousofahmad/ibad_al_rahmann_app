@@ -138,6 +138,7 @@ class PrayerNotificationService : Service() {
             val fgId = if (alarmId > 0) alarmId else 777
             val fgNotification = NotificationCompat.Builder(this, "prayer_sound_channel_v14")
                 .setSmallIcon(smallIconForPayload(intent.getStringExtra("target_page") ?: "home", alarmId))
+                .setColor(NOTIFICATION_GOLD)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -717,6 +718,7 @@ class PrayerNotificationService : Service() {
 
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(smallIconForPayload(payload, alarmId))
+            .setColor(NOTIFICATION_GOLD)
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -817,6 +819,7 @@ class PrayerNotificationService : Service() {
         val groupSummary = NotificationCompat.Builder(this, channelId)
             // Group summaries carry the app-logo silhouette (ic_stat_general).
             .setSmallIcon(R.drawable.ic_stat_general)
+            .setColor(NOTIFICATION_GOLD)
             .setContentTitle(summaryTitle)
             .setSubText(summaryTitle)
             .setGroup(notifGroup)
@@ -1248,6 +1251,7 @@ class PrayerNotificationService : Service() {
 
         return NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_stat_persistent)
+            .setColor(NOTIFICATION_GOLD)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -1289,6 +1293,15 @@ class PrayerNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        /**
+         * Metallic-gold notification accent (Yousef 2026-12-19: the small
+         * logo icon gold, not white). setColor tints the small icon and
+         * app name in the notification shade header; the status-bar glyph
+         * itself stays system-tinted monochrome — Android gives apps no
+         * control over that colour.
+         */
+        const val NOTIFICATION_GOLD: Int = 0xFFC9A84C.toInt()
+
         /**
          * Alarm ID whose sound is currently playing, or -1. Read by
          * NotificationDismissReceiver so dismissing an unrelated
