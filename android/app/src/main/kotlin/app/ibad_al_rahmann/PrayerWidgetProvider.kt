@@ -125,12 +125,44 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
         }
         views.setTextViewText(R.id.tv_hijri_date, toArabicDigits(hijriStr))
 
-        // Prayer Times
-        views.setTextViewText(R.id.tv_fajr, toArabicDigits(activeWidgetData.getString("fajr", "--:--").orEmpty()))
-        views.setTextViewText(R.id.tv_dhuhr, toArabicDigits(activeWidgetData.getString("dhuhr", "--:--").orEmpty()))
-        views.setTextViewText(R.id.tv_asr, toArabicDigits(activeWidgetData.getString("asr", "--:--").orEmpty()))
-        views.setTextViewText(R.id.tv_maghrib, toArabicDigits(activeWidgetData.getString("maghrib", "--:--").orEmpty()))
-        views.setTextViewText(R.id.tv_isha, toArabicDigits(activeWidgetData.getString("isha", "--:--").orEmpty()))
+        // Prayer Times + distinction (Yousef 2026-12-19): CURRENT =
+        // filled metallic gold cell + dark text; NEXT = glow + frame
+        // + bright text; rest cream/gold on black. م/ص re-derived
+        // from each epoch, stored-string suffix discarded.
+        val activeIndex = when (nextPrayerName) {
+            "الفجر" -> 0; "الظهر" -> 1; "العصر" -> 2; "المغرب" -> 3; else -> 4
+        }
+        val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
+        val keys = arrayOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+        val cellIds = intArrayOf(R.id.ll_fajr_cell, R.id.ll_dhuhr_cell, R.id.ll_asr_cell, R.id.ll_maghrib_cell, R.id.ll_isha_cell)
+        val nameIds = intArrayOf(R.id.tv_fajr_name, R.id.tv_dhuhr_name, R.id.tv_asr_name, R.id.tv_maghrib_name, R.id.tv_isha_name)
+        val timeIds = intArrayOf(R.id.tv_fajr, R.id.tv_dhuhr, R.id.tv_asr, R.id.tv_maghrib, R.id.tv_isha)
+        val dark = android.graphics.Color.parseColor("#201500")
+        val cream = android.graphics.Color.parseColor("#FFF6E3")
+        val gold = android.graphics.Color.parseColor("#E8C766")
+        val brightGold = android.graphics.Color.parseColor("#FFE9A8")
+        for (i in 0..4) {
+            val baseTime = activeWidgetData.getString(keys[i], "--:--").orEmpty().split(" ")[0]
+            val marker = amPmMarker(epochs[i])
+            views.setTextViewText(timeIds[i], toArabicDigits(if (marker.isEmpty()) baseTime else "$baseTime $marker"))
+            when {
+                i == activeIndex && isCountingUp -> {
+                    views.setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_active)
+                    views.setTextColor(nameIds[i], dark)
+                    views.setTextColor(timeIds[i], dark)
+                }
+                i == activeIndex -> {
+                    views.setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
+                    views.setTextColor(nameIds[i], brightGold)
+                    views.setTextColor(timeIds[i], cream)
+                }
+                else -> {
+                    views.setInt(cellIds[i], "setBackgroundResource", 0)
+                    views.setTextColor(nameIds[i], gold)
+                    views.setTextColor(timeIds[i], cream)
+                }
+            }
+        }
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
@@ -159,6 +191,13 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
             // Fallback for devices that restrict exact alarms
             alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
+    }
+
+    private fun amPmMarker(epochMillis: Long): String {
+        if (epochMillis <= 0L) return ""
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = epochMillis
+        return if (cal.get(Calendar.HOUR_OF_DAY) >= 12) "م" else "ص"
     }
 
     private fun toArabicDigits(input: String): String {

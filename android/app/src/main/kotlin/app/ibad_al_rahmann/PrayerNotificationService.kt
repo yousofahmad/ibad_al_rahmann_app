@@ -1194,7 +1194,17 @@ class PrayerNotificationService : Service() {
         fun setTime(timeStr: String, timeId: Int, ampmId: Int) {
             val parts = timeStr.trim().split(" ")
             expandedView.setTextViewText(timeId, toArabicDigits(parts.getOrNull(0) ?: timeStr))
-            expandedView.setTextViewText(ampmId, parts.getOrNull(1) ?: "")
+            // Normalise the marker to a single م/ص: locale formats can
+            // yield AM/PM or a full word, which read as a changed
+            // letter in the cell (Yousef 2026-12-19). 24h = no marker.
+            val rawMarker = parts.drop(1).joinToString(" ")
+            val marker = when {
+                rawMarker.isEmpty() -> ""
+                rawMarker.contains("م") || rawMarker.equals("PM", true) -> "م"
+                rawMarker.contains("ص") || rawMarker.equals("AM", true) -> "ص"
+                else -> rawMarker
+            }
+            expandedView.setTextViewText(ampmId, marker)
         }
         setTime(fajr, R.id.tv_fajr_time, R.id.tv_fajr_am_pm); setTime(dhuhr, R.id.tv_dhuhr_time, R.id.tv_dhuhr_am_pm)
         setTime(asr, R.id.tv_asr_time, R.id.tv_asr_am_pm); setTime(maghrib, R.id.tv_maghrib_time, R.id.tv_maghrib_am_pm)
@@ -1213,27 +1223,41 @@ class PrayerNotificationService : Service() {
         // Bar colours (Yousef, 2026-12-17): bright metallic gold accent,
         // cream primary text, brighter gold secondary — on the
         // pure-black drawable background. No grey/orange/dark-brown.
-        // The current/next prayer cell additionally gets a warm-glow
-        // highlight background + the brightest gold text, so it stands
-        // out from the cream cells around it.
+        // Distinction (Yousef 2026-12-19: same colour + gold frame was
+        // NOT clear): CURRENT prayer (count-up) = FILLED metallic gold
+        // cell + dark bold text; NEXT prayer = secondary glow + frame
+        // + brightest gold text; the rest cream on black.
         val accent = Color.parseColor("#F7E2A4")
         val activeGold = Color.parseColor("#FFDF8A")
         val cream = Color.parseColor("#FFF6E3")
         val mutedGold = Color.parseColor("#E0BE6A")
+        val dark = Color.parseColor("#201500")
         val tIds = intArrayOf(R.id.tv_fajr_time, R.id.tv_dhuhr_time, R.id.tv_asr_time, R.id.tv_maghrib_time, R.id.tv_isha_time)
         val aIds = intArrayOf(R.id.tv_fajr_am_pm, R.id.tv_dhuhr_am_pm, R.id.tv_asr_am_pm, R.id.tv_maghrib_am_pm, R.id.tv_isha_am_pm)
         val lIds = intArrayOf(R.id.tv_fajr_label, R.id.tv_dhuhr_label, R.id.tv_asr_label, R.id.tv_maghrib_label, R.id.tv_isha_label)
         val cellIds = intArrayOf(R.id.layout_fajr, R.id.layout_dhuhr, R.id.layout_asr, R.id.layout_maghrib, R.id.layout_isha)
         for (i in 0..4) {
             val active = i == activeIndex
-            expandedView.setTextColor(tIds[i], if (active) activeGold else cream)
-            expandedView.setTextColor(lIds[i], if (active) activeGold else cream)
-            expandedView.setTextColor(aIds[i], if (active) accent else mutedGold)
-            expandedView.setInt(
-                cellIds[i],
-                "setBackgroundResource",
-                if (active) R.drawable.notification_cell_active else 0,
-            )
+            when {
+                active && isCountUp -> {
+                    expandedView.setTextColor(tIds[i], dark)
+                    expandedView.setTextColor(lIds[i], dark)
+                    expandedView.setTextColor(aIds[i], dark)
+                    expandedView.setInt(cellIds[i], "setBackgroundResource", R.drawable.notification_cell_active)
+                }
+                active -> {
+                    expandedView.setTextColor(tIds[i], activeGold)
+                    expandedView.setTextColor(lIds[i], activeGold)
+                    expandedView.setTextColor(aIds[i], accent)
+                    expandedView.setInt(cellIds[i], "setBackgroundResource", R.drawable.notification_cell_next)
+                }
+                else -> {
+                    expandedView.setTextColor(tIds[i], cream)
+                    expandedView.setTextColor(lIds[i], cream)
+                    expandedView.setTextColor(aIds[i], mutedGold)
+                    expandedView.setInt(cellIds[i], "setBackgroundResource", 0)
+                }
+            }
         }
         for (view in listOf(collapsedView, expandedView)) {
             view.setTextColor(R.id.tv_next_prayer_name, cream)

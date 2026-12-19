@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NEXT prayer cell: secondary distinction — warm gold glow fill inside
+     a bright metallic double frame, cream/bright-gold text. Clearly
+     weaker than the filled-gold CURRENT cell, clearly stronger than
+     the plain cream-on-black cells. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="12dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#59E8C766"
+                android:centerColor="#33E8C766"
+                android:endColor="#1AE8C766"
+                android:type="linear" />
+            <stroke android:width="2.5dp" android:color="#FFD95E" />
+        </shape>
+    </item>
+    <item
+        android:left="3dp"
+        android:top="3dp"
+        android:right="3dp"
+        android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="9dp" />
+            <solid android:color="#00000000" />
+            <stroke android:width="1dp" android:color="#FFF0B8" />
+        </shape>
+    </item>
+</layer-list>

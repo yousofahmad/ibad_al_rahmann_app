@@ -138,31 +138,41 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         val timeIds = intArrayOf(R.id.tv_large_fajr_time, R.id.tv_large_dhuhr_time, R.id.tv_large_asr_time, R.id.tv_large_maghrib_time, R.id.tv_large_isha_time)
         val ampmIds = intArrayOf(R.id.tv_large_fajr_ampm, R.id.tv_large_dhuhr_ampm, R.id.tv_large_asr_ampm, R.id.tv_large_maghrib_ampm, R.id.tv_large_isha_ampm)
 
+        val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
         for (i in 0..4) {
             views.setTextViewText(nameIds[i], PRAYER_NAMES[i])
             val prayerTime = activeWidgetData.getString(PRAYER_TIME_KEYS[i], "--:--").orEmpty()
-            val parts = prayerTime.split(" ")
-            if (parts.size >= 2) {
-                views.setTextViewText(timeIds[i], toArabicDigits(parts[0]))
-                views.setTextViewText(ampmIds[i], parts.subList(1, parts.size).joinToString(" "))
-            } else {
-                views.setTextViewText(timeIds[i], toArabicDigits(prayerTime))
-                views.setTextViewText(ampmIds[i], "")
-            }
-            
-            if (i == activeHighlightIndex) {
-                // Next/current prayer: bright metallic frame + warm glow
-                // (widget_gold_box_active — no white fill, so no grey)
-                // and cream/bright-gold text, distinct from the rest.
-                views.setInt(containerIds[i], "setBackgroundResource", R.drawable.widget_gold_box_active)
-                views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#FFE9A8"))
-                views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
-                views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#F7E2A4"))
-            } else {
-                views.setInt(containerIds[i], "setBackgroundResource", 0)
-                views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#E8C766"))
-                views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
-                views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#C9A84C"))
+            views.setTextViewText(timeIds[i], toArabicDigits(prayerTime.split(" ")[0]))
+            // م/ص derived from the prayer epoch itself, never from the
+            // stored string's suffix (format/locale changes made the
+            // letter read wrong/changed — Yousef 2026-12-19).
+            views.setTextViewText(ampmIds[i], amPmMarker(epochs[i]))
+
+            // Distinction (Yousef 2026-12-19: a gold frame around the
+            // same colour was NOT clear): CURRENT prayer (count-up
+            // window) = FILLED metallic gold cell + dark bold text;
+            // NEXT prayer = secondary glow + double frame + bright
+            // text; the rest cream/gold on black.
+            when {
+                i == activeHighlightIndex && isCountingUp -> {
+                    views.setInt(containerIds[i], "setBackgroundResource", R.drawable.widget_gold_box_active)
+                    val dark = android.graphics.Color.parseColor("#201500")
+                    views.setTextColor(nameIds[i], dark)
+                    views.setTextColor(timeIds[i], dark)
+                    views.setTextColor(ampmIds[i], dark)
+                }
+                i == activeHighlightIndex -> {
+                    views.setInt(containerIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
+                    views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#FFE9A8"))
+                    views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
+                    views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#F7E2A4"))
+                }
+                else -> {
+                    views.setInt(containerIds[i], "setBackgroundResource", 0)
+                    views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#E8C766"))
+                    views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
+                    views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#E0BE6A"))
+                }
             }
         }
 
@@ -190,6 +200,13 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         val pendingIntent = PendingIntent.getBroadcast(context, 9992, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try { alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent) } catch (e: Exception) { alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent) }
+    }
+
+    private fun amPmMarker(epochMillis: Long): String {
+        if (epochMillis <= 0L) return ""
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = epochMillis
+        return if (cal.get(Calendar.HOUR_OF_DAY) >= 12) "م" else "ص"
     }
 
     private fun toArabicDigits(input: String): String {

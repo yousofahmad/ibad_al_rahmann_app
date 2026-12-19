@@ -92,9 +92,9 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                     }
 
                     val timeIds = intArrayOf(R.id.tv_widget_wide_fajr, R.id.tv_widget_wide_dhuhr, R.id.tv_widget_wide_asr, R.id.tv_widget_wide_maghrib, R.id.tv_widget_wide_isha)
-                    val accentColor = context.getColor(R.color.widget_accent)
-                    val defaultColor = context.getColor(R.color.widget_text_primary)
-                    
+                    val nameIds = intArrayOf(R.id.tv_widget_wide_fajr_name, R.id.tv_widget_wide_dhuhr_name, R.id.tv_widget_wide_asr_name, R.id.tv_widget_wide_maghrib_name, R.id.tv_widget_wide_isha_name)
+                    val cellIds = intArrayOf(R.id.ll_widget_wide_fajr, R.id.ll_widget_wide_dhuhr, R.id.ll_widget_wide_asr, R.id.ll_widget_wide_maghrib, R.id.ll_widget_wide_isha)
+
                     val prayerTimes = arrayOf(
                         activeWidgetData.getString("fajr", "--:--").orEmpty(),
                         activeWidgetData.getString("dhuhr", "--:--").orEmpty(),
@@ -103,9 +103,38 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                         activeWidgetData.getString("isha", "--:--").orEmpty()
                     )
                     
+                    // Distinction (Yousef 2026-12-19): CURRENT = filled
+                    // metallic gold + dark text; NEXT = glow + frame +
+                    // bright text; rest cream/gold on black. (The old
+                    // default was widget_text_primary #1A1A1A on the
+                    // dark inner background — 1.21:1, unreadable.)
+                    val dark = android.graphics.Color.parseColor("#201500")
+                    val cream = android.graphics.Color.parseColor("#FFF6E3")
+                    val gold = android.graphics.Color.parseColor("#E8C766")
+                    val brightGold = android.graphics.Color.parseColor("#FFE9A8")
                     for (i in 0..4) {
-                        setTextViewText(timeIds[i], toArabicDigits(prayerTimes[i]))
-                        setTextColor(timeIds[i], if (i == activeHighlightIndex) accentColor else defaultColor)
+                        // م/ص re-derived from the epoch, suffix of the
+                        // stored string discarded (see large widget).
+                        val baseTime = prayerTimes[i].split(" ")[0]
+                        val marker = amPmMarker(epochs[i])
+                        setTextViewText(timeIds[i], toArabicDigits(if (marker.isEmpty()) baseTime else "$baseTime $marker"))
+                        when {
+                            i == activeHighlightIndex && isCountUp -> {
+                                setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_active)
+                                setTextColor(nameIds[i], dark)
+                                setTextColor(timeIds[i], dark)
+                            }
+                            i == activeHighlightIndex -> {
+                                setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
+                                setTextColor(nameIds[i], brightGold)
+                                setTextColor(timeIds[i], cream)
+                            }
+                            else -> {
+                                setInt(cellIds[i], "setBackgroundResource", 0)
+                                setTextColor(nameIds[i], gold)
+                                setTextColor(timeIds[i], cream)
+                            }
+                        }
                     }
 
                     val intent = Intent(context, MainActivity::class.java).apply {
@@ -136,6 +165,13 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
         } catch (e: Exception) {
             alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
         }
+    }
+
+    private fun amPmMarker(epochMillis: Long): String {
+        if (epochMillis <= 0L) return ""
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = epochMillis
+        return if (cal.get(Calendar.HOUR_OF_DAY) >= 12) "م" else "ص"
     }
 
     private fun toArabicDigits(input: String): String {

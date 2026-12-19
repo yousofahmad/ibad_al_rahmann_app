@@ -27,7 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="متبقي على الصلاة"
-                android:textColor="#A0A0A0"
+                android:textColor="#4A3B00"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
                 android:id="@+id/tv_countdown"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#FFB300" 
+                android:textColor="#201500" 
                 android:textSize="28sp"
                 android:textStyle="bold"
                 android:textDirection="ltr"
@@ -48,7 +48,7 @@
             android:id="@+id/tv_prayer_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
+            android:textColor="#201500"
             android:textSize="36sp"
             android:textStyle="bold"
             android:text="الفجر"
@@ -75,6 +75,9 @@
 
         <!-- 1. Fajr -->
         <LinearLayout
+            android:id="@+id/ll_fajr_cell"
+            android:paddingVertical="4dp"
+            android:layout_marginHorizontal="2dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -83,15 +86,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tv_fajr_name"
                 android:text="الفجر"
-                android:textColor="#A0A0A0"
-                android:textSize="14sp" />
+                android:textColor="#E8C766"
+                android:textSize="14sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/tv_fajr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFF6E3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginTop="4dp" />
@@ -99,6 +104,9 @@
 
         <!-- 2. Dhuhr -->
         <LinearLayout
+            android:id="@+id/ll_dhuhr_cell"
+            android:paddingVertical="4dp"
+            android:layout_marginHorizontal="2dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -107,15 +115,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tv_dhuhr_name"
                 android:text="الظهر"
-                android:textColor="#A0A0A0"
-                android:textSize="14sp" />
+                android:textColor="#E8C766"
+                android:textSize="14sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/tv_dhuhr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFF6E3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginTop="4dp" />
@@ -123,6 +133,9 @@
 
         <!-- 3. Asr -->
         <LinearLayout
+            android:id="@+id/ll_asr_cell"
+            android:paddingVertical="4dp"
+            android:layout_marginHorizontal="2dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -131,15 +144,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tv_asr_name"
                 android:text="العصـر"
-                android:textColor="#A0A0A0"
-                android:textSize="14sp" />
+                android:textColor="#E8C766"
+                android:textSize="14sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/tv_asr"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFF6E3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginTop="4dp" />
@@ -147,6 +162,9 @@
 
         <!-- 4. Maghrib -->
         <LinearLayout
+            android:id="@+id/ll_maghrib_cell"
+            android:paddingVertical="4dp"
+            android:layout_marginHorizontal="2dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -155,15 +173,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tv_maghrib_name"
                 android:text="المغرب"
-                android:textColor="#A0A0A0"
-                android:textSize="14sp" />
+                android:textColor="#E8C766"
+                android:textSize="14sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/tv_maghrib"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFF6E3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginTop="4dp" />
@@ -171,6 +191,9 @@
 
         <!-- 5. Isha -->
         <LinearLayout
+            android:id="@+id/ll_isha_cell"
+            android:paddingVertical="4dp"
+            android:layout_marginHorizontal="2dp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -179,15 +202,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:id="@+id/tv_isha_name"
                 android:text="العشاء"
-                android:textColor="#A0A0A0"
-                android:textSize="14sp" />
+                android:textColor="#E8C766"
+                android:textSize="14sp"
+                android:textStyle="bold" />
             <TextView
                 android:id="@+id/tv_isha"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="--:--"
-                android:textColor="#FFFFFF"
+                android:textColor="#FFF6E3"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:layout_marginTop="4dp" />
@@ -202,7 +227,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="١٤ رمضان ١٤٤٦"
-        android:textColor="#D0A871"
+        android:textColor="#F7E2A4"
         android:textSize="14sp"
         android:textStyle="bold" />
 

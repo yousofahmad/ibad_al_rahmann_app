@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- CURRENT prayer cell (count-up window): FILLED metallic gold, not a
+     frame around the same colour (Yousef 2026-12-19: a gold frame alone
+     did not read as distinct). Dark bold text #201500 on top; worst
+     gradient stop #AA771C measures 4.59:1. The NEXT prayer gets the
+     secondary glow+frame drawable instead. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="8dp" />
-    <solid android:color="#22D0A871" /> <!-- 13% Gold tint -->
-    <stroke
-        android:width="1.5dp"
-        android:color="@color/widget_accent" />
+    <gradient
+        android:angle="135"
+        android:startColor="#BF953F"
+        android:centerColor="#FCF6BA"
+        android:endColor="#AA771C"
+        android:type="linear" />
+    <stroke android:width="1.5dp" android:color="#FFF0B8" />
 </shape>
