@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Notification small icon: monochrome silhouette (Android uses alpha only).
-     Hand-authored clean paths, readable at 24dp. Large notification images unchanged. -->
+<!-- Notification small icon, direction A (bold filled, Yousef 2026-12-19):
+     monochrome silhouette, Android uses alpha only, readable at 20px.
+     Large notification images unchanged. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -10,5 +11,5 @@
     <path
         android:fillColor="@android:color/white"
         android:fillType="evenOdd"
-        android:pathData="M2.80,12.00 a9.20,9.20 0 1,0 18.40,0 a9.20,9.20 0 1,0 -18.40,0 Z M4.60,12.00 a7.40,7.40 0 1,0 14.80,0 a7.40,7.40 0 1,0 -14.80,0 Z M11.1,12 V7.2 h1.8 V10.9 h3.6 v1.8 h-5.4 Z" />
+        android:pathData="M3.2,4.6 L5.2,7.4 V20 H1.2 V7.4 Z M8.8,3.6 C8.8,3.6 4.2,7.6 4.2,12 V20 H13.4 V12 C13.4,7.6 8.8,3.6 8.8,3.6 Z M7.70,2.80 a1.10,1.10 0 1,0 2.20,0 a1.10,1.10 0 1,0 -2.20,0 Z M0.6,20 h12.8 v2.2 h-12.8 Z M12.80,16.80 a5.40,5.40 0 1,0 10.80,0 a5.40,5.40 0 1,0 -10.80,0 Z M17.4,16.8 V13.2 h1.6 v2.8 h2.6 v1.6 h-4.2 Z" />
 </vector>
