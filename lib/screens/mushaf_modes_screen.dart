@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/screens/mistakes_list_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/mistakes_share_actions.dart';
@@ -21,8 +22,7 @@ class MushafModesScreen extends StatefulWidget {
 }
 
 class _MushafModesScreenState extends State<MushafModesScreen> {
-  final TextEditingController _studentNameController =
-      TextEditingController();
+  final TextEditingController _studentNameController = TextEditingController();
 
   @override
   void dispose() {
@@ -96,48 +96,183 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
     final students = MushafMistakeService.getStudents();
     final activeStudent = MushafMistakeService.activeStudent;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'أوضاع المصحف الشخصي',
-          style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
+    return Theme(
+      data: AppThemes.mushafThemeFromPrefs(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'أوضاع المصحف الشخصي',
+            style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
+          ),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'فعّل وضعًا واحدًا على الأقل لتظهر أزرار تعليم الأخطاء في المصحف. '
-            'إذا لم تفعّل أي وضع، يظهر المصحف بشكل طبيعي بدون أي تعليم.',
-            style: TextStyle(fontFamily: 'cairo', fontSize: 14),
-          ),
-          const SizedBox(height: 16),
-          _modeTile(
-            title: 'وضع المعلم',
-            subtitle:
-                'تعلّم أخطاء طلابك أثناء التسميع — كل طالب له قائمة أخطاء خاصة به.',
-            value: isTeacher,
-            onChanged: _toggleTeacher,
-          ),
-          _modeTile(
-            title: 'وضع الطالب',
-            subtitle: 'علّم أخطاءك أنت أثناء التسميع والمراجعة.',
-            value: isStudent,
-            onChanged: _toggleStudent,
-          ),
-          _modeTile(
-            title: 'الوضع العام',
-            subtitle:
-                'علّم أخطاءك في قراءتك اليومية. يجمع مع وضع المعلم أو الطالب.',
-            value: isGeneral,
-            onChanged: _toggleGeneral,
-          ),
-          if (isTeacher) ...[
-            const SizedBox(height: 8),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'فعّل وضعًا واحدًا على الأقل لتظهر أزرار تعليم الأخطاء في المصحف. '
+              'إذا لم تفعّل أي وضع، يظهر المصحف بشكل طبيعي بدون أي تعليم.',
+              style: TextStyle(fontFamily: 'cairo', fontSize: 14),
+            ),
+            const SizedBox(height: 16),
+            _modeTile(
+              title: 'وضع المعلم',
+              subtitle:
+                  'تعلّم أخطاء طلابك أثناء التسميع — كل طالب له قائمة أخطاء خاصة به.',
+              value: isTeacher,
+              onChanged: _toggleTeacher,
+            ),
+            _modeTile(
+              title: 'وضع الطالب',
+              subtitle: 'علّم أخطاءك أنت أثناء التسميع والمراجعة.',
+              value: isStudent,
+              onChanged: _toggleStudent,
+            ),
+            _modeTile(
+              title: 'الوضع العام',
+              subtitle:
+                  'علّم أخطاءك في قراءتك اليومية. يجمع مع وضع المعلم أو الطالب.',
+              value: isGeneral,
+              onChanged: _toggleGeneral,
+            ),
+            if (isTeacher) ...[
+              const SizedBox(height: 8),
+              const Divider(),
+              const SizedBox(height: 8),
+              const Text(
+                'الطلاب',
+                style: TextStyle(
+                  fontFamily: 'cairo',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'اضغط على طالب لاختياره كطالب نشط — أخطاؤه هي التي تُعرض وتُحرَّر.',
+                style: TextStyle(fontFamily: 'cairo', fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _studentNameController,
+                      textAlign: TextAlign.right,
+                      decoration: InputDecoration(
+                        hintText: 'اسم الطالب الجديد',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onSubmitted: (_) => _addStudent(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  MetallicButton(
+                    onPressed: _addStudent,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryGold,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'إضافة',
+                      style: TextStyle(
+                        fontFamily: 'cairo',
+                        color: MetallicGold.onGold,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (students.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'لا يوجد طلاب بعد — أضف أول طالب لتفعيل التعليم في وضع المعلم.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontFamily: 'cairo'),
+                  ),
+                )
+              else
+                ...students.map((student) {
+                  final isActive = activeStudent?.id == student.id;
+                  final mistakeCount =
+                      MushafMistakeService.getMistakesForStudent(
+                        student.id,
+                      ).length;
+                  return Card(
+                    child: ListTile(
+                      leading: Icon(
+                        isActive
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: isActive ? AppColors.primaryGold : null,
+                      ),
+                      title: Text(
+                        student.name,
+                        style: const TextStyle(
+                          fontFamily: 'cairo',
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Text(
+                        '$mistakeCount خطأ',
+                        style: const TextStyle(fontFamily: 'cairo'),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'حذف الطالب وأخطائه',
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
+                        onPressed: () => _removeStudent(student),
+                      ),
+                      onTap: () async {
+                        await MushafMistakeService.setActiveStudentId(
+                          student.id,
+                        );
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  );
+                }),
+            ],
+            const SizedBox(height: 24),
+            MetallicButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MistakesListScreen()),
+                );
+              },
+              icon: const Icon(
+                Icons.list_alt_rounded,
+                color: MetallicGold.onGold,
+              ),
+              label: const Text(
+                'عرض قائمة الأخطاء',
+                style: TextStyle(
+                  fontFamily: 'cairo',
+                  color: MetallicGold.onGold,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryGold,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
             const Divider(),
             const SizedBox(height: 8),
             const Text(
-              'الطلاب',
+              'مشاركة الأخطاء بين المعلم والطالب',
               style: TextStyle(
                 fontFamily: 'cairo',
                 fontWeight: FontWeight.bold,
@@ -146,142 +281,15 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'اضغط على طالب لاختياره كطالب نشط — أخطاؤه هي التي تُعرض وتُحرَّر.',
+              'شارك ملف أخطاء طالب (أو أخطاءك) بأي تطبيق مراسلة، '
+              'وعند الاستيراد تُدمج الأخطاء الجديدة فقط — الموجود لا يُمسح أبدًا.',
               style: TextStyle(fontFamily: 'cairo', fontSize: 13),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _studentNameController,
-                    textAlign: TextAlign.right,
-                    decoration: InputDecoration(
-                      hintText: 'اسم الطالب الجديد',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onSubmitted: (_) => _addStudent(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                MetallicButton(
-                  onPressed: _addStudent,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGold,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text(
-                    'إضافة',
-                    style: TextStyle(
-                      fontFamily: 'cairo',
-                      color: MetallicGold.onGold,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (students.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'لا يوجد طلاب بعد — أضف أول طالب لتفعيل التعليم في وضع المعلم.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: 'cairo'),
-                ),
-              )
-            else
-              ...students.map((student) {
-                final isActive = activeStudent?.id == student.id;
-                final mistakeCount = MushafMistakeService
-                    .getMistakesForStudent(student.id)
-                    .length;
-                return Card(
-                  child: ListTile(
-                    leading: Icon(
-                      isActive
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      color: isActive ? AppColors.primaryGold : null,
-                    ),
-                    title: Text(
-                      student.name,
-                      style: const TextStyle(
-                        fontFamily: 'cairo',
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '$mistakeCount خطأ',
-                      style: const TextStyle(fontFamily: 'cairo'),
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'حذف الطالب وأخطائه',
-                      icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () => _removeStudent(student),
-                    ),
-                    onTap: () async {
-                      await MushafMistakeService.setActiveStudentId(
-                        student.id,
-                      );
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                );
-              }),
+            const MistakesShareButtons(),
+            const MistakesDriveLinkSection(),
           ],
-          const SizedBox(height: 24),
-          MetallicButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MistakesListScreen(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.list_alt_rounded, color: MetallicGold.onGold),
-            label: const Text(
-              'عرض قائمة الأخطاء',
-              style: TextStyle(
-                fontFamily: 'cairo',
-                color: MetallicGold.onGold,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGold,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 8),
-          const Text(
-            'مشاركة الأخطاء بين المعلم والطالب',
-            style: TextStyle(
-              fontFamily: 'cairo',
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'شارك ملف أخطاء طالب (أو أخطاءك) بأي تطبيق مراسلة، '
-            'وعند الاستيراد تُدمج الأخطاء الجديدة فقط — الموجود لا يُمسح أبدًا.',
-            style: TextStyle(fontFamily: 'cairo', fontSize: 13),
-          ),
-          const SizedBox(height: 12),
-          const MistakesShareButtons(),
-          const MistakesDriveLinkSection(),
-        ],
+        ),
       ),
     );
   }

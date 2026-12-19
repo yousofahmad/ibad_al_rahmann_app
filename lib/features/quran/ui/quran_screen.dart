@@ -219,7 +219,9 @@ class _QuranScreenState extends State<QuranScreen> {
                   brightness: isLight ? Brightness.light : Brightness.dark,
                   scaffoldBackgroundColor: effectiveBg,
                   // Removed forced primaryColor/canvasColor overrides to respect the original theme colors
-                  iconTheme: const IconThemeData(color: Colors.grey),
+                  iconTheme: IconThemeData(
+                    color: isLight ? Colors.black54 : Colors.white70,
+                  ),
                 );
 
                 final bgColor = effectiveBg;

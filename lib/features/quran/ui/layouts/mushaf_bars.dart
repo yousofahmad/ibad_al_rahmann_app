@@ -230,20 +230,37 @@ class MinQuranBottomSection extends StatelessWidget {
     if (bookmarks.isEmpty) {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          backgroundColor: context.onPrimary,
-          title: const Text('الآيات المحفوظة'),
-          content: Text(
-            'لم تقم بحفظ أى آية إلى الآن',
-            style: context.titleSmall,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('حسنًا', style: context.titleSmall),
+        builder: (context) {
+          final paper = mushafPaperColorOf(context);
+          final onPaper = QuranColors.onPaper(paper);
+          return AlertDialog(
+            // Paper surface, never onPrimary (white in dark mode —
+            // Yousef 2026-12-19: bookmarks background was white).
+            backgroundColor: QuranColors.paperSurface(paper),
+            surfaceTintColor: Colors.transparent,
+            title: Text(
+              'الآيات المحفوظة',
+              style: TextStyle(
+                fontFamily: 'cairo',
+                fontWeight: FontWeight.bold,
+                color: onPaper,
+              ),
             ),
-          ],
-        ),
+            content: Text(
+              'لم تقم بحفظ أى آية إلى الآن',
+              style: TextStyle(fontFamily: 'cairo', color: onPaper),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  'حسنًا',
+                  style: TextStyle(fontFamily: 'cairo', color: onPaper),
+                ),
+              ),
+            ],
+          );
+        },
       );
     } else {
       showDialog(

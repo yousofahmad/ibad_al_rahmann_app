@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
@@ -73,7 +72,9 @@ class ReciterDropdown extends StatelessWidget {
               valueListenable: ReciterAudioHelper.availableRecitersNotifier,
               builder: (context, allReciters, _) {
                 final isDark = Theme.of(context).brightness == Brightness.dark;
-                final sheetBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
+                final sheetBg = QuranColors.paperSurface(
+                  isDark ? QuranColors.paperBlack : QuranColors.paperCream,
+                );
                 final textColor = isDark ? Colors.white : Colors.black87;
                 final gold = isDark
                     ? QuranColors.mushafGoldOnDark
@@ -108,7 +109,7 @@ class ReciterDropdown extends StatelessWidget {
                         width: 40.w,
                         height: 4.h,
                         decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.4),
+                          color: gold.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(2.r),
                         ),
                       ),

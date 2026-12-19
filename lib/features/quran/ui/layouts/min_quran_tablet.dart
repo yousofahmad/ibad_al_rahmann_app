@@ -167,8 +167,8 @@ class _MinQuranTabletState extends State<MinQuranTablet> {
 
   Border buildBorder(int index, ThemeMode mode) {
     Color borderColor = mode == ThemeMode.dark
-        ? Colors.grey.shade800
-        : Colors.grey.shade300;
+        ? Colors.white24
+        : Colors.black12;
 
     return Border(
       right: index.isOdd

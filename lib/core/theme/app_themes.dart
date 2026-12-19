@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/cache_keys.dart';
+import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -243,9 +245,7 @@ class AppThemes {
     outlinedButtonTheme: _metallicOutlinedTheme(false),
     textButtonTheme: const TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStatePropertyAll(
-          MetallicGold.frameTextLight,
-        ),
+        foregroundColor: WidgetStatePropertyAll(MetallicGold.frameTextLight),
         textStyle: WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
         ),
@@ -462,9 +462,7 @@ class AppThemes {
     outlinedButtonTheme: _metallicOutlinedTheme(true),
     textButtonTheme: const TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStatePropertyAll(
-          MetallicGold.frameTextDark,
-        ),
+        foregroundColor: WidgetStatePropertyAll(MetallicGold.frameTextDark),
         textStyle: WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
         ),
@@ -526,6 +524,28 @@ class AppThemes {
   /// by the same [createMushafTheme] as the preset families.
   static CustomTheme createCustomTheme(Color color) => createMushafTheme(color);
 
+  /// The saved Mushaf theme (family + light/dark) as [ThemeData], for
+  /// Mushaf surfaces pushed as routes outside the reader — mistakes
+  /// list, personal-Mushaf modes — which otherwise inherit the app
+  /// gold theme and rendered white while the Mushaf was dark (Yousef
+  /// 2026-12-19). Mirrors QuranThemeCubit's prefs/defaults.
+  static ThemeData mushafThemeFromPrefs() {
+    String? key;
+    String? mode;
+    try {
+      key = CacheHelper.prefs.getString(CacheKeys.quranSelectedTheme);
+      mode = CacheHelper.prefs.getString(CacheKeys.quranThemeMode);
+    } catch (_) {}
+    final accent = QuranColors.accentFromKey(key);
+    final theme = createMushafTheme(accent);
+    final dark =
+        mode == CacheKeys.darkTheme ||
+        (mode != CacheKeys.lightTheme &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
+    return dark ? theme.dark : theme.light;
+  }
+
   /// The single Mushaf theme generator: full light + dark [ThemeData]
   /// for one accent colour.
   ///
@@ -548,23 +568,21 @@ class AppThemes {
       final dark = brightness == Brightness.dark;
       final primary = dark ? QuranColors.darkAccent(accent) : accent;
       final onPrimary = QuranColors.onAccent(primary);
-      final scaffold = dark ? Colors.black : const Color(0xFFF8F9FA);
-      // Accent-tinted neutral surfaces: a whisper of the family colour
-      // over white/black, so dialogs and cards belong to the family
-      // without becoming coloured blocks.
+      final scaffold = dark ? Colors.black : QuranColors.paperCream;
+      // Dark surfaces are PURE BLACK (Yousef 2026-12-19: Mushaf menus
+      // read grey, «رمادي مش اسود» — the old 10–16% family tint over
+      // black was the grey). Family identity in dark comes from the
+      // primary borders/accents, never a tinted fill. Light keeps a
+      // whisper of family tint over white.
       final surface = dark
-          ? Color.lerp(Colors.black, primary, 0.10)!
+          ? Colors.black
           : Color.lerp(Colors.white, primary, 0.04)!;
-      final card = dark
-          ? Color.lerp(Colors.black, primary, 0.16)!
-          : Colors.white;
+      final card = dark ? Colors.black : Colors.white;
       final onSurface = QuranColors.readableOn(surface);
-      final onSurfaceVariant = Color.lerp(onSurface, surface, 0.28)!;
-      final primaryContainer = Color.lerp(
-        surface,
-        primary,
-        dark ? 0.32 : 0.16,
-      )!;
+      final onSurfaceVariant = Color.lerp(onSurface, primary, 0.35)!;
+      final primaryContainer = dark
+          ? Colors.black
+          : Color.lerp(surface, primary, 0.16)!;
       final onPrimaryContainer = QuranColors.adjustedForText(
         primary,
         primaryContainer,

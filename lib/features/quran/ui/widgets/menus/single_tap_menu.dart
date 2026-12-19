@@ -422,7 +422,10 @@ class _PageActionBarState extends State<PageActionBar>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          backgroundColor: QuranColors.paperSurface(
+            isDark ? QuranColors.paperBlack : QuranColors.paperCream,
+          ),
+          surfaceTintColor: Colors.transparent,
           titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
@@ -484,7 +487,9 @@ class _PageActionBarState extends State<PageActionBar>
                           isSelected
                               ? Icons.radio_button_checked_rounded
                               : Icons.radio_button_off_rounded,
-                          color: isSelected ? gold : Colors.grey,
+                          color: isSelected
+                              ? gold
+                              : (isDark ? Colors.white54 : Colors.black45),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -518,7 +523,7 @@ class _PageActionBarState extends State<PageActionBar>
                                     decoration: BoxDecoration(
                                       color: isSelected
                                           ? gold.withValues(alpha: 0.2)
-                                          : Colors.grey.withValues(alpha: 0.15),
+                                          : gold.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
@@ -527,7 +532,11 @@ class _PageActionBarState extends State<PageActionBar>
                                         fontFamily: 'Cairo',
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
-                                        color: isSelected ? gold : Colors.grey,
+                                        color: isSelected
+                                            ? gold
+                                            : (isDark
+                                                  ? Colors.white54
+                                                  : Colors.black45),
                                       ),
                                     ),
                                   ),
@@ -540,8 +549,8 @@ class _PageActionBarState extends State<PageActionBar>
                                   fontFamily: 'Cairo',
                                   fontSize: 11,
                                   color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
+                                      ? Colors.white70
+                                      : Colors.black54,
                                 ),
                               ),
                             ],
@@ -564,18 +573,16 @@ class _PageActionBarState extends State<PageActionBar>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      side: BorderSide(
-                        color: Colors.grey.withValues(alpha: 0.4),
-                      ),
+                      side: BorderSide(color: gold.withValues(alpha: 0.45)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text(
+                    child: Text(
                       'إلغاء',
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
-                        color: Colors.grey,
+                        color: isDark ? Colors.white70 : Colors.black54,
                       ),
                     ),
                   ),

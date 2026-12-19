@@ -106,7 +106,7 @@ class _QuranPagesListState extends State<QuranPagesList> {
                               ? QuranColors.onAccent(gold)
                               : Theme.of(context).textTheme.bodyMedium?.color
                                         ?.withValues(alpha: 0.6) ??
-                                    Colors.grey,
+                                    Colors.white70,
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.w500,

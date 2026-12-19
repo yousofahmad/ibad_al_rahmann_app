@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
+import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 
 /// Shared Mushaf button/card system (items 6+10).
@@ -27,7 +28,15 @@ Color? mushafPaperColorOf(BuildContext context) {
     if (state.isWirdMode) return state.wirdPaperColor;
     return state.quranPaperColor;
   } catch (_) {
-    return null;
+    // Route lost the cubit provider (dialog/sheet from outside the
+    // reader): fall back to the saved Mushaf paper instead of null,
+    // which used to render menus white in dark mode (Yousef
+    // 2026-12-19, bookmarks). Same pref/default as QuranCubit.
+    try {
+      final saved = CacheHelper.prefs.getInt('quran_paper_color');
+      if (saved != null && saved != -1) return Color(saved);
+    } catch (_) {}
+    return QuranColors.defaultPaper;
   }
 }
 

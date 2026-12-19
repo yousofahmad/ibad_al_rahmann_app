@@ -70,9 +70,15 @@ void main() {
         expectReadable(onPaper, paper, 'onPaper on $paper');
         expectReadable(onPaper, surface, 'onPaper on surface of $paper');
         expectReadable(onPaper, card, 'onPaper on card of $paper');
-        // Derived, not hard-coded white/black (white paper shifts a
-        // step down; every other paper shifts toward its tint).
-        expect(surface, isNot(paper), reason: 'surface of $paper');
+        // Light papers shift toward their tint; dark papers stay
+        // EXACTLY the paper colour (pure black/warm/navy, never
+        // grey-lightened — Yousef 2026-12-19).
+        if (QuranColors.isLightPaper(paper)) {
+          expect(surface, isNot(paper), reason: 'surface of $paper');
+        } else {
+          expect(surface, paper, reason: 'dark surface of $paper');
+          expect(card, paper, reason: 'dark card of $paper');
+        }
         expect(QuranColors.menuBodyBg(paper), surface);
         expect(QuranColors.fehresCardBgForPaper(paper), card);
       }

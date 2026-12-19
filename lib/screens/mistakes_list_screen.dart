@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/mushaf_tashkeel_spans.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
@@ -133,12 +134,8 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
       fontWeight: FontWeight.bold,
     );
     final word = m.wordTextUnicode;
-    if (word.isEmpty ||
-        !mistakeColorsTextOnly(m, splitWordGraphemes(word))) {
-      return Text(
-        _wordDisplay(m),
-        style: style.copyWith(color: Colors.red),
-      );
+    if (word.isEmpty || !mistakeColorsTextOnly(m, splitWordGraphemes(word))) {
+      return Text(_wordDisplay(m), style: style.copyWith(color: Colors.red));
     }
     return Text.rich(
       TextSpan(style: style, children: buildMistakeSpans(word, [m])),
@@ -194,20 +191,24 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('أخطاء المصحف')),
-        body: const Center(child: CircularProgressIndicator()),
+      return Theme(
+        data: AppThemes.mushafThemeFromPrefs(),
+        child: Scaffold(
+          appBar: AppBar(title: const Text('أخطاء المصحف')),
+          body: const Center(child: CircularProgressIndicator()),
+        ),
       );
     }
     final mistakes = _filteredMistakes;
     final students = MushafMistakeService.getStudents();
     // خيارات السور من كل الأخطاء (غير المفلترة) حتى لا تختفي سورة
     // من القائمة المنسدلة بمجرد اختيار سورة أخرى.
-    final allSurahs = MushafMistakeService.getMistakesForEnabledScopes()
-        .map((m) => m.surah)
-        .toSet()
-        .toList()
-      ..sort();
+    final allSurahs =
+        MushafMistakeService.getMistakesForEnabledScopes()
+            .map((m) => m.surah)
+            .toSet()
+            .toList()
+          ..sort();
     final topType = MushafMistakeService.mostFrequentType(mistakes);
     final topSurah = MushafMistakeService.surahWithMostMistakes(mistakes);
     final topSurahCount = topSurah == null
@@ -217,66 +218,67 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
         ? 0
         : mistakes.where((m) => m.mistakeType == topType).length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'أخطاء المصحف',
-          style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
+    return Theme(
+      data: AppThemes.mushafThemeFromPrefs(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'أخطاء المصحف',
+            style: TextStyle(fontFamily: 'cairo', fontWeight: FontWeight.bold),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'مشاركة ملف الأخطاء',
+              icon: const Icon(Icons.share_rounded),
+              onPressed: () => shareMistakesFile(context),
+            ),
+            IconButton(
+              tooltip: 'استيراد ملف أخطاء',
+              icon: const Icon(Icons.file_download_rounded),
+              onPressed: () => importMistakesFile(context),
+            ),
+            IconButton(
+              tooltip: 'أوضاع المصحف الشخصي',
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MushafModesScreen()),
+                );
+              },
+            ),
+          ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'مشاركة ملف الأخطاء',
-            icon: const Icon(Icons.share_rounded),
-            onPressed: () => shareMistakesFile(context),
-          ),
-          IconButton(
-            tooltip: 'استيراد ملف أخطاء',
-            icon: const Icon(Icons.file_download_rounded),
-            onPressed: () => importMistakesFile(context),
-          ),
-          IconButton(
-            tooltip: 'أوضاع المصحف الشخصي',
-            icon: const Icon(Icons.tune_rounded),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MushafModesScreen(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildStatsHeader(
-            total: mistakes.length,
-            topType: topType,
-            topTypeCount: topTypeCount,
-            topSurah: topSurah,
-            topSurahCount: topSurahCount,
-          ),
-          _buildFilters(allSurahs, students),
-          Expanded(
-            child: mistakes.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'لا توجد أخطاء مطابقة للفلاتر.\nاضغط مطوّلًا على أي كلمة في المصحف ثم "علّم خطأ".',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontFamily: 'cairo', fontSize: 15),
+        body: Column(
+          children: [
+            _buildStatsHeader(
+              total: mistakes.length,
+              topType: topType,
+              topTypeCount: topTypeCount,
+              topSurah: topSurah,
+              topSurahCount: topSurahCount,
+            ),
+            _buildFilters(allSurahs, students),
+            Expanded(
+              child: mistakes.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'لا توجد أخطاء مطابقة للفلاتر.\nاضغط مطوّلًا على أي كلمة في المصحف ثم "علّم خطأ".',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontFamily: 'cairo', fontSize: 15),
+                        ),
                       ),
+                    )
+                  : ListView.builder(
+                      itemCount: mistakes.length,
+                      itemBuilder: (context, index) {
+                        return _buildRow(mistakes[index]);
+                      },
                     ),
-                  )
-                : ListView.builder(
-                    itemCount: mistakes.length,
-                    itemBuilder: (context, index) {
-                      return _buildRow(mistakes[index]);
-                    },
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -368,12 +370,18 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
             items: [
               const DropdownMenuItem<MistakeType?>(
                 value: null,
-                child: Text('كل الأنواع', style: TextStyle(fontFamily: 'cairo')),
+                child: Text(
+                  'كل الأنواع',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
               ),
               for (final t in MistakeType.values)
                 DropdownMenuItem<MistakeType?>(
                   value: t,
-                  child: Text(t.label, style: const TextStyle(fontFamily: 'cairo')),
+                  child: Text(
+                    t.label,
+                    style: const TextStyle(fontFamily: 'cairo'),
+                  ),
                 ),
             ],
             onChanged: (v) => setState(() => _typeFilter = v),
@@ -385,12 +393,18 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
             items: [
               const DropdownMenuItem<MistakeContext?>(
                 value: null,
-                child: Text('كل السياقات', style: TextStyle(fontFamily: 'cairo')),
+                child: Text(
+                  'كل السياقات',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
               ),
               for (final c in MistakeContext.values)
                 DropdownMenuItem<MistakeContext?>(
                   value: c,
-                  child: Text(c.label, style: const TextStyle(fontFamily: 'cairo')),
+                  child: Text(
+                    c.label,
+                    style: const TextStyle(fontFamily: 'cairo'),
+                  ),
                 ),
             ],
             onChanged: (v) => setState(() => _contextFilter = v),
@@ -402,7 +416,10 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
             items: const [
               DropdownMenuItem(
                 value: _DateRange.all,
-                child: Text('كل الأوقات', style: TextStyle(fontFamily: 'cairo')),
+                child: Text(
+                  'كل الأوقات',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
               ),
               DropdownMenuItem(
                 value: _DateRange.today,
@@ -410,11 +427,17 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
               ),
               DropdownMenuItem(
                 value: _DateRange.week,
-                child: Text('آخر 7 أيام', style: TextStyle(fontFamily: 'cairo')),
+                child: Text(
+                  'آخر 7 أيام',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
               ),
               DropdownMenuItem(
                 value: _DateRange.month,
-                child: Text('آخر 30 يومًا', style: TextStyle(fontFamily: 'cairo')),
+                child: Text(
+                  'آخر 30 يومًا',
+                  style: TextStyle(fontFamily: 'cairo'),
+                ),
               ),
             ],
             onChanged: (v) => setState(() => _dateFilter = v ?? _DateRange.all),
@@ -427,16 +450,25 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
               items: [
                 const DropdownMenuItem(
                   value: 'all',
-                  child: Text('كل الطلاب', style: TextStyle(fontFamily: 'cairo')),
+                  child: Text(
+                    'كل الطلاب',
+                    style: TextStyle(fontFamily: 'cairo'),
+                  ),
                 ),
                 const DropdownMenuItem(
                   value: 'general',
-                  child: Text('عام (بدون طالب)', style: TextStyle(fontFamily: 'cairo')),
+                  child: Text(
+                    'عام (بدون طالب)',
+                    style: TextStyle(fontFamily: 'cairo'),
+                  ),
                 ),
                 for (final s in students)
                   DropdownMenuItem(
                     value: s.id,
-                    child: Text(s.name, style: const TextStyle(fontFamily: 'cairo')),
+                    child: Text(
+                      s.name,
+                      style: const TextStyle(fontFamily: 'cairo'),
+                    ),
                   ),
               ],
               onChanged: (v) => setState(() => _studentFilter = v ?? 'all'),
@@ -456,10 +488,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontFamily: 'cairo', fontSize: 12),
-        ),
+        Text(label, style: const TextStyle(fontFamily: 'cairo', fontSize: 12)),
         DropdownButton<T>(
           value: value,
           items: items,
@@ -472,10 +501,9 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
   }
 
   Widget _buildRow(MistakeModel m) {
-    final firstNoteLine = m.note.split('\n').firstWhere(
-      (line) => line.trim().isNotEmpty,
-      orElse: () => '',
-    );
+    final firstNoteLine = m.note
+        .split('\n')
+        .firstWhere((line) => line.trim().isNotEmpty, orElse: () => '');
     final showWordAudio = _playerCubit.currentReciterHasWordTimings;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -496,7 +524,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: Colors.red.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(

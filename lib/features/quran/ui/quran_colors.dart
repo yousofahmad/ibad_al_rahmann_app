@@ -233,34 +233,36 @@ abstract final class QuranColors {
       paperColor == null ? Colors.black : readableOn(paperColor);
 
   /// Dialog / menu / bottom-sheet surface derived from the actual
-  /// [paper]: a slight shift away from the page colour so the sheet
-  /// reads as a layer above the page, never a hard-coded white/black
-  /// that clashes with a cream or navy page.
+  /// [paper].
   ///
   /// Light papers shift toward white (pure-white paper shifts a step
-  /// down instead, so it still separates from the page); dark papers
-  /// shift a step up. [onPaper] text is guaranteed ≥4.5:1 on the
-  /// result, including for mid-tone custom papers.
+  /// down instead, so it still separates from the page). Dark papers
+  /// stay EXACTLY the paper colour — pure black / warm dark / navy,
+  /// never lightened toward white (Yousef 2026-12-19: menus in dark
+  /// read grey, «رمادي مش اسود»); separation from the page comes
+  /// from the family-colour border every Mushaf dialog carries.
+  /// [onPaper] text is guaranteed ≥4.5:1 on the result, including
+  /// for mid-tone custom papers. A null paper means the cream
+  /// default, never stark white (a lost provider used to turn
+  /// bookmarks white in dark mode).
   static Color paperSurface(Color? paper) {
-    if (paper == null) return Colors.white;
-    final candidate = isLightPaper(paper)
-        ? (paper == Colors.white
-              ? const Color(0xFFF7F7F7)
-              : Color.lerp(paper, Colors.white, 0.55)!)
-        : Color.lerp(paper, Colors.white, 0.08)!;
+    paper ??= defaultPaper;
+    if (!isLightPaper(paper)) return paper;
+    final candidate = paper == Colors.white
+        ? const Color(0xFFF7F7F7)
+        : Color.lerp(paper, Colors.white, 0.55)!;
     return _ensureReadable(candidate, paper);
   }
 
-  /// Card surface: one more step from [paperSurface], for cards and
-  /// list tiles sitting inside a paper-derived dialog/menu. Light
-  /// papers step back toward the paper tint; dark papers step up
-  /// again. [onPaper] text stays ≥4.5:1 on the result.
+  /// Card surface inside a paper-derived dialog/menu. Light papers
+  /// step back toward the paper tint; dark papers stay exactly the
+  /// paper colour (no grey step-up — see [paperSurface]), separated
+  /// by their family-colour border. [onPaper] text stays ≥4.5:1.
   static Color paperCard(Color? paper) {
-    if (paper == null) return Colors.white;
+    paper ??= defaultPaper;
+    if (!isLightPaper(paper)) return paper;
     final surface = paperSurface(paper);
-    final candidate = isLightPaper(paper)
-        ? Color.lerp(surface, paper, 0.65)!
-        : Color.lerp(surface, Colors.white, 0.07)!;
+    final candidate = Color.lerp(surface, paper, 0.65)!;
     return _ensureReadable(candidate, paper);
   }
 
