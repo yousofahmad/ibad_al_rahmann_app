@@ -29,6 +29,7 @@ class PressAnimation extends StatefulWidget {
     this.sheenColor = Colors.white,
     this.pressedScale = 0.95,
     this.haptic = true,
+    this.sheenEnabled = true,
   });
 
   final Widget child;
@@ -48,6 +49,12 @@ class PressAnimation extends StatefulWidget {
 
   /// Light haptic tick on press-down (buttons yes, big cards no).
   final bool haptic;
+
+  /// Sweeping sheen band on press. Secondary buttons opt out
+  /// (Yousef 2026-12-19: «الزراير الثانوية بلاش لمعة بس يبقي في
+  /// اضاءة من جوه... وتأثير بينور لما تتداس») — they light up
+  /// from inside instead of a band sweeping across.
+  final bool sheenEnabled;
 
   @override
   State<PressAnimation> createState() => _PressAnimationState();
@@ -71,7 +78,7 @@ class _PressAnimationState extends State<PressAnimation>
     if (!widget.enabled || _reduceMotion) return;
     if (widget.haptic) HapticFeedback.lightImpact();
     _depth.animateTo(1, curve: Curves.easeOut);
-    _sheen.forward(from: 0);
+    if (widget.sheenEnabled) _sheen.forward(from: 0);
   }
 
   void _up(PointerEvent event) {
@@ -200,7 +207,7 @@ class _SheenInk extends InteractiveInkFeature {
     required this.borderRadius,
     required super.customBorder,
     super.onRemoved,
-  }){
+  }) {
     controller.addInkFeature(this);
     _controller =
         AnimationController(

@@ -1,10 +1,12 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:adhan/adhan.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/salati_status_button.dart';
 
@@ -573,94 +575,103 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
     final streak = widget.streak + 1;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          'الحمد لله!',
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            fontSize: 26.sp,
-            fontWeight: FontWeight.bold,
-            color: goldColor,
-          ),
-        ),
-        SizedBox(height: 6.h),
-
-        Text(
-          'أتممت صلاة ${widget.prayerName} تقبل الله منا ومنكم صالح الأعمال',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: AppConsts.expoArabic,
-            fontSize: 13.sp,
-            color: textColor,
-          ),
-        ),
-        SizedBox(height: 20.h),
-
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-          decoration: BoxDecoration(
-            color: goldColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(18.r),
-          ),
-          child: Column(
-            children: [
-              Text(
-                '$streak',
-                style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
-                  fontSize: 34.sp,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFFFF8C00),
-                ),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                'صلوات متتالية دون انقطاع',
-                style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
-                  fontSize: 13.sp,
-                  color: textColor,
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 24.h),
-
-        SizedBox(
-          width: double.infinity,
-          height: 48.h,
-          child: MetallicButton(
-            onPressed: () {
-              // P2-12 (Rule 28): dismiss press on the mark-success dialog.
-              AppLogger.log(
-                'PrayerFocusOverlay',
-                'modal dismiss pressed prayer=${widget.prayerName}',
-              );
-              widget.onDismiss();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: goldDark,
-              foregroundColor: onGold,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
-              ),
-            ),
-            child: Text(
-              'متابعة',
+    // Streak popup only: metallic gold frame + inner illumination
+    // outside (Yousef 2026-12-19). The main صليت/ذكرني window and
+    // the confirm step stay exactly as they were.
+    return GoldCard(
+      borderRadius: BorderRadius.circular(28.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 28.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              'الحمد لله!',
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                fontSize: 15.sp,
+                fontSize: 26.sp,
                 fontWeight: FontWeight.bold,
+                color: goldColor,
               ),
             ),
-          ),
+            SizedBox(height: 6.h),
+
+            Text(
+              'أتممت صلاة ${widget.prayerName} تقبل الله منا ومنكم صالح الأعمال',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 13.sp,
+                color: textColor,
+              ),
+            ),
+            SizedBox(height: 20.h),
+
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+              decoration: BoxDecoration(
+                color: goldColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18.r),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    '$streak',
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 34.sp,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFFF8C00),
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    'صلوات متتالية دون انقطاع',
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 13.sp,
+                      color: textColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 24.h),
+
+            SizedBox(
+              width: double.infinity,
+              height: 48.h,
+              child: MetallicButton(
+                onPressed: () {
+                  // P2-12 (Rule 28): dismiss press on the mark-success dialog.
+                  AppLogger.log(
+                    'PrayerFocusOverlay',
+                    'modal dismiss pressed prayer=${widget.prayerName}',
+                  );
+                  widget.onDismiss();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: goldDark,
+                  foregroundColor: onGold,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                ),
+                child: Text(
+                  'متابعة',
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

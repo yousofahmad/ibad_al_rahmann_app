@@ -60,6 +60,46 @@ abstract final class GoldCardStyle {
   );
 }
 
+/// Inner illumination shared by gold cards and secondary buttons
+/// (Yousef 2026-12-19): a warm top-centre radial light inside the
+/// surface, like the عبادة cards — no sheen sweep. [intensity]
+/// scales it; secondary buttons raise it while pressed so the
+/// button lights up from inside.
+class GoldInnerGlow extends StatelessWidget {
+  const GoldInnerGlow({super.key, this.intensity = 1, this.borderRadius});
+
+  final double intensity;
+  final BorderRadiusGeometry? borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final i = intensity.clamp(0.0, 2.0);
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          gradient: RadialGradient(
+            center: const Alignment(0, -1.15),
+            radius: 1.1,
+            colors: dark
+                ? [
+                    const Color(0xFFE9CE85).withValues(alpha: 0.34 * i),
+                    const Color(0xFFD9B96A).withValues(alpha: 0.12 * i),
+                    Colors.transparent,
+                  ]
+                : [
+                    const Color(0xFFF7E2A4).withValues(alpha: 0.45 * i),
+                    Colors.transparent,
+                  ],
+            stops: dark ? const [0, 0.45, 1] : const [0, 1],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Card with a bright metallic-gold gradient frame and warm inner
 /// glow. Content is clipped to the inner radius so nothing (title
 /// panels included) can square off or clip the frame corners.
@@ -105,28 +145,7 @@ class GoldCard extends StatelessWidget {
         children: [
           // Stronger top-centre gold glow: the inner light that lifts
           // the card off the pure-black page (brighter per Yousef).
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: innerRadius,
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.15),
-                  radius: 1.1,
-                  colors: dark
-                      ? [
-                          const Color(0xFFE9CE85).withValues(alpha: 0.34),
-                          const Color(0xFFD9B96A).withValues(alpha: 0.12),
-                          Colors.transparent,
-                        ]
-                      : [
-                          const Color(0xFFF7E2A4).withValues(alpha: 0.45),
-                          Colors.transparent,
-                        ],
-                  stops: dark ? const [0, 0.45, 1] : const [0, 1],
-                ),
-              ),
-            ),
-          ),
+          Positioned.fill(child: GoldInnerGlow(borderRadius: innerRadius)),
           // Top sheen line just inside the frame.
           Positioned(
             top: 0,

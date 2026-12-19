@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// Metallic gold button recipe measured from the Laz2a website's live
@@ -351,7 +352,9 @@ class _MetallicButtonState extends State<MetallicButton> {
 
 /// Secondary button: black fill (cream in light mode) inside a
 /// metallic gold gradient frame, gold text — the frame Yousef
-/// picked as the nicest element of the earlier previews.
+/// picked as the nicest element of the earlier previews. Inner
+/// illumination like the عبادة cards, NO sheen sweep; pressing
+/// lights it up from inside (Yousef 2026-12-19).
 class MetallicOutlinedButton extends StatefulWidget {
   const MetallicOutlinedButton({
     super.key,
@@ -422,6 +425,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
         ),
         child: PressAnimation(
           enabled: enabled,
+          sheenEnabled: false,
           borderRadius: radius.resolve(Directionality.of(context)),
           glowColor: MetallicGold.border,
           child: AnimatedContainer(
@@ -440,6 +444,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
             child: Material(
               color: dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
               borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: widget.onPressed,
                 onTapDown: enabled
@@ -454,22 +459,43 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
                 borderRadius: radius.resolve(Directionality.of(context)),
                 splashColor: Colors.transparent,
                 highlightColor: Colors.transparent,
-                child: Padding(
-                  padding: _centredPadding(padding, Directionality.of(context)),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: DefaultTextStyle.merge(
-                        style: textStyle,
-                        child: IconTheme.merge(
-                          data: IconThemeData(color: fg, size: 20),
-                          child: content,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Inner illumination (عبادة-card light), brightening
+                    // while pressed — lights up, no sheen sweep.
+                    if (enabled)
+                      Positioned.fill(
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 160),
+                          opacity: _pressed ? 1 : 0.55,
+                          child: GoldInnerGlow(
+                            intensity: _pressed ? 1.9 : 1,
+                            borderRadius: radius,
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: _centredPadding(
+                        padding,
+                        Directionality.of(context),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: DefaultTextStyle.merge(
+                            style: textStyle,
+                            child: IconTheme.merge(
+                              data: IconThemeData(color: fg, size: 20),
+                              child: content,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

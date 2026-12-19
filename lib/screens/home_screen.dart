@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -10,9 +12,12 @@ import 'package:adhan/adhan.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+
 import '../services/prayer_service.dart';
 import '../services/notification_schedule_helpers.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
+
 import '../services/notification_service.dart';
 import 'prayer_times_screen.dart';
 import 'muslim_azkar_screen.dart';
@@ -28,13 +33,17 @@ import 'accountability_screen.dart';
 import '../features/qadaa/ui/qadaa_screen.dart';
 import 'prayer_focus_screen.dart';
 import '../features/quran/ui/quran_screen.dart';
+
 import 'package:ibad_al_rahmann/widgets/whats_new_dialog.dart';
+
 import '../features/wird/ui/wird_dashboard_screen.dart';
 import '../features/wird/ui/isolated_wird_screen.dart';
 import '../features/wird/bloc/khatma_cubit.dart';
 import '../services/daily_tracker_service.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_bottom_nav.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -404,88 +413,74 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     bool clipImage = false,
   }) {
     final double iconSize = customIconSize ?? 60.w;
-    return GestureDetector(
+    // Home cards carry the same inner illumination as the عبادة
+    // cards (Yousef 2026-12-19): GoldCard frame + inner glow.
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) => page));
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: const Color(0xFFD0A871).withValues(alpha: 0.5),
-            width: 1.0.w,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(20),
-              blurRadius: 10.r,
-              offset: Offset(0, 4.h),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (imagePath != null)
-              imagePath.endsWith('.svg')
-                  ? SvgPicture.asset(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (imagePath != null)
+            imagePath.endsWith('.svg')
+                ? SvgPicture.asset(
+                    imagePath,
+                    width: iconSize,
+                    height: iconSize,
+                    fit: BoxFit.contain,
+                  )
+                : clipImage
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(14.r),
+                    child: Image.asset(
                       imagePath,
                       width: iconSize,
                       height: iconSize,
                       fit: BoxFit.contain,
-                    )
-                  : clipImage
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(14.r),
-                      child: Image.asset(
-                        imagePath,
-                        width: iconSize,
-                        height: iconSize,
-                        fit: BoxFit.contain,
-                      ),
-                    )
-                  : Image.asset(
-                      imagePath,
-                      width: hideTitle ? 100.w : iconSize,
-                      height: hideTitle ? 100.w : iconSize,
-                      fit: BoxFit.contain,
-                    )
-            else
-              Icon(icon, size: 40.w, color: const Color(0xFFD0A871)),
-            if (!hideTitle) ...[
-              SizedBox(height: 12.h),
-              Transform.translate(
-                offset: Offset(0, textOffset.h),
-                child: ShaderMask(
-                  blendMode: BlendMode.srcIn,
-                  shaderCallback: (bounds) =>
-                      const LinearGradient(
-                        colors: [
-                          Color(0xFFF2D69D),
-                          Color(0xFFD0A871),
-                          Color(0xFFB88A4A),
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ).createShader(
-                        Rect.fromLTWH(0, 0, bounds.width, bounds.height + 10.h),
-                      ),
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: const Color(0xFFD0A871),
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16.sp,
-                      fontFamily: 'Cairo',
                     ),
+                  )
+                : Image.asset(
+                    imagePath,
+                    width: hideTitle ? 100.w : iconSize,
+                    height: hideTitle ? 100.w : iconSize,
+                    fit: BoxFit.contain,
+                  )
+          else
+            Icon(icon, size: 40.w, color: const Color(0xFFD0A871)),
+          if (!hideTitle) ...[
+            SizedBox(height: 12.h),
+            Transform.translate(
+              offset: Offset(0, textOffset.h),
+              child: ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) =>
+                    const LinearGradient(
+                      colors: [
+                        Color(0xFFF2D69D),
+                        Color(0xFFD0A871),
+                        Color(0xFFB88A4A),
+                      ],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ).createShader(
+                      Rect.fromLTWH(0, 0, bounds.width, bounds.height + 10.h),
+                    ),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: const Color(0xFFD0A871),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16.sp,
+                    fontFamily: 'Cairo',
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -737,38 +732,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(15.r),
           border: Border.all(color: borderColor, width: 1.5.w),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Stack(
           children: [
-            Flexible(
-              child: Row(
-                children: [
-                  Icon(
-                    isDelayed
-                        ? FontAwesomeIcons.circleExclamation.data
-                        : FontAwesomeIcons.clockRotateLeft.data,
-                    color: themeColor,
-                    size: 20.sp,
-                  ),
-                  SizedBox(width: 12.w),
-                  Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.sp,
-                        color: themeColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            Positioned.fill(
+              child: GoldInnerGlow(borderRadius: BorderRadius.circular(15.r)),
             ),
-            SizedBox(width: 8.w),
-            Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Row(
+                    children: [
+                      Icon(
+                        isDelayed
+                            ? FontAwesomeIcons.circleExclamation.data
+                            : FontAwesomeIcons.clockRotateLeft.data,
+                        color: themeColor,
+                        size: 20.sp,
+                      ),
+                      SizedBox(width: 12.w),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppConsts.cairo,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14.sp,
+                            color: themeColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
+              ],
+            ),
           ],
         ),
       ),

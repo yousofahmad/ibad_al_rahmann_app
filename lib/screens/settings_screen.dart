@@ -155,40 +155,50 @@ class _SettingsScreenState extends State<SettingsScreen>
             width: 1.5,
           ),
         ),
-        child: Row(
+        child: Stack(
           children: [
-            Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: isSelected
-                  ? gold
-                  : (isDark ? Colors.grey[500] : Colors.grey[400]),
-              size: 20.sp,
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontSize: 11.sp,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    ),
-                  ),
-                ],
+            if (isSelected)
+              Positioned.fill(
+                child: GoldInnerGlow(borderRadius: BorderRadius.circular(12.r)),
               ),
+            Row(
+              children: [
+                Icon(
+                  isSelected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: isSelected
+                      ? gold
+                      : (isDark ? Colors.grey[500] : Colors.grey[400]),
+                  size: 20.sp,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontSize: 11.sp,
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -475,9 +485,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(
-                      val,
-                    ).timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(val)
+                        .timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -1124,22 +1133,13 @@ class _SettingsScreenState extends State<SettingsScreen>
     required Color subColor,
     required VoidCallback onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
-      onTap: onTap,
+    // Settings cards: same inner illumination as عبادة/home
+    // (Yousef 2026-12-19) — GoldCard frame + inner glow.
+    return GoldCard(
       borderRadius: BorderRadius.circular(14.r),
-      child: Container(
+      onTap: onTap,
+      child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF000000) : const Color(0xFFF8F8F8),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: isDark
-                ? const Color(0xFFD0A871).withValues(alpha: 0.3)
-                : Colors.black.withValues(alpha: 0.06),
-            width: 1.0.w,
-          ),
-        ),
         child: Row(
           children: [
             Container(
