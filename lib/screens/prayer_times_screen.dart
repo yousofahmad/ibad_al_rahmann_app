@@ -36,7 +36,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   Map<String, String> _notifModes = {};
   Map<String, String> _muezzinNames = {};
 
-  static const Color _goldColor = Color(0xFFD0A871);
+  static const Color _goldColor = Color(0xFFE9CE85);
 
   @override
   void initState() {

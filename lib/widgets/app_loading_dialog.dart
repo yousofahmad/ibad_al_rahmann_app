@@ -35,7 +35,7 @@ class AppLoadingDialog {
                   width: 24.w,
                   height: 24.w,
                   child: const CircularProgressIndicator(
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                     strokeWidth: 2.5,
                   ),
                 ),

@@ -208,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _showHijriSystemDialog() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     await showDialog(
       context: context,
@@ -306,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           "الإعدادات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
             fontSize: 22.sp,
           ),
@@ -314,7 +314,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         centerTitle: true,
         backgroundColor: bgColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
       ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
@@ -476,7 +476,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                 ),
               )
             : Switch(
@@ -573,7 +573,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   min: 0,
                   max: 100,
                   divisions: 10,
-                  activeColor: const Color(0xFFD0A871),
+                  activeColor: const Color(0xFFE9CE85),
                   label: "$_customVolume%",
                   onChanged: (val) async {
                     final prefs = CacheHelper.prefs;
@@ -587,7 +587,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
               Icon(
                 Icons.volume_up,
-                color: const Color(0xFFD0A871),
+                color: const Color(0xFFE9CE85),
                 size: 20.sp,
               ),
             ],
@@ -977,7 +977,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: Colors.transparent,
         child: ListTile(
           minTileHeight: 64,
-          leading: Icon(icon, color: const Color(0xFFD0A871), size: 22.sp),
+          leading: Icon(icon, color: const Color(0xFFE9CE85), size: 22.sp),
           title: Text(
             title,
             style: TextStyle(
@@ -997,7 +997,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           trailing: Icon(
             isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             size: 22.sp,
           ),
           onTap: onTap,
@@ -1042,7 +1042,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -1089,7 +1089,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── Email ─────────────────────────────────────────────
                 _contactTile(
                   icon: Icons.email_rounded,
-                  iconColor: const Color(0xFFD0A871),
+                  iconColor: const Color(0xFFE9CE85),
                   title: 'البريد الإلكتروني',
                   subtitle: 'yousefahmedfawzy@gmail.com',
                   textColor: textColor,
@@ -1369,7 +1369,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontFamily: 'Cairo',
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
           ),
         ),
         content: Text(
@@ -1382,7 +1382,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             width: double.infinity,
             child: MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
+                backgroundColor: const Color(0xFFE9CE85),
                 foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -1419,7 +1419,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       child: Material(
         color: Colors.transparent,
         child: ListTile(
-          leading: Icon(icon, color: const Color(0xFFD0A871), size: 20.sp),
+          leading: Icon(icon, color: const Color(0xFFE9CE85), size: 20.sp),
           title: Text(
             title,
             style: TextStyle(
@@ -1548,7 +1548,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   /// row gets a gold check. Gold theme only, no new colors (Rule 9).
   Future<void> _showAzkarFontDialog() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     await showModalBottomSheet(
       context: context,
@@ -1625,7 +1625,7 @@ class _SettingsGroupScreen extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1633,7 +1633,7 @@ class _SettingsGroupScreen extends StatelessWidget {
         centerTitle: true,
         backgroundColor: bgColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
       ),
       body: AnimatedBuilder(
         animation: revision,
@@ -1677,7 +1677,7 @@ class _ExportSelectionBottomSheetState
 
   @override
   Widget build(BuildContext context) {
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
     final isDark = widget.isDark;
     final allSelected = _selected.length == BackupCategory.values.length;
 

@@ -66,14 +66,14 @@ class _QadaListScreenState extends State<QadaListScreen> {
           "سجل القضاء",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
           ),
         ),
         centerTitle: true,
         backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
         elevation: 0,
       ),
       body: Column(
@@ -100,7 +100,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       "رمضان $_currentRamadanYear",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                         fontSize: 14.sp,
                       ),
                     ),
@@ -132,7 +132,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                     color: isDark ? const Color(0xFF000000) : Colors.white,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+                      color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12,
                       width: 1.0.w,
                     ),
                     boxShadow: [
@@ -171,10 +171,10 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       scale: 1.2,
                       child: Checkbox(
                         value: _missedDays[day] ?? false,
-                        activeColor: const Color(0xFFD0A871),
+                        activeColor: const Color(0xFFE9CE85),
                         fillColor: WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.selected)) {
-                            return const Color(0xFFD0A871);
+                            return const Color(0xFFE9CE85);
                           }
                           return Colors.white24;
                         }),

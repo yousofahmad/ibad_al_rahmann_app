@@ -51,23 +51,23 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
             {
               'name': 'فحمي ذهبي',
               'bg': const Color(0xFF141414),
-              'border': const Color(0xFFD0A871),
+              'border': const Color(0xFFE9CE85),
               'text': const Color(0xFFF0ECE1),
-              'accent': const Color(0xFFD0A871),
+              'accent': const Color(0xFFE9CE85),
             },
             {
               'name': 'عاجي فاتح',
               'bg': const Color(0xFFFAF7F2),
-              'border': const Color(0xFFD0A871),
+              'border': const Color(0xFFE9CE85),
               'text': const Color(0xFF2C2523),
               'accent': const Color(0xFF9E7738),
             },
             {
               'name': 'زمردي فاخر',
               'bg': const Color(0xFF0F261F),
-              'border': const Color(0xFFD0A871),
+              'border': const Color(0xFFE9CE85),
               'text': const Color(0xFFE8F3EE),
-              'accent': const Color(0xFFD0A871),
+              'accent': const Color(0xFFE9CE85),
             },
           ];
 
@@ -105,7 +105,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                         ),
                       ),
                       // Theme selector chips
@@ -123,10 +123,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSel
-                                    ? const Color(0xFFD0A871)
+                                    ? const Color(0xFFE9CE85)
                                     : (isDark
                                           ? const Color(
-                                              0xFFD0A871,
+                                              0xFFE9CE85,
                                             ).withValues(alpha: 0.3)
                                           : Colors.black.withValues(
                                               alpha: 0.05,
@@ -134,7 +134,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(
                                   color: isSel
-                                      ? const Color(0xFFD0A871)
+                                      ? const Color(0xFFE9CE85)
                                       : Colors.transparent,
                                 ),
                               ),
@@ -302,7 +302,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             padding: EdgeInsets.symmetric(vertical: 12.h),
-                            side: const BorderSide(color: Color(0xFFD0A871)),
+                            side: const BorderSide(color: Color(0xFFE9CE85)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14.r),
                             ),
@@ -313,12 +313,12 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   height: 16.w,
                                   child: const CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Color(0xFFD0A871),
+                                    color: Color(0xFFE9CE85),
                                   ),
                                 )
                               : const Icon(
                                   Icons.save_alt_rounded,
-                                  color: Color(0xFFD0A871),
+                                  color: Color(0xFFE9CE85),
                                 ),
                           label: Text(
                             "حفظ بالمعرض",
@@ -326,7 +326,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFFD0A871),
+                              color: const Color(0xFFE9CE85),
                             ),
                           ),
                           onPressed: isBusy
@@ -350,7 +350,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       Expanded(
                         child: MetallicButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD0A871),
+                            backgroundColor: const Color(0xFFE9CE85),
                             padding: EdgeInsets.symmetric(vertical: 12.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14.r),
@@ -428,7 +428,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
               fontSize: 17.sp,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
             ),
           ),
           actions: [
@@ -437,7 +437,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               icon: const FaIcon(
                 FontAwesomeIcons.image,
                 size: 18,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
               ),
               onPressed: () => _showImageShareSheet(),
             ),
@@ -446,7 +446,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               icon: const FaIcon(
                 FontAwesomeIcons.copy,
                 size: 18,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
               ),
               onPressed: _copyAll,
             ),
@@ -455,7 +455,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               icon: const FaIcon(
                 FontAwesomeIcons.shareNodes,
                 size: 18,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
               ),
               onPressed: _shareText,
             ),
@@ -469,17 +469,17 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(
-                  color: const Color(0xFFD0A871).withValues(alpha: 0.25),
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.25),
                 ),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.menu_book_rounded,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     size: 16.sp,
                   ),
                   SizedBox(width: 8.w),
@@ -490,7 +490,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
                   ),
@@ -506,7 +506,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 color: cardColor,
                 borderRadius: BorderRadius.circular(12.r),
                 border: Border.all(
-                  color: const Color(0xFFD0A871).withValues(alpha: 0.2),
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -517,7 +517,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       const FaIcon(
                         FontAwesomeIcons.font,
                         size: 15,
-                        color: Color(0xFFD0A871),
+                        color: Color(0xFFE9CE85),
                       ),
                       SizedBox(width: 8.w),
                       Text(
@@ -536,7 +536,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       IconButton(
                         icon: const Icon(
                           Icons.remove_circle_outline,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                         ),
                         onPressed: () {
                           if (_fontSize > 16) {
@@ -549,14 +549,14 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                           fontSize: 14.sp,
                         ),
                       ),
                       IconButton(
                         icon: const Icon(
                           Icons.add_circle_outline,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                         ),
                         onPressed: () {
                           if (_fontSize < 32) {
@@ -587,7 +587,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       color: cardColor,
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
-                        color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                       ),
                       boxShadow: isDark
                           ? []
@@ -611,11 +611,11 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               margin: EdgeInsets.only(top: 4.h, left: 12.w),
                               decoration: BoxDecoration(
                                 color: const Color(
-                                  0xFFD0A871,
+                                  0xFFE9CE85,
                                 ).withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: const Color(0xFFD0A871),
+                                  color: const Color(0xFFE9CE85),
                                   width: 1,
                                 ),
                               ),
@@ -626,7 +626,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFD0A871),
+                                  color: const Color(0xFFE9CE85),
                                 ),
                               ),
                             ),
@@ -669,7 +669,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               icon: const FaIcon(
                                 FontAwesomeIcons.image,
                                 size: 14,
-                                color: Color(0xFFD0A871),
+                                color: Color(0xFFE9CE85),
                               ),
                               tooltip: "مشاركة هذا الدعاء كصورة",
                               onPressed: () =>

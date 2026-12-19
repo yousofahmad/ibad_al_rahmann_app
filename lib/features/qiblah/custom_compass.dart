@@ -45,7 +45,7 @@ class CompassCustomPainter extends CustomPainter {
 
     Paint goldNeedleBrush = Paint()
       ..color =
-          const Color(0xFFD0A871) // Gold
+          const Color(0xFFE9CE85) // Gold
       ..style = PaintingStyle.fill
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 8;

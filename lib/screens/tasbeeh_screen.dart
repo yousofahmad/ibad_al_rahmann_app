@@ -181,7 +181,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     final Color containerColor = isDark
         ? const Color(0xFF000000).withValues(alpha: 0.85)
         : Colors.white.withValues(alpha: 0.9);
-    const Color borderColor = Color(0xFFD0A871);
+    const Color borderColor = Color(0xFFE9CE85);
     final Color scaffoldBgColor = isDark
         ? Colors.black
         : const Color(0xFFF5F5F5);

@@ -180,7 +180,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           prefs.setBool(notificationKey, true);
           NotificationService.showImmediateNotification(
             title: 'تأكيد التاريخ الهجري',
-            body: 'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
+            body:
+                'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
             payload: 'hijri_confirmation',
           );
         }
@@ -313,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             dateText,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
               fontSize: 11.sp,
               fontFamily: AppConsts.cairo,
             ),
@@ -329,7 +330,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                       blurRadius: 20.r,
                       spreadRadius: 5.r,
                     ),
@@ -341,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 height: 230.w,
                 child: PrayerRingWidget(
                   percent: _progressValue,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                 ),
               ),
               Padding(
@@ -383,7 +384,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Text(
                         AppFormatters.toArabicDigits(countdownStr),
                         style: TextStyle(
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                           fontSize: 28.sp,
                           fontWeight: FontWeight.bold,
                           fontFamily: AppConsts.expoArabic,
@@ -448,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     fit: BoxFit.contain,
                   )
           else
-            Icon(icon, size: 40.w, color: const Color(0xFFD0A871)),
+            Icon(icon, size: 40.w, color: const Color(0xFFE9CE85)),
           if (!hideTitle) ...[
             SizedBox(height: 12.h),
             Transform.translate(
@@ -458,9 +459,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 shaderCallback: (bounds) =>
                     const LinearGradient(
                       colors: [
-                        Color(0xFFF2D69D),
-                        Color(0xFFD0A871),
-                        Color(0xFFB88A4A),
+                        Color(0xFFF7E2A4),
+                        Color(0xFFE9CE85),
+                        Color(0xFFC9A84C),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -471,7 +472,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
                     fontFamily: 'Cairo',
@@ -713,7 +714,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     VoidCallback onTap, {
     bool isDelayed = true,
   }) {
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
     final themeColor = isDelayed ? Colors.redAccent : goldColor;
     final bgColor = isDelayed
         ? Colors.red.withValues(alpha: 0.15)
@@ -879,9 +880,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     "الأذكار",
                     FontAwesomeIcons.handsPraying.data,
                     const MuslimAzkarScreen(),
-                    imagePath: Theme.of(context).brightness == Brightness.dark
-                        ? AppImages.sectionsAzkarDark
-                        : AppImages.sectionsAzkarLight,
+                    // Approved fortress-gate + tasbih hub image
+                    // (Yousef 2026-12-19), not the old crescent.
+                    imagePath: AppImages.goldHubAzkar,
+                    customIconSize: 72.w,
                   ),
                   _buildGridItem(
                     "حاسب نفسك",

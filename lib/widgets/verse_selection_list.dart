@@ -135,8 +135,8 @@ class _EightPointedStar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Golden color regardless of selection state - Strictly 0xFFD0A871
-    const starColor = Color(0xFFD0A871);
+    // Golden color regardless of selection state - Strictly 0xFFE9CE85
+    const starColor = Color(0xFFE9CE85);
     const textColor = Colors.white;
 
     return SizedBox(

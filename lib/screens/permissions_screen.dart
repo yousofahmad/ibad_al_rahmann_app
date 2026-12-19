@@ -61,7 +61,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
               fontSize: 18.sp,
             ),
             textDirection: TextDirection.rtl,
@@ -83,7 +83,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'استمرار',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -138,7 +138,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'الإعدادات',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -179,13 +179,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               Container(
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.security_rounded,
                   size: 60.sp,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                 ),
               ),
               SizedBox(height: 20.h),
@@ -225,7 +225,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // ── Card 2: Exact Alarm ──
               _PermissionCard(
                 icon: Icons.alarm_on_rounded,
-                iconColor: const Color(0xFFD0A871),
+                iconColor: const Color(0xFFE9CE85),
                 title: 'دقة مواعيد الأذان',
                 subtitle:
                     'يضمن وصول الأذان في وقته الدقيق حتى في وضع توفير الطاقة',
@@ -254,7 +254,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD0A871),
+                    backgroundColor: const Color(0xFFE9CE85),
                     disabledBackgroundColor: Colors.grey.shade200,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),

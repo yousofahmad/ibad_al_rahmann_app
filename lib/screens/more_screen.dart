@@ -76,7 +76,7 @@ class _MoreScreenState extends State<MoreScreen> {
           "المزيد",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFD0A871), // Keep Gold Title
+            color: Color(0xFFE9CE85), // Keep Gold Title
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -409,7 +409,7 @@ class _MoreScreenState extends State<MoreScreen> {
               fontSize: 14.sp,
               fontFamily: 'Cairo',
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
             ),
           ),
           SizedBox(height: 5.h),
@@ -447,7 +447,7 @@ class _MoreScreenState extends State<MoreScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = Theme.of(context).colorScheme.surface;
     final borderColor = isDark
-        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
         : Colors.grey.withAlpha(50);
     final textColor = Theme.of(context).colorScheme.onSurface;
     final double size = imageSize ?? 30.w;
@@ -553,7 +553,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _showAccuracyDialog(BuildContext context) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     final ps = PrayerService();
     final prefs = CacheHelper.prefs;
 
@@ -728,7 +728,7 @@ class _MoreScreenState extends State<MoreScreen> {
             : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(10.r),
         border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -739,7 +739,7 @@ class _MoreScreenState extends State<MoreScreen> {
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 12.sp,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -796,7 +796,7 @@ class _GatheredScreen extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -804,7 +804,7 @@ class _GatheredScreen extends StatelessWidget {
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
       ),
       body: AnimatedBuilder(
         animation: revision,
@@ -1045,7 +1045,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             color: isDark ? Colors.black : Colors.grey[100],
             borderRadius: BorderRadius.circular(12.r),
             border: Border.all(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
             ),
           ),
           child: DropdownButtonHideUnderline(
@@ -1058,7 +1058,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
               isExpanded: true,
               icon: const Icon(
                 Icons.keyboard_arrow_down,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
               ),
               dropdownColor: isDark ? Colors.black : Colors.white,
               items: [
@@ -1127,7 +1127,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFD0A871)),
+                side: const BorderSide(color: Color(0xFFE9CE85)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
@@ -1135,7 +1135,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
               ),
               icon: const Icon(
                 Icons.file_upload_outlined,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
                 size: 18,
               ),
               label: Text(
@@ -1145,7 +1145,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1162,11 +1162,11 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _playingSound == previewKey
                         ? Colors.red
-                        : const Color(0xFFD0A871),
+                        : const Color(0xFFE9CE85),
                     side: BorderSide(
                       color: _playingSound == previewKey
                           ? Colors.red
-                          : const Color(0xFFD0A871),
+                          : const Color(0xFFE9CE85),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10.r),
@@ -1204,7 +1204,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
-            primary: Color(0xFFD0A871),
+            primary: Color(0xFFE9CE85),
             onPrimary: Colors.white,
             onSurface: Colors.black,
           ),
@@ -1272,7 +1272,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             Container(
               padding: EdgeInsets.symmetric(vertical: 16.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
               ),
               child: const Center(
@@ -1282,7 +1282,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                     fontFamily: AppConsts.expoArabic,
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                   ),
                 ),
               ),
@@ -1368,7 +1368,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderSide: const BorderSide(
-                              color: Color(0xFFD0A871),
+                              color: Color(0xFFE9CE85),
                             ),
                             borderRadius: BorderRadius.circular(12.r),
                           ),
@@ -1490,9 +1490,9 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 min: 0.1,
                                 max: 1.0,
                                 divisions: 9,
-                                activeColor: const Color(0xFFD0A871),
+                                activeColor: const Color(0xFFE9CE85),
                                 inactiveColor: const Color(
-                                  0xFFD0A871,
+                                  0xFFE9CE85,
                                 ).withValues(alpha: 0.2),
                                 onChanged: (val) =>
                                     setState(() => _unlockVolume = val),
@@ -1500,7 +1500,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                             ),
                             const Icon(
                               Icons.volume_up,
-                              color: Color(0xFFD0A871),
+                              color: Color(0xFFE9CE85),
                               size: 20,
                             ),
                             SizedBox(width: 6.w),
@@ -1511,7 +1511,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 style: TextStyle(
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 12.sp,
-                                  color: const Color(0xFFD0A871),
+                                  color: const Color(0xFFE9CE85),
                                   fontWeight: FontWeight.bold,
                                 ),
                                 textAlign: TextAlign.right,
@@ -1567,7 +1567,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                     flex: 2,
                     child: MetallicButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD0A871),
+                        backgroundColor: const Color(0xFFE9CE85),
                         foregroundColor: MetallicGold.onGold,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),

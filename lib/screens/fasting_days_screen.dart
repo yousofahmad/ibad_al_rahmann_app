@@ -114,7 +114,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     double selectedQuality = 1.0; // الافتراضي 1080p مناسب تماماً للواتساب
 
     final qualities = [
@@ -427,7 +427,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   void _showIntentionsDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     showDialog(
       context: context,
@@ -552,7 +552,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   void _showCustomizationSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     showModalBottomSheet(
       context: context,
@@ -975,7 +975,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFFD0A871)),
+            icon: const Icon(Icons.tune_rounded, color: Color(0xFFE9CE85)),
             tooltip: 'تخصيص التصميم والألوان',
             onPressed: _showCustomizationSheet,
           ),
@@ -1027,7 +1027,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             Container(
               color: Colors.black54,
               child: const Center(
-                child: CircularProgressIndicator(color: Color(0xFFD0A871)),
+                child: CircularProgressIndicator(color: Color(0xFFE9CE85)),
               ),
             ),
         ],
@@ -1036,7 +1036,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildTopControlBar(bool isDark) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     final allSelected =
         _fastingDays.isNotEmpty &&
         _selectedForShare.length == _fastingDays.length;
@@ -1167,7 +1167,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildBottomExportBar(bool isDark) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     final count = _selectedForShare.length;
 
     return Container(
@@ -1408,7 +1408,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('تم', style: TextStyle(color: Color(0xFFD0A871))),
+            child: const Text('تم', style: TextStyle(color: Color(0xFFE9CE85))),
           ),
         ],
       ),
@@ -1439,7 +1439,7 @@ class _FastingShareDesign extends StatelessWidget {
   Widget build(BuildContext context) {
     const double width = 1080;
     final isDarkBg = backgroundColor.computeLuminance() < 0.5;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     final textColor = isDarkBg
         ? Colors.white.withValues(alpha: 0.95)
@@ -1799,7 +1799,7 @@ class _FastingShareDesign extends StatelessWidget {
     required Color dateColor,
     required bool isDarkBg,
   }) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     final dateFormat = DateFormat('EEEE, d MMMM yyyy', 'ar');
 
     return Container(

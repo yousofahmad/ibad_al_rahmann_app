@@ -147,7 +147,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 children: [
                   TabBar(
                     indicatorColor: const Color(0xFFE9CE85),
-                    labelColor: const Color(0xFFD0A871),
+                    labelColor: const Color(0xFFE9CE85),
                     unselectedLabelColor: isDark
                         ? Colors.white38
                         : Colors.black45,
@@ -233,7 +233,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             },
             icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD0A871),
+              backgroundColor: const Color(0xFFE9CE85),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -333,7 +333,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
+                backgroundColor: const Color(0xFFE9CE85),
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -495,7 +495,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     String? zakatFormatted;
     if (_zakatDate != null) {
@@ -809,7 +809,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
         borderRadius: BorderRadius.circular(15.r),
         side: BorderSide(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.black12,
         ),
       ),

@@ -93,7 +93,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
             const Icon(
               Icons.calendar_today_rounded,
               size: 64,
-              color: Color(0xFFD0A871),
+              color: Color(0xFFE9CE85),
             ),
             const SizedBox(height: 24),
             Text(
@@ -102,7 +102,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 fontSize: 16,
                 fontFamily: AppConsts.cairo,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
               ),
               textAlign: TextAlign.center,
             ),
@@ -146,7 +146,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.all(16),
-                  backgroundColor: const Color(0xFFD0A871),
+                  backgroundColor: const Color(0xFFE9CE85),
                   foregroundColor: MetallicGold.onGold,
                 ),
               ),
@@ -235,7 +235,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.add_circle_outline),
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     iconSize: 32,
                   ),
                   const SizedBox(width: 16),
@@ -247,7 +247,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                           fontSize: 18,
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -275,7 +275,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.remove_circle_outline),
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     iconSize: 32,
                   ),
                 ],

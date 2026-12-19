@@ -90,7 +90,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final containerColor = isDark ? const Color(0xFF000000) : Colors.white;
-    final borderColor = isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12;
+    final borderColor = isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12;
     final textColor = isDark ? Colors.white : Colors.black87;
 
     return Container(
@@ -115,7 +115,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.grey[300],
+                    color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.grey[300],
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -130,7 +130,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                     widget.prayer.name,
                     style: const TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: Color(0xFFD0A871),
+                      color: Color(0xFFE9CE85),
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
@@ -157,7 +157,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                     color: containerColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.2),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
                     ),
                     boxShadow: isDark
                         ? null
@@ -218,7 +218,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(
                           Icons.notifications_active,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                         ),
                         title: Text(
                           "تنبيه الأذان",
@@ -278,14 +278,14 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   },
                   icon: const Icon(
                     Icons.tune,
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                     size: 18,
                   ),
                   label: const Text(
                     "للضبط الكامل (الوقت والنغمة والإقامة) — من شاشة التنبيهات",
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: Color(0xFFD0A871),
+                      color: Color(0xFFE9CE85),
                       fontSize: 12,
                     ),
                   ),
@@ -296,7 +296,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
               MetallicButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFD0A871),
+                  backgroundColor: const Color(0xFFE9CE85),
                   foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -340,8 +340,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
             borderRadius: BorderRadius.circular(15),
             border: Border.all(
               color: isFuture
-                  ? const Color(0xFFD0A871)
-                  : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
+                  ? const Color(0xFFE9CE85)
+                  : (isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12),
             ),
           ),
           child: Column(
@@ -375,7 +375,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: isFuture
-                      ? const Color(0xFFD0A871)
+                      ? const Color(0xFFE9CE85)
                       : (isDark ? Colors.white : Colors.black),
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -391,7 +391,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   /// Compact 3-icon mode selector: 🔔 sound | 🔕 silent | ✖ none
   Widget _buildModeSelector(String current, ValueChanged<String> onChanged) {
     final modes = [
-      ('sound', Icons.volume_up, const Color(0xFFD0A871)),
+      ('sound', Icons.volume_up, const Color(0xFFE9CE85)),
       ('silent_notif', Icons.notifications_outlined, Colors.blueGrey),
       ('none', Icons.block_outlined, Colors.red),
     ];

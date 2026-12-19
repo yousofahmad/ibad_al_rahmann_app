@@ -144,7 +144,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -175,7 +175,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                       hintTextDirection: TextDirection.rtl,
                       prefixIcon: const Icon(
                         Icons.search,
-                        color: Color(0xFFD0A871),
+                        color: Color(0xFFE9CE85),
                       ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
@@ -192,19 +192,19 @@ class _NawawiScreenState extends State<NawawiScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
-                        borderSide: const BorderSide(color: Color(0xFFD0A871)),
+                        borderSide: const BorderSide(color: Color(0xFFE9CE85)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: const BorderSide(
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: BorderSide(
-                          color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+                          color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -251,7 +251,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                 borderRadius: BorderRadius.circular(15.r),
                                 side: BorderSide(
                                   color: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.3),
                                   width: 1.w,
                                 ),
@@ -267,7 +267,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                 TextStyle(
                                                   backgroundColor: isDark
                                                       ? const Color(
-                                                          0xFFB88A4A,
+                                                          0xFFC9A84C,
                                                         ).withValues(
                                                           alpha: 0.45,
                                                         )
@@ -325,7 +325,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                       TextStyle(
                                                         backgroundColor: isDark
                                                             ? const Color(
-                                                                0xFFB88A4A,
+                                                                0xFFC9A84C,
                                                               ).withValues(
                                                                 alpha: 0.45,
                                                               )
@@ -366,12 +366,12 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                     : null,
                                 leading: CircleAvatar(
                                   backgroundColor: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.1),
                                   child: Text(
                                     '${_allHadiths.indexOf(hadith) + 1}',
                                     style: const TextStyle(
-                                      color: Color(0xFFD0A871),
+                                      color: Color(0xFFE9CE85),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -494,7 +494,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -511,7 +511,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                 color: cardColor,
                 borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                   width: 1.5.w,
                 ),
                 boxShadow: [
@@ -554,7 +554,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                         vertical: 5.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(15.r),
                       ),
                       child: Row(
@@ -564,7 +564,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                             "نسخ الحديث",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: const Color(0xFFD0A871),
+                              color: const Color(0xFFE9CE85),
                               fontWeight: FontWeight.bold,
                               fontSize: 12.sp,
                             ),
@@ -573,7 +573,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                           Icon(
                             Icons.copy,
                             size: 16.w,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ],
                       ),
@@ -593,7 +593,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                   color: descBgColor,
                   borderRadius: BorderRadius.circular(15.r),
                   border: Border.all(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.2),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
                   ),
                 ),
                 child: Column(
@@ -604,10 +604,10 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
-                    const Divider(color: Color(0xFFD0A871), thickness: 0.5),
+                    const Divider(color: Color(0xFFE9CE85), thickness: 0.5),
                     SizedBox(height: 5.h),
                     Text(
                       widget.description,

@@ -62,7 +62,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     if (_isLoading) {
       return ListView.builder(
@@ -90,7 +90,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                 hintStyle: const TextStyle(fontFamily: AppConsts.expoArabic),
                 prefixIcon: const Icon(Icons.search, color: goldColor),
                 filled: true,
-                fillColor: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.white,
+                fillColor: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   borderSide: BorderSide.none,
@@ -114,7 +114,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   side: BorderSide(
-                    color: isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12,
+                    color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12,
                   ),
                 ),
                 child: ExpansionTile(

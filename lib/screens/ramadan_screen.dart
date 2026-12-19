@@ -17,7 +17,7 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
-const _gold = Color(0xFFD0A871);
+const _gold = Color(0xFFE9CE85);
 
 class RamadanScreen extends StatefulWidget {
   const RamadanScreen({super.key});
@@ -330,7 +330,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               child: Container(
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFD0A871), Color(0xFFB88E50)],
+                    colors: [Color(0xFFE9CE85), Color(0xFFC9A84C)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),

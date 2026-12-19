@@ -98,7 +98,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final bgColor = isDark ? Colors.black : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: bgColor,

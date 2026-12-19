@@ -11,7 +11,7 @@ import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
-const _gold = Color(0xFFD0A871);
+const _gold = Color(0xFFE9CE85);
 
 class AlarmsScreen extends StatefulWidget {
   const AlarmsScreen({super.key});
@@ -152,7 +152,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
           ),
           textDirection: TextDirection.rtl,
         ),
@@ -187,7 +187,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               "تفعيل",
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1148,7 +1148,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           Icons.volume_up,
           'sound',
           current,
-          const Color(0xFFD0A871),
+          const Color(0xFFE9CE85),
           onChanged,
         ),
         _modeBtn(
@@ -1217,7 +1217,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
@@ -1272,7 +1272,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark
@@ -1345,7 +1345,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark

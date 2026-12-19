@@ -28,7 +28,7 @@ class WirdListScreen extends StatelessWidget {
         title: Text(
           showPrevious ? "الأوراد السابقة" : "الأوراد القادمة",
           style: const TextStyle(
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
           ),
@@ -36,7 +36,7 @@ class WirdListScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
       ),
       body: ValueListenableBuilder(
         valueListenable: Hive.box('appDataBox').listenable(),
@@ -100,7 +100,7 @@ class WirdListScreen extends StatelessWidget {
                             border: Border.all(
                               color: wird.isCompleted
                                   ? Colors.green.withValues(alpha: 0.5)
-                                  : (isDark ? const Color(0xFFD0A871).withValues(alpha: 0.3) : Colors.black12),
+                                  : (isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12),
                               width: wird.isCompleted ? 2 : 1,
                             ),
                             boxShadow: isDark
@@ -125,7 +125,7 @@ class WirdListScreen extends StatelessWidget {
                                   Text(
                                     "الورد ${wird.wirdIndex + 1}",
                                     style: const TextStyle(
-                                      color: Color(0xFFD0A871),
+                                      color: Color(0xFFE9CE85),
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -184,14 +184,14 @@ class WirdListScreen extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   "صفحة ${wird.startPage} إلى ${wird.endPage}",
                                   style: const TextStyle(
-                                    color: Color(0xFFD0A871),
+                                    color: Color(0xFFE9CE85),
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                   ),

@@ -29,7 +29,7 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
             height: 75,
             decoration: BoxDecoration(
               color: isMorning()
-                  ? const Color(0xFFD0A871)
+                  ? const Color(0xFFE9CE85)
                   : const Color(0xFF2C3E50),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),

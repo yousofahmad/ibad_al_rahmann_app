@@ -49,14 +49,14 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
           "المواقع والمدن",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _addCityPlaceholder,
@@ -74,7 +74,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
           Icon(
             Icons.location_on_outlined,
             size: 80.w,
-            color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+            color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
           ),
           SizedBox(height: 16.h),
           Text(
@@ -119,13 +119,13 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               color: const Color(0xFF000000),
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: isActive ? const Color(0xFFD0A871) : Colors.white10,
+                color: isActive ? const Color(0xFFE9CE85) : Colors.white10,
                 width: isActive ? 1.5 : 1,
               ),
               boxShadow: isActive
                   ? [
                       BoxShadow(
-                        color: const Color(0xFFD0A871).withValues(alpha: 0.2),
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
                         blurRadius: 10,
                         spreadRadius: 1,
                       ),
@@ -137,7 +137,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                 // Active Indicator Icon
                 Icon(
                   isActive ? Icons.check_circle : Icons.radio_button_unchecked,
-                  color: isActive ? const Color(0xFFD0A871) : Colors.grey,
+                  color: isActive ? const Color(0xFFE9CE85) : Colors.grey,
                 ),
                 SizedBox(width: 16.w),
 
@@ -169,7 +169,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
 
                 // Edit Button
                 IconButton(
-                  icon: const Icon(Icons.settings, color: Color(0xFFD0A871)),
+                  icon: const Icon(Icons.settings, color: Color(0xFFE9CE85)),
                   onPressed: () async {
                     await Navigator.push(
                       context,

@@ -92,10 +92,10 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
       appBar: AppBar(
         title: const Text(
           "سجل الصيام",
-          style: TextStyle(color: Color(0xFFD0A871), fontFamily: 'Cairo'),
+          style: TextStyle(color: Color(0xFFE9CE85), fontFamily: 'Cairo'),
         ),
         backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
         actions: [
           IconButton(
             icon: const Icon(Icons.save_outlined),
@@ -152,7 +152,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           _focusedDay.month + _focusedDay.year * 12,
                         ),
                         style: TextStyle(
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                           fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                         ),
@@ -227,7 +227,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: isFasted
-                                ? const Color(0xFFD0A871)
+                                ? const Color(0xFFE9CE85)
                                 : (isFuture
                                       ? Colors.black
                                       : const Color(0xFF000000)),
@@ -236,7 +236,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                               color: isFasted
                                   ? Colors.transparent
                                   : const Color(
-                                      0xFFD0A871,
+                                      0xFFE9CE85,
                                     ).withValues(alpha: 0.3),
                             ),
                           ),
@@ -269,7 +269,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         width: 16.w,
                         height: 16.h,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           shape: BoxShape.circle,
                         ),
                       ),

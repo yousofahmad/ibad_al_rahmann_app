@@ -149,7 +149,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
+                backgroundColor: const Color(0xFFE9CE85),
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -288,7 +288,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
         title: const Text(
           "تفاصيل الختمة",
           style: TextStyle(
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
           ),
@@ -296,7 +296,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
         actions: [
           BlocBuilder<KhatmaCubit, KhatmaState>(
             builder: (context, state) {

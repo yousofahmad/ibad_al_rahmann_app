@@ -451,7 +451,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFD0A871);
+    const primaryColor = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: isDark
@@ -682,7 +682,7 @@ class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFD0A871);
+    const primaryColor = Color(0xFFE9CE85);
     return Container(
       color: isDark
           ? const Color(0xFF000000)

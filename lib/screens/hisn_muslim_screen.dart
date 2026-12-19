@@ -156,7 +156,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -193,7 +193,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                       hintTextDirection: TextDirection.rtl,
                       prefixIcon: const Icon(
                         Icons.search,
-                        color: Color(0xFFD0A871),
+                        color: Color(0xFFE9CE85),
                       ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
@@ -210,19 +210,19 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
-                        borderSide: const BorderSide(color: Color(0xFFD0A871)),
+                        borderSide: const BorderSide(color: Color(0xFFE9CE85)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: const BorderSide(
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: BorderSide(
-                          color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+                          color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -269,7 +269,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                 borderRadius: BorderRadius.circular(15.r),
                                 side: BorderSide(
                                   color: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.3),
                                   width: 1.w,
                                 ),
@@ -285,7 +285,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                 TextStyle(
                                                   backgroundColor: isDark
                                                       ? const Color(
-                                                          0xFFB88A4A,
+                                                          0xFFC9A84C,
                                                         ).withValues(
                                                           alpha: 0.45,
                                                         )
@@ -356,7 +356,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                   TextStyle(
                                                     backgroundColor: isDark
                                                         ? const Color(
-                                                            0xFFB88A4A,
+                                                            0xFFC9A84C,
                                                           ).withValues(
                                                             alpha: 0.45,
                                                           )
@@ -398,7 +398,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                     : null,
                                 leading: CircleAvatar(
                                   backgroundColor: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.1),
                                   // Raddid #8: print-edition chapter number in
                                   // Arabic numerals; المقدمة is unnumbered.
@@ -407,13 +407,13 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                           (chapter['number'] as int)
                                               .toArabicNums,
                                           style: const TextStyle(
-                                            color: Color(0xFFD0A871),
+                                            color: Color(0xFFE9CE85),
                                             fontWeight: FontWeight.bold,
                                           ),
                                         )
                                       : const Icon(
                                           Icons.menu_book,
-                                          color: Color(0xFFD0A871),
+                                          color: Color(0xFFE9CE85),
                                           size: 20,
                                         ),
                                 ),
@@ -522,7 +522,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFD0A871), width: 1.5.w),
+        border: Border.all(color: const Color(0xFFE9CE85), width: 1.5.w),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -541,7 +541,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 15.sp,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
             ),
           ),
         ],
@@ -570,7 +570,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             color: bgColor,
             borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
             border: Border.all(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
               width: 1,
             ),
           ),
@@ -583,7 +583,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 width: 40.w,
                 height: 4.h,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
@@ -595,7 +595,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   children: [
                     Icon(
                       Icons.auto_stories_rounded,
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                       size: 22.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -605,14 +605,14 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
                         fontSize: 18.sp,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
                   ],
                 ),
               ),
               Divider(
-                color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+                color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
                 height: 1,
               ),
               // Scrollable content
@@ -644,9 +644,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   child: TextButton(
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(
-                        0xFFD0A871,
+                        0xFFE9CE85,
                       ).withValues(alpha: 0.1),
-                      foregroundColor: const Color(0xFFD0A871),
+                      foregroundColor: const Color(0xFFE9CE85),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15.r),
                       ),
@@ -659,7 +659,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
                   ),
@@ -681,7 +681,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
             fontSize: 13.sp,
           ),
@@ -753,7 +753,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -780,7 +780,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: const Color(0xFFD0A871), width: 1.5.w),
+              border: Border.all(color: const Color(0xFFE9CE85), width: 1.5.w),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
@@ -808,7 +808,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
 
                 if (currentFootnote.isNotEmpty) ...[
                   Divider(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                     height: 30.h,
                   ),
                   Container(
@@ -848,7 +848,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                       vertical: 5.h,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(15.r),
                     ),
                     child: Row(
@@ -858,7 +858,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                           "نسخ",
                           style: TextStyle(
                             fontFamily: AppConsts.expoArabic,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                             fontWeight: FontWeight.bold,
                             fontSize: 12.sp,
                           ),
@@ -867,7 +867,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         Icon(
                           Icons.copy,
                           size: 16.sp,
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                         ),
                       ],
                     ),

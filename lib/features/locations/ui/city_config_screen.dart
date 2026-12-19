@@ -46,14 +46,14 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
           widget.city.name,
           style: const TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFD0A871)),
+        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
         actions: [IconButton(icon: const Icon(Icons.check), onPressed: _save)],
       ),
       body: ListView(
@@ -209,7 +209,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
               IconButton(
                 icon: const Icon(
                   Icons.remove_circle_outline,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                 ),
                 onPressed: () => setState(() {
                   _offsets[prayerKey] = val - 1;
@@ -231,7 +231,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
               IconButton(
                 icon: const Icon(
                   Icons.add_circle_outline,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                 ),
                 onPressed: () => setState(() {
                   _offsets[prayerKey] = val + 1;

@@ -162,7 +162,7 @@ class AppThemes {
     useMaterial3: true,
     brightness: Brightness.light,
     scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: const Color(0xFFD0A871),
+    primaryColor: const Color(0xFFE9CE85),
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFFF8F9FA),
       scrolledUnderElevation: 0,
@@ -174,7 +174,7 @@ class AppThemes {
       ),
     ),
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFFD0A871),
+      seedColor: const Color(0xFFE9CE85),
       brightness: Brightness.light,
       onPrimary: Colors.white,
       onSecondary: Colors.black,
@@ -285,7 +285,7 @@ class AppThemes {
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: Colors.black,
-    primaryColor: const Color(0xFFD0A871),
+    primaryColor: const Color(0xFFE9CE85),
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.black,
       scrolledUnderElevation: 0,
@@ -301,7 +301,7 @@ class AppThemes {
     // and warm-black tonal fills (#171006 containers), never grey
     // or tan fills.
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFFD0A871),
+      seedColor: const Color(0xFFE9CE85),
       brightness: Brightness.dark,
       surface: Colors.black,
       surfaceDim: Colors.black,

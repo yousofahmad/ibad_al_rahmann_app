@@ -121,7 +121,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
+                backgroundColor: const Color(0xFFE9CE85),
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -267,7 +267,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           title: const Text(
             "الورد اليومي",
             style: TextStyle(
-              color: Color(0xFFD0A871),
+              color: Color(0xFFE9CE85),
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
             ),
@@ -281,7 +281,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               tooltip: 'إحصائيات وسجل الختمات',
               icon: const FaIcon(
                 FontAwesomeIcons.chartPie,
-                color: Color(0xFFD0A871),
+                color: Color(0xFFE9CE85),
                 size: 18,
               ),
               onPressed: () {
@@ -302,7 +302,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         tooltip: 'تعديل تاريخ بدء الختمة',
                         icon: const FaIcon(
                           FontAwesomeIcons.calendarDay,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           size: 18,
                         ),
                         onPressed: () => _showStartDatePickerDialog(
@@ -316,7 +316,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         tooltip: 'تعديل وقت التنبيه',
                         icon: const FaIcon(
                           FontAwesomeIcons.clock,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           size: 18,
                         ),
                         onPressed: () {
@@ -501,7 +501,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                color: const Color(0xFFD0A871).withValues(alpha: 0.6),
+                color: const Color(0xFFE9CE85).withValues(alpha: 0.6),
                 width: 1.2,
               ),
             ),
@@ -509,7 +509,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               children: [
                 const FaIcon(
                   FontAwesomeIcons.bookOpenReader,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                   size: 26,
                 ),
                 SizedBox(width: 14.w),
@@ -540,7 +540,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 ),
                 const Icon(
                   Icons.arrow_forward_ios,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                   size: 16,
                 ),
               ],
@@ -559,7 +559,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           const FaIcon(
             FontAwesomeIcons.bookOpenReader,
             size: 80,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
           ),
           const SizedBox(height: 20),
           Text(
@@ -573,7 +573,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           const SizedBox(height: 30),
           MetallicButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD0A871),
+              backgroundColor: const Color(0xFFE9CE85),
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
@@ -604,7 +604,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 padding: const EdgeInsets.only(top: 16),
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFD0A871)),
+                    side: const BorderSide(color: Color(0xFFE9CE85)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 10,
@@ -616,14 +616,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                   icon: const FaIcon(
                     FontAwesomeIcons.trophy,
                     size: 15,
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                   ),
                   label: Text(
                     "عرض إحصائيات وسجل الختمات ($completedCount)",
                     style: const TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFD0A871),
+                      color: Color(0xFFE9CE85),
                     ),
                   ),
                   onPressed: () {
@@ -675,7 +675,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             ? Colors.red.withValues(alpha: 0.5)
             : isAhead
             ? Colors.green.withValues(alpha: 0.5)
-            : const Color(0xFFD0A871).withValues(alpha: 0.5);
+            : const Color(0xFFE9CE85).withValues(alpha: 0.5);
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -723,7 +723,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                         ? Colors.redAccent
                                         : isAhead
                                         ? Colors.green
-                                        : const Color(0xFFD0A871))
+                                        : const Color(0xFFE9CE85))
                                     .withValues(alpha: isDark ? 0.15 : 0.1),
                           ),
                         ),
@@ -743,7 +743,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                       ? khatma.name
                                       : "الختمة ${index + 1}",
                                   style: const TextStyle(
-                                    color: Color(0xFFD0A871),
+                                    color: Color(0xFFE9CE85),
                                     fontSize: 18,
                                     fontFamily: AppConsts.expoArabic,
                                     fontWeight: FontWeight.bold,
@@ -798,17 +798,17 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: const Color(
-                                      0xFFD0A871,
+                                      0xFFE9CE85,
                                     ).withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: const Color(0xFFD0A871),
+                                      color: const Color(0xFFE9CE85),
                                     ),
                                   ),
                                   child: const Text(
                                     "منتظم (عادي)",
                                     style: TextStyle(
-                                      color: Color(0xFFD0A871),
+                                      color: Color(0xFFE9CE85),
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       fontFamily: AppConsts.cairo,
@@ -837,7 +837,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                       ? Colors.redAccent
                                       : isAhead
                                       ? Colors.green
-                                      : const Color(0xFFD0A871),
+                                      : const Color(0xFFE9CE85),
                                 ),
                               ),
                             ],

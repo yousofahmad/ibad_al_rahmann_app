@@ -26,7 +26,7 @@ class TopBar extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFD0A871), Color(0xFFB88E50)],
+            colors: [Color(0xFFE9CE85), Color(0xFFC9A84C)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),

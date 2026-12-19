@@ -5,7 +5,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
-const _gold = Color(0xFFD0A871);
+const _gold = Color(0xFFE9CE85);
 
 /// Custom reminders screen — Raddid comparison item #6.
 ///
@@ -450,7 +450,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.grey.withAlpha(40),
         ),
         boxShadow: isDark

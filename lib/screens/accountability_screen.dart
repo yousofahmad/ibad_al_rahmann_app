@@ -493,7 +493,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
           data: isDark
               ? ThemeData.dark().copyWith(
                   colorScheme: const ColorScheme.dark(
-                    primary: Color(0xFFD0A871),
+                    primary: Color(0xFFE9CE85),
                     onPrimary: Colors.black,
                     surface: Color(0xFF000000),
                     onSurface: Colors.white,
@@ -501,7 +501,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 )
               : ThemeData.light().copyWith(
                   colorScheme: const ColorScheme.light(
-                    primary: Color(0xFFD0A871),
+                    primary: Color(0xFFE9CE85),
                     onPrimary: Colors.white,
                     surface: Colors.black,
                   ),
@@ -538,7 +538,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                   ),
                 ),
                 content: Column(
@@ -552,11 +552,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     ),
                     _buildStatRow("الأذكار", data['azkar'] ?? 0, textColor),
                     _buildStatRow("الطاعات", data['deeds'] ?? 0, textColor),
-                    const Divider(color: Color(0xFFD0A871)),
+                    const Divider(color: Color(0xFFE9CE85)),
                     _buildStatRow(
                       "المجموع الكلي",
                       data['total'] ?? 0,
-                      const Color(0xFFD0A871),
+                      const Color(0xFFE9CE85),
                       isTotal: true,
                     ),
                   ],
@@ -571,7 +571,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                         ),
                       ),
                     ),
@@ -654,7 +654,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               color: cardColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
               border: Border.all(
-                color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+                color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
               ),
             ),
             child: Column(
@@ -669,7 +669,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 18.sp,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
                     IconButton(
@@ -714,7 +714,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     SizedBox(width: 8.w),
                     MetallicButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD0A871),
+                        backgroundColor: const Color(0xFFE9CE85),
                         foregroundColor: MetallicGold.onGold,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
@@ -783,7 +783,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           borderRadius: BorderRadius.circular(10.r),
                           border: Border.all(
                             color: const Color(
-                              0xFFD0A871,
+                              0xFFE9CE85,
                             ).withValues(alpha: 0.2),
                           ),
                         ),
@@ -894,8 +894,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 end: Alignment.bottomCenter,
                 colors: [
                   Color(0xFFF2D69D),
-                  Color(0xFFD0A871),
-                  Color(0xFFB88A4A),
+                  Color(0xFFE9CE85),
+                  Color(0xFFC9A84C),
                 ],
               ),
               borderRadius: BorderRadius.vertical(
@@ -926,7 +926,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             Expanded(
                               child: MetallicButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFD0A871),
+                                  backgroundColor: const Color(0xFFE9CE85),
                                   foregroundColor: MetallicGold.onGold,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(15.r),
@@ -1031,12 +1031,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: const Color(
-                                  0xFFD0A871,
+                                  0xFFE9CE85,
                                 ).withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(15.r),
                                 border: Border.all(
                                   color: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.35),
                                 ),
                               ),
@@ -1045,7 +1045,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 children: [
                                   const Icon(
                                     Icons.check_circle_outline_rounded,
-                                    color: Color(0xFFD0A871),
+                                    color: Color(0xFFE9CE85),
                                     size: 22,
                                   ),
                                   SizedBox(width: 8.w),
@@ -1054,7 +1054,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                     style: TextStyle(
                                       fontFamily: AppConsts.expoArabic,
                                       fontSize: 14.sp,
-                                      color: const Color(0xFFD0A871),
+                                      color: const Color(0xFFE9CE85),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -1084,7 +1084,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         color: cardColor,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
         ),
         boxShadow: [
           BoxShadow(
@@ -1104,12 +1104,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   Container(
                     padding: EdgeInsets.all(8.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.emoji_events_rounded,
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                       size: 20.sp,
                     ),
                   ),
@@ -1120,7 +1120,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                     ),
                   ),
                 ],
@@ -1128,10 +1128,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                   ),
                 ),
                 child: Text(
@@ -1140,7 +1140,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                   ),
                 ),
               ),
@@ -1154,7 +1154,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               minHeight: 10.h,
               backgroundColor: isDark ? Colors.black : Colors.grey[200],
               valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFFD0A871),
+                Color(0xFFE9CE85),
               ),
             ),
           ),
@@ -1191,7 +1191,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 12.sp,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
           ),
         ),
       ],
@@ -1208,7 +1208,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         color: cardColor,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
         ),
         boxShadow: [
           BoxShadow(
@@ -1224,7 +1224,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 14.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1232,7 +1232,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 IconButton(
                   icon: Icon(
                     Icons.edit_outlined,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1254,7 +1254,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.motoNastaliq,
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ),
                       ),
@@ -1304,10 +1304,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         width: MediaQuery.of(context).size.width / 2.5,
                         child: Theme(
                           data: ThemeData(
-                            unselectedWidgetColor: const Color(0xFFD0A871),
+                            unselectedWidgetColor: const Color(0xFFE9CE85),
                           ),
                           child: CheckboxListTile(
-                            activeColor: const Color(0xFFD0A871),
+                            activeColor: const Color(0xFFE9CE85),
                             checkColor: Colors.white,
                             contentPadding: EdgeInsets.zero,
                             title: Text(
@@ -1338,7 +1338,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 if (_dynamicWirds.isNotEmpty) ...[
                   SizedBox(height: 12.h),
                   Divider(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(
@@ -1351,13 +1351,13 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           padding: EdgeInsets.all(6.w),
                           decoration: BoxDecoration(
                             color: const Color(
-                              0xFFD0A871,
+                              0xFFE9CE85,
                             ).withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.auto_stories_rounded,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                             size: 18.sp,
                           ),
                         ),
@@ -1370,7 +1370,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               fontFamily: AppConsts.motoNastaliq,
                               fontSize: 18.sp,
                               fontWeight: FontWeight.normal,
-                              color: const Color(0xFFD0A871),
+                              color: const Color(0xFFE9CE85),
                             ),
                           ),
                         ),
@@ -1393,8 +1393,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         borderRadius: BorderRadius.circular(14.r),
                         border: Border.all(
                           color: isDone
-                              ? const Color(0xFFD0A871)
-                              : const Color(0xFFD0A871).withValues(alpha: 0.25),
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFFE9CE85).withValues(alpha: 0.25),
                           width: isDone ? 1.5 : 1.0,
                         ),
                       ),
@@ -1408,11 +1408,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               height: 24.w,
                               decoration: BoxDecoration(
                                 color: isDone
-                                    ? const Color(0xFFD0A871)
+                                    ? const Color(0xFFE9CE85)
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(6.r),
                                 border: Border.all(
-                                  color: const Color(0xFFD0A871),
+                                  color: const Color(0xFFE9CE85),
                                   width: 2.0,
                                 ),
                               ),
@@ -1433,7 +1433,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.bold,
                                   color: isDone
-                                      ? const Color(0xFFD0A871)
+                                      ? const Color(0xFFE9CE85)
                                       : textColor,
                                 ),
                               ),
@@ -1446,7 +1446,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 ),
                                 decoration: BoxDecoration(
                                   color: const Color(
-                                    0xFFD0A871,
+                                    0xFFE9CE85,
                                   ).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(8.r),
                                 ),
@@ -1456,7 +1456,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                     fontFamily: AppConsts.expoArabic,
                                     fontSize: 11.sp,
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFD0A871),
+                                    color: const Color(0xFFE9CE85),
                                   ),
                                 ),
                               ),
@@ -1471,10 +1471,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 if (_isKahfTime) ...[
                   SizedBox(height: 10.h),
                   Divider(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                   ),
                   CheckboxListTile(
-                    activeColor: const Color(0xFFD0A871),
+                    activeColor: const Color(0xFFE9CE85),
                     checkColor: Colors.white,
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
@@ -1487,7 +1487,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontFamily: AppConsts.motoNastaliq,
                           fontSize: 18.sp,
                           fontWeight: FontWeight.normal,
-                          color: const Color(0xFFD0A871),
+                          color: const Color(0xFFE9CE85),
                         ),
                       ),
                     ),
@@ -1496,7 +1496,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 11.sp,
-                        color: const Color(0xFFD0A871),
+                        color: const Color(0xFFE9CE85),
                       ),
                     ),
                   ),
@@ -1516,7 +1516,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         color: isDark ? const Color(0xFF000000) : Colors.white,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
         ),
         boxShadow: [
           BoxShadow(
@@ -1532,7 +1532,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1554,7 +1554,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontSize: 18.sp,
                             height: 1.0,
                             fontWeight: FontWeight.normal,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ),
                         SizedBox(width: 4.w),
@@ -1566,7 +1566,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 12.sp,
                             height: 1.0,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ),
                       ],
@@ -1602,10 +1602,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 18.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
-                        color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                       ),
                     ),
                     child: Column(
@@ -1616,7 +1616,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 34.sp,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ),
                         // Proposal #5: yesterday's final count next to
@@ -1669,10 +1669,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: const Color(0xFFD0A871).withValues(alpha: 0.4),
+            color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
           ),
         ),
         child: Text(
@@ -1681,7 +1681,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 13.sp,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFFD0A871),
+            color: const Color(0xFFE9CE85),
           ),
         ),
       ),
@@ -1706,7 +1706,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         color: cardColor,
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
-          color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+          color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
         ),
         boxShadow: [
           BoxShadow(
@@ -1722,7 +1722,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 14.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.15),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1730,7 +1730,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 IconButton(
                   icon: Icon(
                     Icons.edit_outlined,
-                    color: const Color(0xFFD0A871),
+                    color: const Color(0xFFE9CE85),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1752,7 +1752,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.motoNastaliq,
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
-                            color: const Color(0xFFD0A871),
+                            color: const Color(0xFFE9CE85),
                           ),
                         ),
                       ),
@@ -1812,10 +1812,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           width: MediaQuery.of(context).size.width / 2.5,
                           child: Theme(
                             data: ThemeData(
-                              unselectedWidgetColor: const Color(0xFFD0A871),
+                              unselectedWidgetColor: const Color(0xFFE9CE85),
                             ),
                             child: CheckboxListTile(
-                              activeColor: const Color(0xFFD0A871),
+                              activeColor: const Color(0xFFE9CE85),
                               checkColor: Colors.white,
                               contentPadding: EdgeInsets.zero,
                               title: Text(

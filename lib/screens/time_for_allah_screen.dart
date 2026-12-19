@@ -93,7 +93,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Color(0xFFD0A871),
+              color: Color(0xFFE9CE85),
             ),
           ),
           content: const Text(
@@ -108,7 +108,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 "أمين",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                 ),
               ),
             ),
@@ -127,7 +127,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFD0A871);
+    const primaryColor = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF9F9F9),
@@ -164,7 +164,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                             value: _secondsRemaining / (_selectedMinutes * 60),
                             strokeWidth: 8.w,
                             backgroundColor: const Color(
-                              0xFFD0A871,
+                              0xFFE9CE85,
                             ).withValues(alpha: 0.15),
                             valueColor: const AlwaysStoppedAnimation<Color>(
                               primaryColor,

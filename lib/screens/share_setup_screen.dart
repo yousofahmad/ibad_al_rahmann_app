@@ -174,7 +174,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -840,7 +840,7 @@ class _ShareableImageCard extends StatelessWidget {
   }
 
   Widget _buildPremiumHeaderPattern(Color color) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     return Container(
       height: 24.0,
       decoration: BoxDecoration(
@@ -856,7 +856,7 @@ class _ShareableImageCard extends StatelessWidget {
   }
 
   Widget _buildPremiumFooterPattern(Color color) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     return Container(
       height: 24.0,
       decoration: BoxDecoration(
@@ -885,7 +885,7 @@ class _SurahNameFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goldenColor = Color(0xFFD0A871);
+    const goldenColor = Color(0xFFE9CE85);
     const double frameH = 120.0;
 
     return Padding(
@@ -960,7 +960,7 @@ class _VersesSection extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'SurahNames',
           fontSize: fontSize * 0.6,
-          color: const Color(0xFFD0A871),
+          color: const Color(0xFFE9CE85),
           height: 1.0,
         ),
       );
@@ -1010,7 +1010,7 @@ class _VersesSection extends StatelessWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 50.0),
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFFD0A871)),
+          child: CircularProgressIndicator(color: Color(0xFFE9CE85)),
         ),
       );
     }
@@ -1199,7 +1199,7 @@ class _ShareFooter extends StatelessWidget {
           fit: BoxFit.contain,
           placeholderBuilder: (_) => const Icon(
             Icons.mosque_rounded,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             size: 50.0,
           ),
         ),
@@ -1648,7 +1648,7 @@ class _PremiumStarPainter extends CustomPainter {
     final r = size.width / 2;
 
     final glowPaint = Paint()
-      ..color = const Color(0xFFD0A871).withValues(alpha: 0.35)
+      ..color = const Color(0xFFE9CE85).withValues(alpha: 0.35)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     _drawEightStar(canvas, cx, cy, r * 0.98, glowPaint);
 
@@ -1656,7 +1656,7 @@ class _PremiumStarPainter extends CustomPainter {
       ..shader = const RadialGradient(
         center: Alignment(-0.2, -0.3),
         radius: 0.9,
-        colors: [Color(0xFFEDD08A), Color(0xFFD0A871), Color(0xFFB8894C)],
+        colors: [Color(0xFFEDD08A), Color(0xFFE9CE85), Color(0xFFB8894C)],
         stops: [0.0, 0.55, 1.0],
       ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
     _drawEightStar(canvas, cx, cy, r * 0.92, gradientPaint);

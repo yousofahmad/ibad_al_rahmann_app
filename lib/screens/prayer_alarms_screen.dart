@@ -23,7 +23,7 @@ class PrayerAlarmsScreen extends StatefulWidget {
 class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   bool _isLoading = true;
   late SharedPreferences _prefs;
-  static const Color _gold = Color(0xFFD0A871);
+  static const Color _gold = Color(0xFFE9CE85);
 
   final Map<String, bool> _fardEnabled = {
     'Fajr': false,
@@ -446,7 +446,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           color: _prayerSilenceEnabled
               ? _gold.withValues(alpha: 0.65)
               : (isDark
-                    ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                    ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                     : Colors.grey.withAlpha(40)),
         ),
       ),
@@ -564,7 +564,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     final textColor = isDark ? Colors.white : Colors.black87;
     final cardColor = isDark ? Colors.black : Colors.white;
     final divColor = isDark
-        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
         : Colors.grey.withAlpha(30);
     final preEnabled = _preMode[key] != 'none';
     final iqamaEnabled = _iqamaMode[key] != 'none';
@@ -579,7 +579,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.grey.withAlpha(40),
           width: 1.0.w,
         ),

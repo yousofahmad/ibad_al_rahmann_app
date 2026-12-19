@@ -165,7 +165,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: AppConsts.motoNastaliq,
                     fontSize: 40,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                   ),
                 ),
               ],

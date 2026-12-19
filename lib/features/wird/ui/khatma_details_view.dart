@@ -184,10 +184,10 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD0A871).withValues(alpha: 0.2),
+                    color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                       width: 1.5,
                     ),
                   ),
@@ -195,7 +195,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     children: [
                       FaIcon(
                         FontAwesomeIcons.circleCheck,
-                        color: Color(0xFFD0A871),
+                        color: Color(0xFFE9CE85),
                         size: 22,
                       ),
                       SizedBox(width: 12),
@@ -203,7 +203,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         child: Text(
                           "أنت تسير بمعدل منتظم وممتاز!",
                           style: TextStyle(
-                            color: Color(0xFFD0A871),
+                            color: Color(0xFFE9CE85),
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -218,14 +218,14 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFD0A871), Color(0xFFB58B54)],
+                    colors: [Color(0xFFE9CE85), Color(0xFFB58B54)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -528,7 +528,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   minHeight: 12,
                   backgroundColor: isDark ? Colors.black : Colors.grey[300],
                   valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFFD0A871),
+                    Color(0xFFE9CE85),
                   ),
                 ),
               ),
@@ -545,13 +545,13 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   const FaIcon(
                     FontAwesomeIcons.calendarDay,
                     size: 13,
-                    color: Color(0xFFD0A871),
+                    color: Color(0xFFE9CE85),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     "تاريخ البدء: ${DateFormat('d MMMM yyyy', 'ar').format(khatma.startDate)}",
                     style: TextStyle(
-                      color: const Color(0xFFD0A871).withValues(alpha: 0.8),
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.8),
                       fontSize: 12.5,
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
@@ -658,7 +658,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          const gold = Color(0xFFD0A871);
+          const gold = Color(0xFFE9CE85);
 
           return AlertDialog(
             shape: RoundedRectangleBorder(
@@ -1081,12 +1081,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           color: isDark ? const Color(0xFF000000) : Colors.white,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: const Color(0xFFD0A871).withValues(alpha: 0.5),
+            color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, color: const Color(0xFFD0A871), size: 30),
+            Icon(icon, color: const Color(0xFFE9CE85), size: 30),
             const SizedBox(height: 10),
             Text(
               title,
@@ -1700,7 +1700,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircularProgressIndicator(color: Color(0xFFD0A871)),
+                      const CircularProgressIndicator(color: Color(0xFFE9CE85)),
                       const SizedBox(height: 20),
                       Text(
                         'جاري تجهيز وتصدير صفحات الورد...',
@@ -1717,7 +1717,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                         style: const TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 15,
-                          color: Color(0xFFD0A871),
+                          color: Color(0xFFE9CE85),
                           fontWeight: FontWeight.bold,
                         ),
                       ),

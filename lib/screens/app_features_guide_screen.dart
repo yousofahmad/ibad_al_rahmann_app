@@ -42,7 +42,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  static const Color goldColor = Color(0xFFD0A871);
+  static const Color goldColor = Color(0xFFE9CE85);
 
   final List<String> _categories = [
     'الكل',
@@ -70,7 +70,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       badge: 'متاحة',
       badgeColor: const Color(0xFFE65100),
       icon: Icons.alarm_on_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'نافذة منبثقة تفاعلية تظهر فوق التطبيقات وشاشة القفل فور دخول وقت الصلاة، تتيح لك تسجيل أداء الصلاة بضغطة واحدة (في وقتها أو بعد وقتها)، أو تأجيل التنبيه، مع حساب نقاط الصلاة والإنجاز تلقائياً في الخلفية.',
       locationPath:
@@ -171,9 +171,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الورد والختمات',
       title: 'نظام الختمات والورد القرآني اليومي',
       badge: 'ختم القرآن ',
-      badgeColor: const Color(0xFFD0A871),
+      badgeColor: const Color(0xFFE9CE85),
       icon: Icons.menu_book_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'إنشاء ختمات متعددة (ختمة شهرية، تدبر، سنوية) مع تحديد وتيرة الورد، وحفظ تقدم الصفحات تلقائياً، وإمكانية تدوين الملاحظات والفوائد على الآيات، ومشاركة إنجاز الورد كصورة أو نص، ودعاء ختم القرآن.',
       locationPath:
@@ -204,9 +204,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الورد والختمات',
       title: 'دعاء ختم القرآن المأثور وبطاقات المشاركة',
       badge: 'مأثور وموثوق ',
-      badgeColor: const Color(0xFFD0A871),
+      badgeColor: const Color(0xFFE9CE85),
       icon: Icons.auto_stories_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'دعاء ختم القرآن الكريم المأثور والمستحب من كتاب الأذكار للإمام النووي، مع إمكانية تكبير وتصغير الخط، ومشاركة النص كاملاً، أو تصدير الدعاء كبطاقة إسلامية فاخرة بثيمات متعددة جاهزة للمشاركة وحفظها في المعرض.',
       locationPath: 'الورد القرآني > دعاء ختم القرآن',
@@ -288,9 +288,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'حاسب نفسك',
       title: 'حاسب نفسك والمزامنة التلقائية مع صلاتي',
       badge: 'مراقبة الذات ',
-      badgeColor: const Color(0xFFD0A871),
+      badgeColor: const Color(0xFFE9CE85),
       icon: Icons.checklist_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'شاشة شاملة لمحاسبة النفس على الصلوات، والسنن الرواتب، والورد القرآني، والأذكار، والأعمال الصالحة. يتم تحديث بنود الصلاة والورد فيها تلقائياً فور تسجيلها من الإشعارات أو شاشة القفل دون الحاجة لفتحها، مع تصفير نظيف كل فجر.',
       locationPath: 'الشاشة الرئيسية > بطاقة حاسب نفسك',
@@ -308,7 +308,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       badge: 'متاحة',
       badgeColor: const Color(0xFFE65100),
       icon: Icons.stay_current_portrait_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'جدول شهري بأيام صيام التطوع (الاثنين والخميس، الأيام البيض، عاشوراء، عرفة، وغيرها) مع إمكانية تصدير بطاقات ستوري واتساب 9:16 بمقاس مناسب للمشاركة وبألوان داكنة وفاتحة فاخرة وإرفاق 29 نية مباركة لصيام التطوع.',
       locationPath: 'المزيد > أيام الصيام',
@@ -553,9 +553,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'مبادرة "وقت لله"',
       badge: 'جلسة تدبر',
-      badgeColor: const Color(0xFFD0A871),
+      badgeColor: const Color(0xFFE9CE85),
       icon: Icons.hourglass_top_rounded,
-      iconColor: const Color(0xFFD0A871),
+      iconColor: const Color(0xFFE9CE85),
       description:
           'تخصيص جلسة هادئة خالية من المشتتات لقضاء وقت خالص مع الله في الذكر أو التلاوة أو الدعاء، مع مؤقت هادئ وأجواء روحانية مريحة.',
       locationPath: 'المزيد > وقت لله',
@@ -713,7 +713,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
                     color: isDark
-                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                         : Colors.black12,
                   ),
                 ),
@@ -721,7 +721,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                   borderRadius: BorderRadius.circular(14.r),
                   borderSide: BorderSide(
                     color: isDark
-                        ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                         : Colors.black12,
                   ),
                 ),
@@ -821,7 +821,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
         ],
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.black.withValues(alpha: 0.06),
           width: 1,
         ),
@@ -924,7 +924,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 borderRadius: BorderRadius.circular(10.r),
                 border: Border.all(
                   color: isDark
-                      ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                       : Colors.black12,
                 ),
               ),

@@ -61,7 +61,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFD0A871), Color(0xFFB88A4A)],
+              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -119,7 +119,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                       ),
                     ],
                     border: Border.all(
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                       width: 1.5.w,
                     ),
                   ),
@@ -141,7 +141,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
 
                       SizedBox(height: 15.h),
                       Divider(
-                        color: const Color(0xFFD0A871).withValues(alpha: 0.3),
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
                       ),
 
                       // زر النسخ الجديد
@@ -155,7 +155,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: const Color(
-                              0xFFD0A871,
+                              0xFFE9CE85,
                             ).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20.r),
                           ),
@@ -166,14 +166,14 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                                 "نسخ",
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
-                                  color: Color(0xFFD0A871),
+                                  color: Color(0xFFE9CE85),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               SizedBox(width: 8.w),
                               Icon(
                                 Icons.copy,
-                                color: const Color(0xFFD0A871),
+                                color: const Color(0xFFE9CE85),
                                 size: 18.w,
                               ),
                             ],

@@ -134,7 +134,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                 imageUrl: url,
                 fit: BoxFit.contain,
                 placeholder: (context, url) =>
-                    const CircularProgressIndicator(color: Color(0xFFD0A871)),
+                    const CircularProgressIndicator(color: Color(0xFFE9CE85)),
               ),
             ),
             Positioned(
@@ -154,7 +154,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: isDark
@@ -240,7 +240,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   }
 
   Widget _buildCardItem(ShareCardItem item, String url) {
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final isDownloading = _downloadingUrls.contains(url);
@@ -332,7 +332,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   Widget _buildLoadingState() {
     return Center(
       child: CircularProgressIndicator(
-        color: const Color(0xFFD0A871),
+        color: const Color(0xFFE9CE85),
         strokeWidth: 3.w,
       ),
     );

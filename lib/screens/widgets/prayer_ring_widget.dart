@@ -1,6 +1,10 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
+/// Home countdown ring in metallic gold (Yousef 2026-12-19): the
+/// progress arc carries the Laz2a metallic gradient as a sweep
+/// shader instead of the old flat tan, with a warm-black track and
+/// bright-gold hairline borders.
 class PrayerRingWidget extends StatelessWidget {
   final double percent;
   final Color color;
@@ -10,6 +14,16 @@ class PrayerRingWidget extends StatelessWidget {
     required this.percent,
     required this.color,
   });
+
+  /// Metallic stops (same family as MetallicGold.stops).
+  static const List<Color> metallicStops = [
+    Color(0xFFBF953F),
+    Color(0xFFFCF6BA),
+    Color(0xFFB38728),
+    Color(0xFFFBF5B7),
+    Color(0xFFAA771C),
+    Color(0xFFBF953F),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -36,44 +50,42 @@ class RingPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width / 2) - 8;
+    final rect = Rect.fromCircle(center: center, radius: radius);
 
-    // Background Circle (Dark Grey)
+    // Warm-black track so the metallic arc separates from the page.
     final bgPaint = Paint()
-      ..color = const Color(0xFF000000)
+      ..color = const Color(0xFF171006)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10;
-
     canvas.drawCircle(center, radius, bgPaint);
 
-    // Thin Golden Borders
+    // Bright-gold hairline borders.
     final borderPaint = Paint()
-      ..color = color.withValues(alpha: 0.5)
+      ..color = const Color(0xFFE9CE85).withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
-
-    // Outer border
     canvas.drawCircle(center, radius + 5, borderPaint);
-    // Inner border
     canvas.drawCircle(center, radius - 5, borderPaint);
 
-    // Progress Arc (Gold)
+    // Soft gold glow under the arc.
+    final glowPaint = Paint()
+      ..color = const Color(0xFFC9A84C).withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 14
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    canvas.drawArc(rect, -pi / 2, 2 * pi * percent, false, glowPaint);
+
+    // Progress arc with metallic sweep gradient.
     final progressPaint = Paint()
-      ..color = color
+      ..shader = const SweepGradient(
+        colors: PrayerRingWidget.metallicStops,
+        transform: GradientRotation(-pi / 2),
+      ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 10;
-
-    // Start from top (-pi/2)
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -pi / 2,
-      2 * pi * percent,
-      false,
-      progressPaint,
-    );
-
-    // Add Shadow/Glow effect nicely?
-    // keeping it simple as prompt requested "High Fidelity" which usually means clean.
+    canvas.drawArc(rect, -pi / 2, 2 * pi * percent, false, progressPaint);
   }
 
   @override

@@ -21,7 +21,7 @@ class QadaaScreen extends StatefulWidget {
 }
 
 class _QadaaScreenState extends State<QadaaScreen> {
-  static const goldColor = Color(0xFFD0A871);
+  static const goldColor = Color(0xFFE9CE85);
   // Prayer missed counts
   int fajr = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0;
   // Max counts for progress calculation
@@ -173,7 +173,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             "القضاء والزكاة",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Color(0xFFD0A871),
+              color: Color(0xFFE9CE85),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -240,7 +240,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.black12,
         ),
       ),
@@ -295,7 +295,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   value: 1.0, // Fixed bg
                   strokeWidth: 8,
                   color: isDark
-                      ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                       : Colors.black12,
                 ),
               ),
@@ -561,7 +561,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   value: 1.0,
                   strokeWidth: 3,
                   color: isDark
-                      ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                       : Colors.black12,
                 ),
               ),
@@ -576,7 +576,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     return CircularProgressIndicator(
                       value: value,
                       strokeWidth: 3,
-                      color: const Color(0xFFD0A871),
+                      color: const Color(0xFFE9CE85),
                       strokeCap: StrokeCap.round,
                     );
                   },
@@ -614,7 +614,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Icon(
                   Icons.add_circle,
-                  color: const Color(0xFFD0A871),
+                  color: const Color(0xFFE9CE85),
                   size: 28.w,
                 ),
               ),
@@ -648,7 +648,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.black12,
         ),
       ),
@@ -685,7 +685,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         value: 1.0,
                         strokeWidth: 6,
                         color: isDark
-                            ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                            ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                             : Colors.black12,
                       ),
                     ),
@@ -846,7 +846,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
-              ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
               : Colors.black12,
         ),
       ),
@@ -875,7 +875,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       value: 1.0,
                       strokeWidth: 7,
                       color: isDark
-                          ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                          ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                           : Colors.black12,
                     ),
                   ),
@@ -985,7 +985,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 children: [
                   TabBar(
                     indicatorColor: const Color(0xFFE9CE85),
-                    labelColor: const Color(0xFFD0A871),
+                    labelColor: const Color(0xFFE9CE85),
                     unselectedLabelColor: isDark
                         ? Colors.white38
                         : Colors.black45,
@@ -1068,7 +1068,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             },
             icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD0A871),
+              backgroundColor: const Color(0xFFE9CE85),
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1177,7 +1177,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD0A871),
+                backgroundColor: const Color(0xFFE9CE85),
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),

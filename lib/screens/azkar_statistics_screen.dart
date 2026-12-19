@@ -56,7 +56,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
-          const goldColor = Color(0xFFD0A871);
+          const goldColor = Color(0xFFE9CE85);
 
           return DraggableScrollableSheet(
             initialChildSize: 0.75,
@@ -238,7 +238,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
     required IconData icon,
     required String jsonFile,
   }) {
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     return Container(
       width: double.infinity,

@@ -103,9 +103,9 @@ class GoldBottomNav extends StatelessWidget {
                         AnimatedPositioned(
                           duration: const Duration(milliseconds: 340),
                           curve: Curves.easeOutCubic,
-                          left: visualIndex * itemWidth + 5,
+                          left: visualIndex * itemWidth + 2,
                           top: 4,
-                          width: itemWidth - 10,
+                          width: itemWidth - 4,
                           height: 56,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -188,18 +188,31 @@ class GoldBottomNav extends StatelessWidget {
                     : item.icon,
               ),
               const SizedBox(height: 3),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Cairo',
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                  color: selected ? selectedLabelColor : unselectedColor,
-                  shadows: selected
-                      ? const [Shadow(color: Color(0x99C9A84C), blurRadius: 10)]
-                      : null,
+              // Label always fully visible (Yousef 2026-12-19):
+              // scale down to fit the item instead of ellipsizing
+              // or letting the pill clip the word.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 11.5,
+                      fontWeight: selected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: selected ? selectedLabelColor : unselectedColor,
+                      shadows: selected
+                          ? const [
+                              Shadow(color: Color(0x99C9A84C), blurRadius: 10),
+                            ]
+                          : null,
+                    ),
+                  ),
                 ),
               ),
             ],

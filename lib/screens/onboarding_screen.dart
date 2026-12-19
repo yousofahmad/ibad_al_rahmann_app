@@ -37,7 +37,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: Color(0xFFD0A871),
+              color: Color(0xFFE9CE85),
             ),
             textDirection: TextDirection.rtl,
           ),
@@ -70,7 +70,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 "السماح",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Color(0xFFD0A871),
+                  color: Color(0xFFE9CE85),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -110,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     // ألوان النصوص الفرعية
     // final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -355,7 +355,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       effect: ExpandingDotsEffect(
                         activeDotColor: goldColor,
                         dotColor: isDark
-                            ? const Color(0xFFD0A871).withValues(alpha: 0.3)
+                            ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
                             : Colors.grey[300]!,
                         dotHeight: 8.h,
                         dotWidth: 8.w,
@@ -393,7 +393,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             height: 220.h, // Fixed height
             padding: EdgeInsets.all(40.w), // Adjusted padding
             decoration: BoxDecoration(
-              color: const Color(0xFFD0A871).withValues(alpha: 0.1),
+              color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: FittedBox(child: imageWidget), // Ensure icon fits
@@ -407,7 +407,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 30.sp,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFD0A871),
+              color: const Color(0xFFE9CE85),
             ),
           ),
           SizedBox(height: 15.h),

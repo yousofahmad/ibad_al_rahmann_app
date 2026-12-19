@@ -102,7 +102,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    const gold = Color(0xFFE9CE85);
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -356,7 +356,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -467,7 +467,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: _customBgColor == color
-                                ? const Color(0xFFD0A871)
+                                ? const Color(0xFFE9CE85)
                                 : Colors.grey.withValues(alpha: 0.3),
                             width: _customBgColor == color ? 3.w : 1.w,
                           ),
@@ -544,7 +544,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
             child: Text(
               'تم',
               style: TextStyle(
-                color: const Color(0xFFD0A871),
+                color: const Color(0xFFE9CE85),
                 fontWeight: FontWeight.bold,
                 fontSize: 16.sp,
               ),
@@ -610,7 +610,7 @@ class _TaqwimPage extends StatelessWidget {
     final gregMonthYear = DateFormat('MMMM yyyy', 'ar').format(date);
 
     final isFriday = date.weekday == DateTime.friday;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     // Use forced color if provided, otherwise theme-based default
     final cardBg = forcedBgColor ?? (isDark ? Colors.black : Colors.white);

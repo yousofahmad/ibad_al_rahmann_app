@@ -23,7 +23,7 @@ class NekhtemScreen extends StatelessWidget {
           'آية عند فتح الهاتف',
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFD0A871),
+            color: Color(0xFFE9CE85),
             fontWeight: FontWeight.bold,
           ),
         ),

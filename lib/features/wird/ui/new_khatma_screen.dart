@@ -318,7 +318,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
     final textColor = isDark ? Colors.white : Colors.black87;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
 
     // Auto-disable prayer distribution if not enough pages
     if (_isPerPrayer && !_canDistributeOverPrayers) {
@@ -1600,7 +1600,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     required Widget child,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFD0A871);
+    const goldColor = Color(0xFFE9CE85);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(

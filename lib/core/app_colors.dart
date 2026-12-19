@@ -34,13 +34,14 @@ class AppColors {
   static const outlineBlue = Color(0xff555f70);
 
   // Added Compatibility Colors
-  static const Color primaryGold = Color(
-    0xFFD0A871,
-  ); // Preserved for other features
+  /// Bright metallic gold (frame-gradient family). The old flat
+  /// tan #D0A871 was eliminated app-wide (Yousef 2026-12-19);
+  /// Mushaf / azkar reader / صلاتي meanings keep their own colours.
+  static const Color primaryGold = Color(0xFFE9CE85);
   static const Color lightGold = Color(0xFFFBD182);
 
   /// Gold darkened for text/icons on light surfaces: primaryGold on
-  /// white is ~2.2:1, this clears the 4.5:1 text-contrast floor.
+  /// white is ~1.5:1, this clears the 4.5:1 text-contrast floor.
   /// On dark surfaces primaryGold itself already clears 4.5:1.
   static const Color goldOnLight = Color(0xFF7A5518);
   static const Color peach = Color(0xFFF5CD87);
