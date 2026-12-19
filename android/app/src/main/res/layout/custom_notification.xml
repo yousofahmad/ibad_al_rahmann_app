@@ -73,6 +73,7 @@
         android:orientation="horizontal"
         android:weightSum="5"
         android:layoutDirection="rtl"
+        android:id="@+id/layout_prayer_table"
         android:background="@drawable/notification_table_bg"
         android:gravity="center"
         android:layout_gravity="center"

@@ -102,6 +102,11 @@ class TasbihWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int,
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_tasbih)
+            if (!NativeThemeMode.isDark(context)) {
+                views.setInt(R.id.widget_tasbih_root, "setBackgroundResource", R.drawable.widget_bg_light)
+                views.setTextColor(R.id.tv_tasbih_count, NativeThemeMode.accentText(false))
+                views.setTextColor(R.id.tv_tasbih_zekr, NativeThemeMode.primaryText(false))
+            }
             // Defaults first — the widget is never blank even if the read
             // below fails.
             views.setTextViewText(R.id.tv_tasbih_count, toArabicDigits("0 / 33"))

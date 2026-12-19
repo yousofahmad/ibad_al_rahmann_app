@@ -1,0 +1,52 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+String read(String path) => File(path).readAsStringSync();
+
+void main() {
+  test('native theme reads Dart persisted mode, system fallback', () {
+    final src = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/NativeThemeMode.kt',
+    );
+    expect(src, contains('flutter.themeMode'));
+    expect(src, contains('"darkTheme"'));
+    expect(src, contains('"lightTheme"'));
+    expect(src, contains('UI_MODE_NIGHT_YES'));
+    // Light text palette is deep gold / dark, never bright gold on cream.
+    expect(src, contains('#201500'));
+    expect(src, contains('#7A5A00'));
+  });
+
+  test('persistent bar and widgets switch backgrounds by mode', () {
+    final bar = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/PrayerNotificationService.kt',
+    );
+    expect(bar, contains('NativeThemeMode.isDark'));
+    expect(bar, contains('bg_notification_rounded_light'));
+    expect(bar, contains('notification_table_bg_light'));
+    for (final f in [
+      'PrayerWidgetProvider.kt',
+      'PrayerWidgetWideProvider.kt',
+      'PrayerWidgetLargeProvider.kt',
+      'DhikrWidgetProvider.kt',
+      'TasbihWidgetProvider.kt',
+    ]) {
+      final src = read('android/app/src/main/kotlin/app/ibad_al_rahmann/$f');
+      expect(src, contains('NativeThemeMode.isDark'), reason: f);
+      expect(src, contains('widget_bg_light'), reason: f);
+    }
+    for (final d in [
+      'bg_notification_rounded_light.xml',
+      'notification_cell_next_light.xml',
+      'widget_bg_light.xml',
+      'widget_gold_box_next_light.xml',
+    ]) {
+      expect(
+        File('android/app/src/main/res/drawable/$d').existsSync(),
+        isTrue,
+        reason: d,
+      );
+    }
+  });
+}

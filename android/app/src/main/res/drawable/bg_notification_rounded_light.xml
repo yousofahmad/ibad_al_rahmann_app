@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persistent bar LIGHT background (Yousef 2026-12-20: bar follows
+     app light/dark): white-to-cream with warm gold glow at top and a
+     metallic-gold frame, mirroring the light GoldCard. Dark text
+     #201500 on it is ~15:1. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <gradient
+        android:angle="270"
+        android:startColor="#FFFFFF"
+        android:centerColor="#FFF6E3"
+        android:endColor="#F7E8C3"
+        android:type="linear" />
+    <stroke android:width="1.5dp" android:color="#C9A84C" />
+</shape>

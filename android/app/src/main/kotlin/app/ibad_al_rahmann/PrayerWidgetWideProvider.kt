@@ -108,10 +108,19 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                     // bright text; rest cream/gold on black. (The old
                     // default was widget_text_primary #1A1A1A on the
                     // dark inner background — 1.21:1, unreadable.)
+                    val darkMode = NativeThemeMode.isDark(context)
+                    if (!darkMode) {
+                        setInt(R.id.widget_wide_layout, "setBackgroundResource", R.drawable.widget_bg_light)
+                        setInt(R.id.ll_widget_wide_table, "setBackgroundResource", R.drawable.widget_inner_bg_light)
+                        for (id in intArrayOf(R.id.tv_widget_wide_next_prayer, R.id.tv_widget_wide_status_sign, R.id.tv_widget_wide_countdown)) {
+                            setTextColor(id, NativeThemeMode.accentText(false))
+                        }
+                        setTextColor(R.id.tv_widget_wide_hijri, NativeThemeMode.mutedText(false))
+                    }
                     val dark = android.graphics.Color.parseColor("#201500")
-                    val cream = android.graphics.Color.parseColor("#FFF6E3")
-                    val gold = android.graphics.Color.parseColor("#E8C766")
-                    val brightGold = android.graphics.Color.parseColor("#FFE9A8")
+                    val cream = NativeThemeMode.primaryText(darkMode)
+                    val gold = NativeThemeMode.nameText(darkMode)
+                    val brightGold = NativeThemeMode.nextNameText(darkMode)
                     for (i in 0..4) {
                         // م/ص re-derived from the epoch, suffix of the
                         // stored string discarded (see large widget).
@@ -125,7 +134,7 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                                 setTextColor(timeIds[i], dark)
                             }
                             i == activeHighlightIndex -> {
-                                setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
+                                setInt(cellIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(darkMode))
                                 setTextColor(nameIds[i], brightGold)
                                 setTextColor(timeIds[i], cream)
                             }

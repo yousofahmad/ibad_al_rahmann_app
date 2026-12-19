@@ -61,6 +61,12 @@ class DhikrWidgetProvider : AppWidgetProvider() {
         appWidgetId: Int,
     ) {
         val views = RemoteViews(context.packageName, R.layout.widget_dhikr)
+        if (!NativeThemeMode.isDark(context)) {
+            views.setInt(R.id.widget_dhikr_root, "setBackgroundResource", R.drawable.widget_bg_light)
+            views.setTextColor(R.id.tv_dhikr_text, NativeThemeMode.primaryText(false))
+            views.setTextColor(R.id.tv_dhikr_meta, NativeThemeMode.accentText(false))
+            views.setTextColor(R.id.tv_azkar_today_row, NativeThemeMode.accentText(false))
+        }
         // Defaults FIRST — the widget is never blank, even if everything
         // below fails. (The layout already carries placeholder text; these
         // explicit defaults make it independent of inflation order.)

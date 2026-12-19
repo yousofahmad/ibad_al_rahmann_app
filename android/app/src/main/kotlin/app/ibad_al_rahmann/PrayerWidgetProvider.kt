@@ -137,10 +137,17 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
         val cellIds = intArrayOf(R.id.ll_fajr_cell, R.id.ll_dhuhr_cell, R.id.ll_asr_cell, R.id.ll_maghrib_cell, R.id.ll_isha_cell)
         val nameIds = intArrayOf(R.id.tv_fajr_name, R.id.tv_dhuhr_name, R.id.tv_asr_name, R.id.tv_maghrib_name, R.id.tv_isha_name)
         val timeIds = intArrayOf(R.id.tv_fajr, R.id.tv_dhuhr, R.id.tv_asr, R.id.tv_maghrib, R.id.tv_isha)
+        val darkMode = NativeThemeMode.isDark(context)
+        if (!darkMode) {
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
+            views.setTextColor(R.id.tv_prayer_name, NativeThemeMode.primaryText(false))
+            views.setTextColor(R.id.tv_countdown, NativeThemeMode.accentText(false))
+            views.setTextColor(R.id.tv_hijri_date, NativeThemeMode.mutedText(false))
+        }
         val dark = android.graphics.Color.parseColor("#201500")
-        val cream = android.graphics.Color.parseColor("#FFF6E3")
-        val gold = android.graphics.Color.parseColor("#E8C766")
-        val brightGold = android.graphics.Color.parseColor("#FFE9A8")
+        val cream = NativeThemeMode.primaryText(darkMode)
+        val gold = NativeThemeMode.nameText(darkMode)
+        val brightGold = NativeThemeMode.nextNameText(darkMode)
         for (i in 0..4) {
             val baseTime = activeWidgetData.getString(keys[i], "--:--").orEmpty().split(" ")[0]
             val marker = amPmMarker(epochs[i])
@@ -152,7 +159,7 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
                     views.setTextColor(timeIds[i], dark)
                 }
                 i == activeIndex -> {
-                    views.setInt(cellIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
+                    views.setInt(cellIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(darkMode))
                     views.setTextColor(nameIds[i], brightGold)
                     views.setTextColor(timeIds[i], cream)
                 }

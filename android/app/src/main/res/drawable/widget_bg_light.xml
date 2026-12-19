@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget LIGHT background: white-to-cream, warm top glow, metallic
+     gold frame + inner hairline — light twin of widget_bg_black_gold. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFFF"
+                android:centerColor="#FFF6E3"
+                android:endColor="#F7E8C3"
+                android:type="linear" />
+            <stroke android:width="1.5dp" android:color="#C9A84C" />
+        </shape>
+    </item>
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="20dp" />
+            <solid android:color="#00000000" />
+            <stroke android:width="1dp" android:color="#59C9A84C" />
+        </shape>
+    </item>
+</layer-list>

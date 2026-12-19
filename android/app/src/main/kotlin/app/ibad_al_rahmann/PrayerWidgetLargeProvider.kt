@@ -138,6 +138,10 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         val timeIds = intArrayOf(R.id.tv_large_fajr_time, R.id.tv_large_dhuhr_time, R.id.tv_large_asr_time, R.id.tv_large_maghrib_time, R.id.tv_large_isha_time)
         val ampmIds = intArrayOf(R.id.tv_large_fajr_ampm, R.id.tv_large_dhuhr_ampm, R.id.tv_large_asr_ampm, R.id.tv_large_maghrib_ampm, R.id.tv_large_isha_ampm)
 
+        val darkMode = NativeThemeMode.isDark(context)
+        if (!darkMode) {
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
+        }
         val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
         for (i in 0..4) {
             views.setTextViewText(nameIds[i], PRAYER_NAMES[i])
@@ -162,16 +166,16 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
                     views.setTextColor(ampmIds[i], dark)
                 }
                 i == activeHighlightIndex -> {
-                    views.setInt(containerIds[i], "setBackgroundResource", R.drawable.widget_gold_box_next)
-                    views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#FFE9A8"))
-                    views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
-                    views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#F7E2A4"))
+                    views.setInt(containerIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(darkMode))
+                    views.setTextColor(nameIds[i], NativeThemeMode.nextNameText(darkMode))
+                    views.setTextColor(timeIds[i], NativeThemeMode.nextTimeText(darkMode))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.accentText(darkMode))
                 }
                 else -> {
                     views.setInt(containerIds[i], "setBackgroundResource", 0)
-                    views.setTextColor(nameIds[i], android.graphics.Color.parseColor("#E8C766"))
-                    views.setTextColor(timeIds[i], android.graphics.Color.parseColor("#FFF6E3"))
-                    views.setTextColor(ampmIds[i], android.graphics.Color.parseColor("#E0BE6A"))
+                    views.setTextColor(nameIds[i], NativeThemeMode.nameText(darkMode))
+                    views.setTextColor(timeIds[i], NativeThemeMode.primaryText(darkMode))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.mutedText(darkMode))
                 }
             }
         }

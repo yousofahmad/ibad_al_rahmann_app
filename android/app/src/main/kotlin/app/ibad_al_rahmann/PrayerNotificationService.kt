@@ -1237,10 +1237,17 @@ class PrayerNotificationService : Service() {
         // NOT clear): CURRENT prayer (count-up) = FILLED metallic gold
         // cell + dark bold text; NEXT prayer = secondary glow + frame
         // + brightest gold text; the rest cream on black.
-        val accent = Color.parseColor("#F7E2A4")
-        val activeGold = Color.parseColor("#FFDF8A")
-        val cream = Color.parseColor("#FFF6E3")
-        val mutedGold = Color.parseColor("#E0BE6A")
+        // Light/dark follows the app theme (Yousef 2026-12-20).
+        val darkMode = NativeThemeMode.isDark(this)
+        val accent = NativeThemeMode.accentText(darkMode)
+        val activeGold = NativeThemeMode.nextNameText(darkMode)
+        val cream = NativeThemeMode.primaryText(darkMode)
+        val mutedGold = NativeThemeMode.mutedText(darkMode)
+        val rootBg = if (darkMode) R.drawable.bg_notification_rounded
+            else R.drawable.bg_notification_rounded_light
+        collapsedView.setInt(R.id.root_collapsed, "setBackgroundResource", rootBg)
+        expandedView.setInt(R.id.root_expanded, "setBackgroundResource", rootBg)
+        if (!darkMode) expandedView.setInt(R.id.layout_prayer_table, "setBackgroundResource", R.drawable.notification_table_bg_light)
         val dark = Color.parseColor("#201500")
         val tIds = intArrayOf(R.id.tv_fajr_time, R.id.tv_dhuhr_time, R.id.tv_asr_time, R.id.tv_maghrib_time, R.id.tv_isha_time)
         val aIds = intArrayOf(R.id.tv_fajr_am_pm, R.id.tv_dhuhr_am_pm, R.id.tv_asr_am_pm, R.id.tv_maghrib_am_pm, R.id.tv_isha_am_pm)
@@ -1259,7 +1266,7 @@ class PrayerNotificationService : Service() {
                     expandedView.setTextColor(tIds[i], activeGold)
                     expandedView.setTextColor(lIds[i], activeGold)
                     expandedView.setTextColor(aIds[i], accent)
-                    expandedView.setInt(cellIds[i], "setBackgroundResource", R.drawable.notification_cell_next)
+                    expandedView.setInt(cellIds[i], "setBackgroundResource", NativeThemeMode.nextNotificationCellDrawable(darkMode))
                 }
                 else -> {
                     expandedView.setTextColor(tIds[i], cream)

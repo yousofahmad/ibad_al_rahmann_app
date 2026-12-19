@@ -23,10 +23,15 @@ import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 abstract final class GoldCardStyle {
   static const double frameWidth = 1.5;
 
+  // Metallic multi-stop frame (Yousef 2026-12-20: light cards look
+  // rich, dark looked plain/flat) — same Laz2a metallic family as
+  // the buttons, so the frame itself carries light around the card.
   static const List<Color> darkFrame = [
+    Color(0xFFFCF6BA),
     Color(0xFFF7E2A4),
-    Color(0xFFE9CE85),
     Color(0xFFD9B96A),
+    Color(0xFFB38728),
+    Color(0xFFE9CE85),
   ];
   static const List<Color> lightFrame = [
     Color(0xFFE2C97E),
@@ -36,9 +41,10 @@ abstract final class GoldCardStyle {
 
   /// Lifted warm inner gradient (brighter than the approved preview).
   static const List<Color> darkInner = [
-    Color(0xFF2A1D0B),
-    Color(0xFF171006),
+    Color(0xFF33240E),
+    Color(0xFF241806),
     Color(0xFF0A0703),
+    Color(0xFF000000),
   ];
   static const List<Color> lightInner = [Color(0xFFFFFFFF), Color(0xFFFFF6E3)];
 
@@ -84,15 +90,16 @@ class GoldInnerGlow extends StatelessWidget {
             radius: 1.1,
             colors: dark
                 ? [
-                    const Color(0xFFE9CE85).withValues(alpha: 0.34 * i),
-                    const Color(0xFFD9B96A).withValues(alpha: 0.12 * i),
+                    const Color(0xFFF7E2A4).withValues(alpha: 0.40 * i),
+                    const Color(0xFFE9CE85).withValues(alpha: 0.26 * i),
+                    const Color(0xFFD9B96A).withValues(alpha: 0.08 * i),
                     Colors.transparent,
                   ]
                 : [
                     const Color(0xFFF7E2A4).withValues(alpha: 0.45 * i),
                     Colors.transparent,
                   ],
-            stops: dark ? const [0, 0.45, 1] : const [0, 1],
+            stops: dark ? const [0, 0.35, 0.7, 1] : const [0, 1],
           ),
         ),
       ),
@@ -146,6 +153,32 @@ class GoldCard extends StatelessWidget {
           // Stronger top-centre gold glow: the inner light that lifts
           // the card off the pure-black page (brighter per Yousef).
           Positioned.fill(child: GoldInnerGlow(borderRadius: innerRadius)),
+          // Warm bottom reflection (dark only): the light version's
+          // richness comes from light pooling in the surface; dark
+          // gets a faint gold reflection rising from the bottom edge
+          // over the pure-black base, so the card glows instead of
+          // sitting flat. Kept faint — text contrast is measured
+          // against the top glow, which is the brightest zone.
+          if (dark)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: innerRadius,
+                    gradient: RadialGradient(
+                      center: const Alignment(0, 1.35),
+                      radius: 1.1,
+                      colors: [
+                        const Color(0xFFD9B96A).withValues(alpha: 0.20),
+                        const Color(0xFFB38728).withValues(alpha: 0.07),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, 0.5, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           // Top sheen line just inside the frame.
           Positioned(
             top: 0,
@@ -190,10 +223,16 @@ class GoldCard extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color: const Color(0xFFD9B96A).withValues(alpha: 0.22),
-                  blurRadius: 14,
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.34),
+                  blurRadius: 20,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),
+                ),
+                BoxShadow(
+                  color: const Color(0xFFB38728).withValues(alpha: 0.18),
+                  blurRadius: 36,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 6),
                 ),
               ]
             : [
