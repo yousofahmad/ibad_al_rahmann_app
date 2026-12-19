@@ -256,10 +256,11 @@ List<TextSpan> buildMistakeSpans(
   return spans;
 }
 
-/// Kind of a [MistakeMarkSegment]: a letter mistake paints the
-/// letter's slice; a tashkeel mistake paints only a thin bar under
-/// that letter's slice (the mark itself cannot be recoloured inside
-/// a PUA page glyph).
+/// Kind of a [MistakeMarkSegment]: both kinds paint a translucent
+/// red highlight over the letter's slice; a tashkeel mistake's
+/// highlight sits ON the mark itself (the mark cannot be recoloured
+/// inside a PUA page glyph, and Yousef rejected an underline bar
+/// under it, 2026-12-19).
 enum MistakeMarkKind { letter, tashkeel }
 
 /// One precisely-scoped red mark over a rendered word, as physical
@@ -331,9 +332,9 @@ List<double> graphemeBoundaryFractions(String word) {
 /// Precisely-scoped red segments for [mistakes] on the Unicode
 /// [word], for overlaying on a PUA page glyph:
 ///
-/// * تشكيل with a chosen letter/mark — one tashkeel bar under that
-///   letter's slice only. Legacy whole-word تشكيل (no letter
-///   chosen) — a bar under every letter that carries a mark.
+/// * تشكيل with a chosen letter/mark — one tashkeel highlight over
+///   that letter's slice only. Legacy whole-word تشكيل (no letter
+///   chosen) — a highlight over every letter that carries a mark.
 /// * نطق/تبديل حرف/حذف/زيادة with a chosen letter — that letter's
 ///   slice only.
 /// * تبديل كلمة, letter types with no chosen letter, and targets

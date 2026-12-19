@@ -16,7 +16,9 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 /// letter/mark itself is coloured (see [buildMistakeSpans]); in PUA
 /// (page-glyph) mode, where the word is one glyph with nothing to
 /// colour, a precisely-scoped overlay segment marks only that
-/// letter's slice (letter types) or a thin bar under it (تشكيل) —
+/// letter's slice with a translucent red highlight over the letter
+/// and its marks (تشكيل included — Yousef, 2026-12-19: no underline
+/// bar, highlight on the tashkeel itself) —
 /// see [mistakeMarkSegments]. The whole-word red background is kept
 /// only for تبديل كلمة, letter types with no chosen letter, the six
 /// split-exception ayahs (Unicode word unknown), and mark-less
@@ -133,7 +135,6 @@ class MushafWordText extends StatelessWidget {
                     builder: (context, constraints) {
                       final width = constraints.maxWidth;
                       final height = constraints.maxHeight;
-                      final fontSize = baseStyle.fontSize ?? height;
                       return Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -149,22 +150,20 @@ class MushafWordText extends StatelessWidget {
                                   (segment.rightFraction -
                                       segment.leftFraction) *
                                   width,
-                              top: segment.kind == MistakeMarkKind.letter
-                                  ? 0
-                                  : null,
-                              bottom: segment.kind == MistakeMarkKind.tashkeel
-                                  ? 0
-                                  : null,
-                              height: segment.kind == MistakeMarkKind.letter
-                                  ? height
-                                  : (fontSize * 0.09).clamp(2.0, 14.0),
+                              // Full-height highlight over the letter
+                              // slice for every kind: تشكيل is a red
+                              // highlight ON the mark, never an
+                              // underline bar under it (2026-12-19).
+                              top: 0,
+                              height: height,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: segment.kind == MistakeMarkKind.letter
-                                      ? const Color(0xFFE53935).withValues(
-                                          alpha: isDarkPaper ? 0.55 : 0.40,
-                                        )
-                                      : kTashkeelDiacriticRed,
+                                  color: const Color(0xFFE53935).withValues(
+                                    alpha: segment.kind ==
+                                            MistakeMarkKind.tashkeel
+                                        ? (isDarkPaper ? 0.50 : 0.38)
+                                        : (isDarkPaper ? 0.55 : 0.40),
+                                  ),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                               ),

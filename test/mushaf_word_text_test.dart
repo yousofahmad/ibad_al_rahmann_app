@@ -221,7 +221,7 @@ void main() {
           (w.key! as ValueKey<String>).value.startsWith('mistake-segment-'),
     );
 
-    testWidgets('PUA tashkeel on one letter: bar only, no background', (
+    testWidgets('PUA tashkeel on one letter: highlight on mark, no bar', (
       tester,
     ) async {
       await pumpWord(
@@ -237,9 +237,12 @@ void main() {
       expect(segmentFinder(), findsOneWidget);
       final wordRect = tester.getRect(find.byType(Text));
       final segmentRect = tester.getRect(segmentFinder());
-      // Scoped to the middle letter: narrower than the word, thin bar.
+      // Scoped to the middle letter: narrower than the word, but a
+      // full-height highlight ON the mark — never an underline bar
+      // (Yousef, 2026-12-19).
       expect(segmentRect.width, lessThan(wordRect.width));
-      expect(segmentRect.height, lessThan(wordRect.height / 2));
+      expect(segmentRect.height, closeTo(wordRect.height, 1));
+      expect(segmentRect.top, closeTo(wordRect.top, 1));
     });
 
     testWidgets('PUA letter mistake: slice only, no background', (
