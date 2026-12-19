@@ -97,5 +97,24 @@ void main() {
         expect(service, contains(large), reason: 'large icon $large kept');
       }
     });
+    test('persistent/general/FCM/group small icons are the app logo', () {
+      final service =
+          File('$kotlinDir/PrayerNotificationService.kt').readAsStringSync();
+      // Group summary always carries the logo icon, prayer group included.
+      expect(service, contains('.setSmallIcon(R.drawable.ic_stat_general)'));
+      expect(
+        service,
+        isNot(contains('isPrayerGroup) R.drawable.ic_stat_prayer')),
+      );
+      String? logoXml;
+      for (final name in ['persistent', 'general', 'fcm']) {
+        final xml = File('$drawableDir/ic_stat_$name.xml').readAsStringSync();
+        expect(xml, contains('عباد الرحمن'), reason: '$name is the logo');
+        expect(xml, contains('android:width="24dp"'));
+        logoXml ??= xml;
+        expect(xml, logoXml, reason: '$name shares the logo silhouette');
+      }
+    });
+
   });
 }

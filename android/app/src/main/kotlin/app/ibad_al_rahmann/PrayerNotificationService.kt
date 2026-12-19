@@ -815,7 +815,8 @@ class PrayerNotificationService : Service() {
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
         // setSilent(true) prevents the summary itself from making noise
         val groupSummary = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(if (isPrayerGroup) R.drawable.ic_stat_prayer else R.drawable.ic_stat_general)
+            // Group summaries carry the app-logo silhouette (ic_stat_general).
+            .setSmallIcon(R.drawable.ic_stat_general)
             .setContentTitle(summaryTitle)
             .setSubText(summaryTitle)
             .setGroup(notifGroup)
