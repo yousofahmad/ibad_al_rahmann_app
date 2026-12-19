@@ -92,6 +92,22 @@ object PrayerFocusOverlay {
         progressTrack = 0x33FFFFFF.toInt(),
     )
 
+    // صلاتي main-window buttons (Yousef 2026-12-19 screenshot: ذكرني
+    // text invisible gold-on-gold). Root cause: snooze bg was the
+    // translucent softAccent, but statusButtonBackground's shade()
+    // rebuilt it opaque via Color.rgb, so both buttons rendered the
+    // same solid gold. Now explicit, never palette-derived:
+    // صليتُ والله = metallic gold gradient + dark text (worst stop
+    // #AA771C vs #0F1520 = 4.67:1); ذكرني = warm-black secondary
+    // with inner illumination + bright-gold text/border
+    // (#E9CE85 on lightest stop #2A1D0B = 10.66:1), clearly
+    // different from the primary. Sentinels select the background
+    // recipe in buildFullWidthButton.
+    private const val METALLIC_PRIMARY_BG = 0xFFAA771C.toInt()
+    private const val METALLIC_ON_GOLD = 0xFF0F1520.toInt()
+    private const val SECONDARY_DARK_BG = 0xFF171006.toInt()
+    private const val SECONDARY_BRIGHT_GOLD = 0xFFE9CE85.toInt()
+
     /** [color] with its alpha replaced by [alpha] (0x00..0xFF). */
     private fun withAlpha(color: Int, alpha: Int): Int =
         (color and 0x00FFFFFF) or (alpha shl 24)
@@ -598,7 +614,6 @@ object PrayerFocusOverlay {
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
                 val palette = resolvePalette(context)
-                val goldDark  = palette.buttonBg
                 val goldColor = palette.accent
                 val subColor  = palette.mutedText
                 val backdropBg = palette.backdrop
@@ -680,7 +695,7 @@ object PrayerFocusOverlay {
                 }
 
                 val dismissBtn = buildFullWidthButton(
-                    context, "تم — جزاك الله خيراً", goldDark, palette.onButton, 16f, 0, 26f
+                    context, "تم — جزاك الله خيراً", METALLIC_PRIMARY_BG, METALLIC_ON_GOLD, 16f, 0, 26f
                 )
                 dismissBtn.setOnClickListener {
                     // User explicitly closed the pre-adhan overlay: the
@@ -828,10 +843,7 @@ object PrayerFocusOverlay {
                 val dm = context.resources.displayMetrics
                 val palette = resolvePalette(context)
                 val goldColor  = palette.accent
-                val goldDark   = palette.buttonBg
                 val subColor   = palette.mutedText
-                val snoozeBg   = palette.softAccent
-                val snoozeText = palette.accent
                 val backdropBg = palette.backdrop // Full screen themed tint
 
                 // ── 1. Visuals View (Full-Screen, Touch-Passthrough) ──────────────────────────
@@ -1020,10 +1032,10 @@ object PrayerFocusOverlay {
                 }
 
                 val prayedButton = buildFullWidthButton(
-                    context, "صليتُ والله ✓ (10)", goldDark, palette.onButton, 17f, dpToPx(dm, 12), 26f
+                    context, "صليتُ والله ✓ (10)", METALLIC_PRIMARY_BG, METALLIC_ON_GOLD, 17f, dpToPx(dm, 12), 26f
                 )
                 prayedButton.isEnabled = false
-                prayedButton.alpha = 0.5f
+                prayedButton.alpha = 0.7f
 
                 val snoozeMins = try {
                     val bits = prefs.getLong("flutter.focus_snooze_duration", -1L)
@@ -1032,10 +1044,10 @@ object PrayerFocusOverlay {
 
                 val snoozeButton = buildFullWidthButton(
                     context, "ذكرني بعد $snoozeMins دقائق (5)",
-                    snoozeBg, snoozeText, 14f, 0, 26f
+                    SECONDARY_DARK_BG, SECONDARY_BRIGHT_GOLD, 14f, 0, 26f
                 )
                 snoozeButton.isEnabled = false
-                snoozeButton.alpha = 0.6f
+                snoozeButton.alpha = 0.85f
 
                 val countdownHandler = Handler(Looper.getMainLooper())
                 var prayedSecondsLeft = 10
@@ -1376,7 +1388,6 @@ object PrayerFocusOverlay {
 
         val dm = context.resources.displayMetrics
         val goldColor = palette.accent
-        val goldDark = palette.buttonBg
         val backdropBg = palette.backdropStrong
 
         val root = android.widget.FrameLayout(context).apply {
@@ -1444,7 +1455,7 @@ object PrayerFocusOverlay {
         streakCard.layoutParams = streakCardParams
 
         val continueBtn = buildFullWidthButton(
-            context, "متابعة", goldDark, palette.onButton, 16f, 0, 26f
+            context, "متابعة", METALLIC_PRIMARY_BG, METALLIC_ON_GOLD, 16f, 0, 26f
         )
         continueBtn.setOnClickListener { 
             cancelSnooze(context)
@@ -1803,7 +1814,7 @@ object PrayerFocusOverlay {
             val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
             val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
             val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
-            return Color.rgb(r, g, b)
+            return Color.argb(Color.alpha(color), r, g, b)
         }
         fun gradient(darkened: Boolean): android.graphics.drawable.GradientDrawable {
             val f = if (darkened) 0.82f else 1f
@@ -1829,6 +1840,59 @@ object PrayerFocusOverlay {
         }
     }
 
+    /** Laz2a metallic gradient (same stops as Dart MetallicGold). */
+    private fun metallicPrimaryBackground(
+        dm: android.util.DisplayMetrics,
+        cornerRadiusDp: Float
+    ): android.graphics.drawable.StateListDrawable {
+        fun gradient(pressed: Boolean) = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (pressed) intArrayOf(
+                0xFFAA771C.toInt(), 0xFFFBF5B7.toInt(), 0xFFB38728.toInt(),
+                0xFFFCF6BA.toInt(), 0xFFBF953F.toInt()
+            ) else intArrayOf(
+                0xFFBF953F.toInt(), 0xFFFCF6BA.toInt(), 0xFFB38728.toInt(),
+                0xFFFBF5B7.toInt(), 0xFFAA771C.toInt()
+            )
+        ).apply {
+            cornerRadius = cornerRadiusDp * dm.density
+            setStroke((1.2f * dm.density).toInt().coerceAtLeast(1), 0xFFC9A84C.toInt())
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), gradient(true))
+            addState(intArrayOf(), gradient(false))
+        }
+    }
+
+    /**
+     * Secondary (ذكرني): warm-black fill lit from inside like the
+     * عبادة cards (light centre-top stop, dark edges), bright-gold
+     * frame; pressed brightens the inner light, no sheen sweep.
+     */
+    private fun secondaryDarkBackground(
+        dm: android.util.DisplayMetrics,
+        cornerRadiusDp: Float
+    ): android.graphics.drawable.StateListDrawable {
+        fun gradient(pressed: Boolean) = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (pressed) intArrayOf(
+                0xFF3A2810.toInt(), 0xFF2A1D0B.toInt(), 0xFF171006.toInt()
+            ) else intArrayOf(
+                0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF0A0703.toInt()
+            )
+        ).apply {
+            cornerRadius = cornerRadiusDp * dm.density
+            setStroke(
+                (1.5f * dm.density).toInt().coerceAtLeast(1),
+                SECONDARY_BRIGHT_GOLD
+            )
+        }
+        return android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), gradient(true))
+            addState(intArrayOf(), gradient(false))
+        }
+    }
+
     private fun buildFullWidthButton(
         context: Context,
         text: String,
@@ -1845,7 +1909,11 @@ object PrayerFocusOverlay {
             this.text = text
             this.textSize = textSizeSp
             setTextColor(textColor)
-            background = statusButtonBackground(dm, bgColor, cornerRadiusDp)
+            background = when (bgColor) {
+                METALLIC_PRIMARY_BG -> metallicPrimaryBackground(dm, cornerRadiusDp)
+                SECONDARY_DARK_BG -> secondaryDarkBackground(dm, cornerRadiusDp)
+                else -> statusButtonBackground(dm, bgColor, cornerRadiusDp)
+            }
             elevation = 6f * dm.density
             gravity = Gravity.CENTER
             setPadding(paddingH, paddingV, paddingH, paddingV)

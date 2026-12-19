@@ -442,7 +442,12 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
         SizedBox(
           width: double.infinity,
           height: 44.h,
-          child: OutlinedButton(
+          // ذكرني = secondary, clearly different from the metallic
+          // صليتُ والله above (Yousef 2026-12-19: gold-on-gold text
+          // invisible in the native overlay). Warm-black fill, inner
+          // illumination, bright-gold frame/text — never transparent
+          // gold over the backdrop photo.
+          child: MetallicOutlinedButton(
             onPressed: _snoozeCountdown == 0
                 ? () {
                     // CRITICAL: Calculate target time STRICTLY at the exact moment of the tap
@@ -459,12 +464,6 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                   }
                 : null,
             style: OutlinedButton.styleFrom(
-              foregroundColor: goldColor,
-              side: BorderSide(
-                color: goldColor.withValues(
-                  alpha: _snoozeCountdown == 0 ? 0.6 : 0.2,
-                ),
-              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20.r),
               ),
@@ -476,7 +475,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 13.sp,
-                color: _snoozeCountdown > 0 ? Colors.grey : goldColor,
+                fontWeight: FontWeight.bold,
               ),
             ),
           ),
