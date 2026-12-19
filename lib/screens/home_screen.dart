@@ -43,6 +43,7 @@ import '../services/daily_tracker_service.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/home_navigation_reset.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_bottom_nav.dart';
 
@@ -75,10 +76,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _resetToHomeTab() {
+    unawaited(CacheHelper.prefs.setInt('last_home_tab_index', 0));
+    if (!mounted || _currentIndex == 0) return;
+    setState(() {
+      _currentIndex = 0;
+    });
+    _loadPrayerTimes();
+  }
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    HomeNavigationReset.requests.addListener(_resetToHomeTab);
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
@@ -159,6 +170,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    HomeNavigationReset.requests.removeListener(_resetToHomeTab);
+    WidgetsBinding.instance.removeObserver(this);
+    _prayerService.removeListener(_loadPrayerTimes);
     _timer?.cancel();
     super.dispose();
   }

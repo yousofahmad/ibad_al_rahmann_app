@@ -1240,9 +1240,14 @@ class PrayerNotificationService : Service() {
             view.setTextColor(R.id.tv_next_prayer_countdown, accent)
             view.setTextColor(R.id.tv_hijri_date, mutedGold)
         }
-        val intent = Intent(this, MainActivity::class.java).apply { 
+        val intent = Intent(this, MainActivity::class.java).apply {
             putExtra("payload", "prayer")
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK 
+            // Warm tap on an existing Activity still opens prayer times via
+            // onNewIntent. If Recents removal destroyed that Activity while
+            // this service kept the process alive, the fresh launch is an
+            // app reopen and must land on Home instead of the stale page.
+            putExtra(RecentsHomeResetPolicy.EXTRA_FRESH_LAUNCH_HOME, true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         
@@ -1275,6 +1280,14 @@ class PrayerNotificationService : Service() {
         var res = input
         for (i in eng.indices) res = res.replace(eng[i], ara[i])
         return res
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Recents swipe: remember to reset only the UI navigation on the
+        // next fresh Activity. Deliberately do not stopSelf(), stop the
+        // foreground bar, cancel alarms, or touch any background work.
+        MainActivity.markTaskRemovedForHomeReset(this)
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {

@@ -30,13 +30,41 @@ import java.util.Calendar
 
 class MainActivity: AudioServiceFragmentActivity() {
     private val CHANNEL = "app.ibad_al_rahmann/native_notifications"
-    
+    private var resetNavigationToHomeOnEngineAttach = false
+    private var homeResetDeliveryAttempts = 0
+
     companion object {
         var methodChannel: MethodChannel? = null
         var launchPayload: String? = null
 
         // Queued payload when the Flutter channel isn't ready yet
         var pendingNavigationPayload: String? = null
+
+        // Process-lifetime markers for the Recents-swipe case. The prayer
+        // foreground service can keep this process and the Flutter engine
+        // alive after Android destroys MainActivity, so the next launcher
+        // tap creates a fresh Activity over the old Dart navigation stack.
+        @Volatile private var activityCreatedBeforeInProcess = false
+        @Volatile private var taskRemovedResetPending = false
+
+        /**
+         * Called by PrayerNotificationService.onTaskRemoved(). This only
+         * records that the next fresh Activity should land on Home; it must
+         * never stop the service, alarms, or any other background work.
+         */
+        fun markTaskRemovedForHomeReset(context: Context) {
+            taskRemovedResetPending = true
+            NativeLogger.log(
+                context,
+                "RecentsHomeReset: task removed; next fresh launch will reset navigation to Home",
+            )
+        }
+
+        private fun consumeTaskRemovedResetPending(): Boolean {
+            val pending = taskRemovedResetPending
+            taskRemovedResetPending = false
+            return pending
+        }
 
         fun getAndClearLaunchPayload(): String? {
             val p = launchPayload
@@ -228,6 +256,32 @@ class MainActivity: AudioServiceFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        val activityCreatedBefore = activityCreatedBeforeInProcess
+        activityCreatedBeforeInProcess = true
+        val taskRemovedResetPending = consumeTaskRemovedResetPending()
+        val fromNotificationForReset =
+            intent?.getBooleanExtra("from_notification", false) ?: false
+        val explicitTargetForReset =
+            intent?.getStringExtra("target_page") ?: intent?.getStringExtra("payload")
+        resetNavigationToHomeOnEngineAttach =
+            RecentsHomeResetPolicy.shouldResetToHome(
+                activityCreatedBeforeInProcess = activityCreatedBefore,
+                hasSavedInstanceState = savedInstanceState != null,
+                taskRemovedResetPending = taskRemovedResetPending,
+                fromNotification = fromNotificationForReset,
+                hasExplicitTarget = explicitTargetForReset != null,
+                freshLaunchHome = intent?.getBooleanExtra(
+                    RecentsHomeResetPolicy.EXTRA_FRESH_LAUNCH_HOME,
+                    false,
+                ) ?: false,
+            )
+        if (resetNavigationToHomeOnEngineAttach) {
+            NativeLogger.log(
+                this,
+                "RecentsHomeReset: fresh MainActivity in surviving process; " +
+                    "resetting Flutter navigation to Home",
+            )
+        }
         // Disable state restoration to ensure app starts fresh on Home
         intent?.removeExtra("androidx.lifecycle.InstanceStateSavedStateRegistry.Key")
         super.onCreate(null)
@@ -357,6 +411,7 @@ class MainActivity: AudioServiceFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(BackgroundMethodChannelPlugin())
         createNotificationChannels()
+        deliverHomeResetIfPending("configureFlutterEngine")
 
         // ── Warm-restart payload delivery ──────────────────────────────────────
         // When the Android process is still alive (common on Samsung / MIUI),
@@ -385,8 +440,57 @@ class MainActivity: AudioServiceFragmentActivity() {
 
 
 
+    private fun deliverHomeResetIfPending(source: String) {
+        if (!resetNavigationToHomeOnEngineAttach) return
+        homeResetDeliveryAttempts++
+        if (homeResetDeliveryAttempts >= 2) {
+            resetNavigationToHomeOnEngineAttach = false
+        }
+        // In the Recents-swipe case Dart is already running and its
+        // native_notifications handler is registered. Reset immediately,
+        // before any delayed warm-restart notification payload is
+        // delivered, so that payload opens above Home. onResume is a
+        // bounded fallback if a cached-engine reattach does not call
+        // configureFlutterEngine on a given Flutter/Android build.
+        BackgroundMethodChannelPlugin.currentChannel?.invokeMethod(
+            "resetNavigationToHome",
+            null,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) {
+                    resetNavigationToHomeOnEngineAttach = false
+                    NativeLogger.log(
+                        this@MainActivity,
+                        "RecentsHomeReset: Dart navigation reset delivered via $source",
+                    )
+                }
+
+                override fun error(
+                    errorCode: String,
+                    errorMessage: String?,
+                    errorDetails: Any?,
+                ) {
+                    NativeLogger.log(
+                        this@MainActivity,
+                        "RecentsHomeReset: Dart reset failed via $source ($errorCode)",
+                    )
+                }
+
+                override fun notImplemented() {
+                    NativeLogger.log(
+                        this@MainActivity,
+                        "RecentsHomeReset: Dart reset handler not implemented via $source",
+                    )
+                }
+            },
+        ) ?: NativeLogger.log(
+            this,
+            "RecentsHomeReset: Flutter channel unavailable via $source; fresh Dart start will land on Home",
+        )
+    }
+
     override fun onResume() {
         super.onResume()
+        deliverHomeResetIfPending("onResume")
         NotificationDismissReceiver.cleanupEmptyGroupSummaries(this)
     }
 

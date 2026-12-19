@@ -36,6 +36,7 @@ import 'services/app_logger.dart';
 import 'core/di/di.dart';
 import 'core/helpers/tafsir_helper.dart';
 import 'core/helpers/app_migration_helper.dart';
+import 'core/helpers/home_navigation_reset.dart';
 import 'core/helpers/mushaf_format_repository.dart';
 import 'core/helpers/navigation_payload.dart';
 import 'core/theme/theme_manager/theme_cubit.dart';
@@ -204,6 +205,8 @@ Future<void> _runBackgroundInits() async {
 
   AppLogger.log('BgInit', 'start');
 
+  HomeNavigationReset.requests.addListener(resetNavigationToHome);
+
   NotificationService.nativeLog('_runBackgroundInits: registering listener');
   NotificationService.onNotificationTap.addListener(() {
     final payload = NotificationService.onNotificationTap.value;
@@ -313,6 +316,31 @@ Future<void> _runBackgroundInits() async {
   await Future.delayed(const Duration(seconds: 20));
   TafsirHelper.initTafsir().catchError((e) => debugPrint('Tafsir error: $e'));
   QuranWbwDbHelper.instance.preloadAllPagesInBackground();
+}
+
+/// Returns a surviving warm Flutter stack to its root route after Android
+/// recreates MainActivity following Recents removal. HomeScreen listens to
+/// the same request and selects its Home tab. Background services and alarms
+/// are deliberately untouched.
+void resetNavigationToHome({int retryCount = 0}) {
+  final navigator = navigatorKey.currentState;
+  if (navigator == null) {
+    if (retryCount >= 10) {
+      NotificationService.nativeLog(
+        'resetNavigationToHome: navigator unavailable after bounded retries',
+      );
+      return;
+    }
+    Future.delayed(const Duration(milliseconds: 500), () {
+      resetNavigationToHome(retryCount: retryCount + 1);
+    });
+    return;
+  }
+
+  navigator.popUntil((route) => route.isFirst);
+  NotificationService.nativeLog(
+    'resetNavigationToHome: navigation stack reset to root',
+  );
 }
 
 /// Public so that SplashScreen can call it directly on cold start.

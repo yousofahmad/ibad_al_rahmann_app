@@ -9,10 +9,13 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/home_navigation_reset.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_overlay_handler.dart';
+
 import 'prayer_service.dart';
 import 'notification_schedule_helpers.dart';
 import 'notification_schedule_runner.dart';
+
 import 'package:home_widget/home_widget.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -158,6 +161,11 @@ class NotificationService {
   }
 
   static Future<void> _handleMethodCall(MethodCall call) async {
+    if (call.method == 'resetNavigationToHome') {
+      nativeLog('resetNavigationToHome received');
+      HomeNavigationReset.request();
+      return;
+    }
     if (call.method == 'onPayloadReceived') {
       final String? payload = call.arguments;
       nativeLog('onPayloadReceived: $payload');
