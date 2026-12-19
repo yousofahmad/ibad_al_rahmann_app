@@ -11,9 +11,9 @@
     <!-- Header row: same three fixed zones as the collapsed bar
          (Yousef, 2026-12-17) — Hijri date pinned far LEFT, prayer text
          pinned far RIGHT, countdown dead-centre. layoutDirection="ltr"
-         + physical rules so RTL never flips the zones; the prayer table
+         + layout_gravity left/right so RTL never flips the zones; the prayer table
          below keeps its own RTL direction. -->
-    <RelativeLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="2dp"
@@ -24,10 +24,9 @@
             android:id="@+id/tv_hijri_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentLeft="true"
+            android:layout_gravity="left|center_vertical"
             android:maxWidth="140dp"
-            android:layout_centerVertical="true"
-            android:layout_marginRight="8dp"
+                android:layout_marginRight="8dp"
             android:gravity="left|center_vertical"
             android:text="١ رمضان ١٤٤٧ هـ"
             android:textColor="#E0BE6A"
@@ -38,9 +37,10 @@
 
         <Chronometer
             android:id="@+id/tv_next_prayer_countdown"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_gravity="center"
+            android:textAlignment="center"
             android:countDown="true"
             android:gravity="center"
             android:textColor="#F7E2A4"
@@ -53,10 +53,9 @@
             android:id="@+id/tv_next_prayer_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_alignParentRight="true"
+            android:layout_gravity="right|center_vertical"
             android:maxWidth="150dp"
-            android:layout_centerVertical="true"
-            android:layout_marginLeft="8dp"
+                android:layout_marginLeft="8dp"
             android:gravity="right|center_vertical"
             android:text="متبقي على الفجر"
             android:textColor="#FFF6E3"
@@ -65,7 +64,7 @@
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end" />
-    </RelativeLayout>
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

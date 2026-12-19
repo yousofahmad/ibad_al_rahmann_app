@@ -30,22 +30,27 @@ void main() {
 
       test('date pinned far left, prayer text far right', () {
         final date = viewBlock(xml, 'tv_hijri_date');
-        expect(date, contains('android:layout_alignParentLeft="true"'));
+        expect(date, contains('android:layout_gravity="left|center_vertical"'));
         expect(date, contains('android:maxWidth="140dp"'));
         expect(date, contains('android:gravity="left|center_vertical"'));
 
         final name = viewBlock(xml, 'tv_next_prayer_name');
-        expect(name, contains('android:layout_alignParentRight="true"'));
+        expect(name, contains('android:layout_gravity="right|center_vertical"'));
         expect(name, contains('android:maxWidth="150dp"'));
         expect(name, contains('android:gravity="right|center_vertical"'));
       });
 
       test('countdown dead-centre with no margins to shift it', () {
         final countdown = viewBlock(xml, 'tv_next_prayer_countdown');
-        // Full row width + centred gravity: the digits sit at the bar's
-        // absolute centre regardless of side-text lengths.
-        expect(countdown, contains('android:layout_width="match_parent"'));
-        expect(countdown, contains('android:layout_centerInParent="true"'));
+        // FrameLayout overlay: wrap_content + layout_gravity=center
+        // centres the countdown VIEW itself on the bar's absolute
+        // centre regardless of side-text lengths. (The old
+        // RelativeLayout match_parent + gravity=center Chronometer
+        // rendered shifted right on device, 2026-12-19.)
+        expect(countdown, contains('android:layout_width="wrap_content"'));
+        expect(countdown, contains('android:layout_gravity="center"'));
+        expect(countdown, contains('android:textAlignment="center"'));
+        expect(xml, contains('<FrameLayout'));
         expect(countdown, contains('android:gravity="center"'));
         expect(countdown, isNot(contains('layout_margin')));
         expect(countdown, isNot(contains('padding')));

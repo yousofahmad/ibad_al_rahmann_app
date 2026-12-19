@@ -8,18 +8,20 @@
      the far LEFT, the prayer text is pinned to the far RIGHT, and the
      countdown is dead-centre between them. The root forces
      layoutDirection="ltr" and the side views use PHYSICAL rules
-     (alignParentLeft/Right, toLeftOf/toRightOf) plus explicit gravity, so
+     (layout_gravity left/right) plus explicit gravity, so
      an RTL locale can never flip the zones and the date text itself sits
      at the left edge — with start/end rules its box stretched to the
      countdown and the text hugged the numbers instead of the edge.
-     The countdown spans the full row width with gravity=center and no
-     margins/padding, so its text sits at the bar's absolute centre
-     whatever the side texts' lengths; side views are width-capped
+     FrameLayout overlay (2026-12-19): the countdown is wrap_content
+     with layout_gravity=center, so the VIEW itself is centred on the
+     bar's absolute centre whatever the side texts' lengths — the old
+     RelativeLayout match_parent + gravity=center Chronometer rendered
+     shifted right on device. Side views are width-capped
      (140/150dp) and ellipsize before ever reaching it. Side texts ellipsize first; the
      countdown never clips. Sizes (name 16sp / countdown 20sp /
      date 13sp) fit just right (مظبوط
      يدوبك) even with the longest date. -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -34,9 +36,8 @@
         android:id="@+id/tv_hijri_date"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentLeft="true"
+        android:layout_gravity="left|center_vertical"
         android:maxWidth="140dp"
-        android:layout_centerVertical="true"
         android:layout_marginRight="8dp"
         android:gravity="left|center_vertical"
         android:text="١ رمضان ١٤٤٧ هـ"
@@ -48,9 +49,10 @@
 
     <Chronometer
         android:id="@+id/tv_next_prayer_countdown"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
+        android:layout_gravity="center"
+        android:textAlignment="center"
         android:countDown="true"
         android:textColor="#F7E2A4"
         android:textDirection="ltr"
@@ -63,9 +65,8 @@
         android:id="@+id/tv_next_prayer_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_alignParentRight="true"
+        android:layout_gravity="right|center_vertical"
         android:maxWidth="150dp"
-        android:layout_centerVertical="true"
         android:layout_marginLeft="8dp"
         android:gravity="right|center_vertical"
         android:text="متبقي على الفجر"
@@ -75,4 +76,4 @@
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end" />
-</RelativeLayout>
+</FrameLayout>
