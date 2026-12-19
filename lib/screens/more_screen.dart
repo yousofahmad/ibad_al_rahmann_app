@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
@@ -6,11 +5,9 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
-import 'package:ibad_al_rahmann/services/background_service.dart';
 import 'package:ibad_al_rahmann/screens/alarms_screen.dart'; // As Alarms
 import 'package:ibad_al_rahmann/screens/settings_screen.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
@@ -35,7 +32,7 @@ class MoreScreen extends StatefulWidget {
 
 class _MoreScreenState extends State<MoreScreen> {
   /// Bumped on every setState so pushed gathered screens (support,
-  /// notification log) rendering this state's controls stay fresh.
+  /// app log) rendering this state's controls stay fresh.
   final ValueNotifier<int> _uiRevision = ValueNotifier<int>(0);
 
   @override
@@ -159,7 +156,7 @@ class _MoreScreenState extends State<MoreScreen> {
           _buildMenuButton(
             context: context,
             title: 'الدعم والمساعدة',
-            subtitle: 'الإبلاغ عن مشكلة، سجل الإشعارات والتشخيص',
+            subtitle: 'الإبلاغ عن مشكلة، سجل التطبيق والتشخيص',
             icon: Icons.support_agent_rounded,
             onTap: () => _openGathered('الدعم والمساعدة', _supportEntries),
           ),
@@ -204,10 +201,10 @@ class _MoreScreenState extends State<MoreScreen> {
       ),
       _buildMenuButton(
         context: context,
-        title: 'سجل الإشعارات',
+        title: 'سجل التطبيق',
         subtitle: 'مفعّل دائمًا • عرض السجل وتنظيفه',
         icon: Icons.receipt_long_rounded,
-        onTap: () => _openGathered('سجل الإشعارات', _logEntries),
+        onTap: () => _openGathered('سجل التطبيق', _logEntries),
       ),
       _buildMenuButton(
         context: context,
@@ -227,8 +224,8 @@ class _MoreScreenState extends State<MoreScreen> {
     return [
       _buildMenuButton(
         context: context,
-        title: 'عرض سجل الإشعارات',
-        subtitle: 'التسجيل مفعّل دائمًا • قراءة سجل الإشعارات ونسخه',
+        title: 'عرض سجل التطبيق',
+        subtitle: 'التسجيل مفعّل دائمًا • قراءة سجل التطبيق ونسخه',
         icon: Icons.receipt_rounded,
         onTap: _showNativeLog,
       ),
@@ -268,10 +265,10 @@ class _MoreScreenState extends State<MoreScreen> {
     );
     navigator.push<void>(loadingRoute);
 
-    String? nativeLog;
     Object? loadingError;
     try {
-      nativeLog = await BackgroundService.getNativeLog(lines: 500);
+      // One main log only; nothing separate to fetch.
+      await AppLogger.tail(lines: 1);
     } catch (error) {
       loadingError = error;
     } finally {
@@ -291,7 +288,7 @@ class _MoreScreenState extends State<MoreScreen> {
     }
 
     try {
-      await AppLogger.reportIssue(context, nativeLogContent: nativeLog);
+      await AppLogger.reportIssue(context);
     } catch (error) {
       if (!mounted) return;
       GoldToast.show(
@@ -304,16 +301,12 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _showNativeLog() async {
     try {
-      final dir = await getApplicationSupportDirectory();
-      final file = File('${dir.path}/native_prayer_log.txt');
-      final content = await file.exists()
-          ? await file.readAsString()
-          : 'لا يوجد سجل متاح حالياً.';
+      final content = await AppLogger.tail(lines: 1000);
       if (!mounted) return;
       showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('سجل الإشعارات'),
+          title: const Text('سجل التطبيق'),
           content: SingleChildScrollView(
             child: SelectableText(content, textDirection: TextDirection.ltr),
           ),
@@ -742,7 +735,7 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 }
 
-/// One gathered group (support, notification log) opened from an
+/// One gathered group (support, app log) opened from an
 /// entry tile in المزيد, instead of every control expanded inline.
 /// Renders the parent state's existing controls unchanged; [revision]
 /// rebuilds it whenever the parent state changes.

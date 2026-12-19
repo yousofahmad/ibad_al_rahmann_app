@@ -562,7 +562,7 @@ const List<_WhatsNewGroup> _groups = [
         icon: Icons.dashboard_customize_rounded,
         title: 'ترتيب أوضح للمزيد والدعم',
         description:
-            'الإعدادات والدعم وعن التطبيق منفصلة، مع دليل المميزات وسجل الإشعارات وتشخيص أوقات الصلاة داخل الدعم.',
+            'الإعدادات والدعم وعن التطبيق منفصلة، مع دليل المميزات وسجل التطبيق وتشخيص أوقات الصلاة داخل الدعم.',
       ),
       _WhatsNewEntry(
         icon: Icons.auto_awesome_mosaic_rounded,

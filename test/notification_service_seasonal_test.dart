@@ -710,7 +710,8 @@ void main() {
         alarms.where(
           (a) => (a['id'] as int) >= 2550 && (a['id'] as int) <= 2557,
         ),
-        hasLength(3),
+        // 7-day seasonal horizon (rule 58): a full week of qiyam.
+        hasLength(7),
       );
     },
   );

@@ -277,7 +277,20 @@ Future<void> _showAutoSyncResult(
         ),
       ),
     );
+    AppLogger.logEvent('NotificationFired', 'drive_sync_result', {
+      'type': 'drive_sync_result',
+      'title': success ? 'المزامنة التلقائية ✓' : 'فشل المزامنة التلقائية',
+      'at': DateTime.now().toIso8601String(),
+      'sound': 'silent',
+      'silent_reason': 'sync_result_channel_silent',
+      'outcome': success ? 'success' : 'failure',
+      if (failureReason != null) 'reason': failureReason,
+    });
   } catch (e) {
+    AppLogger.logEvent('NotificationFired', 'drive_sync_result_failed', {
+      'type': 'drive_sync_result',
+      'reason': 'exception_${e.runtimeType}',
+    });
     debugPrint('Drive sync notification error: $e');
   }
 }

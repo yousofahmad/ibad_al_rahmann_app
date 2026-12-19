@@ -620,11 +620,21 @@ class PrayerNotificationService : Service() {
 
         // The single "Notification Fired" line (AlarmReceiver no
         // longer logs a duplicate): payload + sound + reason included.
+        val firedAtMs = System.currentTimeMillis()
         NativeLogger.log(
             this,
-            "Notification Fired! AlarmId: $alarmId | Silent: $isSilent | " +
-                "payload=$payload sound=$soundName reason=$reason",
+            "Notification fired: type=${NotificationLogPolicy.typeFor(alarmId, payload, title)} " +
+                "alarmId=$alarmId title=$title at=${java.time.Instant.ofEpochMilli(firedAtMs)} " +
+                "sound=${if (isSilent || soundName == "silent_notif" || soundName == "none") "silent" else soundName} " +
+                "silentReason=${if (isSilent) reason else "none"} payload=$payload",
         )
+        try {
+            getSharedPreferences("AzkarNativePrefs", MODE_PRIVATE).edit()
+                .putLong("alarm_${alarmId}_last_sent_ms", firedAtMs)
+                .putLong("last_notification_sent_ms", firedAtMs)
+                .putString("last_notification_sent_type", NotificationLogPolicy.typeFor(alarmId, payload, title))
+                .apply()
+        } catch (_: Exception) {}
         val customSoundName = intent.getStringExtra("custom_sound_name")
         val audioPath = intent.getStringExtra("audio_path")
 

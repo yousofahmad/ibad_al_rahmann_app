@@ -12,9 +12,8 @@ import 'package:ibad_al_rahmann/services/background_service.dart';
 
 /// AppLogger — سجل شامل للتطبيق يعمل بدون اتصال بالكمبيوتر
 ///
-/// • يكتب في ملفين:
-///   - app_log.txt      → أحداث التطبيق (Flutter/Dart side)
-///   - native_log.txt   → يُقرأ من النيتيف (Kotlin side) عبر BackgroundService
+/// • ملف واحد فقط (ibad_app_log.txt): أحداث Flutter والنيتيف والإشعارات
+///   كلها فيه بالترتيب الزمني — لا سجل إشعارات منفصل (Dec 19 2026).
 /// • يحتفظ بآخر 500 KB فقط (rotation تلقائي)
 /// • يمكن مشاركة الملف مباشرة من داخل التطبيق
 /// • استخدام: AppLogger.log('تسمية', 'الرسالة')
@@ -604,8 +603,8 @@ class AppLogger {
     }
   }
 
-  /// يشارك ملف اللوغ (Flutter + Native مدمجَين)
-  static Future<void> shareLog({String? nativeLogContent}) async {
+  /// يشارك ملف السجل الرئيسي الواحد
+  static Future<void> shareLog() async {
     await _flushBuffer();
     try {
       final appVersion = await _getInstalledVersionLabel();
@@ -624,18 +623,12 @@ class AppLogger {
       combined += 'الإصدار المثبت: $appVersion\n';
       combined += 'البطارية وقت التقرير: $battery\n\n';
 
-      // Flutter logs
-      combined += '────── Flutter/Dart Logs ──────\n';
+      // The one main log (Flutter + native + notifications interleaved).
+      combined += '────── سجل التطبيق ──────\n';
       if (await flutterFile.exists()) {
         combined += await flutterFile.readAsString();
       } else {
         combined += '(لا يوجد)\n';
-      }
-
-      // Native logs
-      if (nativeLogContent != null && nativeLogContent.isNotEmpty) {
-        combined += '\n────── Native/Kotlin Logs ──────\n';
-        combined += nativeLogContent;
       }
 
       final timeStr = DateFormat('yyyy_MM_dd_HHmmss').format(DateTime.now());
@@ -657,10 +650,7 @@ class AppLogger {
   }
 
   /// الإبلاغ عن مشكلة وتجهيز ملف السجل وإرساله
-  static Future<void> reportIssue(
-    BuildContext context, {
-    String? nativeLogContent,
-  }) async {
+  static Future<void> reportIssue(BuildContext context) async {
     try {
       await _flushBuffer();
       final appVersion = await _getInstalledVersionLabel();
@@ -681,16 +671,11 @@ class AppLogger {
       combined +=
           'نظام التشغيل: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}\n\n';
 
-      combined += '────── Flutter/Dart Logs ──────\n';
+      combined += '────── سجل التطبيق ──────\n';
       if (flutterFile != null && await flutterFile.exists()) {
         combined += await flutterFile.readAsString();
       } else {
-        combined += '(لا يوجد سجل Flutter)\n';
-      }
-
-      if (nativeLogContent != null && nativeLogContent.isNotEmpty) {
-        combined += '\n────── Native/Kotlin Logs ──────\n';
-        combined += nativeLogContent;
+        combined += '(لا يوجد سجل)\n';
       }
 
       final dir = await getTemporaryDirectory();

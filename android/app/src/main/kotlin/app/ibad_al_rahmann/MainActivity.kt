@@ -177,6 +177,11 @@ class MainActivity: AudioServiceFragmentActivity() {
                 // This prevents "notification storms" on reboot.
                 if (calendar.timeInMillis <= System.currentTimeMillis() - 60000) {
                     editor.putBoolean("alarm_${id}_active", false)
+                    NativeLogger.log(
+                        context,
+                        "Notification schedule dropped (past): type=${NotificationLogPolicy.typeFor(id, payload, title)} " +
+                            "alarmId=$id title=${title ?: ""} next=${java.time.Instant.ofEpochMilli(calendar.timeInMillis)}",
+                    )
                     return
                 }
                 
@@ -223,6 +228,12 @@ class MainActivity: AudioServiceFragmentActivity() {
                         "Alarm $id scheduled inexactly because exact-alarm access is unavailable",
                     )
                 }
+                NativeLogger.log(
+                    context,
+                    "Notification scheduled: type=${NotificationLogPolicy.typeFor(id, payload, title)} " +
+                        "alarmId=$id title=${title ?: ""} next=${java.time.Instant.ofEpochMilli(calendar.timeInMillis)} " +
+                        "sound=$soundName exact=$exactAlarmAccessAvailable",
+                )
             } catch (error: SecurityException) {
                 // Permission can change between the check and setAlarmClock call.
                 NativeLogger.log(

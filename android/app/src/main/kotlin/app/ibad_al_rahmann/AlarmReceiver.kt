@@ -642,7 +642,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 // to prevent stale notifications (like Friday's notification arriving on Saturday).
                 // For repeating interval alarms, they will be rescheduled correctly by the chaining logic.
                 if (System.currentTimeMillis() - intendedCal.timeInMillis > 3600000L) {
-                    NativeLogger.log(context, "AlarmReceiver: Dropping stale notification alarmId=$alarmId scheduledFor=${java.time.Instant.ofEpochMilli(intendedCal.timeInMillis)}")
+                    NativeLogger.log(context, "Notification skipped: type=${NotificationLogPolicy.typeFor(alarmId, payload, title)} alarmId=$alarmId title=$title reason=stale_over_1h scheduledFor=${java.time.Instant.ofEpochMilli(intendedCal.timeInMillis)}")
                     // We don't return here completely! We must still run the chaining logic below 
                     // so the NEXT occurrence gets scheduled!
                     val chainSoundName = soundName
@@ -732,7 +732,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
                 showNotification(context, alarmId, title, body, finalSoundName, finalPayload, audioPath, finalCustomSoundName)
             } else {
-                NativeLogger.log(context, "Notification Skipped (disabled or in quiet hours). AlarmId: $alarmId")
+                NativeLogger.log(context, "Notification skipped: type=${NotificationLogPolicy.typeFor(alarmId, finalPayload, title)} alarmId=$alarmId title=$title reason=disabled_or_quiet_hours sound=$finalSoundName")
             }
         }
 

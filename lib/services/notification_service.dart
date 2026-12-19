@@ -439,8 +439,12 @@ class NotificationService {
         );
       }
 
-      // --- Seasonal & Special (Check Current & Next Day) ---
-      for (int i = 0; i < 3; i++) {
+      // --- Seasonal & Special: a full week ahead ---
+      // 7 days (unique weekdays, so weekday-keyed IDs never overwrite
+      // tonight's alarm) arms Mon/Thu/white-days fasting and annual
+      // occasions even if the app is not opened for several days;
+      // the old 3-day horizon could miss them entirely.
+      for (int i = 0; i < 7; i++) {
         final targetDate = NotificationScheduleHelpers.addCivilDays(now, i);
         final targetHijri = PrayerService.getNotificationHijriForDate(
           targetDate,
@@ -1821,14 +1825,35 @@ class NotificationService {
         if (allowedDays != null) 'allowed_days': allowedDays,
         if (seasonEndEpoch != null) 'season_end_epoch': seasonEndEpoch,
       };
+      final nextAt = (year > 0 && month > 0 && day > 0)
+          ? DateTime(year, month, day, hour, minute).toIso8601String()
+          : 'next $hour:${minute.toString().padLeft(2, '0')}';
       if (_isBatching) {
         // Arafah overrides regular fasting alarms with the same identifier.
         _batchAlarms.removeWhere((alarm) => alarm['id'] == id);
         _batchAlarms.add(alarmData);
         await _addActiveAlarmId(id);
+        AppLogger.logEvent('NotificationSchedule', 'queued', {
+          'alarm_id': id,
+          'type': payload ?? soundName,
+          'title': title,
+          'next': nextAt,
+          'sound': soundName,
+        });
         return true;
       }
       final scheduled = await _invokeNative('scheduleAlarm', alarmData);
+      AppLogger.logEvent(
+        'NotificationSchedule',
+        scheduled ? 'scheduled' : 'schedule_failed',
+        {
+          'alarm_id': id,
+          'type': payload ?? soundName,
+          'title': title,
+          'next': nextAt,
+          'sound': soundName,
+        },
+      );
       if (scheduled) {
         await _addActiveAlarmId(id);
       }

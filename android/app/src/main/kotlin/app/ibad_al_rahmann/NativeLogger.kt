@@ -9,18 +9,21 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * NativeLogger — يكتب في ملف نصي + LogCat في نفس الوقت
+ * NativeLogger — يكتب في سجل التطبيق الرئيسي نفسه + LogCat.
  *
- * • الملف: context.filesDir/native_prayer_log.txt  (max 400 KB ثم يُعاد)
- * • LogCat tag: IbadAlRahman
- * • يمكن قراءة الملف من الإعدادات أو نسخه لمشاركته
+ * One log only (Yousef, Dec 19 2026): native lines go into the same
+ * ibad_app_log.txt AppLogger writes (filesDir/app_flutter), so the
+ * issue report is a single chronological file. There is no separate
+ * notification log; a legacy native_prayer_log.txt is merged in once
+ * and deleted.
  */
 object NativeLogger {
 
     private const val TAG  = "IbadAlRahman"
-    private const val FILE = "native_prayer_log.txt"
-    private const val MAX_SIZE = 400 * 1024L  // 400 KB
-    private const val KEEP_SIZE = 200 * 1024L
+    private const val FILE = "ibad_app_log.txt"
+    private const val LEGACY_FILE = "native_prayer_log.txt"
+    private const val MAX_SIZE = 500 * 1024L  // 400 KB
+    private const val KEEP_SIZE = 250 * 1024L
     private const val MAX_ARCHIVES = 2
     private const val MAX_LINE_CHARS = 2000
     private val dateFormat = ThreadLocal.withInitial {
@@ -74,8 +77,9 @@ object NativeLogger {
             // 1. LogCat — يظهر في adb logcat وفي Android Studio
             Log.d(TAG, safeMessage)
 
-            // 2. ملف على الجهاز — يمكن مشاركته أو قراءته من الإعدادات
-            val file = File(context.filesDir, FILE)
+            // 2. Main app log file (shared with AppLogger).
+            val file = getLogFile(context)
+            mergeLegacyLogOnce(context, file)
             if (file.exists() && file.length() > MAX_SIZE) {
                 // Bounded rotation: keep only the newest tail, cut on a
                 // line boundary, reading just the tail bytes.
@@ -124,12 +128,34 @@ object NativeLogger {
         )
     }
 
-    /** يُعيد مسار ملف اللوغ */
-    fun getLogFile(context: Context): File = File(context.filesDir, FILE)
+    /** Main log file: same path AppLogger (path_provider documents) uses. */
+    fun getLogFile(context: Context): File {
+        val dir = File(context.filesDir, "app_flutter")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, FILE)
+    }
+
+    /** One-time merge of the retired separate notification log. */
+    private fun mergeLegacyLogOnce(context: Context, main: File) {
+        try {
+            val legacy = File(context.filesDir, LEGACY_FILE)
+            if (!legacy.exists()) return
+            val old = legacy.readText()
+            if (old.isNotBlank()) {
+                FileWriter(main, true).use {
+                    it.append("... [merged legacy notification log] ...\n")
+                    it.append(old)
+                    if (!old.endsWith("\n")) it.append("\n")
+                }
+            }
+            legacy.delete()
+        } catch (_: Exception) {}
+    }
 
     /** يمسح ملف اللوغ */
     fun clear(context: Context) {
-        try { File(context.filesDir, FILE).delete() } catch (_: Exception) {}
+        try { getLogFile(context).delete() } catch (_: Exception) {}
+        try { File(context.filesDir, LEGACY_FILE).delete() } catch (_: Exception) {}
     }
 
     // ── Log rotation on app update (Dec 9 2026, Yousef) ────────────────────
@@ -151,10 +177,10 @@ object NativeLogger {
             val prefs = context.getSharedPreferences(ROTATION_PREFS, Context.MODE_PRIVATE)
             val stored = prefs.getString(KEY_LAST_VERSION, null)
             if (stored != null && stored != current) {
-                val file = File(context.filesDir, FILE)
+                val file = getLogFile(context)
                 if (file.exists()) {
                     val date = SimpleDateFormat("yyyy_MM_dd_HHmmss", Locale.US).format(Date())
-                    val archived = File(context.filesDir, "native_prayer_log_${stored}_$date.txt")
+                    val archived = File(file.parentFile, "ibad_app_log_${stored}_$date.txt")
                     if (file.renameTo(archived)) {
                         // Log into the fresh file so the rotation itself is visible.
                         log(context, "NativeLogger: log rotated for app update $stored -> $current (old log archived as ${archived.name})")
@@ -171,8 +197,10 @@ object NativeLogger {
     /** Bounded total storage: current log + at most MAX_ARCHIVES archives. */
     private fun pruneArchives(context: Context) {
         try {
-            val archives = context.filesDir.listFiles { f ->
-                f.isFile && f.name.startsWith("native_prayer_log_") &&
+            val dir = getLogFile(context).parentFile ?: return
+            val archives = dir.listFiles { f ->
+                f.isFile && (f.name.startsWith("ibad_app_log_") ||
+                    f.name.startsWith("native_prayer_log_")) &&
                     f.name.endsWith(".txt") && f.name != FILE
             }?.sortedByDescending { it.name } ?: return
             archives.drop(MAX_ARCHIVES).forEach { it.delete() }
@@ -198,7 +226,7 @@ object NativeLogger {
     /** يُعيد محتوى آخر N سطراً من اللوغ */
     fun tail(context: Context, lines: Int = 200): String {
         return try {
-            val file = File(context.filesDir, FILE)
+            val file = getLogFile(context)
             if (!file.exists()) return "Log file is empty."
             file.readLines().takeLast(lines).joinToString("\n", transform = ::redactSensitiveData)
         } catch (e: Exception) { "Error reading log: ${e.message}" }

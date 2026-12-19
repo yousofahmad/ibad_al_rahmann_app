@@ -42,6 +42,12 @@ class FCMService {
         (body is! String || body.trim().isEmpty)) {
       return;
     }
+    AppLogger.logEvent('NotificationFired', 'fcm_foreground', {
+      'type': 'fcm',
+      'title': title is String ? title : 'عباد الرحمن',
+      'at': DateTime.now().toIso8601String(),
+      'sound': 'default',
+    });
     await NotificationService.showImmediateNotification(
       title: title is String && title.trim().isNotEmpty ? title : 'عباد الرحمن',
       body: body is String ? body : '',

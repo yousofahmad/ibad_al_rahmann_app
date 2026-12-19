@@ -500,7 +500,12 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        try { manager.notify(notificationId, notification) } catch (_: SecurityException) { }
+        try {
+            manager.notify(notificationId, notification)
+            NativeLogger.log(applicationContext, "Notification fired: type=hijri alarmId=$notificationId title=$title sound=silent silentReason=channel_default")
+        } catch (e: SecurityException) {
+            NativeLogger.log(applicationContext, "Notification failed: type=hijri alarmId=$notificationId title=$title reason=security_exception")
+        }
     }
 
     private fun updateNativeDateAndWidgets() {
