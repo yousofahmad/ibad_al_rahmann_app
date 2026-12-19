@@ -78,9 +78,10 @@ class AppThemes {
   // metallic gold (MetallicChip/MetallicSegmentedButton carry the
   // true gradient; these Material themes are the flat bright-gold
   // fallback for any unmigrated control) + dark text; unselected =
-  // outlined bright gold, cream text on black. Switch: gold track
-  // + dark thumb when on, warm-black track + cream thumb when off
-  // — never a tan thumb on a tan track.
+  // outlined bright gold, cream text on black. Switch (preview
+  // approved by Yousef, 2026-12-19): metallic-gold track + dark
+  // thumb when on, warm-black track + gold thumb when off — never
+  // a pale tan thumb on a tan track.
   static ChipThemeData _metallicChipTheme(bool dark) {
     return ChipThemeData(
       backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
@@ -146,7 +147,7 @@ class AppThemes {
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? MetallicGold.onGold
-            : (dark ? MetallicGold.cream : MetallicGold.frameTextLight),
+            : (dark ? MetallicGold.brightGold : MetallicGold.border),
       ),
       trackOutlineColor: WidgetStatePropertyAll(
         dark ? MetallicGold.brightGold : MetallicGold.border,

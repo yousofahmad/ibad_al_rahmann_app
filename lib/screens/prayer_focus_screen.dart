@@ -697,7 +697,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
+    // Bright metallic gold in dark, deeper readable gold in light —
+    // never the pale tan #D0A871 (Yousef, 2026-12-19).
+    final gold = isDark ? MetallicGold.brightGold : MetallicGold.frameTextLight;
     final cardBg = isDark ? Colors.black : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
 
@@ -728,8 +730,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0xFF2A1C14),
-                      Color(0xFF120A05),
+                      Color(0xFF171006),
+                      Color(0xFF000000),
                     ], // خلفية بنية داكنة جداً وفخمة
                   ),
                 ),
@@ -809,78 +811,77 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   /// بدلاً من مطالبة المستخدم بإغلاق التطبيق وإعادة فتحه.
   Widget _buildMissingAdhanWarning(bool isDark) {
     final missingFajr = _missingAdhanAlarms.contains(100);
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF3E2723) : const Color(0xFFFFF3E0),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: const Color(0xFFE65100).withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                color: const Color(0xFFE65100),
-                size: 24.sp,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Text(
-                  missingFajr
-                      ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. تأكد من منح إذن المنبهات الدقيقة.'
-                      : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).',
+    return GoldCard(
+      borderRadius: BorderRadius.circular(16.r),
+      child: Padding(
+        padding: EdgeInsets.all(14.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: const Color(0xFFE65100),
+                  size: 24.sp,
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    missingFajr
+                        ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. تأكد من منح إذن المنبهات الدقيقة.'
+                        : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).',
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 13.sp,
+                      color: isDark ? Colors.white : const Color(0xFF4E342E),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 10.h),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ElevatedButton.icon(
+                onPressed: _isReschedulingAdhan ? null : _rescheduleAdhanNow,
+                icon: _isReschedulingAdhan
+                    ? SizedBox(
+                        width: 14.w,
+                        height: 14.w,
+                        child: const CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(Icons.refresh_rounded, size: 16.sp),
+                label: Text(
+                  _isReschedulingAdhan
+                      ? 'جارٍ إعادة الجدولة…'
+                      : 'أعد الجدولة الآن',
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    fontSize: 13.sp,
-                    color: isDark ? Colors.white : const Color(0xFF4E342E),
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE65100),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(
+                    0xFFE65100,
+                  ).withValues(alpha: 0.5),
+                  disabledForegroundColor: Colors.white70,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 8.h,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
                 ),
               ),
-            ],
-          ),
-          SizedBox(height: 10.h),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ElevatedButton.icon(
-              onPressed: _isReschedulingAdhan ? null : _rescheduleAdhanNow,
-              icon: _isReschedulingAdhan
-                  ? SizedBox(
-                      width: 14.w,
-                      height: 14.w,
-                      child: const CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(Icons.refresh_rounded, size: 16.sp),
-              label: Text(
-                _isReschedulingAdhan
-                    ? 'جارٍ إعادة الجدولة…'
-                    : 'أعد الجدولة الآن',
-                style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
-                  fontSize: 12.5.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE65100),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: const Color(
-                  0xFFE65100,
-                ).withValues(alpha: 0.5),
-                disabledForegroundColor: Colors.white70,
-                padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -911,37 +912,35 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       fajrColor = const Color(0xFFE65100);
       fajrText = 'أذان الفجر غير مجدول ⚠';
     }
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.alarm_rounded, color: gold, size: 18.sp),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: Text(
-              'آخر تحديث لمنتصف الليل: $refreshLabel',
+    return GoldCard(
+      borderRadius: BorderRadius.circular(14.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+        child: Row(
+          children: [
+            Icon(Icons.alarm_rounded, color: gold, size: 18.sp),
+            SizedBox(width: 8.w),
+            Expanded(
+              child: Text(
+                'آخر تحديث لمنتصف الليل: $refreshLabel',
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 12.sp,
+                  color: textColor.withValues(alpha: 0.75),
+                ),
+              ),
+            ),
+            Text(
+              fajrText,
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 12.sp,
-                color: textColor.withValues(alpha: 0.75),
+                fontWeight: FontWeight.bold,
+                color: fajrColor,
               ),
             ),
-          ),
-          Text(
-            fajrText,
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 12.sp,
-              fontWeight: FontWeight.bold,
-              color: fajrColor,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -954,18 +953,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     Color gold,
     Color textColor,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.3)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-          ),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           Container(
@@ -1002,11 +992,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ],
                   ),
                 ),
-                Switch(
-                  value: _isEnabled,
-                  activeThumbColor: gold,
-                  onChanged: _toggleFeature,
-                ),
+                Switch(value: _isEnabled, onChanged: _toggleFeature),
               ],
             ),
           ),
@@ -1454,7 +1440,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   child: LinearProgressIndicator(
                     value: doneCount / 5.0,
                     backgroundColor: gold.withValues(alpha: 0.1),
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFFD0A871)),
+                    valueColor: AlwaysStoppedAnimation(gold),
                     minHeight: 7.h,
                   ),
                 ),
@@ -1569,15 +1555,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     final selectedHijriStr = _getHijriDateString(_selectedCalendarDate);
     final selectedDoneCount = _getDayDoneCount(_selectedCalendarDate);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           // Header: Navigation
@@ -1675,9 +1655,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         ? gold.withValues(alpha: 0.2)
                         : (selectedDoneCount > 0
                               ? gold.withValues(alpha: 0.15)
-                              : const Color(
-                                  0xFFD0A871,
-                                ).withValues(alpha: 0.08)),
+                              : gold.withValues(alpha: 0.08)),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
@@ -1928,15 +1906,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       weeklyRates.add(rate);
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2061,15 +2033,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       missedList.add(ms);
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2195,15 +2161,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
 
     final bool hasDelays = maxDelay > 0 && mostDelayedPrayer != null;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2589,15 +2549,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: gold.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
-        ],
-      ),
+    // Same GoldCard inner glow as صلوات اليوم (Yousef, 2026-12-19).
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           Container(

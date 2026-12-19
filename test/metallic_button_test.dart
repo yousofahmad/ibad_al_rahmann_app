@@ -569,9 +569,10 @@ void main() {
         MetallicGold.brightGold,
       );
     }
-    // Unselected dark switch: warm-black track, cream thumb.
+    // Unselected dark switch: warm-black track, gold thumb
+    // (preview approved by Yousef, 2026-12-19).
     final darkSwitch = AppThemes.goldDark.switchTheme;
     expect(darkSwitch.trackColor!.resolve({}), MetallicGold.warmBlack);
-    expect(darkSwitch.thumbColor!.resolve({}), MetallicGold.cream);
+    expect(darkSwitch.thumbColor!.resolve({}), MetallicGold.brightGold);
   });
 }
