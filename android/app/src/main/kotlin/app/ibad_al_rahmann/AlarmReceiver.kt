@@ -633,6 +633,33 @@ class AlarmReceiver : BroadcastReceiver() {
                 finalPayload = "salawat"
             }
 
+            // Pre-prayer reminder catch-up gate (Yousef 2026-12-19):
+            // delivered late with <5min to the prayer => cancel it.
+            if (!skipNotif && alarmId in 3000..3004) {
+                val prayerMs = try {
+                    val times = NativePrayerManager.calculatePrayerTimes(context)
+                    when (alarmId) {
+                        3000 -> times?.fajr?.time
+                        3001 -> times?.dhuhr?.time
+                        3002 -> times?.asr?.time
+                        3003 -> times?.maghrib?.time
+                        else -> times?.isha?.time
+                    }
+                } catch (e: Exception) {
+                    null
+                }
+                if (prayerMs != null &&
+                    !PrePrayerReminderPolicy.shouldShow(System.currentTimeMillis(), prayerMs)
+                ) {
+                    skipNotif = true
+                    NativeLogger.log(
+                        context,
+                        "AlarmReceiver: cancelling late pre-prayer reminder alarmId=$alarmId " +
+                            "remainingMs=${prayerMs - System.currentTimeMillis()}",
+                    )
+                }
+            }
+
             if (!skipNotif) {
                 // No "Notification Fired" line here: PrayerNotificationService
                 // logs the single fired line with payload/sound/reason.

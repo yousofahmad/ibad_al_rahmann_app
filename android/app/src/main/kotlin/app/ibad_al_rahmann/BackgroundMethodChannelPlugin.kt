@@ -415,6 +415,49 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     }.start()
                     result.success("Native prayer engine started")
                 }
+                "prayerSilenceStatus" -> {
+                    val state = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                    result.success(
+                        mapOf(
+                            "policyGranted" to PrayerSilenceScheduler.hasNotificationPolicyAccess(context),
+                            "needsPermission" to state.getBoolean(
+                                PrayerSilenceScheduler.NEEDS_PERMISSION_KEY, false,
+                            ),
+                        ),
+                    )
+                }
+                "openNotificationPolicySettings" -> {
+                    // Deep-link to the system page where the user grants
+                    // notification policy access. Granting it does NOT
+                    // enable Do Not Disturb; it only lets the app set
+                    // the silent ringer mode (Yousef: صامت بس).
+                    try {
+                        // Permanent rule (Yousef 2026-12-19): every
+                        // permission button deep-links directly to this
+                        // app's entry, never the general list. The
+                        // policy screen honours the app-package extra /
+                        // package data on Samsung/AOSP builds that
+                        // support it; unsupported builds open the list
+                        // with this app present (no official per-app
+                        // action exists for this screen).
+                        val intent = Intent(
+                            android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS,
+                        ).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                            data = android.net.Uri.parse("package:${context.packageName}")
+                            putExtra(
+                                android.provider.Settings.EXTRA_APP_PACKAGE,
+                                context.packageName,
+                            )
+                            putExtra("app_package", context.packageName)
+                        }
+                        context.startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        NativeLogger.log(context, "openNotificationPolicySettings failed: ${e.message}")
+                        result.success(false)
+                    }
+                }
                 "schedulePrayerSilence" -> {
                     Thread {
                         try {

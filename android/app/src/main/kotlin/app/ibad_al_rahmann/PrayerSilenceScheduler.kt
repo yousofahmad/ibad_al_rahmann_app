@@ -128,57 +128,123 @@ object PrayerSilenceScheduler {
         return merged
     }
 
+    /** True when Android lets us set the true silent ringer mode. */
+    fun hasNotificationPolicyAccess(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .isNotificationPolicyAccessGranted
+
+    /**
+     * Yousef 2026-12-19: «مش عايز عدم ازعاج عايز صامت بس» — ringer
+     * silent ONLY, DND is never enabled. Android (API 24+) throws
+     * SecurityException "Not allowed to change Do Not Disturb state"
+     * from setRingerMode(SILENT) unless the user granted notification
+     * policy access in system settings; ACCESS_NOTIFICATION_POLICY in
+     * the manifest only makes the app eligible to ask. Yousef
+     * 2026-12-19 cancelled no-permission alternatives (stream muting
+     * is not true silent): policy access is requested officially when
+     * the user enables the feature, and NEEDS_PERMISSION_KEY drives
+     * the settings prompt/button instead of silent failure.
+     */
     private fun reconcileRingerMode(context: Context, windowEndMs: Long?) {
-        val shouldMute = windowEndMs != null
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
         val managed = state.getBoolean(MANAGED_KEY, false)
+        val kind = state.getString(MANAGED_KIND_KEY, null)
         val currentMode = audioManager.ringerMode
 
-        if (shouldMute) {
+        if (windowEndMs != null) {
             if (managed) {
-                // Refresh the expiry so the adhan carve-out can tell
-                // a live window from a stale flag.
-                state.edit().putLong(MANAGED_UNTIL_KEY, windowEndMs ?: 0L).apply()
-                // Respect a manual ringer-mode change made during a quiet window.
-                if (currentMode != AudioManager.RINGER_MODE_SILENT) {
-                    state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
+                // Respect a manual change made during a quiet window.
+                val stillMuted = when (kind) {
+                    "streams" -> audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0 &&
+                        audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
+                    else -> currentMode == AudioManager.RINGER_MODE_SILENT
+                }
+                if (!stillMuted) {
+                    clearManaged(state)
+                } else {
+                    state.edit().putLong(MANAGED_UNTIL_KEY, windowEndMs).apply()
                 }
                 return
             }
             // Do not claim or later change a silent mode the user already selected.
             if (currentMode == AudioManager.RINGER_MODE_SILENT) return
 
-            state.edit()
-                .putInt(ORIGINAL_RINGER_MODE_KEY, currentMode)
-                .putBoolean(MANAGED_KEY, true)
-                .putLong(MANAGED_UNTIL_KEY, windowEndMs ?: 0L)
-                .apply()
-            try {
-                audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
-                NativeLogger.log(context, "PrayerSilence: enabled phone silent ringer mode")
-            } catch (e: Exception) {
-                state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
-                NativeLogger.log(context, "PrayerSilence: unable to enable silent ringer mode: ${e.message}")
+            if (hasNotificationPolicyAccess(context)) {
+                try {
+                    audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
+                    state.edit()
+                        .putInt(ORIGINAL_RINGER_MODE_KEY, currentMode)
+                        .putBoolean(MANAGED_KEY, true)
+                        .putString(MANAGED_KIND_KEY, "ringer")
+                        .putLong(MANAGED_UNTIL_KEY, windowEndMs)
+                        .putBoolean(NEEDS_PERMISSION_KEY, false)
+                        .apply()
+                    NativeLogger.log(context, "PrayerSilence: enabled phone silent ringer mode")
+                    return
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "PrayerSilence: ringer silent rejected: ${e.message}")
+                }
             }
+
+            // No policy access: do not fake it with stream muting
+            // (Yousef 2026-12-19 cancelled no-permission alternatives).
+            // Surface the permission prompt/button instead of failing
+            // silently; DND is never enabled either way.
+            state.edit().putBoolean(NEEDS_PERMISSION_KEY, true).apply()
+            NativeLogger.log(
+                context,
+                "PrayerSilence: notification policy access not granted; silent not applied",
+            )
             return
         }
 
         if (!managed) return
         try {
-            // Restore only if the phone is still in the silent mode this feature applied.
-            if (audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT) {
-                val originalMode = state.getInt(
-                    ORIGINAL_RINGER_MODE_KEY,
-                    AudioManager.RINGER_MODE_NORMAL,
-                )
-                audioManager.ringerMode = originalMode
-                NativeLogger.log(context, "PrayerSilence: restored previous ringer mode $originalMode")
+            when (kind) {
+                "streams" -> {
+                    // Restore only volumes still at the muted value we set.
+                    if (audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0) {
+                        audioManager.setStreamVolume(
+                            AudioManager.STREAM_RING,
+                            state.getInt(ORIGINAL_RING_VOLUME_KEY, 1), 0,
+                        )
+                    }
+                    if (audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
+                        audioManager.setStreamVolume(
+                            AudioManager.STREAM_NOTIFICATION,
+                            state.getInt(ORIGINAL_NOTIF_VOLUME_KEY, 1), 0,
+                        )
+                    }
+                    NativeLogger.log(context, "PrayerSilence: restored ring/notification volumes")
+                }
+                else -> {
+                    if (audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+                        val originalMode = state.getInt(
+                            ORIGINAL_RINGER_MODE_KEY,
+                            AudioManager.RINGER_MODE_NORMAL,
+                        )
+                        audioManager.ringerMode = originalMode
+                        NativeLogger.log(context, "PrayerSilence: restored previous ringer mode $originalMode")
+                    }
+                }
             }
-            state.edit().remove(MANAGED_KEY).remove(MANAGED_UNTIL_KEY).remove(ORIGINAL_RINGER_MODE_KEY).apply()
+            clearManaged(state)
         } catch (e: Exception) {
             NativeLogger.log(context, "PrayerSilence: unable to restore ringer mode: ${e.message}")
         }
+    }
+
+    private fun clearManaged(state: android.content.SharedPreferences) {
+        state.edit()
+            .remove(MANAGED_KEY)
+            .remove(MANAGED_KIND_KEY)
+            .remove(MANAGED_UNTIL_KEY)
+            .remove(ORIGINAL_RINGER_MODE_KEY)
+            .remove(ORIGINAL_RING_VOLUME_KEY)
+            .remove(ORIGINAL_NOTIF_VOLUME_KEY)
+            .apply()
     }
 
     /** Undo a DND state managed by the preceding app version, when that access is still granted. */

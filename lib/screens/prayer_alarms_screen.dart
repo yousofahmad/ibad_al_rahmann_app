@@ -10,6 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'muezzin_selection_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
   const PrayerAlarmsScreen({super.key});
@@ -40,6 +42,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
 
   bool _hasChanges = false;
   bool _prayerSilenceEnabled = false;
+  bool _silencePolicyGranted = true;
+  bool _silenceNeedsPermission = false;
   int _silenceBeforeMinutes = 5;
   int _silenceAfterMinutes = 30;
 
@@ -98,6 +102,19 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         defaultTargetPlatform == TargetPlatform.android) {
       await PrayerSilencePlatformChannel.reschedule();
     }
+    await _refreshSilenceStatus();
+  }
+
+  Future<void> _refreshSilenceStatus() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final status = await PrayerSilencePlatformChannel.status();
+      if (!mounted) return;
+      setState(() {
+        _silencePolicyGranted = status.policyGranted;
+        _silenceNeedsPermission = status.needsPermission;
+      });
+    } catch (_) {}
   }
 
   Future<void> _setPrayerSilenceEnabled(bool enabled) async {
@@ -106,6 +123,28 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     setState(() => _prayerSilenceEnabled = enabled);
     if (defaultTargetPlatform == TargetPlatform.android) {
       await PrayerSilencePlatformChannel.reschedule();
+      await _refreshSilenceStatus();
+      // Yousef 2026-12-19: never fail silently. Stream muting needs
+      // no request; true silent ringer needs one system grant, so
+      // offer it once here with a direct button (صامت بس، مش عدم
+      // إزعاج — granting access does not turn DND on).
+      if (enabled && mounted && !_silencePolicyGranted) {
+        final open = await GoldPopup.show<bool>(
+          context,
+          title: 'الصامت محتاج إذن مرة واحدة',
+          message:
+              'عشان الهاتف يتحول للوضع الصامت حول الصلاة ويرجع بعدها، '
+              'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات '
+              'النظام — ده مش هيشغّل عدم الإزعاج، هو بس بيسمح بالصامت.',
+          variant: GoldPopupVariant.info,
+          icon: Icons.volume_off_rounded,
+          primaryLabel: 'افتح الإعدادات',
+          secondaryLabel: 'تمام كده',
+        );
+        if (open == true) {
+          await PrayerSilencePlatformChannel.openNotificationPolicySettings();
+        }
+      }
     }
   }
 
@@ -130,6 +169,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         defaultTargetPlatform == TargetPlatform.android) {
       await PrayerSilencePlatformChannel.reschedule();
     }
+    await _refreshSilenceStatus();
   }
 
   Future<void> _checkNotificationPermission() async {
@@ -445,6 +485,21 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               color: isDark ? Colors.grey[400] : Colors.grey[700],
             ),
           ),
+          if (_prayerSilenceEnabled && !_silencePolicyGranted) ...[
+            SizedBox(height: 10.h),
+            MetallicOutlinedButton.icon(
+              label: Text(
+                _silenceNeedsPermission
+                    ? 'فعّل إذن الصامت'
+                    : 'فعّل إذن الصامت',
+              ),
+              icon: const Icon(Icons.volume_off_rounded),
+              onPressed: () async {
+                await PrayerSilencePlatformChannel
+                    .openNotificationPolicySettings();
+              },
+            ),
+          ],
           if (_prayerSilenceEnabled) ...[
             Divider(height: 18.h),
             CompactMinutesPickerWidget(
