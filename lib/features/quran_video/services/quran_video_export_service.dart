@@ -14,6 +14,7 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_ass_builder.dart';
+import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_audio_cache.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_command_builder.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_encoder_policy.dart';
 import 'package:ibad_al_rahmann/core/helpers/feature_resource_repository.dart';
@@ -32,10 +33,13 @@ class QuranVideoExportProgress {
   final String message;
 }
 
-typedef QuranVideoProgressCallback =
-    void Function(QuranVideoExportProgress progress);
-typedef QuranVideoDiagnosticSink =
-    void Function(String event, Map<String, Object?> fields);
+typedef QuranVideoProgressCallback = void Function(
+  QuranVideoExportProgress progress,
+);
+typedef QuranVideoDiagnosticSink = void Function(
+  String event,
+  Map<String, Object?> fields,
+);
 
 class QuranVideoExportResult {
   const QuranVideoExportResult({
@@ -105,17 +109,24 @@ class _PreparedAudioTrack {
 }
 
 class QuranVideoExportService {
-  QuranVideoExportService({QuranVideoDiagnosticSink? diagnosticSink})
-    : _diagnosticSink = diagnosticSink;
+  QuranVideoExportService({
+    QuranVideoDiagnosticSink? diagnosticSink,
+    QuranVideoAudioCache? audioCache,
+  }) : _diagnosticSink = diagnosticSink,
+       _audioCache = audioCache ?? QuranVideoAudioCache();
 
   static const Duration _encoderStartupTimeout = Duration(seconds: 20);
 
   final QuranVideoDiagnosticSink? _diagnosticSink;
+
+  /// Persistent cache for downloaded recitation audio. Files here are
+  /// deliberately kept after export (success or failure) so a retry reuses
+  /// them instead of downloading the same ayahs again.
+  final QuranVideoAudioCache _audioCache;
   int? _activeSessionId;
   String? _activeResourceDownloadId;
   bool _isExporting = false;
   bool _cancelRequested = false;
-  final Set<String> _stagedAudioPaths = {};
   Timer? _heartbeatTimer;
   String? _activeOperationId;
   String _activeDiagnosticStage = 'idle';
@@ -161,7 +172,6 @@ class QuranVideoExportService {
     }
     _isExporting = true;
     _cancelRequested = false;
-    _stagedAudioPaths.clear();
     final startedAt = DateTime.now();
     final stopwatch = Stopwatch()..start();
     final operationId = startedAt.microsecondsSinceEpoch.toString();
@@ -261,9 +271,8 @@ class QuranVideoExportService {
       final fontData = await rootBundle.load(
         'assets/fonts/AmiriQuran-Regular.ttf',
       );
-      await File(
-        p.join(fontDirectory.path, 'AmiriQuran-Regular.ttf'),
-      ).writeAsBytes(fontData.buffer.asUint8List(), flush: true);
+      await File(p.join(fontDirectory.path, 'AmiriQuran-Regular.ttf'))
+          .writeAsBytes(fontData.buffer.asUint8List(), flush: true);
       await FFmpegKitConfig.setFontDirectoryList([fontDirectory.path]);
 
       final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -501,15 +510,9 @@ class QuranVideoExportService {
           // Temporary export material is best-effort cleanup only.
         }
       }
-      for (final audioPath in _stagedAudioPaths.toList()) {
-        try {
-          final audioFile = File(audioPath);
-          if (await audioFile.exists()) await audioFile.delete();
-        } catch (_) {
-          // Staged recitation clips are temporary and best-effort cleanup.
-        }
-      }
-      _stagedAudioPaths.clear();
+      // Downloaded recitation audio is NOT deleted here: it lives in the
+      // persistent QuranVideoAudioCache so retrying a failed export (or
+      // exporting the same ayahs again) does not redownload it.
       if (!completedSuccessfully && outputPath != null) {
         try {
           final outputFile = File(outputPath);
@@ -789,9 +792,8 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        allTimings = await ReciterAudioHelper.getSegments(
-          reciter,
-        ).timeout(const Duration(seconds: 45));
+        allTimings = await ReciterAudioHelper.getSegments(reciter)
+            .timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'verse_timing',
@@ -865,9 +867,8 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        surahAudio = await ReciterAudioHelper.getSurahs(
-          reciter,
-        ).timeout(const Duration(seconds: 45));
+        surahAudio = await ReciterAudioHelper.getSurahs(reciter)
+            .timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'surah_audio',
@@ -903,35 +904,6 @@ class QuranVideoExportService {
       }
       var input = await _resolveAudioInput(fullSurahItem.audioUrl, reciter);
       if (!File(input).existsSync()) {
-        final temporaryDirectory = await getTemporaryDirectory();
-        final audioDirectory = Directory(
-          p.join(
-            temporaryDirectory.path,
-            'quran_video_audio',
-            reciter.id,
-            surahNumber.toString().padLeft(3, '0'),
-          ),
-        );
-        await audioDirectory.create(recursive: true);
-        final sourceUri = Uri.tryParse(input);
-        final sourceExtension = p
-            .extension(sourceUri?.path ?? '')
-            .toLowerCase();
-        const supportedExtensions = {
-          '.mp3',
-          '.m4a',
-          '.aac',
-          '.ogg',
-          '.opus',
-          '.wav',
-        };
-        final extension = supportedExtensions.contains(sourceExtension)
-            ? sourceExtension
-            : '.mp3';
-        final destinationPath = p.join(
-          audioDirectory.path,
-          'full_surah$extension',
-        );
         final downloadId = 'quran-video:${reciter.id}:$surahNumber:full-surah';
         _activeResourceDownloadId = downloadId;
         _setDiagnosticStage('download_audio_full_surah');
@@ -941,23 +913,24 @@ class QuranVideoExportService {
           'audio_kind': 'full_surah',
         });
         try {
-          input = await BackgroundResourceDownloadService.instance
-              .downloadToPath(
-                id: downloadId,
-                url: input,
-                destinationPath: destinationPath,
-                displayName: 'تلاوة السورة $surahNumber',
-                onProgress: (progress) => onProgress(
-                  QuranVideoExportProgress(
-                    fraction: 0.05 + progress * 0.29,
-                    message: 'جارٍ تنزيل التلاوة…',
-                  ),
-                ),
-              );
-          _stagedAudioPaths.add(input);
+          final cached = await _audioCache.ensureFullSurahAudio(
+            reciterId: reciter.id,
+            surahNumber: surahNumber,
+            url: input,
+            downloadId: downloadId,
+            displayName: 'تلاوة السورة $surahNumber',
+            onProgress: (progress) => onProgress(
+              QuranVideoExportProgress(
+                fraction: 0.05 + progress * 0.29,
+                message: 'جارٍ تنزيل التلاوة…',
+              ),
+            ),
+          );
+          input = cached.file.path;
           _logDiagnostic('audio_download_finished', {
             'operation_id': _activeOperationId,
             'audio_kind': 'full_surah',
+            'cache_hit': cached.fromCache,
             'elapsed_ms': downloadStopwatch.elapsedMilliseconds,
           });
         } catch (error) {
@@ -1024,16 +997,6 @@ class QuranVideoExportService {
   }) async {
     final audioDirectory = Directory(p.join(workDirectory.path, 'audio'));
     await audioDirectory.create(recursive: true);
-    final temporaryDirectory = await getTemporaryDirectory();
-    final downloadDirectory = Directory(
-      p.join(
-        temporaryDirectory.path,
-        'quran_video_audio',
-        reciter.id,
-        surahNumber.toString().padLeft(3, '0'),
-      ),
-    );
-    await downloadDirectory.create(recursive: true);
     final clips = <_PreparedVerseAudio>[];
     final clipPaths = <String>[];
     var durationOffsetMs = 0;
@@ -1079,30 +1042,29 @@ class QuranVideoExportService {
           'audio_kind': 'per_ayah',
         });
         try {
-          final downloadedPath = await BackgroundResourceDownloadService
-              .instance
-              .downloadToPath(
-                id: downloadId,
-                url: safeSource,
-                destinationPath: p.join(downloadDirectory.path, fileName),
-                displayName: 'تلاوة الآية $verseNumber',
-                onProgress: (currentFraction) {
-                  final overall =
-                      (index + currentFraction) / verseNumbers.length;
-                  onProgress(
-                    QuranVideoExportProgress(
-                      fraction: 0.05 + overall * 0.29,
-                      message:
-                          'جارٍ تنزيل التلاوة (${index + 1}/${verseNumbers.length})…',
-                    ),
-                  );
-                },
+          final cached = await _audioCache.ensureAyahAudio(
+            reciterId: reciter.id,
+            surahNumber: surahNumber,
+            ayahNumber: verseNumber,
+            url: safeSource,
+            downloadId: downloadId,
+            displayName: 'تلاوة الآية $verseNumber',
+            onProgress: (currentFraction) {
+              final overall = (index + currentFraction) / verseNumbers.length;
+              onProgress(
+                QuranVideoExportProgress(
+                  fraction: 0.05 + overall * 0.29,
+                  message:
+                      'جارٍ تنزيل التلاوة (${index + 1}/${verseNumbers.length})…',
+                ),
               );
-          destination = File(downloadedPath);
-          _stagedAudioPaths.add(downloadedPath);
+            },
+          );
+          destination = cached.file;
           _logDiagnostic('audio_download_finished', {
             'operation_id': _activeOperationId,
             'audio_kind': 'per_ayah',
+            'cache_hit': cached.fromCache,
             'elapsed_ms': downloadStopwatch.elapsedMilliseconds,
           });
         } catch (error) {

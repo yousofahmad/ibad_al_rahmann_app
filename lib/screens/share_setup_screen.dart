@@ -598,7 +598,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                   controller: _tabController,
                   indicatorColor: primary,
                   labelColor: primary,
-                  unselectedLabelColor: onSurface.withValues(alpha: 0.45),
+                  unselectedLabelColor: onSurface.withValues(alpha: 0.75),
                   labelStyle: TextStyle(
                     fontFamily: 'Cairo',
                     fontWeight: FontWeight.bold,

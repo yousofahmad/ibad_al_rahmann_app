@@ -32,6 +32,7 @@ class AppInitializer {
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
         androidNotificationIcon: 'drawable/ic_stat_audio',
+        notificationColor: const Color(0xFFC9A84C),
       ),
     ]);
 

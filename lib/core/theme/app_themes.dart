@@ -24,12 +24,12 @@ class AppThemes {
   static final _metallicPrimaryStyle = ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? const Color(0xFF8A7A5C)
+          ? const Color(0xFF2A2118)
           : MetallicGold.border,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? Colors.white70
+          ? const Color(0xFFD8C9A3)
           : MetallicGold.onGold,
     ),
     textStyle: const WidgetStatePropertyAll(
@@ -43,6 +43,7 @@ class AppThemes {
       EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     ),
     minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+    alignment: Alignment.center,
   );
 
   static OutlinedButtonThemeData _metallicOutlinedTheme(bool dark) {
@@ -67,6 +68,7 @@ class AppThemes {
           EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
         minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        alignment: Alignment.center,
       ),
     );
   }
@@ -135,6 +137,7 @@ class AppThemes {
           EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         ),
         minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+        alignment: Alignment.center,
       ),
     );
   }
@@ -635,6 +638,7 @@ class AppThemes {
           EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
         minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+        alignment: Alignment.center,
       );
 
       return ThemeData(
@@ -746,6 +750,7 @@ class AppThemes {
               EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
             minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+            alignment: Alignment.center,
           ),
         ),
         floatingActionButtonTheme: FloatingActionButtonThemeData(

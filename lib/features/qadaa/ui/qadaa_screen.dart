@@ -184,7 +184,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
           bottom: TabBar(
             indicatorColor: goldColor,
             labelColor: goldColor,
-            unselectedLabelColor: Colors.grey,
+            unselectedLabelColor: const Color(0xFFCBB98A),
             labelStyle: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
@@ -987,8 +987,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     indicatorColor: const Color(0xFFE9CE85),
                     labelColor: const Color(0xFFE9CE85),
                     unselectedLabelColor: isDark
-                        ? Colors.white38
-                        : Colors.black45,
+                        ? Colors.white60
+                        : Colors.black54,
                     indicatorSize: TabBarIndicatorSize.tab,
                     dividerColor: Colors.transparent,
                     labelStyle: const TextStyle(

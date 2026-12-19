@@ -217,7 +217,7 @@ class _QuranFehresDialogState extends State<QuranFehresDialog> {
               TabBar(
                 indicatorColor: accentText,
                 labelColor: accentText,
-                unselectedLabelColor: onSurface.withValues(alpha: 0.6),
+                unselectedLabelColor: onSurface.withValues(alpha: 0.8),
                 labelStyle: tabLabel,
                 unselectedLabelStyle: tabUnselected,
                 tabs: const [

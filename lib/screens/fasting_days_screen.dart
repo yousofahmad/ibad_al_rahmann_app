@@ -1308,7 +1308,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         ),
       ),
       color: isPast
-          ? (isDark ? Colors.black26 : Colors.grey.shade100)
+          ? (isDark ? Colors.black54 : Colors.grey.shade100)
           : (isDark ? Colors.black : Colors.white),
       child: InkWell(
         onTap: () {

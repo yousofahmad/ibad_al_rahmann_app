@@ -489,7 +489,7 @@ class _PageActionBarState extends State<PageActionBar>
                               : Icons.radio_button_off_rounded,
                           color: isSelected
                               ? gold
-                              : (isDark ? Colors.white54 : Colors.black45),
+                              : (isDark ? Colors.white54 : Colors.black54),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -536,7 +536,7 @@ class _PageActionBarState extends State<PageActionBar>
                                             ? gold
                                             : (isDark
                                                   ? Colors.white54
-                                                  : Colors.black45),
+                                                  : Colors.black54),
                                       ),
                                     ),
                                   ),

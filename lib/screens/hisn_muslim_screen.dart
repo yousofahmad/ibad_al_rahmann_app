@@ -708,7 +708,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
     final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
-    final footnoteBgColor = isDark ? Colors.black26 : Colors.grey.shade50;
+    final footnoteBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
     // Raddid #8: chapter number header shown once at the top of the
     // detail screen when the chapter is numbered. Raddid #4 virtue/meaning
     // live in the (i) info sheet instead.

@@ -57,7 +57,7 @@ class AutoScrollControlOverlay extends StatelessWidget {
                 color: themeColor.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: const [
-                  BoxShadow(color: Colors.black45, blurRadius: 10),
+                  BoxShadow(color: Colors.black54, blurRadius: 10),
                 ],
               ),
               child: Column(

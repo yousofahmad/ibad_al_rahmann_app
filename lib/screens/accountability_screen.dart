@@ -694,7 +694,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color: Colors.grey,
                           ),
                           filled: true,
-                          fillColor: isDark ? Colors.black26 : Colors.grey[100],
+                          fillColor: isDark ? Colors.black54 : Colors.grey[100],
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 14.w,
                             vertical: 10.h,
@@ -1628,7 +1628,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 12.sp,
-                              color: isDark ? Colors.white54 : Colors.black45,
+                              color: isDark ? Colors.white54 : Colors.black54,
                             ),
                           ),
                         ],

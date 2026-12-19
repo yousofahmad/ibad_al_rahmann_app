@@ -486,6 +486,14 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         val notification: Notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(R.drawable.ic_stat_hijri)
+            // Metallic-gold accent (#C9A84C), same as every other app
+            // notification: tints the shade header icon/app name. No
+            // setColorized(true) — this is an ordinary (non-foreground-
+            // service, non-media) notification, so Android would ignore
+            // the coloring or tint the whole shade card background; the
+            // status-bar glyph stays system monochrome. See
+            // PrayerNotificationService.NOTIFICATION_GOLD.
+            .setColor(PrayerNotificationService.NOTIFICATION_GOLD)
             .setLargeIcon(
                 android.graphics.BitmapFactory.decodeResource(
                     applicationContext.resources,

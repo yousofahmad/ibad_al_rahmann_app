@@ -461,7 +461,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
     final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
-    final descBgColor = isDark ? Colors.black26 : Colors.grey.shade50;
+    final descBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
     final descTextColor = isDark ? Colors.grey.shade300 : Colors.grey.shade800;
 
     return Scaffold(

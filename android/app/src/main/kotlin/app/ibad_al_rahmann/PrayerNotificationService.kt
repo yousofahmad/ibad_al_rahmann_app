@@ -1366,6 +1366,27 @@ class PrayerNotificationService : Service() {
          * foreground-service notification via setColorized(true)
          * (Android 12+ documented recipe); general/group notifications
          * are not FGS, so their glyph stays system-tinted monochrome.
+         *
+         * Gold audit 2026-12-20 — every builder carries setColor with
+         * this value: the FGS promotion placeholder, the main
+         * prayer/general/fasting/occasions builder, the group summary
+         * and the persistent bar (all here), HijriSyncWorker's sync
+         * notification, the Drive-sync Flutter notification
+         * (backup_service.dart, literal 0xFFC9A84C) and background FCM
+         * (manifest default_notification_color -> @color/notification_gold).
+         * setColorized(true) stays ONLY on the persistent bar: per the
+         * Android docs, coloring is applied only to foreground-service
+         * notifications (or MediaStyle with a session) and paints the
+         * whole notification background with setColor. The persistent
+         * bar's black custom RemoteViews cover that background; the
+         * adhan FGS placeholder/main builder have no custom view, so
+         * colorizing them would turn the entire shade card gold (and
+         * the placeholder is immediately re-posted non-colorized under
+         * the same ID), while ordinary general/group/hijri/backup
+         * notifications would have the coloring ignored. Their gold
+         * therefore shows in the shade header, and the status-bar
+         * glyph remains system monochrome — a system limit, not a
+         * missing tint.
          */
         const val NOTIFICATION_GOLD: Int = 0xFFC9A84C.toInt()
 

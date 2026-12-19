@@ -143,7 +143,7 @@ Widget oneLineLabel(Widget child, Color fg) {
       key: child.key,
       style: style,
       strutStyle: child.strutStyle,
-      textAlign: child.textAlign,
+      textAlign: TextAlign.center,
       textDirection: child.textDirection,
       locale: child.locale,
       softWrap: false,
@@ -161,7 +161,7 @@ Widget oneLineLabel(Widget child, Color fg) {
     key: child.key,
     style: style,
     strutStyle: child.strutStyle,
-    textAlign: child.textAlign,
+    textAlign: TextAlign.center,
     textDirection: child.textDirection,
     locale: child.locale,
     softWrap: false,
@@ -213,17 +213,17 @@ class _MetallicButtonState extends State<MetallicButton> {
     final radius = shape is RoundedRectangleBorder
         ? shape.borderRadius
         : BorderRadius.circular(16);
+    final dark = theme.brightness == Brightness.dark;
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =
         (styleText ?? theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
           color: enabled
               ? MetallicGold.onGold
-              : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              : (dark ? const Color(0xFFD8C9A3) : const Color(0xFF5C4A22)),
           fontWeight: styleText?.fontWeight ?? FontWeight.w800,
         );
     final elevation = style?.elevation?.resolve(states) ?? 2;
 
-    final dark = theme.brightness == Brightness.dark;
     final decoration = BoxDecoration(
       gradient: enabled ? MetallicGold.gradient(pressed: _pressed) : null,
       color: enabled
@@ -402,7 +402,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
         ? shape.borderRadius
         : BorderRadius.circular(16);
     final fg = !enabled
-        ? theme.colorScheme.onSurface.withValues(alpha: 0.45)
+        ? dark ? const Color(0xFFD8C9A3) : const Color(0xFF5C4A22)
         : (dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight);
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =
@@ -591,7 +591,7 @@ class MetallicChip extends StatelessWidget {
       selected: selected,
       enabled: enabled,
       child: Opacity(
-        opacity: enabled ? 1 : 0.55,
+        opacity: enabled ? 1 : 0.8,
         child: PressAnimation(
           enabled: enabled,
           borderRadius: radius.resolve(Directionality.of(context)),
@@ -675,7 +675,7 @@ class MetallicSegmentedButton<T> extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final enabled = onSelectionChanged != null;
     return Opacity(
-      opacity: enabled ? 1 : 0.55,
+      opacity: enabled ? 1 : 0.8,
       child: Row(
         children: [
           for (var i = 0; i < segments.length; i++)

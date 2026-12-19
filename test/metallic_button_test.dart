@@ -575,4 +575,40 @@ void main() {
     expect(darkSwitch.trackColor!.resolve({}), MetallicGold.warmBlack);
     expect(darkSwitch.thumbColor!.resolve({}), MetallicGold.brightGold);
   });
+
+  test('button labels centred; disabled readable and distinct', () {
+    final label = oneLineLabel(
+      const Text('ذكرني', textAlign: TextAlign.start),
+      Colors.black,
+    ) as Text;
+    expect(label.textAlign, TextAlign.center);
+    for (final theme in [AppThemes.goldDark, AppThemes.goldLight]) {
+      expect(
+        theme.elevatedButtonTheme.style!.alignment,
+        Alignment.center,
+      );
+      expect(
+        theme.outlinedButtonTheme.style!.alignment,
+        Alignment.center,
+      );
+      expect(
+        theme.segmentedButtonTheme.style!.alignment,
+        Alignment.center,
+      );
+      final disabledBg = theme.elevatedButtonTheme.style!.backgroundColor!
+          .resolve({WidgetState.disabled})!;
+      final disabledFg = theme.elevatedButtonTheme.style!.foregroundColor!
+          .resolve({WidgetState.disabled})!;
+      expect(disabledBg, isNot(MetallicGold.border));
+      expect(_contrast(disabledFg, disabledBg), greaterThanOrEqualTo(4.5));
+    }
+  });
+}
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
 }

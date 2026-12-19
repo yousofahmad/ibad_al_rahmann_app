@@ -308,6 +308,7 @@ Future<void> _runBackgroundInits() async {
     androidNotificationChannelName: 'Audio playback',
     androidNotificationOngoing: true,
     androidNotificationIcon: 'drawable/ic_stat_audio',
+    notificationColor: const Color(0xFFC9A84C),
   ).catchError((e) {
     AppLogger.log('BgInit', 'JustAudio error: $e');
     debugPrint('JustAudio error: $e');

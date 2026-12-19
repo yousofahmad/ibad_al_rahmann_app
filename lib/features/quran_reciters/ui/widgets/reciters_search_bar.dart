@@ -47,7 +47,7 @@ class RecitersSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: context.isLandscape ? 12.sp : 13.sp,
-            color: isDark ? Colors.white38 : Colors.grey.shade500,
+            color: isDark ? Colors.white60 : Colors.grey.shade500,
           ),
           hintTextDirection: TextDirection.rtl,
           contentPadding: EdgeInsets.symmetric(

@@ -264,7 +264,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                   fit: BoxFit.cover,
                                   placeholder: (context, url) => Container(
                                     color: isDark
-                                        ? Colors.black26
+                                        ? Colors.black54
                                         : Colors.grey[100],
                                   ),
                                   errorWidget: (context, url, error) =>

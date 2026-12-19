@@ -114,7 +114,7 @@ class ReciterWidget extends StatelessWidget {
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 16,
-                color: isDark ? Colors.white38 : Colors.black26,
+                color: isDark ? Colors.white60 : Colors.black54,
               ),
             ],
           ),

@@ -77,7 +77,7 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
     final enabled = widget.onPressed != null;
     final radius = BorderRadius.circular(18);
     return Opacity(
-      opacity: enabled ? 1 : 0.55,
+      opacity: enabled ? 1 : 0.8,
       child: PressAnimation(
         enabled: enabled,
         borderRadius: radius,
