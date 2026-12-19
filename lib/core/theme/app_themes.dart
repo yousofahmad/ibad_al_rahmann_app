@@ -240,12 +240,12 @@ class AppThemes {
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
     filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
     outlinedButtonTheme: _metallicOutlinedTheme(false),
-    textButtonTheme: TextButtonThemeData(
+    textButtonTheme: const TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: const WidgetStatePropertyAll(
+        foregroundColor: WidgetStatePropertyAll(
           MetallicGold.frameTextLight,
         ),
-        textStyle: const WidgetStatePropertyAll(
+        textStyle: WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -375,7 +375,7 @@ class AppThemes {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Color(0xFF0A0703),
+      indicatorColor: const Color(0xFF0A0703),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
@@ -459,12 +459,12 @@ class AppThemes {
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
     filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
     outlinedButtonTheme: _metallicOutlinedTheme(true),
-    textButtonTheme: TextButtonThemeData(
+    textButtonTheme: const TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: const WidgetStatePropertyAll(
+        foregroundColor: WidgetStatePropertyAll(
           MetallicGold.frameTextDark,
         ),
-        textStyle: const WidgetStatePropertyAll(
+        textStyle: WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
         ),
       ),

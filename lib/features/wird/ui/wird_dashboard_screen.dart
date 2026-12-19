@@ -132,14 +132,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
     );
 
     if (result != null) {
-      final messenger = ScaffoldMessenger.of(context);
       try {
         await cubit.updatePrayerOffsets(khatma.id, result);
-        if (mounted) {
+        if (context.mounted) {
           GoldToast.show(context, 'تم الحفظ');
         }
       } catch (_) {
-        if (mounted) {
+        if (context.mounted) {
           GoldToast.show(
             context,
             'تعذّر الحفظ، حاول مرة أخرى',
@@ -372,8 +371,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       } else if (state is KhatmaEmpty) {
                         return _buildEmptyState(context);
                       } else if (state is KhatmaLoaded) {
-                        if (state.khatmas.isEmpty)
+                        if (state.khatmas.isEmpty) {
                           return _buildEmptyState(context);
+                        }
                         if (state.khatmas.length == 1) {
                           return KhatmaDetailsView(khatma: state.khatmas.first);
                         } else {

@@ -469,7 +469,7 @@ class NotificationService {
               )) {
             final mins = prefs.getInt('iftar_minutes_before') ?? 30;
             final time = dayTimes.maghrib.subtract(Duration(minutes: mins));
-            if (time.isAfter(now))
+            if (time.isAfter(now)) {
               await scheduleRamadanAlert(
                 400 + i,
                 'اقتراب الإفطار',
@@ -477,6 +477,7 @@ class NotificationService {
                 time,
                 customSoundName: 'pre_iftar',
               );
+            }
           }
         }
 
@@ -494,7 +495,7 @@ class NotificationService {
               )) {
             final mins = prefs.getInt('suhoor_minutes_before') ?? 60;
             final time = dayTimes.fajr.subtract(Duration(minutes: mins));
-            if (time.isAfter(now))
+            if (time.isAfter(now)) {
               await scheduleRamadanAlert(
                 410 + i,
                 'وقت السحور',
@@ -502,6 +503,7 @@ class NotificationService {
                 time,
                 customSoundName: 'time_suhoor',
               );
+            }
           }
         }
 
@@ -535,7 +537,7 @@ class NotificationService {
                 ),
               );
             }
-            if (eidTime.isAfter(now))
+            if (eidTime.isAfter(now)) {
               await scheduleEidAlert(
                 2100 + i,
                 'عيد الفطر - صلاة العيد',
@@ -543,6 +545,7 @@ class NotificationService {
                 eidTime,
                 sound: 'eid_takbeerat',
               );
+            }
           }
         }
         if (prefs.getBool('notif_eid_dhulhijjah') ?? false) {
@@ -570,7 +573,7 @@ class NotificationService {
                 ),
               );
             }
-            if (eidTime.isAfter(now))
+            if (eidTime.isAfter(now)) {
               await scheduleEidAlert(
                 2150 + i,
                 'عيد الأضحى - صلاة العيد',
@@ -578,6 +581,7 @@ class NotificationService {
                 eidTime,
                 sound: 'eid_takbeerat',
               );
+            }
           }
         }
         if ((prefs.getBool('notif_arafah') ?? false) &&
@@ -744,8 +748,9 @@ class NotificationService {
           if (qadaaFastingFreq == 'أسبوع') {
             final fastDay = prefs.getInt('qadaa_fasting_reminder_day') ?? 7;
             // Remind the night before (Sunday=7, Monday=1...)
-            if (targetDate.weekday == (fastDay == 1 ? 7 : fastDay - 1))
+            if (targetDate.weekday == (fastDay == 1 ? 7 : fastDay - 1)) {
               qadaaFastShouldRemind = true;
+            }
           } else if (qadaaFastingFreq == '14 يومًا') {
             // Every 14 days, anchored on the 1st and 15th of the Hijri
             // month (14 days apart). The reminder fires the night before,
@@ -1710,7 +1715,7 @@ class NotificationService {
     final suhoorTime = times.fajr.subtract(Duration(minutes: suhoorMins));
     final iftarTime = times.maghrib.subtract(Duration(minutes: iftarMins));
     // Use IDs 410+i and 400+i to override regular suhoor/iftar
-    if (suhoorTime.isAfter(now))
+    if (suhoorTime.isAfter(now)) {
       await scheduleRamadanAlert(
         410 + indexOffset,
         "سحور يوم عرفة",
@@ -1718,7 +1723,8 @@ class NotificationService {
         suhoorTime,
         customSoundName: "time_suhoor",
       );
-    if (iftarTime.isAfter(now))
+    }
+    if (iftarTime.isAfter(now)) {
       await scheduleRamadanAlert(
         400 + indexOffset,
         "إفطار يوم عرفة",
@@ -1726,6 +1732,7 @@ class NotificationService {
         iftarTime,
         customSoundName: "pre_iftar",
       );
+    }
   }
 
   static Future<void> scheduleArafah(PrayerTimes times) async {

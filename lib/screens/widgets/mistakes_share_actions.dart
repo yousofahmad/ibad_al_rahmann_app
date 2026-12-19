@@ -755,7 +755,7 @@ class _MistakesDriveLinkSectionState extends State<MistakesDriveLinkSection> {
                                       binding,
                                       prompt: true,
                                     );
-                                if (!mounted) return;
+                                if (!context.mounted) return;
                                 await _showMessage(
                                   context,
                                   title: 'تمت المزامنة',
@@ -772,7 +772,7 @@ class _MistakesDriveLinkSectionState extends State<MistakesDriveLinkSection> {
                           await Clipboard.setData(
                             ClipboardData(text: binding.shareLink),
                           );
-                          if (!mounted) return;
+                          if (!context.mounted) return;
                           await _showMessage(
                             context,
                             title: 'نُسخ اللينك',

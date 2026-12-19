@@ -115,7 +115,7 @@ void main() {
   });
 
   test('Offline projection advances daily but never guesses beyond day 29', () {
-    final day28 = HijriSourceDate(day: 28, month: 9, year: 1448);
+    const day28 = HijriSourceDate(day: 28, month: 9, year: 1448);
     expect(HijriSourceService.projectOfflineDate(day28, 1).day, equals(29));
     final heldAt29 = HijriSourceService.projectOfflineDate(day28, 8);
     expect(heldAt29.day, equals(29));
@@ -124,7 +124,7 @@ void main() {
   });
 
   test('A saved day 30 advances to the next Hijri month offline', () {
-    final endOfYear = HijriSourceDate(day: 30, month: 12, year: 1448);
+    const endOfYear = HijriSourceDate(day: 30, month: 12, year: 1448);
     final nextDay = HijriSourceService.projectOfflineDate(endOfYear, 1);
     expect(nextDay.day, equals(1));
     expect(nextDay.month, equals(1));

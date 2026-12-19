@@ -278,8 +278,12 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
   /// (Yousef, 2026-12-15: «مش بيطلع اي رد انه اتحفظ ومش بيقفل النافذة»).
   Future<void> _onSavePressed() async {
     if (_saving) return;
-    final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    // Captured before the pop below: this sheet's context is gone
+    // afterwards, the root overlay stays for the toast.
+    final rootOverlay = Overlay.of(context, rootOverlay: true);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     setState(() => _saving = true);
     try {
       await _savePrefs();
@@ -297,7 +301,12 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
       return;
     }
     navigator.pop();
-    GoldToast.show(context, 'تم الحفظ');
+    GoldToast.showOnOverlay(
+      rootOverlay,
+      'تم الحفظ',
+      reduceMotion: reduceMotion,
+      bottomInset: bottomInset,
+    );
     unawaited(
       PrayerService().scheduleNotifications().catchError((Object error) {
         AppLogger.logEvent('AzkarAlerts', 'reschedule_failed', {

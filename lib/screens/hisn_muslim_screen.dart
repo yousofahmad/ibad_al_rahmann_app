@@ -337,8 +337,9 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                 ? texts.first
                                                 : '',
                                           );
-                                          if (matchingText.isEmpty)
+                                          if (matchingText.isEmpty) {
                                             return const SizedBox.shrink();
+                                          }
                                           final snippet =
                                               ArabicSearchHelper.getSnippet(
                                                 matchingText,

@@ -194,13 +194,13 @@ class _SheenInk extends InteractiveInkFeature {
   _SheenInk({
     required super.controller,
     required super.referenceBox,
-    required Color color,
+    required super.color,
     required this.containedInkWell,
     required this.rectCallback,
     required this.borderRadius,
-    required ShapeBorder? customBorder,
+    required super.customBorder,
     super.onRemoved,
-  }) : super(color: color, customBorder: customBorder) {
+  }){
     controller.addInkFeature(this);
     _controller =
         AnimationController(

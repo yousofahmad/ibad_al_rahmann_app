@@ -11,14 +11,12 @@ import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_notification_platform_channel.dart';
-import 'package:ibad_al_rahmann/services/remote_config_service.dart';
 import 'package:ibad_al_rahmann/screens/muezzin_selection_screen.dart';
 import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
@@ -50,9 +48,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     }
   }
 
-  late bool _is24Hour;
-  int _hijriOffset = 0;
-  int _localHijriDelta = 0;
   bool _persistentNotification = true;
   bool _autoSyncDrive = false;
   bool _isPersistentSwitchLoading = false;
@@ -82,9 +77,6 @@ class _SettingsScreenState extends State<SettingsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _is24Hour = _prayerService.is24Hour;
-    _hijriOffset = _prayerService.manualHijriOffset;
-    _localHijriDelta = _prayerService.localHijriDelta;
     _loadSettings();
   }
 
@@ -92,7 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final prefs = CacheHelper.prefs;
     final email = await BackupService.getSignedInEmail();
     final syncTime = await BackupService.getLastSyncTime();
-    if (context.mounted) {
+    if (mounted) {
       setState(() {
         _hijriSystem = PrayerService.hijriSystem;
         _persistentNotification =
@@ -134,241 +126,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (e) {
       return "غير معروف";
     }
-  }
-
-  Future<void> _showHijriDialog() async {
-    int tempManual = _hijriOffset;
-    int tempLocal = _localHijriDelta;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFD0A871);
-
-    await showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                "تعديل التاريخ الهجري",
-                style: TextStyle(
-                  color: gold,
-                  fontFamily: 'Cairo',
-                  fontSize: 18.sp,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── Firebase offset (read-only) — مصر كمرجع ─────────────
-                  Builder(
-                    builder: (context) {
-                      final remoteVal = RemoteConfigService.globalHijriOffset;
-                      final remoteLabel = remoteVal > 0
-                          ? '+$remoteVal'
-                          : '$remoteVal';
-                      return Container(
-                        padding: EdgeInsets.symmetric(
-                          vertical: 10.h,
-                          horizontal: 14.w,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color: gold.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: Row(
-                          textDirection: TextDirection.rtl,
-                          children: [
-                            Icon(
-                              Icons.public,
-                              size: 16.sp,
-                              color: const Color(0xFFD0A871),
-                            ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: Text(
-                                'التاريخ حسب مصر (من السيرفر)',
-                                textDirection: TextDirection.rtl,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
-                                ),
-                              ),
-                            ),
-                            Text(
-                              remoteLabel,
-                              style: TextStyle(
-                                fontFamily: 'Cairo',
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFFD0A871),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-
-                  SizedBox(height: 16.h),
-
-                  // ── Manual correction (resets each month) ──────────────
-                  Text(
-                    "تعديل يدوي (يُصفَّر تلقائياً في بداية كل شهر)",
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: isDark ? Colors.grey[400] : Colors.grey[700],
-                      fontSize: 11.sp,
-                      fontFamily: 'Cairo',
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.remove, color: gold, size: 24.sp),
-                        onPressed: () => setDialogState(() => tempManual--),
-                      ),
-                      Text(
-                        tempManual >= 0 ? '+$tempManual' : '$tempManual',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Cairo',
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.add, color: gold, size: 24.sp),
-                        onPressed: () => setDialogState(() => tempManual++),
-                      ),
-                    ],
-                  ),
-
-                  Divider(height: 24.h),
-
-                  // ── Local country delta (permanent) ────────────────────
-                  Text(
-                    "تعديل دائم لاختلاف رؤية الهلال بحسب البلد",
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: isDark ? Colors.grey[400] : Colors.grey[700],
-                      fontSize: 11.sp,
-                      fontFamily: 'Cairo',
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    "يبقى ثابتاً ولا يُصفَّر مع تغيّر الشهر",
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      color: isDark ? Colors.grey[600] : Colors.grey[500],
-                      fontSize: 10.sp,
-                      fontFamily: 'Cairo',
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.remove, color: gold, size: 24.sp),
-                        onPressed: () => setDialogState(() => tempLocal--),
-                      ),
-                      Text(
-                        tempLocal >= 0 ? '+$tempLocal' : '$tempLocal',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : Colors.black,
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Cairo',
-                        ),
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.add, color: gold, size: 24.sp),
-                        onPressed: () => setDialogState(() => tempLocal++),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 8.h),
-                  // Summary: remote + manual + local
-                  Builder(
-                    builder: (context) {
-                      final remote = RemoteConfigService.globalHijriOffset;
-                      final total = remote + tempManual + tempLocal;
-                      final totalLabel = total >= 0 ? '+$total' : '$total';
-                      return Container(
-                        padding: EdgeInsets.symmetric(
-                          vertical: 8.h,
-                          horizontal: 12.w,
-                        ),
-                        decoration: BoxDecoration(
-                          color: gold.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(8.r),
-                          border: Border.all(
-                            color: gold.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Text(
-                          'المجموع الكلي (مصر + يدوي + البلد): $totalLabel يوم',
-                          textDirection: TextDirection.rtl,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: gold,
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.sp,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  child: Text(
-                    "إلغاء",
-                    style: TextStyle(color: Colors.grey, fontSize: 14.sp),
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                TextButton(
-                  child: Text(
-                    "حفظ",
-                    style: TextStyle(
-                      color: gold,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14.sp,
-                    ),
-                  ),
-                  onPressed: () async {
-                    final navigator = Navigator.of(context);
-                    await _prayerService.setHijriOffset(tempManual);
-                    await _prayerService.setLocalHijriDelta(tempLocal);
-                    setState(() {
-                      _hijriOffset = tempManual;
-                      _localHijriDelta = tempLocal;
-                    });
-                    if (mounted) navigator.pop();
-                  },
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   Widget _buildHijriSystemOption({
@@ -723,7 +480,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ).timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
-                    if (context.mounted) {
+                    if (mounted) {
                       GoldToast.show(
                         context,
                         'تعذر تحديث الإشعار الثابت، حاول مرة أخرى',
@@ -932,8 +689,8 @@ class _SettingsScreenState extends State<SettingsScreen>
 
           final success = await BackupService.importBackup();
 
-          // ignore: use_build_context_synchronously
-          if (mounted) AppLoadingDialog.hide(context); // Close loading
+          if (!mounted) return;
+          AppLoadingDialog.hide(context); // Close loading
 
           if (success) {
             GoldToast.show(
@@ -941,11 +698,6 @@ class _SettingsScreenState extends State<SettingsScreen>
               'تم استيراد البيانات بنجاح، يرجى إعادة تشغيل التطبيق',
               variant: GoldPopupVariant.info,
             );
-            setState(() {
-              _is24Hour = _prayerService.is24Hour;
-              _hijriOffset = _prayerService.manualHijriOffset;
-              _localHijriDelta = _prayerService.localHijriDelta;
-            });
             _loadSettings();
             _showRestartDialog();
           } else {
@@ -988,6 +740,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     });
                   }
 
+                  if (!mounted) return;
                   if (success) {
                     GoldToast.show(context, 'تمت المزامنة مع جوجل درايف بنجاح');
                   } else {
@@ -1033,6 +786,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     onPressed: () async {
                       Navigator.pop(ctx);
                       await BackupService.signOut();
+                      if (!mounted) return;
                       setState(() {
                         _googleEmail = null;
                         _lastSyncTime = null;
@@ -1075,23 +829,15 @@ class _SettingsScreenState extends State<SettingsScreen>
           final success = await BackupService.syncFromDrive();
           final email = await BackupService.getSignedInEmail(forceCheck: true);
           final syncTime = await BackupService.getLastSyncTime();
-          if (mounted) {
-            // ignore: use_build_context_synchronously
-            AppLoadingDialog.hide(context);
-
-            setState(() {
-              _googleEmail = email;
-              _lastSyncTime = syncTime;
-            });
-          }
+          if (!mounted) return;
+          AppLoadingDialog.hide(context);
+          setState(() {
+            _googleEmail = email;
+            _lastSyncTime = syncTime;
+          });
 
           if (success) {
             GoldToast.show(context, 'تمت استعادة البيانات من جوجل درايف بنجاح');
-            setState(() {
-              _is24Hour = _prayerService.is24Hour;
-              _hijriOffset = _prayerService.manualHijriOffset;
-              _localHijriDelta = _prayerService.localHijriDelta;
-            });
             _loadSettings();
             _showRestartDialog();
           } else {
@@ -1124,6 +870,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               final sTime = await BackupService.getNextAutoSyncTime();
               final timeStr =
                   "${sTime.hour > 12 ? sTime.hour - 12 : sTime.hour}:${sTime.minute.toString().padLeft(2, '0')} ${sTime.hour >= 12 ? 'م' : 'ص'}";
+              if (!mounted) return;
               GoldToast.show(
                 context,
                 'تم تفعيل المزامنة التلقائية. ستعمل القادمة يوم ${sTime.day}/${sTime.month} الساعة $timeStr',
@@ -1144,9 +891,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           );
           final report = await BackupService.buildSyncDiagnosticsReport();
           if (!mounted) return;
-          // ignore: use_build_context_synchronously
           AppLoadingDialog.hide(context);
-          // ignore: use_build_context_synchronously
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
@@ -1311,7 +1056,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                   textColor: textColor,
                   subColor: subColor,
                   onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
                     final uri = Uri.parse(
                       'https://wa.me/201552323060'
                       '?text=${Uri.encodeComponent('السلام عليكم،\nأكتب إليكم من تطبيق عباد الرحمن.\n\n')}',
@@ -1322,6 +1066,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         mode: LaunchMode.externalApplication,
                       );
                     } catch (e) {
+                      if (!mounted) return;
                       GoldToast.show(
                         context,
                         'لا يمكن فتح واتساب، يرجى التأكد من تثبيته.',
@@ -1341,7 +1086,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                   textColor: textColor,
                   subColor: subColor,
                   onTap: () async {
-                    final messenger = ScaffoldMessenger.of(context);
                     final uri = Uri(
                       scheme: 'mailto',
                       path: 'yousefahmedfawzy@gmail.com',
@@ -1353,6 +1097,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     try {
                       await launchUrl(uri);
                     } catch (e) {
+                      if (!mounted) return;
                       GoldToast.show(
                         context,
                         'لا يمكن فتح البريد، يرجى التأكد من تثبيت تطبيق بريد.',
@@ -2013,9 +1758,9 @@ class _ExportSelectionBottomSheetState
             Container(
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: Colors.amber.withOpacity(0.10),
+                color: Colors.amber.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: Colors.amber.withOpacity(0.45)),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2122,6 +1867,19 @@ class _ExportSelectionBottomSheetState
                     onPressed: _selected.isEmpty
                         ? null
                         : () async {
+                            // Capture before popping: this sheet's context
+                            // is gone after the pop, the root overlay
+                            // stays alive for the toast.
+                            final rootOverlay = Overlay.of(
+                              context,
+                              rootOverlay: true,
+                            );
+                            final reduceMotion = MediaQuery.disableAnimationsOf(
+                              context,
+                            );
+                            final bottomInset = MediaQuery.viewPaddingOf(
+                              context,
+                            ).bottom;
                             Navigator.pop(context);
                             final categoriesToExport = Set<BackupCategory>.from(
                               _selected,
@@ -2129,13 +1887,21 @@ class _ExportSelectionBottomSheetState
                             final success = await BackupService.exportBackup(
                               categories: categoriesToExport,
                             );
+                            if (!rootOverlay.mounted) return;
                             if (success) {
-                              GoldToast.show(context, 'تم فتح نافذة المشاركة');
+                              GoldToast.showOnOverlay(
+                                rootOverlay,
+                                'تم فتح نافذة المشاركة',
+                                reduceMotion: reduceMotion,
+                                bottomInset: bottomInset,
+                              );
                             } else {
-                              GoldToast.show(
-                                context,
+                              GoldToast.showOnOverlay(
+                                rootOverlay,
                                 'فشل تصدير البيانات',
                                 variant: GoldPopupVariant.error,
+                                reduceMotion: reduceMotion,
+                                bottomInset: bottomInset,
                               );
                             }
                           },
@@ -2164,6 +1930,16 @@ class _ExportSelectionBottomSheetState
                     onPressed: _selected.isEmpty
                         ? null
                         : () async {
+                            final rootOverlay = Overlay.of(
+                              context,
+                              rootOverlay: true,
+                            );
+                            final reduceMotion = MediaQuery.disableAnimationsOf(
+                              context,
+                            );
+                            final bottomInset = MediaQuery.viewPaddingOf(
+                              context,
+                            ).bottom;
                             Navigator.pop(context);
                             final categoriesToExport = Set<BackupCategory>.from(
                               _selected,
@@ -2172,8 +1948,13 @@ class _ExportSelectionBottomSheetState
                                 await BackupService.saveBackupToDevice(
                                   categories: categoriesToExport,
                                 );
-                            if (success) {
-                              GoldToast.show(context, 'تم حفظ البيانات بنجاح');
+                            if (success && rootOverlay.mounted) {
+                              GoldToast.showOnOverlay(
+                                rootOverlay,
+                                'تم حفظ البيانات بنجاح',
+                                reduceMotion: reduceMotion,
+                                bottomInset: bottomInset,
+                              );
                             }
                           },
                   ),

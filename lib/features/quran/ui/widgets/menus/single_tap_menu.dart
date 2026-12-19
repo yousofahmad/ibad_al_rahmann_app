@@ -437,11 +437,7 @@ class _PageActionBarState extends State<PageActionBar>
                   color: gold.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.photo_filter_rounded,
-                  color: gold,
-                  size: 22,
-                ),
+                child: Icon(Icons.photo_filter_rounded, color: gold, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -600,7 +596,7 @@ class _PageActionBarState extends State<PageActionBar>
                       onSelected(selectedQuality);
                       Navigator.pop(ctx);
                     },
-                    child: Text(
+                    child: const Text(
                       'متابعة',
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
@@ -731,7 +727,9 @@ class _PageActionBarState extends State<PageActionBar>
                         label: 'المصحف الصوتي',
                         onTap: () {
                           widget.onDismiss();
-                          context.push(QuranReadersScreen(paperColor: null));
+                          context.push(
+                            const QuranReadersScreen(paperColor: null),
+                          );
                         },
                         isEnabled: !_isBusy,
                         color: onBar,

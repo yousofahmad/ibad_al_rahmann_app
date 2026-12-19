@@ -201,8 +201,9 @@ class MushafPaginationIndex {
         previousPage = page;
         mapped[position] = page;
       }
-      if (mapped.length != value.length)
+      if (mapped.length != value.length) {
         throw const FormatException('Duplicate word position');
+      }
       words[key] = Map.unmodifiable(mapped);
     }
 
@@ -253,7 +254,7 @@ class MushafPagination {
       _active?.pageForAyah(surah, ayah) ?? quran.getPageNumber(surah, ayah);
   static List<Map<String, dynamic>> pageData(int page) =>
       _active?.pageData(page) ??
-      (quran.getPageData(page) as List).cast<Map<String, dynamic>>();
+      quran.getPageData(page).cast<Map<String, dynamic>>();
   static bool pageContainsAyah(int page, int surah, int ayah) =>
       _active?.pageContainsAyah(page, surah, ayah) ??
       quran
@@ -269,7 +270,7 @@ class MushafPagination {
 
   static List<Map<String, dynamic>> previousPageData(int page) =>
       _previous?.pageData(page) ??
-      (quran.getPageData(page) as List).cast<Map<String, dynamic>>();
+      quran.getPageData(page).cast<Map<String, dynamic>>();
   static int previousPageForAyah(int surah, int ayah) =>
       _previous?.pageForAyah(surah, ayah) ?? quran.getPageNumber(surah, ayah);
 

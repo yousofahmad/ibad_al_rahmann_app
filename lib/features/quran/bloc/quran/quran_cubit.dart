@@ -95,7 +95,7 @@ class QuranCubit extends Cubit<QuranState> {
     // Keep old entries for callers/tests, but make them ineligible for the new
     // format so an asynchronous old-format load can never overwrite new data.
     _pageCacheRevisions
-      ..removeWhere((page, revision) => revision != MushafPagination.revision);
+      .removeWhere((page, revision) => revision != MushafPagination.revision);
     if (!isClosed) {
       emit(state.copyWith(currentPage: newPage - 1));
     }
@@ -434,8 +434,9 @@ class QuranCubit extends Cubit<QuranState> {
 
   Future<void> _cachePage(int pageNumber) async {
     if (pageCache.containsKey(pageNumber) &&
-        _pageCacheRevisions[pageNumber] == MushafPagination.revision)
+        _pageCacheRevisions[pageNumber] == MushafPagination.revision) {
       return;
+    }
     try {
       final revision = MushafPagination.revision;
       final words = await _repo.getPageWords(pageNumber);

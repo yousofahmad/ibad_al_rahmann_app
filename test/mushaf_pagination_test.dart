@@ -85,7 +85,7 @@ Map<String, dynamic> _json(String id) {
   final pages = <Map<String, dynamic>>[];
   final memberships = <String, List<int>>{};
   for (var page = 1; page <= 604; page++) {
-    final data = (quran.getPageData(page) as List)
+    final data = quran.getPageData(page)
         .map((entry) => Map<String, dynamic>.from(entry as Map))
         .toList();
     pages.add({'page': page, 'data': data});

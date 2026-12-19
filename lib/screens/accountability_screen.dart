@@ -15,7 +15,7 @@ import 'package:intl/intl.dart';
 import 'stats_screen.dart';
 import '../services/daily_tracker_service.dart';
 
-import 'package:ibad_al_rahmann/main.dart'; // To access scaffoldMessengerKey
+// To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/accountability/accountability_prayer_status.dart';

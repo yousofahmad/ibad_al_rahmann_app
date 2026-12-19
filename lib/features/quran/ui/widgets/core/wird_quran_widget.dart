@@ -589,8 +589,9 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                                     .getNextWird(
                                                       state.khatmaId!,
                                                     );
-                                                if (nextWird == null)
+                                                if (nextWird == null) {
                                                   return const SizedBox.shrink();
+                                                }
 
                                                 return Expanded(
                                                   child: ElevatedButton(

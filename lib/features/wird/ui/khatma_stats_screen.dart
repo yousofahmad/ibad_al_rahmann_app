@@ -130,7 +130,6 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
     BuildContext context,
     CompletedKhatmaModel item,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => Directionality(

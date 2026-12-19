@@ -1037,12 +1037,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 child: Column(
                   children: [
                     // ── 1. بدون تذكير ──
-                    RadioListTile<String>(
-                      title: const Text("بدون تذكير"),
+                    const RadioListTile<String>(
+                      title: Text("بدون تذكير"),
                       value: 'none',
-                      groupValue: _reminderType,
                       activeColor: goldColor,
-                      onChanged: (val) => setState(() => _reminderType = val!),
                     ),
                     // Sub-selector for division when بدون تذكير
                     if (_reminderType == 'none')
@@ -1130,12 +1128,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       ),
 
                     // ── 2. تذكير يومي ──
-                    RadioListTile<String>(
-                      title: const Text("تذكير يومي للورد"),
+                    const RadioListTile<String>(
+                      title: Text("تذكير يومي للورد"),
                       value: 'daily',
-                      groupValue: _reminderType,
                       activeColor: goldColor,
-                      onChanged: (val) => setState(() => _reminderType = val!),
                     ),
                     if (_reminderType == 'daily')
                       Padding(
@@ -1257,63 +1253,57 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           left: 16,
                           bottom: 8,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "حساب ورد أول يوم:",
-                              style: TextStyle(
-                                color: goldColor,
-                                fontFamily: AppConsts.cairo,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            RadioListTile<bool>(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                "من صلاة الفجر (اليوم كاملاً ٥ صلوات)",
+                        child: RadioGroup<bool>(
+                          groupValue: _startPrayerFromBeginningOfDay,
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(
+                                () => _startPrayerFromBeginningOfDay = val,
+                              );
+                            }
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "حساب ورد أول يوم:",
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  color: goldColor,
                                   fontFamily: AppConsts.cairo,
-                                  color: textColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
                                 ),
                               ),
-                              value: true,
-                              groupValue: _startPrayerFromBeginningOfDay,
-                              activeColor: goldColor,
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(
-                                    () => _startPrayerFromBeginningOfDay = val,
-                                  );
-                                }
-                              },
-                            ),
-                            RadioListTile<bool>(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                "من الصلاة الحالية / القادمة",
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontFamily: AppConsts.cairo,
-                                  color: textColor,
+                              RadioListTile<bool>(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  "من صلاة الفجر (اليوم كاملاً ٥ صلوات)",
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontFamily: AppConsts.cairo,
+                                    color: textColor,
+                                  ),
                                 ),
+                                value: true,
+                                activeColor: goldColor,
                               ),
-                              value: false,
-                              groupValue: _startPrayerFromBeginningOfDay,
-                              activeColor: goldColor,
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setState(
-                                    () => _startPrayerFromBeginningOfDay = val,
-                                  );
-                                }
-                              },
-                            ),
-                          ],
+                              RadioListTile<bool>(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  "من الصلاة الحالية / القادمة",
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontFamily: AppConsts.cairo,
+                                    color: textColor,
+                                  ),
+                                ),
+                                value: false,
+                                activeColor: goldColor,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -1519,7 +1509,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
         return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

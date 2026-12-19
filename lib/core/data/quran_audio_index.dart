@@ -1,4 +1,5 @@
 /// GENERATED FILE - DO NOT MODIFY BY HAND
+library;
 
 class QuranAudioIndex {
   static const Map<String, Map<String, Map<String, dynamic>>> surahData = {

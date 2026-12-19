@@ -305,8 +305,9 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                         builder: (context) {
                                           final String fullHadith =
                                               hadith['hadith'] as String? ?? '';
-                                          if (fullHadith.isEmpty)
+                                          if (fullHadith.isEmpty) {
                                             return const SizedBox.shrink();
+                                          }
                                           final snippet =
                                               ArabicSearchHelper.getSnippet(
                                                 fullHadith,

@@ -160,7 +160,6 @@ class KhatmaDetailsScreen extends StatelessWidget {
     );
 
     if (result != null) {
-      final messenger = ScaffoldMessenger.of(context);
       try {
         await cubit.updatePrayerOffsets(khatma.id, result);
         if (context.mounted) {

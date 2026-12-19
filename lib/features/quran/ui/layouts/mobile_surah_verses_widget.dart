@@ -40,7 +40,6 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
   late VersePlayerCubit cubit;
   Timer? _initialHighlightTimer;
   bool _highlightSetByLongPress = false;
-  bool _usePropHighlight = false;
   late Future<List<QuranWord>> _wordsFuture;
 
   @override
@@ -51,7 +50,6 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
     // Initialize the selected verse from highlightedVerse if provided
     selectedVerse = widget.highlightedVerse ?? '';
     // Auto-clear only the initial highlight after 1 second
-    _usePropHighlight = (widget.highlightedVerse ?? '').isNotEmpty;
     if (selectedVerse.isNotEmpty) {
       _initialHighlightTimer?.cancel();
       _initialHighlightTimer = Timer(const Duration(seconds: 2), () {
@@ -61,7 +59,6 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
         }
         setState(() {
           selectedVerse = '';
-          _usePropHighlight = false;
         });
       });
     }
@@ -104,7 +101,6 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
         widget.highlightedVerse!.isNotEmpty) {
       setState(() {
         selectedVerse = widget.highlightedVerse!;
-        _usePropHighlight = true;
       });
       // Restart the auto-clear timer for new incoming highlight
       _initialHighlightTimer?.cancel();
@@ -113,7 +109,6 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
         if (_highlightSetByLongPress) return;
         setState(() {
           selectedVerse = '';
-          _usePropHighlight = false;
         });
       });
     }
@@ -205,9 +200,7 @@ class _MobileSurahVersesWidgetState extends State<MobileSurahVersesWidget> {
                         }
                         _highlightSetByLongPress = true;
                         _initialHighlightTimer?.cancel();
-                        setState(() {
-                          _usePropHighlight = false;
-                        });
+                        setState(() {});
 
                         cubit.setVerse(
                           surahNumber: word.suraNumber!,

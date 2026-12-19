@@ -48,12 +48,13 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
     if (PrayerService.isEgyptianSystem) return;
     // Umm al-Qura stays library-based; the manual adjustment remains separate.
     final prefs = CacheHelper.prefs;
+    final prayerService = Provider.of<PrayerService>(context, listen: false);
     final currentAdjustment = prefs.getInt('manual_day_adjustment') ?? 0;
     await prefs.setInt(
       'manual_day_adjustment',
       currentAdjustment + (isNewMonth ? 1 : 0),
     );
-    Provider.of<PrayerService>(context, listen: false).refreshUI();
+    prayerService.refreshUI();
 
     if (!mounted) return;
     GoldToast.show(context, 'تم تسجيل التأكيد اليدوي بنجاح.');
@@ -97,11 +98,11 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
             const SizedBox(height: 24),
             Text(
               'التاريخ المعروض الآن: $currentDateText',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 16,
                 fontFamily: AppConsts.cairo,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFFD0A871),
+                color: Color(0xFFD0A871),
               ),
               textAlign: TextAlign.center,
             ),

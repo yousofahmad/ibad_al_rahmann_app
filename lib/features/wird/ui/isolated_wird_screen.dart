@@ -801,8 +801,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                                           .getNextWird(
                                                             widget.khatmaId!,
                                                           );
-                                                      if (nextWird == null)
+                                                      if (nextWird == null) {
                                                         return const SizedBox.shrink();
+                                                      }
 
                                                       return Expanded(
                                                         child: Padding(

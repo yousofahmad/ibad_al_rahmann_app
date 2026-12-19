@@ -352,8 +352,9 @@ class AppLogger {
   static Future<Map<String, int>> smartClean() async {
     await _flushBuffer();
     final file = _logFile;
-    if (file == null || !await file.exists())
+    if (file == null || !await file.exists()) {
       return {'total': 0, 'kept': 0, 'removed': 0};
+    }
 
     final lines = await file.readAsLines();
     final total = lines.length;
@@ -510,11 +511,13 @@ class AppLogger {
       final tempFile = File('${dir.path}/ibad_app_log_$timeStr.txt');
       await tempFile.writeAsString(_redactSensitiveData(combined));
 
-      await Share.shareXFiles(
-        [XFile(tempFile.path)],
-        subject:
-            'سجل عباد الرحمن v$appVersion — ${DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now())}',
-        text: 'سجل التطبيق لتشخيص المشاكل (الإصدار $appVersion)',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject:
+              'سجل عباد الرحمن v$appVersion — ${DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now())}',
+          text: 'سجل التطبيق لتشخيص المشاكل (الإصدار $appVersion)',
+        ),
       );
     } catch (e) {
       debugPrint('AppLogger.shareLog error type: ${e.runtimeType}');
@@ -568,10 +571,12 @@ class AppLogger {
           '[يرجى كتابة تفاصيل المشكلة هنا]\n\n'
           '(مرفق ملف سجل التطبيق للتشخيص)';
 
-      await Share.shareXFiles(
-        [XFile(tempFile.path)],
-        subject: 'تقرير مشكلة — تطبيق عباد الرحمن',
-        text: messageText,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: 'تقرير مشكلة — تطبيق عباد الرحمن',
+          text: messageText,
+        ),
       );
     } catch (e) {
       debugPrint('AppLogger.reportIssue error type: ${e.runtimeType}');

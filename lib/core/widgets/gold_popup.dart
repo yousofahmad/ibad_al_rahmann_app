@@ -283,6 +283,37 @@ abstract final class GoldToast {
     // Root overlay = topmost layer, above modal sheets/dialogs/nav.
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
+    showOnOverlay(
+      overlay,
+      message,
+      variant: variant,
+      icon: icon,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      key: key,
+      duration: duration,
+      reduceMotion: MediaQuery.disableAnimationsOf(context),
+      bottomInset: MediaQuery.viewPaddingOf(context).bottom,
+    );
+  }
+
+  /// Shows on a previously captured root [overlay] — for callers whose
+  /// own context dies before the toast (sheet popped after an await).
+  /// Capturing `Navigator.of(context).context` does NOT work here: the
+  /// overlay lives inside the navigator, so it is not an ancestor of
+  /// that context and the toast would silently never appear.
+  static void showOnOverlay(
+    OverlayState overlay,
+    String message, {
+    GoldPopupVariant variant = GoldPopupVariant.success,
+    IconData? icon,
+    String? actionLabel,
+    VoidCallback? onAction,
+    String? key,
+    Duration? duration,
+    bool reduceMotion = false,
+    double bottomInset = 0,
+  }) {
     // An error cuts through a routine success; anything else
     // replaces what is showing (same-key or not) so messages never
     // stack or queue up stale.
@@ -290,8 +321,6 @@ abstract final class GoldToast {
     _dismiss(immediate: true);
     _currentKey = effectiveKey;
     _currentVariant = variant;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     late final OverlayEntry entry;
     entry = OverlayEntry(
       builder: (context) => _GoldToastBar(

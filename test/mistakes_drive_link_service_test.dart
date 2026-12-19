@@ -190,7 +190,7 @@ void main() {
     await MushafMistakeService.saveMistake(
       sample(scope: MistakeScope.student, studentId: null),
     );
-    final binding = const MistakesDriveBinding(
+    const binding = MistakesDriveBinding(
       fileId: 'shared-file-id-abcdefghijklmnop',
       scope: MistakeScope.student,
       studentId: null,
@@ -220,7 +220,7 @@ void main() {
       sample(scope: MistakeScope.student, studentId: null),
     );
     fake.files['shared-file-id-abcdefghijklmnop'] = '{"format":"other"}';
-    final binding = const MistakesDriveBinding(
+    const binding = MistakesDriveBinding(
       fileId: 'shared-file-id-abcdefghijklmnop',
       scope: MistakeScope.student,
       studentId: null,
@@ -242,7 +242,7 @@ void main() {
       sample(scope: MistakeScope.student, studentId: null),
     );
     fake.failDownload404 = true;
-    final binding = const MistakesDriveBinding(
+    const binding = MistakesDriveBinding(
       fileId: 'shared-file-id-abcdefghijklmnop',
       scope: MistakeScope.student,
       studentId: null,

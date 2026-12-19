@@ -68,11 +68,6 @@ class AccountabilitySyncService {
     return map;
   }
 
-  static double _calcPercent(Map<String, bool> map) {
-    int checked = map.values.where((e) => e).length;
-    return map.isEmpty ? 0 : (checked / map.length) * 100;
-  }
-
   static bool _isPrayerPast(String prayerName) {
     // Due times are the active cycle day's (before Fajr: yesterday's), so
     // at 03:00 last night's Isha still counts as due (P2-3).
@@ -146,8 +141,9 @@ class AccountabilitySyncService {
     final pastPrayers = prayersMap.keys.where((k) => _isPrayerPast(k)).toList();
     int totalPrayers = pastPrayers.length;
     int checkedPrayers = pastPrayers.where((k) => prayersMap[k] == true).length;
-    double prayerScore =
-        totalPrayers == 0 ? 0.0 : (checkedPrayers / totalPrayers) * 100.0;
+    double prayerScore = totalPrayers == 0
+        ? 0.0
+        : (checkedPrayers / totalPrayers) * 100.0;
 
     // Dynamic khatma wirds + Kahf count toward Quran exactly as on the
     // حاسب نفسك screen. When dynamic wirds exist, the manual
@@ -161,24 +157,26 @@ class AccountabilitySyncService {
         manualQuran.values.where((e) => e).length +
         wirdFlags.values.where((e) => e).length +
         (kahfDone ? 1 : 0);
-    double quranScore =
-        totalQuran == 0 ? 0.0 : (checkedQuran / totalQuran) * 100.0;
+    double quranScore = totalQuran == 0
+        ? 0.0
+        : (checkedQuran / totalQuran) * 100.0;
 
     int totalAzkar = azkarMap.length;
     int checkedAzkar = azkarMap.values.where((e) => e).length;
-    double azkarScore =
-        totalAzkar == 0 ? 0.0 : (checkedAzkar / totalAzkar) * 100.0;
+    double azkarScore = totalAzkar == 0
+        ? 0.0
+        : (checkedAzkar / totalAzkar) * 100.0;
 
     int totalDeeds = deedsMap.length;
     int checkedDeeds = deedsMap.values.where((e) => e).length;
-    double deedsScore =
-        totalDeeds == 0 ? 0.0 : (checkedDeeds / totalDeeds) * 100.0;
+    double deedsScore = totalDeeds == 0
+        ? 0.0
+        : (checkedDeeds / totalDeeds) * 100.0;
 
     int totalAll = totalPrayers + totalQuran + totalAzkar + totalDeeds;
     int totalChecked =
         checkedPrayers + checkedQuran + checkedAzkar + checkedDeeds;
-    double totalScore =
-        totalAll == 0 ? 0.0 : (totalChecked / totalAll) * 100.0;
+    double totalScore = totalAll == 0 ? 0.0 : (totalChecked / totalAll) * 100.0;
 
     Map<String, dynamic> dailyData = {
       'date': activeKey,
