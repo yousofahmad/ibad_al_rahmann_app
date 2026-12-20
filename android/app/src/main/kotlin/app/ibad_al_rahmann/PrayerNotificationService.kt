@@ -35,6 +35,7 @@ class PrayerNotificationService : Service() {
     private val syncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val syncGeneration = AtomicLong(0L)
     private var isForegroundPromoted = false
+    private var foregroundNotificationId = -1
     private val audioHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var audioWatchdog: Runnable? = null
     private var activeAlarmId = -1
@@ -63,6 +64,27 @@ class PrayerNotificationService : Service() {
 
 
     private fun startForegroundSafe(id: Int, notification: android.app.Notification) {
+        // Switching the FGS notification ID removes the previous FGS
+        // notification. When that ID is a fired alarm (Shurouq 736) and
+        // the persistent bar (777) retakes the slot after the sound,
+        // the alarm vanished from the drawer. Detach first so it stays
+        // until the user dismisses it.
+        if (isForegroundPromoted && foregroundNotificationId != -1 &&
+            foregroundNotificationId != id && foregroundNotificationId != 777
+        ) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_DETACH)
+                } else {
+                    @Suppress("DEPRECATION") stopForeground(false)
+                }
+                NativeLogger.log(this, "Notification kept: alarmId=$foregroundNotificationId reason=foreground_detach_before_switch nextForegroundId=$id")
+            } catch (e: Exception) {
+                NativeLogger.log(this, "Foreground detach failed for $foregroundNotificationId; errorType=${e.javaClass.simpleName}")
+            }
+            isForegroundPromoted = false
+            foregroundNotificationId = -1
+        }
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(id, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -70,6 +92,7 @@ class PrayerNotificationService : Service() {
                 startForeground(id, notification)
             }
             isForegroundPromoted = true
+            foregroundNotificationId = id
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -86,7 +109,16 @@ class PrayerNotificationService : Service() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(777)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                // REMOVE would delete a fired alarm holding the FGS
+                // slot; detach it so only the bar (777) goes away.
+                if (foregroundNotificationId != -1 && foregroundNotificationId != 777) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        stopForeground(STOP_FOREGROUND_DETACH)
+                    } else {
+                        @Suppress("DEPRECATION") stopForeground(false)
+                    }
+                    NativeLogger.log(this, "Notification kept: alarmId=$foregroundNotificationId reason=persistent_stop_detach")
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                 } else {
                     @Suppress("DEPRECATION")
@@ -94,6 +126,7 @@ class PrayerNotificationService : Service() {
                 }
             } catch (e: Exception) {}
             isForegroundPromoted = false
+            foregroundNotificationId = -1
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -170,6 +203,7 @@ class PrayerNotificationService : Service() {
                     }
                 } catch (_: Exception) {}
                 isForegroundPromoted = false
+                foregroundNotificationId = -1
             }
             return
         }
@@ -197,6 +231,7 @@ class PrayerNotificationService : Service() {
                 }
             } catch (_: Exception) {}
             isForegroundPromoted = false
+            foregroundNotificationId = -1
         }
     }
 
@@ -793,7 +828,10 @@ class PrayerNotificationService : Service() {
         val bitmap = getLargeIconForPayload(payload, alarmId)
         if (bitmap != null) builder.setLargeIcon(bitmap)
 
-        notificationManager.cancel(alarmId)
+        // Do NOT cancel(alarmId) before re-posting: notify() replaces
+        // in place, cancel() can fire the delete intent whose receiver
+        // then cancels the fresh notification (appeared, sounded,
+        // vanished).
         // --- Notification Limit Guard ---
         // Android limits visible notifications per app. Clean up old ones if limit reached.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -825,11 +863,12 @@ class PrayerNotificationService : Service() {
                         NativeLogger.log(this, "PrayerNotificationService: limit guard cancel failed for ${entry.id}; errorType=${e.javaClass.simpleName}")
                     }
                 }
-                NativeLogger.log(this, "PrayerNotificationService: limit guard cancelled ${cancelledIds.size} oldest notifications: $cancelledIds")
+                NativeLogger.log(this, "Notification cancelled: ids=$cancelledIds reason=limit_guard count=${cancelledIds.size}")
                 NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, cancelledIds)
             }
         }
         notificationManager.notify(alarmId, builder.build())
+        NativeLogger.log(this, "Notification posted: alarmId=$alarmId group=$notifGroup summaryId=$summaryId autoCancel=true timeoutAfter=none reason=$reason")
 
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
         // setSilent(true) prevents the summary itself from making noise
@@ -843,7 +882,10 @@ class PrayerNotificationService : Service() {
             .setGroupSummary(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setSortKey("z_summary")
-            .setAutoCancel(true)
+            // Ongoing + no auto-cancel: summary swipe/tap must not
+            // dismiss every child; empty-group cleanup cancels it.
+            .setOngoing(true)
+            .setAutoCancel(false)
             .setSilent(true)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()

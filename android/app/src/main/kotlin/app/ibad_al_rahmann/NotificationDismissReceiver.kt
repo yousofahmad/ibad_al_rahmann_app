@@ -109,7 +109,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                     } else {
                         NotificationGroupCleanupPolicy.GENERAL_GROUP
                     }
-                    NativeLogger.log(context, "NotificationDismissReceiver: No active children in $groupName. Cancelling summary $summaryId.")
+                    NativeLogger.log(context, "Notification cancelled: summaryId=$summaryId group=$groupName reason=group_empty")
                     notificationManager.cancel(summaryId)
                 }
             } catch (e: Exception) {
@@ -152,6 +152,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 nm.cancel(alarmId)
                 cancelSucceeded = true
+                NativeLogger.log(context, "Notification cancelled: alarmId=$alarmId action=$action reason=dismiss_receiver")
             } catch (e: Exception) {
                 e.printStackTrace()
             }
