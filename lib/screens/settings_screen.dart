@@ -967,6 +967,10 @@ class _SettingsScreenState extends State<SettingsScreen>
       child: Material(
         color: Colors.transparent,
         child: ListTile(
+          tileColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14.r),
+          ),
           minTileHeight: 64,
           leading: Icon(
             icon,
@@ -1424,6 +1428,10 @@ class _SettingsScreenState extends State<SettingsScreen>
       child: Material(
         color: Colors.transparent,
         child: ListTile(
+          tileColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12.r),
+          ),
           leading: Icon(
             icon,
             color: (Theme.of(context).brightness == Brightness.dark
@@ -1503,6 +1511,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
+                tileColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
                 title: Text(
                   entry.value,
                   style: TextStyle(
@@ -1544,6 +1556,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
+                tileColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
                 title: Text(
                   entry.value,
                   style: TextStyle(
@@ -1588,6 +1604,10 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
+                tileColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
                 title: Text(
                   option.label,
                   style: TextStyle(

@@ -12,13 +12,15 @@
      an RTL locale can never flip the zones and the date text itself sits
      at the left edge — with start/end rules its box stretched to the
      countdown and the text hugged the numbers instead of the edge.
-     FrameLayout overlay (2026-12-19): the countdown is wrap_content
-     with layout_gravity=center, so the VIEW itself is centred on the
+     FrameLayout overlay (2026-12-19): the countdown is a fixed 124dp wide
+     with layout_gravity=center and centred text, so the VIEW itself
+     is centred on the
      bar's absolute centre whatever the side texts' lengths — the old
      RelativeLayout match_parent + gravity=center Chronometer rendered
      shifted right on device. Side views are width-capped
      (140/150dp) and ellipsize before ever reaching it. Side texts ellipsize first; the
-     countdown never clips. Sizes (name 16sp / countdown 20sp /
+     fixed width stops RemoteViews measuring the short initial
+     chronometer text and then growing it off-centre (2026-12-20). Sizes (name 16sp / countdown 20sp /
      date 13sp) fit just right (مظبوط
      يدوبك) even with the longest date. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -49,7 +51,7 @@
 
     <Chronometer
         android:id="@+id/tv_next_prayer_countdown"
-        android:layout_width="wrap_content"
+        android:layout_width="124dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:textAlignment="center"

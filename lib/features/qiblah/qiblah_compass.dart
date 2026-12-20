@@ -37,9 +37,76 @@ class _QiblahCompassState extends State<QiblahCompass>
 
   bool? _deviceSupport;
 
+  // True only after a real compass event with a heading arrived
+  // during the last probe — never assumed from permission/support.
+  bool _sensorWorking = false;
+  bool _probingSensor = false;
+  String? _sensorMessage;
+
   // Accuracy (in degrees) from the raw compass sensor — null = unsupported
   double? _accuracy;
   StreamSubscription<CompassEvent>? _accuracySub;
+
+  /// Probe the compass sensor itself: support flag AND a real event
+  /// with a heading within 3s. Only then is it "working".
+  Future<bool> _probeSensor() async {
+    if (_probingSensor) return _sensorWorking;
+    _probingSensor = true;
+    try {
+      final support = await FlutterQiblah.androidDeviceSensorSupport().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () => false,
+      );
+      if (!mounted) return false;
+      setState(() => _deviceSupport = support);
+      if (support != true) {
+        setState(() {
+          _sensorWorking = false;
+          _sensorMessage = 'حساس البوصلة غير موجود أو غير مدعوم في هذا الجهاز.';
+        });
+        return false;
+      }
+      final events = FlutterCompass.events;
+      if (events == null) {
+        setState(() {
+          _sensorWorking = false;
+          _sensorMessage = 'حساس البوصلة لا يرسل أي قراءات.';
+        });
+        return false;
+      }
+      final event = await events
+          .firstWhere((e) => e.heading != null)
+          .timeout(const Duration(seconds: 3));
+      if (!mounted) return false;
+      setState(() {
+        _sensorWorking = true;
+        _sensorMessage = null;
+        if (event.accuracy != null && event.accuracy! >= 0) {
+          _accuracy = event.accuracy;
+        }
+      });
+      return true;
+    } on TimeoutException {
+      if (mounted) {
+        setState(() {
+          _sensorWorking = false;
+          _sensorMessage =
+              'حساس البوصلة لا يستجيب. حرّك الجهاز بشكل ∞ ثم اضغط تحديث، وإن استمرت المشكلة فالحساس غير متاح.';
+        });
+      }
+      return false;
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _sensorWorking = false;
+          _sensorMessage = 'تعذر قراءة حساس البوصلة.';
+        });
+      }
+      return false;
+    } finally {
+      _probingSensor = false;
+    }
+  }
 
   Future<void> _refreshStatus() async {
     try {
@@ -64,6 +131,7 @@ class _QiblahCompassState extends State<QiblahCompass>
         permissionPermanentlyDenied =
             permission == LocationPermission.deniedForever;
       });
+      await _probeSensor();
     } on Exception catch (_) {
       if (!mounted) return;
       setState(() {
@@ -148,10 +216,15 @@ class _QiblahCompassState extends State<QiblahCompass>
 
     // Subscribe to raw compass events to get the accuracy reading
     _accuracySub = FlutterCompass.events?.listen((event) {
+      if (!mounted) return;
       final acc = event.accuracy;
-      if (mounted && acc != null && acc >= 0) {
-        setState(() => _accuracy = acc);
-      }
+      setState(() {
+        if (event.heading != null) {
+          _sensorWorking = true;
+          _sensorMessage = null;
+        }
+        if (acc != null && acc >= 0) _accuracy = acc;
+      });
     });
   }
 
@@ -196,9 +269,11 @@ class _QiblahCompassState extends State<QiblahCompass>
           return _PermissionPanel(
             icon: Icons.dangerous,
             title: 'الجهاز غير مدعوم',
-            message: 'هذا الجهاز لا يحتوي على مستشعرات البوصلة المطلوبة.',
-            primaryLabel: 'حسناً',
-            onPrimaryPressed: () {},
+            message:
+                _sensorMessage ??
+                'هذا الجهاز لا يحتوي على مستشعرات البوصلة المطلوبة.',
+            primaryLabel: _probingSensor ? 'جارٍ الفحص…' : 'تحديث',
+            onPrimaryPressed: _refreshStatus,
           );
         }
 
@@ -249,8 +324,10 @@ class _QiblahCompassState extends State<QiblahCompass>
                 return _PermissionPanel(
                   icon: Icons.explore_off,
                   title: 'تعذر تحديد الاتجاه',
-                  message: 'حاول مرة أخرى أو تأكد من تفعيل المستشعرات.',
-                  primaryLabel: 'تحديث',
+                  message:
+                      _sensorMessage ??
+                      'حساس البوصلة لا يرسل قراءات الآن. حرّك الجهاز بشكل ∞ ثم اضغط تحديث.',
+                  primaryLabel: _probingSensor ? 'جارٍ الفحص…' : 'تحديث',
                   onPrimaryPressed: _refreshStatus,
                 );
               }
@@ -342,6 +419,49 @@ class _QiblahCompassState extends State<QiblahCompass>
                   ),
                   // ── Accuracy Indicator ──────────────────────────────────
                   _buildAccuracyBadge(),
+                  SizedBox(height: 8.h),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _sensorWorking ? Icons.sensors : Icons.sensors_off,
+                          size: 16.sp,
+                          color: _sensorWorking
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFFEF5350),
+                        ),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          child: Text(
+                            _probingSensor
+                                ? 'جارٍ فحص حساس البوصلة…'
+                                : _sensorWorking
+                                ? 'حساس البوصلة يعمل'
+                                : (_sensorMessage ??
+                                      'حساس البوصلة لا يرسل قراءات'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.bold,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFF2D69D)
+                                  : const Color(0xFF5C4300),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.refresh),
+                          tooltip: 'تحديث وفحص الحساس',
+                          onPressed: _probingSensor ? null : _refreshStatus,
+                        ),
+                      ],
+                    ),
+                  ),
                   SizedBox(height: 8.h),
                 ],
               );

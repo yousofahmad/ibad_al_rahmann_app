@@ -102,11 +102,14 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         nextYear--;
       }
 
-      _currentHijri = HijriCalendar()
-        ..hYear = nextYear
-        ..hMonth = nextMonth
-        ..hDay = 1;
+      // HijriCalendar() alone leaves longMonthName (late) uninitialised,
+      // so flipping to any non-current month crashed to a white screen
+      // when the selector read it. Build from a real date, then pin the
+      // target month through hDate(), which sets the month names.
       HijriCalendar.setLocal('ar');
+      _currentHijri = HijriCalendar.fromDate(
+        PrayerService.hijriToGregorianDate(nextYear, nextMonth, 1),
+      )..hDate(nextYear, nextMonth, 1);
 
       _loadFastingDays();
       _selectedForShare.clear();
@@ -1059,62 +1062,78 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           ),
           const Spacer(),
           // Intentions button
-          InkWell(
-            onTap: _showIntentionsDialog,
-            borderRadius: BorderRadius.circular(8.r),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: gold.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.favorite_outline_rounded,
-                    size: 15.sp,
-                    color: gold,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: InkWell(
+                onTap: _showIntentionsDialog,
+                borderRadius: BorderRadius.circular(8.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
                   ),
-                  SizedBox(width: 4.w),
-                  Text(
-                    'نوايا الصيام',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
-                      color: gold,
-                    ),
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
-                ],
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.favorite_outline_rounded,
+                        size: 15.sp,
+                        color: gold,
+                      ),
+                      SizedBox(width: 4.w),
+                      Text(
+                        'نوايا الصيام',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.bold,
+                          color: gold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
           SizedBox(width: 8.w),
           // Customization button
-          InkWell(
-            onTap: _showCustomizationSheet,
-            borderRadius: BorderRadius.circular(8.r),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: gold.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: gold.withValues(alpha: 0.4)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.tune_rounded, size: 15.sp, color: gold),
-                  SizedBox(width: 4.w),
-                  Text(
-                    'تخصيص التصميم 🎨',
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
-                      color: gold,
-                    ),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: InkWell(
+                onTap: _showCustomizationSheet,
+                borderRadius: BorderRadius.circular(8.r),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10.r),
+                    border: Border.all(color: gold.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.tune_rounded, size: 15.sp, color: gold),
+                      SizedBox(width: 4.w),
+                      Text(
+                        'تخصيص التصميم 🎨',
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.bold,
+                          color: gold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

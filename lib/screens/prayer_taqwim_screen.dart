@@ -846,38 +846,88 @@ class _TaqwimPage extends StatelessWidget {
     Color textColor,
     Color subTextColor,
   ) {
+    // Result cards (Yousef 2026-12-20): luxurious metallic-gold frame
+    // + inner glow like every GoldCard, while keeping the user's
+    // chosen result background (light or dark) readable.
+    final radius = BorderRadius.circular(14.r);
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
-      padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 12.w),
+      padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        color: goldColor.withValues(alpha: isLightBg ? 0.03 : 0.05),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: goldColor.withValues(alpha: isLightBg ? 0.2 : 0.1),
-          width: 1.0.w,
+        borderRadius: radius,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFCF6BA),
+            Color(0xFFD9B96A),
+            Color(0xFFB38728),
+            Color(0xFFE9CE85),
+          ],
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            p.name,
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 15.sp,
-              color: subTextColor,
-            ),
-          ),
-          Text(
-            PrayerService().formatTime(p.time),
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 15.sp,
-              fontWeight: FontWeight.bold,
-              color: goldColor,
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: goldColor.withValues(alpha: isLightBg ? 0.18 : 0.22),
+            blurRadius: 10.r,
+            offset: Offset(0, 3.h),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12.5.r),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: isLightBg
+                        ? const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)]
+                        : const [
+                            Color(0xFF33240E),
+                            Color(0xFF171006),
+                            Color(0xFF000000),
+                          ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: GoldInnerGlow(
+                borderRadius: BorderRadius.circular(12.5.r),
+                intensity: 1.35,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 14.w),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    p.name,
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  Text(
+                    PrayerService().formatTime(p.time),
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.bold,
+                      color: isLightBg ? const Color(0xFF7A5514) : goldColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -909,41 +959,63 @@ class _WisdomSection extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(15.w),
+      padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        color: goldColor.withValues(alpha: isLightBg ? 0.02 : 0.03),
-        borderRadius: BorderRadius.circular(15.r),
-        border: Border.all(
-          color: goldColor.withValues(alpha: isLightBg ? 0.15 : 0.2),
-          width: 1.0.w,
-        ),
-        image: DecorationImage(
-          image: const AssetImage('assets/images/mosque_bottom.webp'),
-          opacity: isLightBg ? 0.03 : 0.05,
-          fit: BoxFit.cover,
+        borderRadius: BorderRadius.circular(16.r),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFCF6BA),
+            Color(0xFFD9B96A),
+            Color(0xFFB38728),
+            Color(0xFFE9CE85),
+          ],
         ),
       ),
-      child: Column(
-        children: [
-          Icon(Icons.format_quote_rounded, color: goldColor, size: 20.sp),
-          SizedBox(height: 8.h),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              wisdom,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontSize: 12.sp,
-                color: isLightBg
-                    ? Colors.black87
-                    : Colors.white.withValues(alpha: 0.9),
-                height: 1.6,
-                fontStyle: FontStyle.italic,
+      child: Container(
+        padding: EdgeInsets.all(15.w),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14.5.r),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isLightBg
+                ? const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)]
+                : const [
+                    Color(0xFF33240E),
+                    Color(0xFF171006),
+                    Color(0xFF000000),
+                  ],
+          ),
+          image: DecorationImage(
+            image: const AssetImage('assets/images/mosque_bottom.webp'),
+            opacity: isLightBg ? 0.03 : 0.05,
+            fit: BoxFit.cover,
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.format_quote_rounded, color: goldColor, size: 20.sp),
+            SizedBox(height: 8.h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                wisdom,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: 12.sp,
+                  color: isLightBg
+                      ? Colors.black87
+                      : Colors.white.withValues(alpha: 0.9),
+                  height: 1.6,
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

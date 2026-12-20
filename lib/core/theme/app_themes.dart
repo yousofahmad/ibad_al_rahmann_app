@@ -165,12 +165,13 @@ class AppThemes {
     );
   }
 
-
   static SliderThemeData _metallicSliderTheme(bool dark) {
     return SliderThemeData(
       activeTrackColor: dark ? MetallicGold.brightGold : MetallicGold.border,
       thumbColor: dark ? MetallicGold.brightGold : MetallicGold.border,
-      inactiveTrackColor: dark ? MetallicGold.warmBlack : const Color(0xFFE8DCC0),
+      inactiveTrackColor: dark
+          ? MetallicGold.warmBlack
+          : const Color(0xFFE8DCC0),
       overlayColor: MetallicGold.brightGold.withValues(alpha: 0.22),
       valueIndicatorColor: MetallicGold.border,
       valueIndicatorTextStyle: const TextStyle(
@@ -467,7 +468,12 @@ class AppThemes {
       backgroundColor: Colors.black,
     ),
     dividerTheme: const DividerThemeData(color: Color(0x59D9B96A)),
-    listTileTheme: const ListTileThemeData(tileColor: Colors.black),
+    listTileTheme: const ListTileThemeData(
+      tileColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+    ),
     expansionTileTheme: const ExpansionTileThemeData(
       backgroundColor: Colors.black,
       collapsedBackgroundColor: Colors.black,
@@ -782,8 +788,12 @@ class AppThemes {
           ),
         ),
         listTileTheme: ListTileThemeData(
+          tileColor: Colors.transparent,
           textColor: onSurface,
           iconColor: accentText,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(style: filledStyle),
         filledButtonTheme: FilledButtonThemeData(style: filledStyle),
@@ -861,7 +871,9 @@ class AppThemes {
           trackColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? primary
-                : (brightness == Brightness.dark ? const Color(0xFF171006) : const Color(0xFFFFF9EC)),
+                : (brightness == Brightness.dark
+                      ? const Color(0xFF171006)
+                      : const Color(0xFFFFF9EC)),
           ),
           thumbColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
