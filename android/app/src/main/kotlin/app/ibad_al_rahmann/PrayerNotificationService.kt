@@ -1272,13 +1272,13 @@ class PrayerNotificationService : Service() {
                 active -> {
                     expandedView.setTextColor(tIds[i], activeGold)
                     expandedView.setTextColor(lIds[i], activeGold)
-                    expandedView.setTextColor(aIds[i], accent)
+                    expandedView.setTextColor(aIds[i], activeGold)
                     expandedView.setInt(cellIds[i], "setBackgroundResource", NativeThemeMode.nextNotificationCellDrawable(darkMode))
                 }
                 else -> {
                     expandedView.setTextColor(tIds[i], cream)
                     expandedView.setTextColor(lIds[i], cream)
-                    expandedView.setTextColor(aIds[i], mutedGold)
+                    expandedView.setTextColor(aIds[i], cream)
                     expandedView.setInt(cellIds[i], "setBackgroundResource", 0)
                 }
             }
@@ -1310,11 +1310,20 @@ class PrayerNotificationService : Service() {
             // exact pre-a5950241 resource that DID show gold there:
             // the full-colour transparent hollow gold launcher PNG,
             // which One UI vivid-icon rendering displays in colour in
-            // the collapsed status bar. setColor keeps the shade
-            // header gold. Other notification types keep their
+            // the collapsed status bar. setColor is the theme background
+            // (see below), not gold. Other notification types keep their
             // direction-A silhouettes with the gold tint.
             .setSmallIcon(R.mipmap.launcher_icon)
-            .setColor(NOTIFICATION_GOLD)
+            // Surround follows the theme background, NOT gold (Yousef
+            // 2026-12-20 screenshot: ugly gold surround around the bar).
+            // Android 12+ FGS notifications derive the decorated
+            // surround colour from setColor, so gold here painted the
+            // whole area around the card gold and hid the inner glow.
+            // Black in dark / white in light blends with the shade;
+            // only the card's own metallic-gold frame line and inner
+            // illumination (bg_notification_rounded[_light]) show.
+            // The small icon stays the coloured gold logo PNG itself.
+            .setColor(if (darkMode) Color.BLACK else Color.WHITE)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())

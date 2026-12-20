@@ -47,7 +47,7 @@ object NativeThemeMode {
     fun accentText(dark: Boolean): Int =
         Color.parseColor(if (dark) "#F7E2A4" else "#7A5A00")
 
-    /** Secondary text (Hijri date, م/ص marker, prayer names). */
+    /** Secondary text (Hijri date). م/ص marker always takes the time colour. */
     fun mutedText(dark: Boolean): Int =
         Color.parseColor(if (dark) "#E0BE6A" else "#8A6D1F")
 

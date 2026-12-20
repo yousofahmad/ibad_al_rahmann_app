@@ -169,13 +169,13 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
                     views.setInt(containerIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(darkMode))
                     views.setTextColor(nameIds[i], NativeThemeMode.nextNameText(darkMode))
                     views.setTextColor(timeIds[i], NativeThemeMode.nextTimeText(darkMode))
-                    views.setTextColor(ampmIds[i], NativeThemeMode.accentText(darkMode))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.nextTimeText(darkMode))
                 }
                 else -> {
                     views.setInt(containerIds[i], "setBackgroundResource", 0)
                     views.setTextColor(nameIds[i], NativeThemeMode.nameText(darkMode))
                     views.setTextColor(timeIds[i], NativeThemeMode.primaryText(darkMode))
-                    views.setTextColor(ampmIds[i], NativeThemeMode.mutedText(darkMode))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.primaryText(darkMode))
                 }
             }
         }

@@ -119,7 +119,7 @@ void main() {
         contains('android:textSize="17sp"'));
   });
 
-  test('expanded table fonts: label 13sp, time 15sp, am/pm 11sp bold', () {
+  test('expanded table fonts: label 13sp, time 15sp, am/pm 13sp bold same colour as time', () {
     final xml = readLayout('custom_notification.xml');
     for (final p in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
       expect(viewBlock(xml, 'tv_${p}_label'),
@@ -127,9 +127,10 @@ void main() {
       expect(viewBlock(xml, 'tv_${p}_time'),
           contains('android:textSize="15sp"'), reason: p);
       final ampm = viewBlock(xml, 'tv_${p}_am_pm');
-      expect(ampm, contains('android:textSize="11sp"'), reason: p);
+      expect(ampm, contains('android:textSize="13sp"'), reason: p);
       expect(ampm, contains('android:textStyle="bold"'), reason: p);
-      expect(ampm, contains('android:textColor="#E0BE6A"'), reason: p);
+      // ص/م same colour as the time text (Yousef 2026-12-20).
+      expect(ampm, contains('android:textColor="#FFF6E3"'), reason: p);
     }
   });
 
@@ -138,10 +139,20 @@ void main() {
             'android/app/src/main/kotlin/app/ibad_al_rahmann/'
             'PrayerNotificationService.kt')
         .readAsStringSync();
-    // Brightest gold for the active label/time, cream for the rest.
-    expect(service, contains('val activeGold = Color.parseColor("#FFDF8A")'));
-    expect(service, contains('if (active) activeGold else cream'));
-    expect(service, contains('val mutedGold = Color.parseColor("#E0BE6A")'));
+    // Theme-aware colours via NativeThemeMode; ص/م takes the exact
+    // time colour in every state (Yousef 2026-12-20).
+    expect(service, contains('NativeThemeMode.nextNameText(darkMode)'));
+    expect(service, contains('expandedView.setTextColor(aIds[i], dark)'));
+    expect(service, contains('expandedView.setTextColor(aIds[i], activeGold)'));
+    expect(service, contains('expandedView.setTextColor(aIds[i], cream)'));
+    expect(service, isNot(contains('setTextColor(aIds[i], mutedGold)')));
+    expect(service, isNot(contains('setTextColor(aIds[i], accent)')));
+    // No gold surround: decorated surround colour = theme background
+    // (black dark / white light); only the card gold frame + inner
+    // glow show. Small icon stays the coloured gold logo PNG.
+    expect(service,
+        contains('.setColor(if (darkMode) Color.BLACK else Color.WHITE)'));
+    expect(service, contains('.setSmallIcon(R.mipmap.launcher_icon)'));
     // Highlight background applied to the active cell only.
     expect(service, contains('R.id.layout_fajr'));
     expect(service, contains('R.drawable.notification_cell_active'));
