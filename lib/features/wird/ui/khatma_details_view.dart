@@ -89,6 +89,19 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     // savedPage > 0 stays as a fallback for Wirds already in progress.
     final hasStartedReading =
         isWirdOpened(khatma.id, currentWirdIndex) || savedPage > 0;
+    // Wird card colour systems (Yousef 2026-12-21): the card itself is
+    // black in dark / cream in light with gold edges and inner glow
+    // only — never a gold background. Primary (metallic) buttons keep
+    // dark text/icons in both modes; secondary buttons use bright
+    // gold on the dark fill and deep gold on the cream fill, so icon
+    // and text stay clearly visible in each mode separately.
+    const primaryButtonFg = MetallicGold.onGold;
+    final secondaryButtonFg = isDark
+        ? MetallicGold.brightGold
+        : const Color(0xFF5C3D00);
+    final wirdCardTitleFg = isDark
+        ? MetallicGold.cream
+        : const Color(0xFF201500);
 
     return Stack(
       children: [
@@ -207,33 +220,16 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                 ),
 
-              Container(
+              GoldCard(
+                emphasized: true,
+                borderRadius: BorderRadius.circular(20),
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE9CE85), Color(0xFFB58B54)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514))
-                              .withValues(alpha: 0.3),
-                      blurRadius: 15,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
                 child: Column(
                   children: [
                     Text(
                       khatma.name.isNotEmpty ? khatma.name : "الورد الحالي",
-                      style: const TextStyle(
-                        color: Color(0xFF0F1520),
+                      style: TextStyle(
+                        color: wirdCardTitleFg,
                         fontSize: 22,
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
@@ -244,16 +240,19 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       _buildWirdLine(
                         "من قوله تعالى:",
                         "سورة ${currentWird.startSurahName} - آية ${currentWird.startAyah}",
+                        isDark: isDark,
                       ),
                       const SizedBox(height: 8),
                       _buildWirdLine(
                         "إلى قوله تعالى:",
                         "سورة ${currentWird.endSurahName} - آية ${currentWird.endAyah}",
+                        isDark: isDark,
                       ),
                     ] else ...[
                       _buildWirdLine(
                         "الورد:",
                         "من صفحة ${currentWird.startPage} إلى صفحة ${currentWird.endPage}",
+                        isDark: isDark,
                       ),
                     ],
                     const SizedBox(height: 15),
@@ -263,13 +262,18 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.2),
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.07)
+                            : Colors.black.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: MetallicGold.border.withValues(alpha: 0.65),
+                        ),
                       ),
                       child: Text(
                         "صفحة ${currentWird.startPage} إلى ${currentWird.endPage}",
-                        style: const TextStyle(
-                          color: Color(0xFF0F1520),
+                        style: TextStyle(
+                          color: wirdCardTitleFg,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -284,12 +288,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           child: MetallicButton.icon(
                             icon: const FaIcon(
                               FontAwesomeIcons.bookQuran,
-                              color: Color(0xFF5C4310),
+                              color: primaryButtonFg,
                             ),
                             label: Text(
                               hasStartedReading ? "أكمل القراءة" : "اقرأ الورد",
                               style: const TextStyle(
-                                color: Color(0xFF5C4310),
+                                color: primaryButtonFg,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -322,20 +326,20 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: MetallicOutlinedButton.icon(
-                            icon: const FaIcon(
+                            icon: FaIcon(
                               FontAwesomeIcons.check,
-                              color: Color(0xFF0F1520),
+                              color: secondaryButtonFg,
                             ),
-                            label: const Text(
+                            label: Text(
                               "أتممت القراءة",
                               style: TextStyle(
-                                color: Color(0xFF0F1520),
+                                color: secondaryButtonFg,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: Color(0xFF0F1520),
+                              side: BorderSide(
+                                color: secondaryButtonFg,
                                 width: 2,
                               ),
                               shape: RoundedRectangleBorder(
@@ -392,22 +396,22 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       children: [
                         Expanded(
                           child: MetallicOutlinedButton.icon(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.share_rounded,
-                              color: Color(0xFF0F1520),
+                              color: secondaryButtonFg,
                               size: 18,
                             ),
-                            label: const Text(
+                            label: Text(
                               "مشاركة الورد",
                               style: TextStyle(
-                                color: Color(0xFF0F1520),
+                                color: secondaryButtonFg,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: Color(0xFF3A2A08),
+                              side: BorderSide(
+                                color: secondaryButtonFg,
                                 width: 1,
                               ),
                               shape: RoundedRectangleBorder(
@@ -429,22 +433,22 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: MetallicOutlinedButton.icon(
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.download_rounded,
-                              color: Color(0xFF0F1520),
+                              color: secondaryButtonFg,
                               size: 18,
                             ),
-                            label: const Text(
+                            label: Text(
                               "حفظ صور الورد",
                               style: TextStyle(
-                                color: Color(0xFF0F1520),
+                                color: secondaryButtonFg,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
-                                color: Color(0xFF3A2A08),
+                              side: BorderSide(
+                                color: secondaryButtonFg,
                                 width: 1,
                               ),
                               shape: RoundedRectangleBorder(
@@ -473,13 +477,13 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       child: MetallicButton.icon(
                         icon: const Icon(
                           Icons.message_rounded,
-                          color: Color(0xFF5C4310),
+                          color: primaryButtonFg,
                           size: 18,
                         ),
                         label: const Text(
                           "مشاركة نص الورد",
                           style: TextStyle(
-                            color: Color(0xFF5C4310),
+                            color: primaryButtonFg,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -1044,19 +1048,22 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     );
   }
 
-  Widget _buildWirdLine(String title, String subtitle) {
+  Widget _buildWirdLine(String title, String subtitle, {required bool isDark}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
           title,
-          style: const TextStyle(color: Colors.white70, fontSize: 14),
+          style: TextStyle(
+            color: isDark ? MetallicGold.brightGold : const Color(0xFF7A5514),
+            fontSize: 14,
+          ),
         ),
         const SizedBox(width: 8),
         Text(
           subtitle,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: isDark ? Colors.white : const Color(0xFF201500),
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
