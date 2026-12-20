@@ -157,7 +157,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                     color: containerColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
                     ),
                     boxShadow: isDark
                         ? null
@@ -234,9 +234,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                               : _adhanMode == 'silent_notif'
                               ? 'إشعار بدون صوت'
                               : 'مُعطَّل',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppConsts.cairo,
-                            color: Colors.grey,
+                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                             fontSize: 12,
                           ),
                         ),
@@ -351,9 +351,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   widget.prayer.prayer != null
                       ? "متبقي على الأذان"
                       : "متبقي على الموعد",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Colors.grey,
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                     fontSize: 14,
                   ),
                 ),
@@ -362,9 +362,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   widget.prayer.prayer != null
                       ? "مر على الأذان"
                       : "مر على الموعد",
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Colors.grey,
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                     fontSize: 14,
                   ),
                 ),

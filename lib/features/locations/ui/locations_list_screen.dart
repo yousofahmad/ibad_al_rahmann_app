@@ -74,7 +74,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
           Icon(
             Icons.location_on_outlined,
             size: 80.w,
-            color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
           ),
           SizedBox(height: 16.h),
           Text(
@@ -90,7 +90,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             "اضغط على + لإضافة موقع جديد",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
               fontSize: 12.sp,
             ),
           ),
@@ -125,7 +125,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               boxShadow: isActive
                   ? [
                       BoxShadow(
-                        color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
                         blurRadius: 10,
                         spreadRadius: 1,
                       ),
@@ -159,7 +159,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                         "${city.latitude.toStringAsFixed(2)}, ${city.longitude.toStringAsFixed(2)}",
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
-                          color: Colors.grey,
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                           fontSize: 12.sp,
                         ),
                       ),

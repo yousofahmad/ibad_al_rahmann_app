@@ -405,10 +405,10 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "إلغاء",
               style: TextStyle(
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -766,7 +766,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.sp,
-                          color: Colors.grey,
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                         ),
                       ),
                     ],

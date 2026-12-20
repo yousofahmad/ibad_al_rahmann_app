@@ -192,9 +192,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "لا، شكراً",
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
             ),
           ),
           TextButton(
@@ -742,7 +742,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16.sp, color: Colors.grey),
+              Icon(icon, size: 16.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
               SizedBox(width: 8.w),
               Text(
                 label,
@@ -856,7 +856,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
           ),
         ),
       ],
@@ -926,7 +926,7 @@ class _CompactMinutesPickerWidgetState
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             ),
           ),
           const Spacer(),

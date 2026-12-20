@@ -343,6 +343,25 @@ class PrayerNotificationService : Service() {
             )
         }
 
+        // A zeroed STREAM_ALARM (lowered in system settings) makes a
+        // playing adhan inaudible while short azkar on other streams
+        // still sound. For the adhan only, raise to half while it
+        // plays; captureState/restoreState put the user's level back.
+        if (AlarmIdPolicy.isAdhanId(alarmId)) {
+            try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val alarmVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
+                NativeLogger.log(this, "Adhan alarm-stream volume=$alarmVol/${am.getStreamMaxVolume(AudioManager.STREAM_ALARM)}")
+                if (alarmVol == 0) {
+                    val target = (am.getStreamMaxVolume(AudioManager.STREAM_ALARM) / 2).coerceAtLeast(1)
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
+                    NativeLogger.log(this, "Adhan alarm-stream was 0 — raised to $target for playback")
+                }
+            } catch (e: Exception) {
+                NativeLogger.log(this, "Adhan volume check failed: ${e.javaClass.simpleName}")
+            }
+        }
+
         requestAudioFocus()
 
         val soundUri = resolveSoundUri(soundName, audioPath, customSoundName, alarmId)
@@ -359,11 +378,14 @@ class PrayerNotificationService : Service() {
                 activeSoundStartedAtElapsedMs = 0L
                 player.apply {
                     setWakeMode(this@PrayerNotificationService, PowerManager.PARTIAL_WAKE_LOCK)
-                    setDataSource(this@PrayerNotificationService, soundUri)
+                    // Attributes BEFORE the data source: some OEM
+                    // players lock the stream at setDataSource time,
+                    // leaving the adhan on a muted stream.
                     setAudioAttributes(AudioAttributes.Builder()
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .build())
+                    setDataSource(this@PrayerNotificationService, soundUri)
                     
                     setVolume(1.0f, 1.0f) // Maximize internal player volume
                     isLooping = false

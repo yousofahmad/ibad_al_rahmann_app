@@ -166,11 +166,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "لا، شكراً",
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
               ),
             ),
           ),
@@ -526,7 +526,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
-                    color: Colors.grey,
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                   ),
                 ),
                 const Spacer(),
@@ -556,7 +556,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
-                    color: Colors.grey,
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                   ),
                 ),
                 const Spacer(),
@@ -589,7 +589,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         fontSize: 13.sp,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       ),
                     ),
                     const Spacer(),
@@ -775,7 +775,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       'نطاق التكبير',
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                         fontSize: 12.sp,
                       ),
                     ),
@@ -828,7 +828,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     'تكبيرة بعد كل صلاة من ظهر يوم العيد (10 ذي الحجة)',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: Colors.grey,
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       fontSize: 12.sp,
                     ),
                   ),
@@ -948,11 +948,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       await _prefs.remove('eid_adha_minute');
                       PrayerService().scheduleNotificationsDebounced();
                     },
-                    child: const Text(
+                    child: Text(
                       'العودة للحساب التلقائي (حسب الشروق)',
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -1075,11 +1075,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       await _prefs.remove('eid_fitr_minute');
                       PrayerService().scheduleNotificationsDebounced();
                     },
-                    child: const Text(
+                    child: Text(
                       'العودة للحساب التلقائي (حسب الشروق)',
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -1244,7 +1244,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           subtitle,
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),
@@ -1301,7 +1301,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               subtitle,
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1375,7 +1375,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               '$minutes دقيقة قبل $prayer',
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1518,7 +1518,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           '$label: $value دقيقة',
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),
@@ -1591,7 +1591,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           label,
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),
@@ -1694,7 +1694,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontSize: 11.sp,
-          color: Colors.grey,
+          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
         ),
       ),
     );
@@ -1725,7 +1725,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             ),
           ),
           Text(

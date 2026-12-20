@@ -32,8 +32,9 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
         sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
-        // Phone might already be face-down. We no longer require a transition from face-up.
-        // It stays silent as long as it's flipped.
+        // Phone might already be face-down on a table when the adhan
+        // starts: that must NOT mute it. Only an explicit flip from
+        // face-up to flat face-down during playback mutes.
         wasFaceUp = false
         lastMuteTime = 0L
 
@@ -69,12 +70,13 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
         // Phone must be TRULY flat face-down (not in a pocket or tilted vertically/horizontally):
         // 1. z must be strongly negative (pointing straight down into surface): z < -8.0f
         // 2. x and y tilt must be small: Math.abs(x) < 3.5f && Math.abs(y) < 3.5f (prevents pocket/vertical/slanted false triggers)
-        // 3. wasFaceUp is NO LONGER required! If the phone is face-down, it stays silent.
+        // 3. wasFaceUp IS required: already-face-down at start keeps ringing.
         // 4. Cooldown passed
         val isFlatFaceDown = z < -8.0f && Math.abs(x) < 3.5f && Math.abs(y) < 3.5f
         val now = System.currentTimeMillis()
 
-        if (isFlatFaceDown && (now - lastMuteTime) > MUTE_COOLDOWN_MS) {
+        if (isFlatFaceDown && wasFaceUp && (now - lastMuteTime) > MUTE_COOLDOWN_MS) {
+            NativeLogger.log(context, "FlipToMute: explicit flip muted playback")
             lastMuteTime = now
             wasFaceUp = false // Disarm so it doesn't re-trigger
             try {

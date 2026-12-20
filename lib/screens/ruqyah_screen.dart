@@ -119,7 +119,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                       ),
                     ],
                     border: Border.all(
-                      color: const Color(0xFFE9CE85),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                       width: 1.5.w,
                     ),
                   ),
@@ -141,7 +141,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
 
                       SizedBox(height: 15.h),
                       Divider(
-                        color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
                       ),
 
                       // زر النسخ الجديد
@@ -173,7 +173,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                               SizedBox(width: 8.w),
                               Icon(
                                 Icons.copy,
-                                color: const Color(0xFFE9CE85),
+                                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                                 size: 18.w,
                               ),
                             ],

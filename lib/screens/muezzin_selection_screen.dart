@@ -630,9 +630,9 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                         )
                                       else if (!isDownloaded)
                                         IconButton(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.cloud_download_outlined,
-                                            color: Colors.grey,
+                                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                           ),
                                           onPressed: () => _downloadFile(id),
                                         ),

@@ -84,7 +84,7 @@ class WhatsNewDialog extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    OutlinedButton.icon(
+                    MetallicOutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(
                           AppSizes.touchTarget,
@@ -93,8 +93,8 @@ class WhatsNewDialog extends StatelessWidget {
                           horizontal: AppSpacing.page,
                           vertical: AppSpacing.sm,
                         ),
-                        foregroundColor: scheme.primary,
-                        side: BorderSide(color: scheme.primary),
+                        foregroundColor: MetallicGold.frameTextLight,
+                        side: const BorderSide(color: MetallicGold.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: AppRadii.stadium,
                         ),
@@ -106,7 +106,7 @@ class WhatsNewDialog extends StatelessWidget {
                       label: Text(
                         'استكشف دليل مميزات التطبيق الشامل',
                         textAlign: TextAlign.center,
-                        style: AppText.labelLarge(scheme.primary),
+                        style: AppText.labelLarge(Theme.of(context).brightness == Brightness.dark ? MetallicGold.brightGold : MetallicGold.frameTextLight),
                       ),
                       onPressed: () {
                         Navigator.pop(context);
@@ -187,7 +187,7 @@ class _WhatsNewHeader extends StatelessWidget {
                   header: true,
                   child: Text(
                     'ما الجديد في هذا التحديث',
-                    style: AppText.titleLarge(scheme.primary),
+                    style: AppText.titleLarge(Theme.of(context).brightness == Brightness.dark ? MetallicGold.brightGold : MetallicGold.frameTextLight),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),

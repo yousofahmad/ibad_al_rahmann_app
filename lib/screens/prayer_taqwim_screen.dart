@@ -284,7 +284,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -544,7 +544,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
             child: Text(
               'تم',
               style: TextStyle(
-                color: const Color(0xFFE9CE85),
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                 fontWeight: FontWeight.bold,
                 fontSize: 16.sp,
               ),

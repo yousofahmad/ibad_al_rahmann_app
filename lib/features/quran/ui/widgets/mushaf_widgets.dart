@@ -279,17 +279,57 @@ class MushafCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final radius = BorderRadius.circular(borderRadius);
+    // Inner glow in the Mushaf family colour, mostly INSIDE the
+    // card (gradient wash + inset frame), faint outside shadow.
     Widget content = Container(
-      padding: padding,
       decoration: BoxDecoration(
         color: color ?? QuranColors.paperCard(paperColor),
         borderRadius: radius,
         border: Border.all(
-          color: borderColor ?? primary.withValues(alpha: 0.28),
+          color: borderColor ?? primary.withValues(alpha: 0.45),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: primary.withValues(alpha: 0.10),
+            blurRadius: 8,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        primary.withValues(alpha: 0.20),
+                        primary.withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, 0.45, 1],
+                    ),
+                    border: Border.all(
+                      color: primary.withValues(alpha: 0.18),
+                    ),
+                    borderRadius: radius,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: padding ?? EdgeInsets.zero,
+              // Material ancestor so ListTiles inside paint ink correctly.
+              child: Material(color: Colors.transparent, child: child),
+            ),
+          ],
         ),
       ),
-      // Material ancestor so ListTiles inside paint ink correctly.
-      child: Material(color: Colors.transparent, child: child),
     );
     if (onTap != null || onLongPress != null) {
       content = Material(

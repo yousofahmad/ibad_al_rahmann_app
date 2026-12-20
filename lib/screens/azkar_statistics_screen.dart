@@ -101,7 +101,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                             style: TextStyle(
                               fontFamily: AppConsts.cairo,
                               fontSize: 13.sp,
-                              color: Colors.grey,
+                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                             ),
                           ),
                         ],
@@ -290,7 +290,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
           Text(
             "مرات الإتمام بالكامل",
             style: TextStyle(
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
               fontSize: 12.sp,
               fontFamily: AppConsts.cairo,
             ),

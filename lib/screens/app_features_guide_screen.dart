@@ -691,7 +691,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 hintStyle: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 ),
                 prefixIcon: const Icon(Icons.search_rounded, color: goldColor),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -773,7 +773,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                         Icon(
                           Icons.search_off_rounded,
                           size: 48.sp,
-                          color: Colors.grey,
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                         ),
                         SizedBox(height: 12.h),
                         Text(
@@ -781,7 +781,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
                             fontSize: 13.sp,
-                            color: Colors.grey,
+                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                           ),
                         ),
                       ],

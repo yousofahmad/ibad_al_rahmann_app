@@ -165,6 +165,49 @@ class AppThemes {
     );
   }
 
+
+  static CheckboxThemeData _metallicCheckboxTheme(bool dark) {
+    return CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
+            : states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : Colors.transparent,
+      ),
+      checkColor: const WidgetStatePropertyAll(MetallicGold.onGold),
+      side: BorderSide(
+        color: dark ? MetallicGold.brightGold : MetallicGold.border,
+        width: 1.4,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+    );
+  }
+
+  static RadioThemeData _metallicRadioTheme(bool dark) {
+    return RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
+            : states.contains(WidgetState.selected)
+            ? (dark ? MetallicGold.brightGold : const Color(0xFF7A5514))
+            : (dark ? MetallicGold.cream : const Color(0xFF6B5B3E)),
+      ),
+    );
+  }
+
+  static IconButtonThemeData _metallicIconButtonTheme(bool dark) {
+    return IconButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
+              : (dark ? MetallicGold.brightGold : const Color(0xFF7A5514)),
+        ),
+      ),
+    );
+  }
+
   // Standard App Themes (Gold - The Core Identity)
   static final goldLight = ThemeData(
     splashFactory: const SheenSplashFactory(),
@@ -279,6 +322,9 @@ class AppThemes {
     chipTheme: _metallicChipTheme(false),
     segmentedButtonTheme: _metallicSegmentedTheme(false),
     switchTheme: _metallicSwitchTheme(false),
+    checkboxTheme: _metallicCheckboxTheme(false),
+    radioTheme: _metallicRadioTheme(false),
+    iconButtonTheme: _metallicIconButtonTheme(false),
     extensions: const [
       QuranThemeColors(
         paperColorLight: Colors.white,
@@ -426,6 +472,9 @@ class AppThemes {
       ),
     ),
     switchTheme: _metallicSwitchTheme(true),
+    checkboxTheme: _metallicCheckboxTheme(true),
+    radioTheme: _metallicRadioTheme(true),
+    iconButtonTheme: _metallicIconButtonTheme(true),
     sliderTheme: const SliderThemeData(
       activeTrackColor: MetallicGold.border,
       thumbColor: MetallicGold.border,

@@ -299,7 +299,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
-                        color: Colors.grey,
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -1363,7 +1363,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                       ),
                       Text(
                         dateFormat.format(day.date),
-                        style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                        style: TextStyle(fontSize: 12.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
                       ),
                     ],
                   ),

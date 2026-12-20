@@ -252,11 +252,11 @@ class NotificationService {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(
+              child: Text(
                 "لا تسألني مرة أخرى",
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 ),
               ),
             ),

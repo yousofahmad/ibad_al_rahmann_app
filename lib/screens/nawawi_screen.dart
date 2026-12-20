@@ -222,7 +222,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: BorderSide(
-                          color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -567,7 +567,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                           vertical: 5.h,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(15.r),
                         ),
                         child: Row(
@@ -603,7 +603,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                   color: descBgColor,
                   borderRadius: BorderRadius.circular(15.r),
                   border: Border.all(
-                    color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
                   ),
                 ),
                 child: Column(

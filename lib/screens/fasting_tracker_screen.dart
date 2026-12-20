@@ -152,7 +152,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           _focusedDay.month + _focusedDay.year * 12,
                         ),
                         style: TextStyle(
-                          color: const Color(0xFFE9CE85),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                           fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                         ),
@@ -191,7 +191,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           .map(
                             (d) => Text(
                               d,
-                              style: const TextStyle(color: Colors.grey),
+                              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
                             ),
                           )
                           .toList(),
@@ -282,7 +282,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         decoration: BoxDecoration(
                           color: const Color(0xFF000000),
                           shape: BoxShape.circle,
-                          border: Border.all(color: Colors.grey),
+                          border: Border.all(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
                         ),
                       ),
                       SizedBox(width: 8.w),

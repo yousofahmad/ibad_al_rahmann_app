@@ -53,11 +53,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 userWantsLocation = false;
                 Navigator.pop(ctx);
               },
-              child: const Text(
+              child: Text(
                 "تخطي",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 ),
               ),
             ),
@@ -393,7 +393,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             height: 220.h, // Fixed height
             padding: EdgeInsets.all(40.w), // Adjusted padding
             decoration: BoxDecoration(
-              color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: FittedBox(child: imageWidget), // Ensure icon fits
@@ -407,7 +407,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 30.sp,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFE9CE85),
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
             ),
           ),
           SizedBox(height: 15.h),

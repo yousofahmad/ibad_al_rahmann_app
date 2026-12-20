@@ -223,7 +223,7 @@ class GoldCard extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.10),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.10),
                   blurRadius: 10,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),

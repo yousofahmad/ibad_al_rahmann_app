@@ -95,7 +95,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
             left: 16.w,
             right: 16.w,
             top: 16.h,
-            bottom: 100.h,
+            bottom: 180.h,
           ), // add bottom padding for FAB
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,15 +108,15 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade900.withValues(alpha: 0.9),
+                    color: MetallicGold.warmBlack,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.redAccent, width: 1.5),
+                    border: Border.all(color: MetallicGold.border, width: 1.5),
                   ),
                   child: Row(
                     children: [
                       const FaIcon(
                         FontAwesomeIcons.triangleExclamation,
-                        color: Colors.redAccent,
+                        color: MetallicGold.brightGold,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -146,15 +146,15 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade800.withValues(alpha: 0.9),
+                    color: MetallicGold.warmBlack,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.greenAccent, width: 1.5),
+                    border: Border.all(color: MetallicGold.border, width: 1.5),
                   ),
                   child: Row(
                     children: [
                       const FaIcon(
                         FontAwesomeIcons.circleCheck,
-                        color: Colors.greenAccent,
+                        color: MetallicGold.brightGold,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -184,10 +184,10 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: const Color(0xFFE9CE85),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                       width: 1.5,
                     ),
                   ),
@@ -225,7 +225,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -284,7 +284,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         Expanded(
-                          child: ElevatedButton.icon(
+                          child: MetallicButton.icon(
                             icon: const FaIcon(
                               FontAwesomeIcons.bookQuran,
                               color: Color(0xFF5C4310),
@@ -297,7 +297,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
+                              
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -325,7 +325,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: MetallicOutlinedButton.icon(
                             icon: const FaIcon(
                               FontAwesomeIcons.check,
                               color: Color(0xFF0F1520),
@@ -395,7 +395,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: MetallicOutlinedButton.icon(
                             icon: const Icon(
                               Icons.share_rounded,
                               color: Color(0xFF0F1520),
@@ -432,7 +432,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: MetallicOutlinedButton.icon(
                             icon: const Icon(
                               Icons.download_rounded,
                               color: Color(0xFF0F1520),
@@ -474,7 +474,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     // ── Share as TEXT button ────────────────────────────────
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton.icon(
+                      child: MetallicButton.icon(
                         icon: const Icon(
                           Icons.message_rounded,
                           color: Color(0xFF5C4310),
@@ -489,7 +489,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -526,7 +526,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 12,
-                  backgroundColor: isDark ? Colors.black : Colors.grey[300],
+                  backgroundColor: isDark ? MetallicGold.warmBlack : const Color(0xFFE8DCC0),
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     Color(0xFFE9CE85),
                   ),
@@ -536,7 +536,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               Text(
                 "أتممت $currentIndex من أصل $totalWirds ورد",
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, fontSize: 14),
+                style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14),
               ),
               const SizedBox(height: 6),
               Row(
@@ -551,7 +551,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   Text(
                     "تاريخ البدء: ${DateFormat('d MMMM yyyy', 'ar').format(khatma.startDate)}",
                     style: TextStyle(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.8),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.8),
                       fontSize: 12.5,
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
@@ -1081,12 +1081,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           color: isDark ? const Color(0xFF000000) : Colors.white,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: const Color(0xFFE9CE85).withValues(alpha: 0.5),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, color: const Color(0xFFE9CE85), size: 30),
+            Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 30),
             const SizedBox(height: 10),
             Text(
               title,

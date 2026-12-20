@@ -415,7 +415,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   "المتبقي لـ ${_nextPrayer?.name ?? ''}",
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
-                                    color: Colors.grey,
+                                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -453,7 +453,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   gregStr,
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
-                                    color: Colors.grey,
+                                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                     fontSize: 12.sp,
                                   ),
                                 ),
@@ -531,7 +531,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   EgyptianHijriCalendar.instance.dateSourceLabel(civilDate),
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
-                    color: Colors.grey,
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                     fontSize: 9.sp,
                   ),
                 ),

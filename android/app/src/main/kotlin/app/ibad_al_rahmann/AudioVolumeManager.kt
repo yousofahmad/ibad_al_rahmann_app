@@ -63,7 +63,7 @@ class AudioVolumeManager(private val context: Context) {
             if (targetVolumePercent >= 0) {
                 // تحويل النسبة المئوية إلى مستوى صوت فعلي
                 val maxAlarmVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                val targetAlarmVol = (maxAlarmVol * (targetVolumePercent / 100.0)).toInt()
+                val targetAlarmVol = if (targetVolumePercent > 0) (maxAlarmVol * (targetVolumePercent / 100.0)).toInt().coerceAtLeast(1) else 0
                 
                 val maxMusicVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 val targetMusicVol = (maxMusicVol * (targetVolumePercent / 100.0)).toInt()

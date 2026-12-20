@@ -141,10 +141,10 @@ class WirdListScreen extends StatelessWidget {
                               const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  const Text(
+                                  Text(
                                     "من:",
                                     style: TextStyle(
-                                      color: Colors.grey,
+                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                       fontSize: 13,
                                     ),
                                   ),
@@ -160,10 +160,10 @@ class WirdListScreen extends StatelessWidget {
                               const SizedBox(height: 5),
                               Row(
                                 children: [
-                                  const Text(
+                                  Text(
                                     "إلى:",
                                     style: TextStyle(
-                                      color: Colors.grey,
+                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                       fontSize: 13,
                                     ),
                                   ),

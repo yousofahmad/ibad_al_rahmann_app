@@ -318,7 +318,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
     final textColor = isDark ? Colors.white : Colors.black87;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
 
     // Auto-disable prayer distribution if not enough pages
     if (_isPerPrayer && !_canDistributeOverPrayers) {
@@ -337,7 +337,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "بدء ختمة جديدة",
           style: TextStyle(
             color: goldColor,
@@ -348,7 +348,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: goldColor),
+        iconTheme: IconThemeData(color: goldColor),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -363,16 +363,16 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               child: TextField(
                 controller: _nameController,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   color: goldColor,
                   fontWeight: FontWeight.bold,
                   fontFamily: AppConsts.cairo,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: "مثلاً: ختمة رمضان، الختمة الثالثة",
-                  hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
+                  hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 13),
                   enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.grey),
+                    borderSide: BorderSide(color: goldColor),
                   ),
                   focusedBorder: UnderlineInputBorder(
                     borderSide: BorderSide(color: goldColor),
@@ -816,7 +816,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.calendar_month,
                               color: goldColor,
                               size: 22,
@@ -848,10 +848,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                       ),
                                     )
                                   else
-                                    const Text(
+                                    Text(
                                       "تاريخ اليوم أو تاريخ قادم",
                                       style: TextStyle(
-                                        color: Colors.grey,
+                                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                         fontSize: 12,
                                         fontFamily: AppConsts.cairo,
                                       ),
@@ -859,7 +859,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.edit_calendar,
                               color: goldColor,
                               size: 18,
@@ -884,7 +884,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         children: [
                           Row(
                             children: [
-                              const FaIcon(
+                              FaIcon(
                                 FontAwesomeIcons.circleCheck,
                                 color: goldColor,
                                 size: 16,
@@ -1037,8 +1037,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 child: Column(
                   children: [
                     // ── 1. بدون تذكير ──
-                    const RadioListTile<String>(
-                      title: Text("بدون تذكير"),
+                    RadioListTile<String>(
+                      title: const Text("بدون تذكير"),
                       value: 'none',
                       activeColor: goldColor,
                     ),
@@ -1128,8 +1128,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       ),
 
                     // ── 2. تذكير يومي ──
-                    const RadioListTile<String>(
-                      title: Text("تذكير يومي للورد"),
+                    RadioListTile<String>(
+                      title: const Text("تذكير يومي للورد"),
                       value: 'daily',
                       activeColor: goldColor,
                     ),
@@ -1153,7 +1153,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.access_time,
                                   color: goldColor,
                                   size: 20,
@@ -1161,7 +1161,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                 const SizedBox(width: 8),
                                 Text(
                                   "الساعة ${_dailyTime.hour.toString().padLeft(2, '0')}:${_dailyTime.minute.toString().padLeft(2, '0')}",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
@@ -1220,7 +1220,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           alignment: Alignment.centerRight,
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.timer_outlined,
                                 color: goldColor,
                                 size: 20,
@@ -1265,7 +1265,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 "حساب ورد أول يوم:",
                                 style: TextStyle(
                                   color: goldColor,
@@ -1327,7 +1327,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.calendarDay,
                         color: goldColor,
                         size: 16,
@@ -1335,7 +1335,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       const SizedBox(width: 8),
                       Text(
                         "ختمة في $_estimatedDays يوم",
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: goldColor,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -1556,10 +1556,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
+              child: Text(
                 "إلغاء",
                 style: TextStyle(
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                   fontFamily: AppConsts.cairo,
                 ),
               ),
@@ -1600,7 +1600,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     required Widget child,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -1623,7 +1623,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
                   color: goldColor,

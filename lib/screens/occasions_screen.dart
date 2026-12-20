@@ -214,7 +214,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                             Icon(
                               Icons.calendar_today_outlined,
                               size: 14.sp,
-                              color: Colors.grey,
+                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -236,7 +236,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                             Icon(
                               Icons.history_toggle_off_outlined,
                               size: 14.sp,
-                              color: Colors.grey,
+                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                             ),
                             SizedBox(width: 6.w),
                             Text(

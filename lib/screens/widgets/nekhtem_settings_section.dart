@@ -461,7 +461,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           Text(
             'الآية اللي هتظهر لك عند فتح الهاتف: سورة '
             '${quran.getSurahNameArabic(_surah)} — الآية $_ayah',
-            style: TextStyle(fontSize: 13.sp, color: Colors.grey),
+            style: TextStyle(fontSize: 13.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           ),
           SizedBox(height: 10.h),
           DropdownButtonFormField<int>(
@@ -604,7 +604,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           Text(
             '$_downloadedSurahs/114 سورة منزّلة لهذا القارئ',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.sp, color: Colors.grey),
+            style: TextStyle(fontSize: 13.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           ),
         ],
       ),
@@ -661,7 +661,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                       ),
                       Text(
                         'تُحسب الحروف العربية فقط (أ ب ت … ي)، من غير تشكيل أو مسافات.',
-                        style: TextStyle(fontSize: 12.sp, color: Colors.grey),
+                        style: TextStyle(fontSize: 12.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
                       ),
                     ],
                   ),
@@ -791,15 +791,15 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             onSelectionChanged: (selected) => _setAfterAyah(selected.first),
           ),
           SizedBox(height: 6.h),
-          const Text(
+          Text(
             'الافتراضي: التشغيل مرة واحدة ويقف. التكرار أو الانتقال '
             'للتالية لا يحدثان إلا لو اخترتهما بنفسك هنا.',
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           ),
           SizedBox(height: 8.h),
-          const Text(
+          Text(
             'الرواية: حفص عن عاصم (المصحف الحالي). روايات أخرى تعني مصحفاً آخر كاملاً — ليست إعداداً بسيطاً.',
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           ),
         ],
       ),

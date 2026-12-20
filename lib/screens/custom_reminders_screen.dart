@@ -141,11 +141,11 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                     'صوت التنبيه',
                     style: TextStyle(fontFamily: AppConsts.cairo),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'إيقاف الصوت يجعل التذكير مرئيًا فقط',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: Colors.grey,
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       fontSize: 12,
                     ),
                   ),
@@ -158,11 +158,11 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(
+              child: Text(
                 'إلغاء',
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 ),
               ),
             ),
@@ -248,9 +248,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
+            child: Text(
               'إلغاء',
-              style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
+              style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
             ),
           ),
           TextButton(
@@ -307,13 +307,13 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 SizedBox(height: 16.h),
                 _addButton(),
                 SizedBox(height: 8.h),
-                const Center(
+                Center(
                   child: Text(
                     'تتكرر التذكيرات يوميًا في نفس الوقت، حتى بدون فتح التطبيق، وتُحترم ساعات الهدوء.',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 11,
-                      color: Colors.grey,
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                     ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
@@ -353,9 +353,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             textDirection: TextDirection.rtl,
           ),
           SizedBox(height: 8.h),
-          const Text(
+          Text(
             'أضف تذكيرًا في وقت ثابت — مثلاً ذكرًا بعد العصر أو وردًا قبل النوم — وسيصلك كل يوم في نفس الوقت.',
-            style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
+            style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
           ),
@@ -412,9 +412,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           color: Colors.grey.withAlpha(25),
           borderRadius: BorderRadius.circular(14.r),
         ),
-        child: const Text(
+        child: Text(
           'وصلت إلى الحد الأقصى (12 تذكيرًا) — احذف تذكيرًا لإضافة غيره',
-          style: TextStyle(fontFamily: AppConsts.cairo, color: Colors.grey),
+          style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.center,
         ),
@@ -495,9 +495,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         subtitle: Text(
           'كل يوم ${time.format(context)}'
           '${reminder.sound ? '' : ' • صامت'}',
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12,
           ),
           textDirection: TextDirection.rtl,
@@ -516,7 +516,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               },
             ),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.grey),
+              icon: Icon(Icons.more_vert, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
               onSelected: (value) {
                 if (value == 'edit') {
                   _showEditor(existing: reminder);

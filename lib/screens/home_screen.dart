@@ -345,7 +345,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             dateText,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: const Color(0xFFE9CE85),
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
               fontSize: 11.sp,
               fontFamily: AppConsts.cairo,
             ),
@@ -361,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
                       blurRadius: 20.r,
                       spreadRadius: 5.r,
                     ),
@@ -373,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 height: 230.w,
                 child: PrayerRingWidget(
                   percent: _progressValue,
-                  color: const Color(0xFFE9CE85),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                 ),
               ),
               Padding(
@@ -415,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Text(
                         AppFormatters.toArabicDigits(countdownStr),
                         style: TextStyle(
-                          color: const Color(0xFFE9CE85),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                           fontSize: 28.sp,
                           fontWeight: FontWeight.bold,
                           fontFamily: AppConsts.expoArabic,
@@ -486,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       fit: BoxFit.contain,
                     )
             else
-              Icon(icon, size: 40.w, color: const Color(0xFFE9CE85)),
+              Icon(icon, size: 40.w, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514))),
             if (!hideTitle) ...[
               SizedBox(height: 12.h),
               Transform.translate(
@@ -509,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: const Color(0xFFE9CE85),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
                       fontFamily: 'Cairo',

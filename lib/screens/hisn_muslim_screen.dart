@@ -240,7 +240,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: BorderSide(
-                          color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -575,7 +575,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             color: bgColor,
             borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
             border: Border.all(
-              color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
               width: 1,
             ),
           ),
@@ -588,7 +588,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 width: 40.w,
                 height: 4.h,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.4),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
@@ -617,7 +617,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 ),
               ),
               Divider(
-                color: const Color(0xFFE9CE85).withValues(alpha: 0.15),
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
                 height: 1,
               ),
               // Scrollable content
@@ -823,7 +823,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
 
                   if (currentFootnote.isNotEmpty) ...[
                     Divider(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
                       height: 30.h,
                     ),
                     Container(
@@ -863,7 +863,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         vertical: 5.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(15.r),
                       ),
                       child: Row(

@@ -66,7 +66,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFE9CE85),
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
               fontSize: 18.sp,
             ),
             textDirection: TextDirection.rtl,
@@ -88,7 +88,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'استمرار',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: const Color(0xFFE9CE85),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -147,7 +147,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'الإعدادات',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: const Color(0xFFE9CE85),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -192,7 +192,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               Container(
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(

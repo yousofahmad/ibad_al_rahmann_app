@@ -66,7 +66,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
           "سجل القضاء",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFE9CE85),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
           ),
@@ -100,7 +100,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       "رمضان $_currentRamadanYear",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: const Color(0xFFE9CE85),
+                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                         fontSize: 14.sp,
                       ),
                     ),

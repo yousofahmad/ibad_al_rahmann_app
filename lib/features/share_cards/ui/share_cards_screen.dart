@@ -332,7 +332,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   Widget _buildLoadingState() {
     return Center(
       child: CircularProgressIndicator(
-        color: const Color(0xFFE9CE85),
+        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
         strokeWidth: 3.w,
       ),
     );
@@ -346,12 +346,12 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
           Icon(
             Icons.image_not_supported_outlined,
             size: 64.sp,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
           ),
           SizedBox(height: 16.h),
-          const Text(
+          Text(
             "لا توجد بطاقات متاحة حالياً",
-            style: TextStyle(fontFamily: 'Cairo', color: Colors.grey),
+            style: TextStyle(fontFamily: 'Cairo', color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
           ),
         ],
       ),

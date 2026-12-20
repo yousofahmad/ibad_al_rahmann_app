@@ -601,7 +601,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'حسب الحساب الفلكي',
               style: TextStyle(
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -636,7 +636,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'توقيت شائع في رمضان',
               style: TextStyle(
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -671,7 +671,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'تأخير رمضاني',
               style: TextStyle(
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -747,7 +747,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               '$minutes دقيقة قبل $prayer',
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -882,7 +882,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
           '$label: $value دقيقة',
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),
@@ -973,7 +973,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               subtitle,
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1004,7 +1004,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
           label,
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: Colors.grey,
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),

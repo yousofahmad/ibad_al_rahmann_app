@@ -88,7 +88,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء', style: TextStyle(color: Colors.grey)),
+              child: Text('إلغاء', style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)))),
             ),
             MetallicButton(
               onPressed: () {
@@ -173,7 +173,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             style: TextStyle(color: isDark ? Colors.white : Colors.black),
             decoration: InputDecoration(
               suffixText: 'دقيقة',
-              suffixStyle: const TextStyle(color: Colors.grey, fontSize: 12),
+              suffixStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 12),
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -411,7 +411,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       heroTag: "deleteBtn",
                       onPressed: () =>
                           _showDeleteDialog(context, state.khatmas.first.id),
-                      backgroundColor: Colors.redAccent,
+                      backgroundColor: MetallicGold.warmBlack,
+                      foregroundColor: MetallicGold.brightGold,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: MetallicGold.border, width: 1.5)),
                       icon: const FaIcon(
                         FontAwesomeIcons.trashCan,
                         color: Colors.white,
@@ -501,7 +503,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                color: const Color(0xFFE9CE85).withValues(alpha: 0.6),
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.6),
                 width: 1.2,
               ),
             ),
@@ -532,7 +534,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 12.sp,
-                          color: Colors.grey,
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                         ),
                       ),
                     ],
@@ -802,7 +804,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                     ).withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: const Color(0xFFE9CE85),
+                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                                     ),
                                   ),
                                   child: const Text(
@@ -823,9 +825,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                             children: [
                               Text(
                                 "عدد الأوراد المقروءة: ${khatma.currentWirdIndex} من أصل ${khatma.wirds.length}",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
-                                  color: Colors.grey,
+                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                                 ),
                               ),
                               Text(
@@ -877,7 +879,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             child: const Text("إلغاء"),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: MetallicGold.warmBlack, foregroundColor: MetallicGold.brightGold),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<KhatmaCubit>().deleteKhatma(khatmaId);

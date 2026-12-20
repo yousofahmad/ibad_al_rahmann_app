@@ -260,7 +260,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   child: Text(
                     "إلغاء",
                     style: TextStyle(
-                      color: Colors.grey,
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                       fontSize: 14.sp,
                       fontFamily: AppConsts.cairo,
                     ),
@@ -306,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           "الإعدادات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFE9CE85),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 22.sp,
           ),
@@ -566,7 +566,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
           child: Row(
             children: [
-              Icon(Icons.volume_down, color: Colors.grey, size: 20.sp),
+              Icon(Icons.volume_down, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), size: 20.sp),
               Expanded(
                 child: Slider(
                   value: _customVolume.toDouble(),
@@ -587,7 +587,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
               Icon(
                 Icons.volume_up,
-                color: const Color(0xFFE9CE85),
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                 size: 20.sp,
               ),
             ],
@@ -612,7 +612,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 fontSize: 12.sp,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
               ),
             ),
             SizedBox(height: 8.h),
@@ -977,7 +977,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: Colors.transparent,
         child: ListTile(
           minTileHeight: 64,
-          leading: Icon(icon, color: const Color(0xFFE9CE85), size: 22.sp),
+          leading: Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 22.sp),
           title: Text(
             title,
             style: TextStyle(
@@ -997,7 +997,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           trailing: Icon(
             isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-            color: const Color(0xFFE9CE85),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
             size: 22.sp,
           ),
           onTap: onTap,
@@ -1042,7 +1042,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFE9CE85),
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -1179,7 +1179,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             ),
           ],
         ),
@@ -1369,7 +1369,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontFamily: 'Cairo',
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
-            color: const Color(0xFFE9CE85),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
           ),
         ),
         content: Text(
@@ -1419,7 +1419,7 @@ class _SettingsScreenState extends State<SettingsScreen>
       child: Material(
         color: Colors.transparent,
         child: ListTile(
-          leading: Icon(icon, color: const Color(0xFFE9CE85), size: 20.sp),
+          leading: Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 20.sp),
           title: Text(
             title,
             style: TextStyle(
@@ -1439,7 +1439,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           trailing:
               trailing ??
-              Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16.sp),
+              Icon(Icons.arrow_forward_ios, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), size: 16.sp),
           onTap: onTap,
         ),
       ),
@@ -1625,7 +1625,7 @@ class _SettingsGroupScreen extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFE9CE85),
+            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1751,7 +1751,7 @@ class _ExportSelectionBottomSheetState
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
-                color: Colors.grey,
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
               ),
             ),
             SizedBox(height: 10.h),

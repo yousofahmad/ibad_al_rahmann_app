@@ -197,7 +197,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 "حدد الوقت (بالدقائق)",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                   fontSize: 14.sp,
                 ),
               ),
@@ -219,7 +219,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 maxLines: 2,
                 decoration: InputDecoration(
                   hintText: "أدخل الذكر الذي تريد تكراره",
-                  hintStyle: TextStyle(color: Colors.grey, fontSize: 14.sp),
+                  hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14.sp),
                   filled: true,
                   fillColor: isDark
                       ? Colors.white.withValues(alpha: 0.05)

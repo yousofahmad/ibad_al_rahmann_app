@@ -209,12 +209,12 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "في حالة وجود خطأ دائم، يمكنك تعديل التاريخ يدوياً.",
                 style: TextStyle(
                   fontSize: 14,
                   fontFamily: AppConsts.cairo,
-                  color: Colors.grey,
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -235,7 +235,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.add_circle_outline),
-                    color: const Color(0xFFE9CE85),
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                     iconSize: 32,
                   ),
                   const SizedBox(width: 16),
@@ -275,7 +275,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.remove_circle_outline),
-                    color: const Color(0xFFE9CE85),
+                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                     iconSize: 32,
                   ),
                 ],

@@ -332,7 +332,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 12.sp,
-                      color: Colors.grey,
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                     ),
                   ),
                 ],
@@ -449,7 +449,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     ),
                     decoration: InputDecoration(
                       hintText: "أدخل العدد",
-                      hintStyle: TextStyle(color: Colors.grey, fontSize: 14.sp),
+                      hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14.sp),
                       enabledBorder: OutlineInputBorder(
                         borderSide: BorderSide(color: goldColor.withAlpha(100)),
                         borderRadius: BorderRadius.circular(10),
@@ -465,9 +465,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
+                  child: Text(
                     "إلغاء",
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
                   ),
                 ),
                 MetallicButton(
@@ -576,7 +576,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     return CircularProgressIndicator(
                       value: value,
                       strokeWidth: 3,
-                      color: const Color(0xFFE9CE85),
+                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                       strokeCap: StrokeCap.round,
                     );
                   },
@@ -614,7 +614,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Icon(
                   Icons.add_circle,
-                  color: const Color(0xFFE9CE85),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
                   size: 28.w,
                 ),
               ),
@@ -776,7 +776,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 10.sp,
-              color: Colors.grey,
+              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
             ),
           ),
         ],
@@ -916,7 +916,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.sp,
-                          color: Colors.grey,
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
                         ),
                       ),
                     ],
