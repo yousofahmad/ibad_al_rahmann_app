@@ -59,22 +59,37 @@ object NotificationQueueManager {
         synchronized(this) {
             if (isAudioPlaying) {
                 if (priority == Priority.ADHAN) {
-                    // Always replace the current audio with the new Adhan
-                    stopCurrentAudio(context)
+                    // Adhan preempts; the interrupted non-adhan sound is
+                    // re-queued behind it instead of being lost.
+                    currentRequest?.let { enqueueLocked(context, it) }
+                    // No STOP intent: PLAY_SOUND replaces the current
+                    // player in-service (notifyQueue=false). A separate
+                    // STOP raced it and could kill the adhan / clear
+                    // the queue.
                     startAudioService(context, request)
-                } else if (priority == Priority.NOTIFICATION_WITH_SOUND) {
-                    // التكبيرات والصلاة على النبي (interval alarms): لو صوت شغّال، تجاهل الجديد
-                    // عشان منسمعش صوتين متداخلين
-                    // نعرض الإشعار البصري فقط
+                } else {
+                    // Yousef 2026-12-20: no two sounds at once and none
+                    // lost — show the visual now, queue the sound to
+                    // play right after the current one finishes.
                     showVisualNotification(context, intent)
+                    enqueueLocked(context, request)
                 }
-                // لا نضيف للطابور لتجنب التراكم
             } else {
                 startAudioService(context, request)
             }
         }
     }
 
+    private var currentRequest: NotificationRequest? = null
+
+    /** Bounded, de-duplicated (same alarm id), expiring queue. */
+    private fun enqueueLocked(context: Context, request: NotificationRequest) {
+        val id = request.intent.getIntExtra("notification_id", -1)
+        queue.removeAll { it.intent.getIntExtra("notification_id", -2) == id }
+        if (queue.size >= 6) queue.poll()
+        queue.add(request)
+        NativeLogger.log(context, "NotificationQueue: queued alarmId=$id priority=${request.priority} queueSize=${queue.size}")
+    }
 
     /**
      * يُستدعى عند انتهاء الصوت أو إغلاقه
@@ -94,8 +109,16 @@ object NotificationQueueManager {
                 try { androidx.core.content.ContextCompat.startForegroundService(context, syncIntent) } catch (e: Exception) { e.printStackTrace() }
             }
 
+            currentRequest = null
             if (continueQueue) {
-                val nextRequest = queue.poll()
+                // Skip stale entries (>10 min): a late sound for an old
+                // reminder is worse than none.
+                var nextRequest = queue.poll()
+                while (nextRequest != null &&
+                    System.currentTimeMillis() - nextRequest.timestamp > 10 * 60 * 1000L) {
+                    NativeLogger.log(context, "NotificationQueue: dropped stale queued alarmId=${nextRequest.intent.getIntExtra("notification_id", -1)}")
+                    nextRequest = queue.poll()
+                }
                 if (nextRequest != null) {
                     startAudioService(context, nextRequest)
                 }
@@ -107,6 +130,7 @@ object NotificationQueueManager {
 
     private fun startAudioService(context: Context, request: NotificationRequest) {
         isAudioPlaying = true
+        currentRequest = request
         currentActivePriority = request.priority
         
         val serviceIntent = Intent(context, PrayerNotificationService::class.java).apply {
@@ -120,14 +144,6 @@ object NotificationQueueManager {
         } else {
             context.startService(serviceIntent)
         }
-    }
-
-    private fun stopCurrentAudio(context: Context) {
-        val stopIntent = Intent(context, PrayerNotificationService::class.java).apply {
-            action = "STOP_SOUND"
-        }
-        // STOP via startService only — never promote an FGS to stop it.
-        try { context.startService(stopIntent) } catch (e: Exception) { e.printStackTrace() }
     }
 
     private fun showVisualNotification(context: Context, intent: Intent) {

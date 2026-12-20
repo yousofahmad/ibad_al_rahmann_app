@@ -375,19 +375,27 @@ object NativePrayerScheduler {
                         ?: if (flutterPrefs.getBoolean("flutter.notif_pre_$engName", false)) "sound" else "none"
                     if (preMode != "none") {
                         val defaultPreSound = "pre_${engName.lowercase()}"
-                        val preSound = flutterPrefs.getString("flutter.pre_sound_$engName", null)
+                        val preSoundRaw = flutterPrefs.getString("flutter.pre_sound_$engName", null)
                             ?.takeIf { it.isNotBlank() }
                             ?: defaultPreSound
+                        // Original sound or user's custom file only —
+                        // never a muezzin/adhan sound here.
+                        val preSound = NonAdhanSoundPolicy.sanitize(preSoundRaw, defaultPreSound)
+                        val preAudioPath = if (NonAdhanSoundPolicy.isCustom(preSound)) {
+                            flutterPrefs.getString("flutter.pre_sound_${engName}_custom_path", null)
+                                ?.takeIf { java.io.File(it).exists() }
+                        } else null
+                        val preEffective = if (NonAdhanSoundPolicy.isCustom(preSound) && preAudioPath == null) defaultPreSound else preSound
                         safeSchedule(
                             context, alarmManager,
                             id              = PRE_IDS[i],
                             epochMs         = preEpoch,
                             title           = "تنبيه $arName",
                             body            = preBody,
-                            soundName       = if (preMode == "silent_notif") "silent_notif" else preSound,
-                            customSoundName = preSound,
+                            soundName       = if (preMode == "silent_notif") "silent_notif" else preEffective,
+                            customSoundName = preEffective,
                             payload         = payload,
-                            audioPath       = null
+                            audioPath       = preAudioPath
                         )
                         scheduledCount++
                     } else {
@@ -403,17 +411,23 @@ object NativePrayerScheduler {
                     val iqamaModeFallback = if (flutterPrefs.getBoolean("flutter.iqama_enabled_$engName", false)) "sound" else "none"
                     val iqamaMode = flutterPrefs.getString("flutter.iqama_mode_$engName", null) ?: iqamaModeFallback
                     if (iqamaMode != "none") {
-                        val iqamaSound = flutterPrefs.getString("flutter.iqama_sound_$engName", "iqama") ?: "iqama"
+                        val iqamaSoundRaw = flutterPrefs.getString("flutter.iqama_sound_$engName", "iqama") ?: "iqama"
+                        val iqamaSound = NonAdhanSoundPolicy.sanitize(iqamaSoundRaw, "iqama")
+                        val iqamaAudioPath = if (NonAdhanSoundPolicy.isCustom(iqamaSound)) {
+                            flutterPrefs.getString("flutter.iqama_sound_${engName}_custom_path", null)
+                                ?.takeIf { java.io.File(it).exists() }
+                        } else null
+                        val iqamaEffective = if (NonAdhanSoundPolicy.isCustom(iqamaSound) && iqamaAudioPath == null) "iqama" else iqamaSound
                         safeSchedule(
                             context, alarmManager,
                             id              = IQAMA_IDS[i],
                             epochMs         = iqamaEpoch,
                             title           = "إقامة $arName",
                             body            = iqamaBody,
-                            soundName       = if (iqamaMode == "silent_notif") "silent_notif" else iqamaSound,
-                            customSoundName = iqamaSound,
+                            soundName       = if (iqamaMode == "silent_notif") "silent_notif" else iqamaEffective,
+                            customSoundName = iqamaEffective,
                             payload         = payload,
-                            audioPath       = null
+                            audioPath       = iqamaAudioPath
                         )
                         scheduledCount++
                     } else {

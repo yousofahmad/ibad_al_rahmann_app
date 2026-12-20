@@ -504,6 +504,9 @@ object PrayerFocusOverlay {
 
     // ─── Dismiss ──────────────────────────────────────────────────────────────
 
+    fun isShowing(): Boolean =
+        visualsView?.isAttachedToWindow == true || controlsView?.isAttachedToWindow == true
+
     fun dismiss(context: Context) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             Handler(Looper.getMainLooper()).post { dismiss(context) }
@@ -520,6 +523,8 @@ object PrayerFocusOverlay {
         }
         liveTimer?.cancel()
         liveTimer = null
+        // Queued unlock ayah goes next — one overlay at a time.
+        OverlayCoordinator.onSalatiClosed(context)
     }
 
     fun cancelSnooze(context: Context) {
@@ -562,6 +567,7 @@ object PrayerFocusOverlay {
     // ─── Pre-Adhan Reminder Overlay ───────────────────────────────────────────
 
     fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int, preserveArmedMs: Long = 0L) {
+        OverlayCoordinator.onSalatiShowing(context)
         // P3-6: re-check the feature flag on every show, including the
         // safety-net consume path (ScreenUnlockReceiver): the user may have
         // disabled صلاتي or set pre-adhan minutes to 0 between arming and
@@ -780,6 +786,7 @@ object PrayerFocusOverlay {
     // ─── Show Main Overlay ────────────────────────────────────────────────────
 
     fun show(context: Context, prayerName: String, alarmId: Int, isPreview: Boolean = false, bypassDebounce: Boolean = false, preserveArmedMs: Long = 0L, scheduleWatchdogAlarms: Boolean = true) {
+        if (!isPreview) OverlayCoordinator.onSalatiShowing(context)
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         if (!isPreview && !prefs.getBoolean("flutter.prayer_focus_enabled", false)) {
             NativeLogger.log(

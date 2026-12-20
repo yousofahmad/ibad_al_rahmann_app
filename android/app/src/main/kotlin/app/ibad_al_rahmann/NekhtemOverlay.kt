@@ -559,6 +559,11 @@ object NekhtemOverlay {
      */
     fun showOnUnlock(context: Context) {
         try {
+            // One overlay at a time: صلاتي first, ayah queued behind it.
+            if (PrayerFocusOverlay.isShowing()) {
+                OverlayCoordinator.markAyahPending(context)
+                return
+            }
             if (peekPendingOverlay(context) != null) {
                 watchdogCheck(context, 0)
                 return

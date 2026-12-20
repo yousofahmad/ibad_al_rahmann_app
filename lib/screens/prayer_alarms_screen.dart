@@ -8,6 +8,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_silence_platform_channel.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'muezzin_selection_screen.dart';
+import 'non_adhan_sound_picker_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -244,6 +245,31 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     PrayerService().scheduleNotificationsDebounced();
   }
 
+  /// Non-adhan sounds (pre-prayer / iqama): original sounds + the
+  /// user's own file. The muezzin list is for the adhan only.
+  Future<void> _openNonAdhanSoundPicker(
+    String prefsKey,
+    String title,
+    String originalSoundId,
+    String originalSoundName,
+  ) async {
+    _hasChanges = true;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NonAdhanSoundPickerScreen(
+          prefsKey: prefsKey,
+          title: title,
+          originalSoundId: originalSoundId,
+          originalSoundName: originalSoundName,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {});
+    PrayerService().scheduleNotificationsDebounced();
+  }
+
   /// Maps a raw sound ID to a human-readable Arabic name for display.
   String _soundDisplayName(String id) {
     const Map<String, String> names = {
@@ -344,6 +370,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       'ibad_al_rahmann_tone': 'نغمة التطبيق الافتراضية',
       'default': 'نغمة النظام',
     };
+    if (id.startsWith('custom:')) return '🎵 صوتي: ${id.substring(7)}';
     return '🎵 ${MuezzinCatalogService.nameForId(id) ?? names[id] ?? id}';
   }
 
@@ -595,9 +622,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             label: 'قبل الأذان',
             icon: Icons.alarm_outlined,
             mode: _preMode[key]!,
-            soundName: _prefs.getString('pre_sound_$key') ?? 'pre_adhan',
+            soundName: _prefs.getString('pre_sound_$key') ?? 'pre_${key.toLowerCase()}',
             onSoundTap: () =>
-                _openSoundPicker('pre_sound_$key', 'صوت تنبيه قبل الأذان'),
+                _openNonAdhanSoundPicker('pre_sound_$key', 'صوت تنبيه قبل الأذان', 'pre_${key.toLowerCase()}', 'تنبيه قبل $name'),
             textColor: textColor,
             onModeChanged: (v) {
               setState(() {
@@ -672,7 +699,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             mode: _iqamaMode[key]!,
             soundName: _prefs.getString('iqama_sound_$key') ?? 'iqama',
             onSoundTap: () =>
-                _openSoundPicker('iqama_sound_$key', 'صوت الإقامة'),
+                _openNonAdhanSoundPicker('iqama_sound_$key', 'صوت الإقامة', 'iqama', 'الإقامة'),
             textColor: textColor,
             onModeChanged: (v) {
               setState(() => _iqamaMode[key] = v);

@@ -127,8 +127,31 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             return
         }
 
+        // No conflict: if the adhan/a notification sound is playing
+        // or صلاتي is on screen, the salawat waits its turn (retry
+        // every 5s, up to 3 min) instead of overlapping or vanishing.
+        if (NotificationQueueManager.isAudioPlaying || PrayerFocusOverlay.isShowing()) {
+            NativeLogger.log(context, "ScreenUnlockReceiver: salawat deferred (audioBusy=${NotificationQueueManager.isAudioPlaying} salati=${PrayerFocusOverlay.isShowing()})")
+            scheduleDeferredSalawat(context, mode, 0)
+            return
+        }
         lastPlayTime = now
         playSalawat(context, mode)
+    }
+
+    private fun scheduleDeferredSalawat(context: Context, mode: String, attempt: Int) {
+        if (attempt >= 36) {
+            NativeLogger.log(context, "ScreenUnlockReceiver: deferred salawat expired after 3min")
+            return
+        }
+        handler.postDelayed({
+            if (NotificationQueueManager.isAudioPlaying || PrayerFocusOverlay.isShowing()) {
+                scheduleDeferredSalawat(context, mode, attempt + 1)
+            } else {
+                lastPlayTime = System.currentTimeMillis()
+                playSalawat(context, mode)
+            }
+        }, 5000L)
     }
 
     private fun isInQuietHours(prefs: SharedPreferences): Boolean {

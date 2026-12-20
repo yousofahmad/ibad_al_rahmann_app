@@ -696,6 +696,31 @@ class AlarmReceiver : BroadcastReceiver() {
             var finalSoundName = soundName
             var finalPayload = payload
             var finalCustomSoundName = customSoundName
+            var finalAudioPath = audioPath
+            // Non-adhan keeps its original sound (or user's custom
+            // file); a stored muezzin id must never play the adhan
+            // for pre-prayer/iqama.
+            NonAdhanSoundPolicy.fallbackForAlarm(alarmId)?.let { fallback ->
+                val sanitized = NonAdhanSoundPolicy.sanitize(finalSoundName, fallback)
+                if (sanitized != finalSoundName) {
+                    NativeLogger.log(context, "AlarmReceiver: non-adhan sound sanitized alarmId=$alarmId from=$finalSoundName to=$sanitized")
+                }
+                finalSoundName = sanitized
+                finalCustomSoundName = sanitized
+                if (NonAdhanSoundPolicy.isCustom(sanitized)) {
+                    val key = NonAdhanSoundPolicy.customPathKeyForAlarm(alarmId)
+                    val path = key?.let {
+                        context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).getString(it, null)
+                    }
+                    if (!path.isNullOrEmpty() && java.io.File(path).exists()) {
+                        finalAudioPath = path
+                    } else {
+                        finalSoundName = fallback
+                        finalCustomSoundName = fallback
+                        finalAudioPath = null
+                    }
+                }
+            }
             if (alarmId in 8000..8999) {
                 finalPayload = "salawat"
             }
@@ -736,7 +761,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (alarmId in 3000..3004) {
                     NativeLogger.log(context, "Pre-adhan fired: ${BatteryInfo.summary(context)}")
                 }
-                showNotification(context, alarmId, title, body, finalSoundName, finalPayload, audioPath, finalCustomSoundName)
+                showNotification(context, alarmId, title, body, finalSoundName, finalPayload, finalAudioPath, finalCustomSoundName)
             } else {
                 NativeLogger.log(context, "Notification skipped: type=${NotificationLogPolicy.typeFor(alarmId, finalPayload, title)} alarmId=$alarmId title=$title reason=disabled_or_quiet_hours sound=$finalSoundName")
             }
