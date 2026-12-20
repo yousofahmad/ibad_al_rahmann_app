@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/widgets_ext.dart';
-import 'package:ibad_al_rahmann/core/widgets/top_bar_widget.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/features/qiblah/qiblah_compass.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -46,10 +46,49 @@ class _QiblahScreenState extends State<QiblahScreen> {
             height: topBarHeight,
             child: Stack(
               children: [
-                TopBar(
-                  height: topBarHeight,
-                  withBackButton: false, // لا يوجد زر رجوع في القبلة
-                  label: 'القبلة',
+                // Metallic-gold header (Yousef 2026-12-20: flat gold
+                // header did not match the new design). Same curved
+                // shape/height as before, Laz2a metallic gradient,
+                // dark readable title inside a dark pill.
+                ClipPath(
+                  clipper: const _QiblaHeaderClipper(),
+                  child: Container(
+                    width: double.infinity,
+                    height: topBarHeight,
+                    decoration: BoxDecoration(
+                      gradient: MetallicGold.gradient(),
+                    ),
+                    child: SafeArea(
+                      bottom: false,
+                      child: Center(
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 20),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 48.w,
+                            vertical: 8.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF171006),
+                            borderRadius: BorderRadius.circular(100),
+                            border: Border.all(
+                              color: MetallicGold.brightGold,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Text(
+                            'القبلة',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 34.sp,
+                              fontWeight: FontWeight.bold,
+                              color: MetallicGold.brightGold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -66,7 +105,9 @@ class _QiblahScreenState extends State<QiblahScreen> {
               child: Text(
                 "يشير السهم إلى اتجاه القبلة. وللحصول على نتيجة دقيقة حرّك جهازك يمينًا أو يسارًا بشكل دائري.\nواحرص على أن يكون جهازك بعيدًا عن أي أجهزة إلكترونية أو مجال مغناطيسي حول الجهاز؛ حتى لا يؤثر ذلك في دقة البوصلة.",
                 style: TextStyle(
-                  color: Colors.grey,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF2D69D)
+                      : const Color(0xFF5C4300),
                   fontSize: 12.sp,
                   height: 1.5,
                   fontFamily: 'Cairo',
@@ -79,4 +120,22 @@ class _QiblahScreenState extends State<QiblahScreen> {
       ).withSafeArea(),
     );
   }
+}
+
+class _QiblaHeaderClipper extends CustomClipper<Path> {
+  const _QiblaHeaderClipper();
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()
+      ..lineTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..quadraticBezierTo(size.width / 2, size.height - 120.h, 0, size.height)
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

@@ -2,94 +2,117 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+/// Qibla compass dial in the app's metallic-gold theme (Yousef
+/// 2026-12-20: the white/grey dial did not belong to the new gold
+/// design). Dark: warm-black face, metallic gold frame and ticks,
+/// inner gold glow. Light: cream face, deeper readable gold ticks.
+/// The qibla needle is the brightest metallic gold and clearly
+/// longer/thicker than every tick so direction is unmistakable.
 class CompassCustomPainter extends CustomPainter {
   final double angle;
+  final bool dark;
 
-  const CompassCustomPainter({required this.angle});
+  const CompassCustomPainter({required this.angle, this.dark = true});
 
-  // Keeps rotating the North Red Triangle
   double get rotation => -angle * pi / 180;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Minimal Compass
-
-    // Center The Compass In The Middle Of The Screen
     canvas.translate(size.width / 2, size.height / 2);
+    final radius = min(size.width, size.height) / 2;
 
-    Paint circle = Paint()
-      ..strokeWidth = 2
-      ..color = Colors.white
-      ..style = PaintingStyle.fill;
+    final frameRect = Rect.fromCircle(center: Offset.zero, radius: radius);
+    canvas.drawCircle(
+      Offset.zero,
+      radius,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            Color(0xFFFCF6BA),
+            Color(0xFFBF953F),
+            Color(0xFFB38728),
+            Color(0xFFFBF5B7),
+            Color(0xFFAA771C),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(frameRect),
+    );
 
-    Paint shadowCircle = Paint()
-      ..strokeWidth = 2
-      ..color = const Color.fromARGB(50, 158, 158, 158)
-      ..style = PaintingStyle.fill;
+    final faceRadius = radius - 6;
+    final faceRect = Rect.fromCircle(center: Offset.zero, radius: faceRadius);
+    canvas.drawCircle(
+      Offset.zero,
+      faceRadius,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -0.55),
+          radius: 1.05,
+          colors: dark
+              ? const [Color(0xFF33240E), Color(0xFF171006), Color(0xFF000000)]
+              : const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)],
+          stops: dark ? const [0, 0.55, 1] : const [0, 1],
+        ).createShader(faceRect),
+    );
 
-    // Draw Shadow For Outer Circle
-    canvas.drawCircle(Offset.zero, 107, shadowCircle);
-
-    // Draw Outer Circle
-    canvas.drawCircle(Offset.zero, 100, circle);
-
-    Paint darkIndexLine = Paint()
-      ..color = Colors.grey[700]!
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
-
-    Paint lightIndexLine = Paint()
-      ..color = Colors.grey
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-
-    Paint goldNeedleBrush = Paint()
-      ..color =
-          const Color(0xFFE9CE85) // Gold
-      ..style = PaintingStyle.fill
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 8;
+    canvas.drawCircle(
+      Offset.zero,
+      radius * 0.62,
+      Paint()
+        ..color = dark ? const Color(0xFFC9A84C) : const Color(0xFFB38728)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
 
     canvas.rotate(-pi / 2);
 
-    // Draw The Light Grey Lines
+    final minorTick = Paint()
+      ..color = dark ? const Color(0xFF9A7B34) : const Color(0xFFC9A84C)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 16; i++) {
+      if (i % 4 == 0) continue;
+      final a = -(angle + 22.5 * i) * pi / 180;
       canvas.drawLine(
-        Offset.fromDirection(-(angle + 22.5 * i) * pi / 180, 60),
-        Offset.fromDirection(-(angle + 22.5 * i) * pi / 180, 80),
-        lightIndexLine,
+        Offset.fromDirection(a, radius * 0.72),
+        Offset.fromDirection(a, radius * 0.86),
+        minorTick,
       );
     }
 
-    // Draw The Dark Grey Lines
+    final cardinalTick = Paint()
+      ..color = dark ? const Color(0xFFE9CE85) : const Color(0xFF8A6414)
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 3; i++) {
+      final a = -(angle + 90 * i) * pi / 180;
       canvas.drawLine(
-        Offset.fromDirection(-(angle + 90 * i) * pi / 180, 60),
-        Offset.fromDirection(-(angle + 90 * i) * pi / 180, 80),
-        darkIndexLine,
+        Offset.fromDirection(a, radius * 0.68),
+        Offset.fromDirection(a, radius * 0.88),
+        cardinalTick,
       );
     }
 
-    // Draw North Needle (Gold)
-    Path needlePath = Path();
-    needlePath.moveTo(60 * cos(rotation), 60 * sin(rotation));
-    needlePath.lineTo(85 * cos(rotation), 85 * sin(rotation));
-
-    // Make it a bit fancier (triangle)
-    // Actually simplicity is better for now, keeping line but thicker/Gold.
     canvas.drawLine(
-      Offset.fromDirection(rotation, 60),
-      Offset.fromDirection(rotation, 90), // Longer
-      goldNeedleBrush,
+      Offset.fromDirection(rotation, radius * 0.60),
+      Offset.fromDirection(rotation, radius * 0.92),
+      Paint()
+        ..color = const Color(0x66C9A84C)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 20
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
-
-    // Draw Shadow For Inner Circle
-    canvas.drawCircle(Offset.zero, 68, shadowCircle);
-
-    // Draw Inner Circle
-    canvas.drawCircle(Offset.zero, 65, circle);
+    canvas.drawLine(
+      Offset.fromDirection(rotation, radius * 0.60),
+      Offset.fromDirection(rotation, radius * 0.92),
+      Paint()
+        ..color = const Color(0xFFF7E2A4)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 11,
+    );
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) => true;
+  bool shouldRepaint(CompassCustomPainter oldDelegate) =>
+      oldDelegate.angle != angle || oldDelegate.dark != dark;
 }

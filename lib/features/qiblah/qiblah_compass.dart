@@ -1,12 +1,9 @@
-import 'dart:math' show pi;
 import 'package:flutter/material.dart';
 import 'dart:async';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:flutter_compass_v2/flutter_compass_v2.dart';
-import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
-import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
-import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -298,18 +295,13 @@ class _QiblahCompassState extends State<QiblahCompass>
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          // The Compass
-                          Transform.rotate(
-                            angle: (animation?.value ?? 0) * (pi / 180),
-                            child: SvgPicture.asset(
-                              'assets/svgs/compass_dial.svg',
-                            ),
-                          ),
-
                           CustomPaint(
                             size: MediaQuery.of(context).size * 0.8,
                             painter: CompassCustomPainter(
                               angle: animation?.value ?? 0,
+                              dark:
+                                  Theme.of(context).brightness ==
+                                  Brightness.dark,
                             ),
                             child: SizedBox(
                               width: 300.w,
@@ -329,12 +321,14 @@ class _QiblahCompassState extends State<QiblahCompass>
                             top: -40.h,
                             child: Icon(
                               Icons.expand_less_rounded,
-                              color: isAligned ? Colors.red : Colors.grey,
+                              color: isAligned
+                                  ? const Color(0xFFF7E2A4)
+                                  : MetallicGold.border,
                               size: 50.sp,
                               shadows: isAligned
                                   ? [
                                       const BoxShadow(
-                                        color: Colors.red,
+                                        color: MetallicGold.glow,
                                         blurRadius: 20,
                                         spreadRadius: 5,
                                       ),
@@ -366,6 +360,7 @@ extension _AccuracyBadge on _QiblahCompassState {
   /// null / -1 = unavailable.
   Widget _buildAccuracyBadge() {
     final acc = _accuracy;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     final Color color;
     final String label;
@@ -373,17 +368,17 @@ extension _AccuracyBadge on _QiblahCompassState {
     final bool needsCalibration;
 
     if (acc == null) {
-      color = Colors.grey;
+      color = MetallicGold.border;
       label = 'دقة البوصلة: غير متاحة';
       icon = Icons.help_outline;
       needsCalibration = false;
     } else if (acc <= 15) {
-      color = const Color(0xFF4CAF50); // green
+      color = const Color(0xFFE9CE85); // metallic gold: strong
       label = 'دقة البوصلة: قوية';
       icon = Icons.gps_fixed;
       needsCalibration = false;
     } else if (acc <= 30) {
-      color = const Color(0xFFFFA726); // orange
+      color = const Color(0xFFC9A84C); // deeper gold: medium
       label = 'دقة البوصلة: معتدلة';
       icon = Icons.gps_not_fixed;
       needsCalibration = true;
@@ -421,7 +416,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 12.sp,
-                    color: color,
+                    color: dark ? color : const Color(0xFF7A5514),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -455,7 +450,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11.sp,
-                        color: color,
+                        color: dark ? color : const Color(0xFF7A5514),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -491,6 +486,7 @@ class _PermissionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -499,66 +495,64 @@ class _PermissionPanel extends StatelessWidget {
         child: Center(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 64, color: AppColors.green),
-                SizedBox(height: 16.h),
-                Text(
-                  title,
-                  style: AppStyles.style22u.copyWith(
-                    color: context.primaryColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 8.h),
-                Text(
-                  message,
-                  style: AppStyles.style16.copyWith(
-                    color: context.primaryColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 20.h),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.green,
+            child: GoldCard(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 64,
+                      color: dark
+                          ? MetallicGold.brightGold
+                          : const Color(0xFF8A6414),
                     ),
-                    onPressed: onPrimaryPressed,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: context.isTablet ? 8 : 0,
+                    SizedBox(height: 16.h),
+                    Text(
+                      title,
+                      style: AppStyles.style22u.copyWith(
+                        color: dark
+                            ? MetallicGold.cream
+                            : const Color(0xFF201500),
                       ),
-                      child: Text(
-                        primaryLabel,
-                        style: AppStyles.style16.copyWith(color: Colors.white),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      message,
+                      style: AppStyles.style16.copyWith(
+                        color: dark
+                            ? const Color(0xFFF2D69D)
+                            : const Color(0xFF5C4300),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 20.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: MetallicButton(
+                        onPressed: onPrimaryPressed,
+                        child: Text(primaryLabel, style: AppStyles.style16),
                       ),
                     ),
-                  ),
-                ),
-                if (secondaryLabel != null && onSecondaryPressed != null) ...[
-                  SizedBox(height: 10.h),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: onSecondaryPressed,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: context.isTablet ? 8 : 0,
-                        ),
-                        child: Text(
-                          secondaryLabel!,
-                          style: AppStyles.style16.copyWith(
-                            color: context.primaryColor,
+                    if (secondaryLabel != null &&
+                        onSecondaryPressed != null) ...[
+                      SizedBox(height: 10.h),
+                      SizedBox(
+                        width: double.infinity,
+                        child: MetallicOutlinedButton(
+                          onPressed: onSecondaryPressed,
+                          child: Text(
+                            secondaryLabel!,
+                            style: AppStyles.style16,
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
-              ],
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
