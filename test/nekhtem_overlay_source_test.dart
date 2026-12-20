@@ -25,14 +25,14 @@ void main() {
       expect(overlaySource, isNot(contains('نختم')));
     });
 
-    test('screenshot layout: medallion, top icons, bottom arrows', () {
+    test('layout: clean logo, top icons, bottom arrows', () {
       // Ornate frame + lattice + medallion drawn as vector paths.
-      expect(overlaySource, contains('OrnateFrameView'));
+      expect(overlaySource, contains('OrnateCardLayout'));
       expect(overlaySource, contains('Lattice band'));
       expect(overlaySource, contains('logoView'));
-      // Medallion interior transparent: ring only, no disc fill.
-      expect(overlaySource, contains('Medallion interior is TRANSPARENT'));
-      expect(overlaySource, isNot(contains('medallionFill')));
+      // Logo clean: no circles/flourishes/pendant (2026-12-20).
+      expect(overlaySource, contains('no circles, no flourishes, no pendant'));
+      expect(overlaySource, isNot(contains('Side flourishes')));
       // Top row physical positions: check far left, clock next,
       // help and play on the right.
       expect(overlaySource, contains('Gravity.LEFT or Gravity.CENTER_VERTICAL'));
@@ -60,7 +60,7 @@ void main() {
       expect(overlaySource, contains('helpBtn.setOnClickListener'));
       expect(
         overlaySource,
-        contains('tafsirSection.visibility = if (show) View.VISIBLE else View.GONE'),
+        contains('tafsirScroll.visibility = if (show) View.VISIBLE else View.GONE'),
       );
       // No show-tafsir pref gate anymore: Dart always prepares it.
       expect(overlaySource, isNot(contains('KEY_SHOW_TAFSIR')));

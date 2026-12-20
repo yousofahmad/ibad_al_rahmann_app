@@ -18,7 +18,7 @@ void main() {
       pubspec = File('pubspec.yaml').readAsStringSync();
     });
 
-    test('(a) medallion uses calligraphy-only hollow artwork, smaller ring',
+    test('(a) logo clean centred, no circles/flourishes/pendant',
         () {
       // Not the full logo (it carries its own ring -> double ring,
       // tiny calligraphy).
@@ -29,14 +29,16 @@ void main() {
       );
       expect(artwork.existsSync(), isTrue);
       expect(artwork.lengthSync(), greaterThan(0));
-      // Smaller medallion: radius 38dp, centre 40dp.
-      expect(overlaySource, contains('val cy = 40f * d'));
-      expect(overlaySource, contains('val r = 38f * d'));
-      // Calligraphy sized to fill the ring and centred on it.
-      expect(overlaySource, contains('dpToPx(dm, 62), dpToPx(dm, 26)'));
-      expect(overlaySource, contains('topMargin = dpToPx(dm, 27)'));
-      // Hollow medallion interior stays transparent.
-      expect(overlaySource, contains('Medallion interior is TRANSPARENT'));
+      // Yousef 2026-12-20: no two circles, no flying flourishes,
+      // no ornament under the logo; empty lattice gap behind it.
+      expect(overlaySource, isNot(contains('Side flourishes')));
+      expect(overlaySource, isNot(contains('Pendant diamond')));
+      expect(overlaySource, contains('no circles, no flourishes, no pendant'));
+      expect(overlaySource, contains('logoGapHalf'));
+      // Logo 88x36 centred on the frame top edge (26dp).
+      expect(overlaySource, contains('dpToPx(dm, 88), dpToPx(dm, 36)'));
+      expect(overlaySource, contains('topMargin = dpToPx(dm, 8)'));
+      expect(overlaySource, contains('val frameTop = 26f * d'));
     });
 
     test('(b) card draws its own frame; tafsir panel above bottom row', () {
@@ -82,7 +84,7 @@ void main() {
       // Applied to the ayah view and to its height measurement.
       expect(overlaySource, contains('typeface = ayahFont'));
       expect(overlaySource, contains('dm, ayahFont,'));
-      expect(overlaySource, contains('setLineSpacing(0f, 1.6f)'));
+      expect(overlaySource, contains('setLineSpacing(0f, 1.45f)'));
       // Failure falls back to the system font, never crashes.
       expect(overlaySource, contains('ayahTypefaceLoadFailed'));
       expect(overlaySource, contains('return Typeface.DEFAULT'));
