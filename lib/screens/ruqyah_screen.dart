@@ -4,6 +4,7 @@ import 'package:flutter/services.dart'; // ضروري عشان النسخ Clipbo
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 
@@ -37,7 +38,6 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
 
     return Scaffold(
@@ -105,24 +105,10 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                     item['content'] ??
                     '';
 
-                return Container(
+                return GoldCard(
                   margin: EdgeInsets.only(bottom: 15.h),
                   padding: EdgeInsets.all(20.w),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(20.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10.r,
-                        offset: Offset(0, 5.h),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                      width: 1.5.w,
-                    ),
-                  ),
+                  borderRadius: BorderRadius.circular(20.r),
                   child: Column(
                     children: [
                       Text(
@@ -141,43 +127,45 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
 
                       SizedBox(height: 15.h),
                       Divider(
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+                        color:
+                            (Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFFE9CE85)
+                                    : const Color(0xFF7A5514))
+                                .withValues(alpha: 0.3),
                       ),
 
                       // زر النسخ الجديد
-                      InkWell(
+                      GoldCard(
                         onTap: () => _copyToClipboard(text),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 20.w,
+                          vertical: 8.h,
+                        ),
                         borderRadius: BorderRadius.circular(20.r),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 20.w,
-                            vertical: 8.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFE9CE85,
-                            ).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                "نسخ",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.expoArabic,
-                                  color: Color(0xFFE9CE85),
-                                  fontWeight: FontWeight.bold,
-                                ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              "نسخ",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                color: isDark
+                                    ? const Color(0xFFE9CE85)
+                                    : const Color(0xFF7A5514),
+                                fontWeight: FontWeight.bold,
                               ),
-                              SizedBox(width: 8.w),
-                              Icon(
-                                Icons.copy,
-                                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                size: 18.w,
-                              ),
-                            ],
-                          ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Icon(
+                              Icons.copy,
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514)),
+                              size: 18.w,
+                            ),
+                          ],
                         ),
                       ),
                     ],

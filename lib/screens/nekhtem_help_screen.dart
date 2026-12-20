@@ -75,12 +75,9 @@ class NekhtemHelpScreen extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.all(16.w),
         children: [
-          Container(
+          GoldCard(
             padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              gradient: AppColors.goldGradient,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
+            borderRadius: BorderRadius.circular(20.r),
             child: Text(
               'كل مرة تفتح فيها هاتفك تظهر لك آية من حيث توقفت، فتختم القرآن آيةً آية — اضغط ✓ عندما تنتهي من قراءتها فتُسجَّل فورًا وتنتقل للآية التالية.',
               textAlign: TextAlign.center,
@@ -88,7 +85,9 @@ class NekhtemHelpScreen extends StatelessWidget {
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
                 height: 1.7,
               ),
             ),
@@ -99,6 +98,8 @@ class NekhtemHelpScreen extends StatelessWidget {
               margin: EdgeInsets.only(bottom: 10.h),
               borderRadius: BorderRadius.circular(16.r),
               child: ExpansionTile(
+                backgroundColor: Colors.transparent,
+                collapsedBackgroundColor: Colors.transparent,
                 title: Text(
                   faq.question,
                   style: TextStyle(

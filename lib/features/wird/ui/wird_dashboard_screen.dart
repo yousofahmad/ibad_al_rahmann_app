@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
@@ -88,7 +89,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('إلغاء', style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)))),
+              child: Text(
+                'إلغاء',
+                style: TextStyle(
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
+                ),
+              ),
             ),
             MetallicButton(
               onPressed: () {
@@ -173,7 +181,12 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             style: TextStyle(color: isDark ? Colors.white : Colors.black),
             decoration: InputDecoration(
               suffixText: 'دقيقة',
-              suffixStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 12),
+              suffixStyle: TextStyle(
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+                fontSize: 12,
+              ),
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -413,7 +426,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                           _showDeleteDialog(context, state.khatmas.first.id),
                       backgroundColor: MetallicGold.warmBlack,
                       foregroundColor: MetallicGold.brightGold,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: MetallicGold.border, width: 1.5)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: const BorderSide(
+                          color: MetallicGold.border,
+                          width: 1.5,
+                        ),
+                      ),
                       icon: const FaIcon(
                         FontAwesomeIcons.trashCan,
                         color: Colors.white,
@@ -487,67 +506,56 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   Widget _buildNekhtemCard(BuildContext context, bool isDark) {
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-      child: Material(
-        color: isDark ? Colors.black : Colors.white,
+      child: GoldCard(
         borderRadius: BorderRadius.circular(16.r),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NekhtemScreen()),
-            );
-          },
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.6),
-                width: 1.2,
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const NekhtemScreen()),
+          );
+        },
+        child: Row(
+          children: [
+            const FaIcon(
+              FontAwesomeIcons.bookOpenReader,
+              color: Color(0xFFE9CE85),
+              size: 26,
+            ),
+            SizedBox(width: 14.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'آية عند فتح الهاتف',
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16.sp,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'آية من وردك تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 12.sp,
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              children: [
-                const FaIcon(
-                  FontAwesomeIcons.bookOpenReader,
-                  color: Color(0xFFE9CE85),
-                  size: 26,
-                ),
-                SizedBox(width: 14.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'آية عند فتح الهاتف',
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16.sp,
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        'آية من وردك تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
-                        style: TextStyle(
-                          fontFamily: AppConsts.cairo,
-                          fontSize: 12.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios,
-                  color: Color(0xFFE9CE85),
-                  size: 16,
-                ),
-              ],
+            const Icon(
+              Icons.arrow_forward_ios,
+              color: Color(0xFFE9CE85),
+              size: 16,
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -663,25 +671,11 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
         final bool isLate = delayedWirds > 0;
         final bool isAhead = delayedWirds < 0;
 
-        final cardColor = isLate
-            ? (isDark
-                  ? Colors.red.withValues(alpha: 0.1)
-                  : Colors.red.withValues(alpha: 0.05))
-            : isAhead
-            ? (isDark
-                  ? Colors.green.withValues(alpha: 0.1)
-                  : Colors.green.withValues(alpha: 0.05))
-            : (isDark ? const Color(0xFF000000) : Colors.white);
-
-        final borderColor = isLate
-            ? Colors.red.withValues(alpha: 0.5)
-            : isAhead
-            ? Colors.green.withValues(alpha: 0.5)
-            : const Color(0xFFE9CE85).withValues(alpha: 0.5);
-
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: InkWell(
+          child: GoldCard(
+            emphasized: isLate,
+            borderRadius: BorderRadius.circular(15),
             onTap: () {
               Navigator.push(
                 context,
@@ -690,165 +684,153 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 ),
               );
             },
-            borderRadius: BorderRadius.circular(15),
-            child: Container(
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(
-                  color: borderColor,
-                  width: isLate ? 1.8 : 1.0,
-                ),
-                boxShadow: isDark || isLate
-                    ? []
-                    : [
-                        const BoxShadow(
-                          color: Colors.black12,
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: Stack(
-                  children: [
-                    // Background Fill Progress
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FractionallySizedBox(
-                          widthFactor: progress.clamp(0.0, 1.0),
-                          child: Container(
-                            color:
-                                (isLate
-                                        ? Colors.redAccent
-                                        : isAhead
-                                        ? Colors.green
-                                        : const Color(0xFFE9CE85))
-                                    .withValues(alpha: isDark ? 0.15 : 0.1),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  khatma.name.isNotEmpty
-                                      ? khatma.name
-                                      : "الختمة ${index + 1}",
-                                  style: const TextStyle(
-                                    color: Color(0xFFE9CE85),
-                                    fontSize: 18,
-                                    fontFamily: AppConsts.expoArabic,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              if (isLate)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    "متأخر بمقدار $delayedWirds ورد",
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: AppConsts.cairo,
-                                    ),
-                                  ),
-                                )
-                              else if (isAhead)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.shade600,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    "سابق بمقدار ${-delayedWirds} ورد",
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: AppConsts.cairo,
-                                    ),
-                                  ),
-                                )
-                              else
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFE9CE85,
-                                    ).withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    "منتظم (عادي)",
-                                    style: TextStyle(
-                                      color: Color(0xFFE9CE85),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: AppConsts.cairo,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                "عدد الأوراد المقروءة: ${khatma.currentWirdIndex} من أصل ${khatma.wirds.length}",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                                ),
-                              ),
-                              Text(
-                                "${(progress * 100).toInt()}%",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.cairo,
-                                  fontWeight: FontWeight.bold,
-                                  color: isLate
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Stack(
+                children: [
+                  // Background Fill Progress
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FractionallySizedBox(
+                        widthFactor: progress.clamp(0.0, 1.0),
+                        child: Container(
+                          color:
+                              (isLate
                                       ? Colors.redAccent
                                       : isAhead
                                       ? Colors.green
-                                      : const Color(0xFFE9CE85),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                                      : const Color(0xFFE9CE85))
+                                  .withValues(alpha: isDark ? 0.15 : 0.1),
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                khatma.name.isNotEmpty
+                                    ? khatma.name
+                                    : "الختمة ${index + 1}",
+                                style: const TextStyle(
+                                  color: Color(0xFFE9CE85),
+                                  fontSize: 18,
+                                  fontFamily: AppConsts.expoArabic,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            if (isLate)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  "متأخر بمقدار $delayedWirds ورد",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: AppConsts.cairo,
+                                  ),
+                                ),
+                              )
+                            else if (isAhead)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade600,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  "سابق بمقدار ${-delayedWirds} ورد",
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: AppConsts.cairo,
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFE9CE85,
+                                  ).withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFE9CE85)
+                                        : const Color(0xFF7A5514)),
+                                  ),
+                                ),
+                                child: const Text(
+                                  "منتظم (عادي)",
+                                  style: TextStyle(
+                                    color: Color(0xFFE9CE85),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: AppConsts.cairo,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "عدد الأوراد المقروءة: ${khatma.currentWirdIndex} من أصل ${khatma.wirds.length}",
+                              style: TextStyle(
+                                fontSize: 14,
+                                color:
+                                    (Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFB8A888)
+                                    : const Color(0xFF6B5B3E)),
+                              ),
+                            ),
+                            Text(
+                              "${(progress * 100).toInt()}%",
+                              style: TextStyle(
+                                fontFamily: AppConsts.cairo,
+                                fontWeight: FontWeight.bold,
+                                color: isLate
+                                    ? Colors.redAccent
+                                    : isAhead
+                                    ? Colors.green
+                                    : const Color(0xFFE9CE85),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -879,7 +861,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             child: const Text("إلغاء"),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: MetallicGold.warmBlack, foregroundColor: MetallicGold.brightGold),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MetallicGold.warmBlack,
+              foregroundColor: MetallicGold.brightGold,
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<KhatmaCubit>().deleteKhatma(khatmaId);

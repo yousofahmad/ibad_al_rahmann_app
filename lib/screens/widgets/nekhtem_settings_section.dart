@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/quran.dart' as quran;
 
 import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/tafsir_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
@@ -360,20 +361,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
   }
 
   Widget _goldCard({required Widget child}) {
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.primaryGold.withValues(alpha: 0.5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(20),
-            blurRadius: 10.r,
-            offset: Offset(0, 4.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: child,
     );
   }
@@ -385,6 +375,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         children: [
           _sectionTitle('آية عند فتح الهاتف', Icons.lock_open_rounded),
           SwitchListTile(
+            tileColor: Colors.transparent,
             title: const Text('إظهار آية عند فتح الهاتف'),
             subtitle: const Text(
               'مستطيل في منتصف الشاشة فيه آية من وردك — لا يوقظ الشاشة '
@@ -400,6 +391,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           ),
           const OverlayPermissionTile(),
           SwitchListTile(
+            tileColor: Colors.transparent,
             title: const Text('نافذة زمنية'),
             subtitle: Text(
               _windowEnabled
@@ -461,39 +453,66 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           Text(
             'الآية اللي هتظهر لك عند فتح الهاتف: سورة '
             '${quran.getSurahNameArabic(_surah)} — الآية $_ayah',
-            style: TextStyle(fontSize: 13.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
           ),
           SizedBox(height: 10.h),
-          DropdownButtonFormField<int>(
-            initialValue: _surah,
-            decoration: const InputDecoration(labelText: 'السورة'),
-            items: List.generate(114, (i) => i + 1)
-                .map(
-                  (n) => DropdownMenuItem(
-                    value: n,
-                    child: Text(
-                      '${quran.getSurahNameArabic(n)} ($n)',
-                      textDirection: TextDirection.rtl,
+          GoldCard(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+            borderRadius: BorderRadius.circular(12.r),
+            child: DropdownButtonFormField<int>(
+              initialValue: _surah,
+              decoration: const InputDecoration(
+                labelText: 'السورة',
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+              items: List.generate(114, (i) => i + 1)
+                  .map(
+                    (n) => DropdownMenuItem(
+                      value: n,
+                      child: Text(
+                        '${quran.getSurahNameArabic(n)} ($n)',
+                        textDirection: TextDirection.rtl,
+                      ),
                     ),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value == null) return;
-              _changePosition(value, 1);
-            },
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                _changePosition(value, 1);
+              },
+            ),
           ),
           SizedBox(height: 10.h),
-          DropdownButtonFormField<int>(
-            initialValue: _ayah,
-            decoration: const InputDecoration(labelText: 'الآية'),
-            items: List.generate(ayahCount, (i) => i + 1)
-                .map((n) => DropdownMenuItem(value: n, child: Text('الآية $n')))
-                .toList(),
-            onChanged: (value) {
-              if (value == null) return;
-              _changePosition(_surah, value);
-            },
+          GoldCard(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+            borderRadius: BorderRadius.circular(12.r),
+            child: DropdownButtonFormField<int>(
+              initialValue: _ayah,
+              decoration: const InputDecoration(
+                labelText: 'الآية',
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+              ),
+              items: List.generate(ayahCount, (i) => i + 1)
+                  .map(
+                    (n) => DropdownMenuItem(value: n, child: Text('الآية $n')),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                _changePosition(_surah, value);
+              },
+            ),
           ),
         ],
       ),
@@ -507,13 +526,16 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionTitle('القارئ والتحميل', Icons.record_voice_over_rounded),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              gradient: AppColors.goldGradient,
-              borderRadius: BorderRadius.circular(16.r),
+          GoldCard(
+            borderRadius: BorderRadius.circular(16.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                gradient: AppColors.goldGradient,
+                borderRadius: BorderRadius.circular(16.r),
+              ),
+              child: ReciterDropdown(cubit: _cubit),
             ),
-            child: ReciterDropdown(cubit: _cubit),
           ),
           SizedBox(height: 10.h),
           AnimatedBuilder(
@@ -604,7 +626,12 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           Text(
             '$_downloadedSurahs/114 سورة منزّلة لهذا القارئ',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
           ),
         ],
       ),
@@ -661,7 +688,13 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                       ),
                       Text(
                         'تُحسب الحروف العربية فقط (أ ب ت … ي)، من غير تشكيل أو مسافات.',
-                        style: TextStyle(fontSize: 12.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
+                        ),
                       ),
                     ],
                   ),
@@ -748,6 +781,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         children: [
           _sectionTitle('التفسير والتشغيل', Icons.settings_rounded),
           ListTile(
+            tileColor: Colors.transparent,
             leading: const Icon(Icons.help_outline_rounded),
             title: const Text('التفسير في النافذة'),
             subtitle: Text(
@@ -794,12 +828,22 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           Text(
             'الافتراضي: التشغيل مرة واحدة ويقف. التكرار أو الانتقال '
             'للتالية لا يحدثان إلا لو اخترتهما بنفسك هنا.',
-            style: TextStyle(fontSize: 12, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontSize: 12,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
           ),
           SizedBox(height: 8.h),
           Text(
             'الرواية: حفص عن عاصم (المصحف الحالي). روايات أخرى تعني مصحفاً آخر كاملاً — ليست إعداداً بسيطاً.',
-            style: TextStyle(fontSize: 12, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontSize: 12,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
           ),
         ],
       ),

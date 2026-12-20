@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import '../services/notification_service.dart';
 import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -178,9 +179,6 @@ class _TasbeehScreenState extends State<TasbeehScreen>
 
     // تعريف الألوان بناءً على الثيم
     final Color mainTextColor = isDark ? Colors.white : Colors.black87;
-    final Color containerColor = isDark
-        ? const Color(0xFF000000).withValues(alpha: 0.85)
-        : Colors.white.withValues(alpha: 0.9);
     const Color borderColor = Color(0xFFE9CE85);
     final Color scaffoldBgColor = isDark
         ? Colors.black
@@ -235,14 +233,8 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               // خانة إضافة ذكر
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 30.w),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: containerColor,
-                    borderRadius: BorderRadius.circular(15.r),
-                    border: Border.all(
-                      color: borderColor.withValues(alpha: 0.5),
-                    ),
-                  ),
+                child: GoldCard(
+                  borderRadius: BorderRadius.circular(15.r),
                   child: TextField(
                     controller: _zekrController,
                     style: TextStyle(
@@ -258,7 +250,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         color: mainTextColor.withValues(alpha: 0.5),
                         fontSize: 14.sp,
                       ),
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 10.w,
                         vertical: 10.h,
@@ -271,21 +266,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               const Spacer(),
 
               // حاوية العداد
-              Container(
+              GoldCard(
                 padding: EdgeInsets.symmetric(vertical: 30.h, horizontal: 20.w),
                 margin: EdgeInsets.symmetric(horizontal: 30.w),
-                decoration: BoxDecoration(
-                  color: containerColor,
-                  borderRadius: BorderRadius.circular(25.r),
-                  border: Border.all(color: borderColor, width: 1.5.w),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 10.r,
-                      offset: Offset(0, 4.h),
-                    ),
-                  ],
-                ),
+                borderRadius: BorderRadius.circular(25.r),
                 child: Column(
                   children: [
                     Stack(
@@ -392,23 +376,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               const Spacer(),
 
               // أدوات التحكم السفلية
-              Container(
+              GoldCard(
                 padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF000000).withValues(alpha: 0.95)
-                      : Colors.white.withValues(alpha: 0.95),
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(30.r),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 10.r,
-                      offset: Offset(0, -2.h),
-                    ),
-                  ],
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(30.r)),
                 child: Column(
                   children: [
                     Row(

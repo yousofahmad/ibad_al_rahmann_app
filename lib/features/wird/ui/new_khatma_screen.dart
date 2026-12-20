@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -318,7 +319,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
     final textColor = isDark ? Colors.white : Colors.black87;
-    final goldColor = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final goldColor = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
 
     // Auto-disable prayer distribution if not enough pages
     if (_isPerPrayer && !_canDistributeOverPrayers) {
@@ -370,7 +373,12 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 ),
                 decoration: InputDecoration(
                   hintText: "مثلاً: ختمة رمضان، الختمة الثالثة",
-                  hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 13),
+                  hintStyle: TextStyle(
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFB8A888)
+                        : const Color(0xFF6B5B3E)),
+                    fontSize: 13,
+                  ),
                   enabledBorder: UnderlineInputBorder(
                     borderSide: BorderSide(color: goldColor),
                   ),
@@ -382,12 +390,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
             ),
             const SizedBox(height: 20),
             // ═══ Mode Selection ═══
-            Container(
-              decoration: BoxDecoration(
-                color: MetallicGold.warmBlack,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: MetallicGold.brightGold, width: 1.2),
-              ),
+            GoldCard(
+              borderRadius: BorderRadius.circular(15),
               child: Row(
                 children: [
                   Expanded(
@@ -410,7 +414,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             style: TextStyle(
                               color: !_isByAmount
                                   ? MetallicGold.onGold
-                                  : MetallicGold.cream,
+                                  : (isDark
+                                        ? MetallicGold.cream
+                                        : const Color(0xFF7A5514)),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -439,7 +445,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             style: TextStyle(
                               color: _isByAmount
                                   ? MetallicGold.onGold
-                                  : MetallicGold.cream,
+                                  : (isDark
+                                        ? MetallicGold.cream
+                                        : const Color(0xFF7A5514)),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -553,12 +561,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               child: Column(
                 children: [
                   // Toggle: start by juz or page
-                  Container(
+                  GoldCard(
                     margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: goldColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    borderRadius: BorderRadius.circular(12),
                     child: Row(
                       children: [
                         Expanded(
@@ -724,12 +729,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Toggle: Today vs Past / Custom Date
-                  Container(
+                  GoldCard(
                     margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: goldColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    borderRadius: BorderRadius.circular(12),
                     child: Row(
                       children: [
                         Expanded(
@@ -799,86 +801,71 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   ),
 
                   if (_isCustomStartDate) ...[
-                    InkWell(
+                    GoldCard(
                       onTap: _pickStartDate,
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: goldColor.withValues(alpha: 0.06),
-                          border: Border.all(
-                            color: goldColor.withValues(alpha: 0.4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_month,
+                            color: goldColor,
+                            size: 22,
                           ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_month,
-                              color: goldColor,
-                              size: 22,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  DateFormat(
+                                    'EEEE، d MMMM yyyy',
+                                    'ar',
+                                  ).format(_startDate),
+                                  style: TextStyle(
+                                    color: textColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: AppConsts.cairo,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                if (_passedDaysSinceStart > 0)
                                   Text(
-                                    DateFormat(
-                                      'EEEE، d MMMM yyyy',
-                                      'ar',
-                                    ).format(_startDate),
+                                    "بدأت منذ $_passedDaysSinceStart يوم",
                                     style: TextStyle(
-                                      color: textColor,
-                                      fontWeight: FontWeight.bold,
+                                      color: goldColor.withValues(alpha: 0.8),
+                                      fontSize: 12,
                                       fontFamily: AppConsts.cairo,
-                                      fontSize: 14,
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    "تاريخ اليوم أو تاريخ قادم",
+                                    style: TextStyle(
+                                      color:
+                                          (Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? const Color(0xFFB8A888)
+                                          : const Color(0xFF6B5B3E)),
+                                      fontSize: 12,
+                                      fontFamily: AppConsts.cairo,
                                     ),
                                   ),
-                                  if (_passedDaysSinceStart > 0)
-                                    Text(
-                                      "بدأت منذ $_passedDaysSinceStart يوم",
-                                      style: TextStyle(
-                                        color: goldColor.withValues(alpha: 0.8),
-                                        fontSize: 12,
-                                        fontFamily: AppConsts.cairo,
-                                      ),
-                                    )
-                                  else
-                                    Text(
-                                      "تاريخ اليوم أو تاريخ قادم",
-                                      style: TextStyle(
-                                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                                        fontSize: 12,
-                                        fontFamily: AppConsts.cairo,
-                                      ),
-                                    ),
-                                ],
-                              ),
+                              ],
                             ),
-                            Icon(
-                              Icons.edit_calendar,
-                              color: goldColor,
-                              size: 18,
-                            ),
-                          ],
-                        ),
+                          ),
+                          Icon(Icons.edit_calendar, color: goldColor, size: 18),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),
                     // ── اختيار عدد الأوراد المنجزة ──
-                    Container(
+                    GoldCard(
+                      borderRadius: BorderRadius.circular(12),
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.black : const Color(0xFFFAF6EE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: goldColor.withValues(alpha: 0.25),
-                        ),
-                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1050,11 +1037,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           left: 16,
                           bottom: 8,
                         ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: goldColor.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                        child: GoldCard(
+                          borderRadius: BorderRadius.circular(12),
                           child: Row(
                             children: [
                               Expanded(
@@ -1136,45 +1120,37 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                     if (_reminderType == 'daily')
                       Padding(
                         padding: const EdgeInsets.only(right: 32, bottom: 8),
-                        child: InkWell(
+                        child: GoldCard(
                           onTap: _pickDailyTime,
                           borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: goldColor.withValues(alpha: 0.3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.access_time,
+                                color: goldColor,
+                                size: 20,
                               ),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.access_time,
+                              const SizedBox(width: 8),
+                              Text(
+                                "الساعة ${_dailyTime.hour.toString().padLeft(2, '0')}:${_dailyTime.minute.toString().padLeft(2, '0')}",
+                                style: TextStyle(
                                   color: goldColor,
-                                  size: 20,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  "الساعة ${_dailyTime.hour.toString().padLeft(2, '0')}:${_dailyTime.minute.toString().padLeft(2, '0')}",
-                                  style: TextStyle(
-                                    color: goldColor,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.edit,
-                                  color: goldColor.withValues(alpha: 0.5),
-                                  size: 16,
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 8),
+                              Icon(
+                                Icons.edit,
+                                color: goldColor.withValues(alpha: 0.5),
+                                size: 16,
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -1315,13 +1291,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
             const SizedBox(height: 20),
 
             // ═══ Summary ═══
-            Container(
+            GoldCard(
+              borderRadius: BorderRadius.circular(15),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: goldColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: goldColor.withValues(alpha: 0.3)),
-              ),
               child: Column(
                 children: [
                   Row(
@@ -1451,7 +1423,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
           padding: const EdgeInsets.all(4),
           onPressed: value > min ? () => onChanged(value - 1) : null,
         ),
-        GestureDetector(
+        GoldCard(
           onTap: () => _showNumberInputDialog(
             currentValue: value,
             min: min,
@@ -1459,31 +1431,26 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
             goldColor: goldColor,
             onChanged: onChanged,
           ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              border: Border.all(color: goldColor.withValues(alpha: 0.3)),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  suffix,
-                  style: TextStyle(
-                    color: goldColor,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+          borderRadius: BorderRadius.circular(12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                suffix,
+                style: TextStyle(
+                  color: goldColor,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.edit,
-                  color: goldColor.withValues(alpha: 0.5),
-                  size: 14,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.edit,
+                color: goldColor.withValues(alpha: 0.5),
+                size: 14,
+              ),
+            ],
           ),
         ),
         IconButton(
@@ -1559,7 +1526,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               child: Text(
                 "إلغاء",
                 style: TextStyle(
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
                   fontFamily: AppConsts.cairo,
                 ),
               ),
@@ -1599,21 +1568,12 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     required FaIconData icon,
     required Widget child,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final goldColor = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
-    return Container(
+    final goldColor = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         children: [
           Row(

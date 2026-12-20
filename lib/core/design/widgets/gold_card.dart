@@ -117,6 +117,7 @@ class GoldCard extends StatelessWidget {
     this.onTap,
     this.borderRadius,
     this.margin,
+    this.padding,
     this.emphasized = false,
   });
 
@@ -124,6 +125,7 @@ class GoldCard extends StatelessWidget {
   final VoidCallback? onTap;
   final BorderRadius? borderRadius;
   final EdgeInsetsGeometry? margin;
+  final EdgeInsetsGeometry? padding;
 
   /// Selected state: thicker luxurious frame + stronger inner glow,
   /// obviously distinct from unselected cards (Yousef distinction rule).
@@ -208,7 +210,10 @@ class GoldCard extends StatelessWidget {
               ),
             ),
           ),
-          child,
+          if (padding == null)
+            child
+          else
+            Padding(padding: padding!, child: child),
         ],
       ),
     );
@@ -233,7 +238,11 @@ class GoldCard extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.10),
+                  color:
+                      (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514))
+                          .withValues(alpha: 0.10),
                   blurRadius: 10,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),

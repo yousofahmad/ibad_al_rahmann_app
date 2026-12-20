@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:intl/intl.dart';
@@ -143,25 +144,11 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
         ? Colors.white.withValues(alpha: 0.03)
         : Colors.grey.withValues(alpha: 0.05);
 
-    return Container(
+    final textGold = isDark ? activeColor : const Color(0xFF7A5514);
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: isNext
-              ? activeColor.withValues(alpha: 0.6)
-              : Colors.grey.withValues(alpha: 0.2),
-          width: isNext ? 2.0.w : 1.0.w,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 12.r,
-            offset: Offset(0, 6.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
+      emphasized: isNext,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20.r),
         child: Stack(
@@ -203,7 +190,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                           event.title,
                           style: TextStyle(
                             fontFamily: AppConsts.expoArabic,
-                            color: isNext ? activeColor : textColor,
+                            color: isNext ? textGold : textColor,
                             fontSize: 18.sp,
                             fontWeight: FontWeight.bold,
                           ),
@@ -214,7 +201,11 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                             Icon(
                               Icons.calendar_today_outlined,
                               size: 14.sp,
-                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFB8A888)
+                                  : const Color(0xFF6B5B3E)),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -236,7 +227,11 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                             Icon(
                               Icons.history_toggle_off_outlined,
                               size: 14.sp,
-                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFB8A888)
+                                  : const Color(0xFF6B5B3E)),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -281,7 +276,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               : "باقي ${event.daysLeft} يوم",
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
-                            color: isNext ? const Color(0xFF0F1520) : activeColor,
+                            color: isNext ? const Color(0xFF0F1520) : textGold,
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
                           ),
@@ -292,7 +287,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                         "${(event.progress * 100).toInt()}%",
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
-                          color: activeColor,
+                          color: textGold,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w900,
                         ),

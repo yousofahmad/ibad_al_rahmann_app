@@ -76,6 +76,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
     return GoldCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
+        tileColor: Colors.transparent,
         leading: Icon(
           granted ? Icons.layers : Icons.layers_outlined,
           color: granted ? Colors.green : AppColors.primaryGold,
@@ -93,30 +94,30 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : granted
-                ? const Text(
-                    'مفعّل ✓',
-                    style: TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  )
-                : MetallicButton(
-                    onPressed: _requesting ? null : _onEnable,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGold,
-                      foregroundColor: MetallicGold.onGold,
-                    ),
-                    child: _requesting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: MetallicGold.onGold,
-                            ),
-                          )
-                        : const Text('تفعيل'),
-                  ),
+            ? const Text(
+                'مفعّل ✓',
+                style: TextStyle(
+                  color: Colors.green,
+                  fontWeight: FontWeight.bold,
+                ),
+              )
+            : MetallicButton(
+                onPressed: _requesting ? null : _onEnable,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryGold,
+                  foregroundColor: MetallicGold.onGold,
+                ),
+                child: _requesting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: MetallicGold.onGold,
+                        ),
+                      )
+                    : const Text('تفعيل'),
+              ),
       ),
     );
   }

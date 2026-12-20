@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -451,7 +452,9 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFE9CE85);
+    final primaryColor = isDark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
 
     return Scaffold(
       backgroundColor: isDark
@@ -460,7 +463,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
       appBar: AppBar(
         title: Text(
           widget.title ?? "اختيار المؤذن",
-          style: const TextStyle(
+          style: TextStyle(
             color: primaryColor,
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
@@ -469,7 +472,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
         backgroundColor: isDark
             ? const Color(0xFF000000)
             : const Color(0xFFF5F5F5),
-        iconTheme: const IconThemeData(color: primaryColor),
+        iconTheme: IconThemeData(color: primaryColor),
         centerTitle: true,
         elevation: 0,
       ),
@@ -478,27 +481,31 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
           // Search Bar
           Padding(
             padding: EdgeInsets.all(16.w),
-            child: TextField(
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black,
-                fontFamily: AppConsts.cairo,
-              ),
-              decoration: InputDecoration(
-                hintText: "بحث عن مؤذن...",
-                hintStyle: TextStyle(
-                  color: isDark ? Colors.grey : Colors.grey[600],
+            child: GoldCard(
+              borderRadius: BorderRadius.circular(12.r),
+              child: TextField(
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black,
                   fontFamily: AppConsts.cairo,
                 ),
-                prefixIcon: const Icon(Icons.search, color: primaryColor),
-                filled: true,
-                fillColor: isDark ? const Color(0xFF000000) : Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                  borderSide: BorderSide.none,
+                decoration: InputDecoration(
+                  hintText: "بحث عن مؤذن...",
+                  hintStyle: TextStyle(
+                    color: isDark ? Colors.grey : Colors.grey[600],
+                    fontFamily: AppConsts.cairo,
+                  ),
+                  prefixIcon: Icon(Icons.search, color: primaryColor),
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 14.h,
+                  ),
                 ),
-                contentPadding: EdgeInsets.symmetric(horizontal: 16.w),
+                onChanged: _filter,
               ),
-              onChanged: _filter,
             ),
           ),
 
@@ -537,35 +544,15 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                   ? null
                                   : _downloadProgress[id];
 
-                              return Container(
+                              return GoldCard(
                                 margin: EdgeInsets.symmetric(
                                   horizontal: 16.w,
                                   vertical: 4.h,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF000000)
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(8.r),
-                                  border: isSelected
-                                      ? Border.all(
-                                          color: primaryColor,
-                                          width: 1.w,
-                                        )
-                                      : null,
-                                  boxShadow: isDark
-                                      ? null
-                                      : [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.05,
-                                            ),
-                                            blurRadius: 2.r,
-                                            offset: Offset(0, 1.h),
-                                          ),
-                                        ],
-                                ),
+                                borderRadius: BorderRadius.circular(8.r),
+                                emphasized: isSelected,
                                 child: ListTile(
+                                  tileColor: Colors.transparent,
                                   onTap: () => _saveSelection(id),
                                   leading: GestureDetector(
                                     onTap: () => _playPreview(id),
@@ -577,11 +564,10 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                           ? SizedBox(
                                               width: 20.w,
                                               height: 20.h,
-                                              child:
-                                                  const CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                    color: primaryColor,
-                                                  ),
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: primaryColor,
+                                              ),
                                             )
                                           : Icon(
                                               isPlaying
@@ -632,7 +618,11 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                         IconButton(
                                           icon: Icon(
                                             Icons.cloud_download_outlined,
-                                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                                            color:
+                                                (Theme.of(context).brightness ==
+                                                    Brightness.dark
+                                                ? const Color(0xFFB8A888)
+                                                : const Color(0xFF6B5B3E)),
                                           ),
                                           onPressed: () => _downloadFile(id),
                                         ),
@@ -642,7 +632,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
 
                                       // ── Rule 4: Selection Check (only if file verified) ──
                                       if (isSelected && isDownloaded)
-                                        const Icon(
+                                        Icon(
                                           Icons.check_circle,
                                           color: primaryColor,
                                         )
@@ -682,7 +672,9 @@ class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFE9CE85);
+    final primaryColor = isDark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
     return Container(
       color: isDark
           ? const Color(0xFF000000)

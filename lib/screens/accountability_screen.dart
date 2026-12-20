@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -568,7 +569,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                   ),
                 ),
                 content: Column(
@@ -601,7 +604,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514)),
                         ),
                       ),
                     ),
@@ -684,7 +690,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               color: cardColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
               border: Border.all(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
+                color:
+                    (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFE9CE85)
+                            : const Color(0xFF7A5514))
+                        .withValues(alpha: 0.4),
               ),
             ),
             child: Column(
@@ -699,11 +709,18 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 18.sp,
                         fontWeight: FontWeight.bold,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFE9CE85)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.close, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                      icon: Icon(
+                        Icons.close,
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
+                      ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -721,7 +738,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           hintStyle: TextStyle(
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 13.sp,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFB8A888)
+                                : const Color(0xFF6B5B3E)),
                           ),
                           filled: true,
                           fillColor: isDark ? Colors.black54 : Colors.grey[100],
@@ -802,20 +822,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   child: ListView(
                     shrinkWrap: true,
                     children: dataMap.keys.map((item) {
-                      return Container(
+                      return GoldCard(
                         margin: EdgeInsets.symmetric(vertical: 4.h),
+                        borderRadius: BorderRadius.circular(10.r),
                         padding: EdgeInsets.symmetric(
                           horizontal: 12.w,
                           vertical: 6.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.black12 : Colors.grey[50],
-                          borderRadius: BorderRadius.circular(10.r),
-                          border: Border.all(
-                            color: const Color(
-                              0xFFE9CE85,
-                            ).withValues(alpha: 0.2),
-                          ),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1053,42 +1065,38 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             SizedBox(height: 10.h),
 
                             // مؤشر الحفظ التلقائي
-                            Container(
+                            SizedBox(
                               width: double.infinity,
-                              padding: EdgeInsets.symmetric(
-                                vertical: 14.h,
-                                horizontal: 16.w,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFE9CE85,
-                                ).withValues(alpha: 0.12),
+                              child: GoldCard(
                                 borderRadius: BorderRadius.circular(15.r),
-                                border: Border.all(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.35),
+                                padding: EdgeInsets.symmetric(
+                                  vertical: 14.h,
+                                  horizontal: 16.w,
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                    color: Color(0xFFE9CE85),
-                                    size: 22,
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Text(
-                                    "يتم حفظ إنجازك وسجل اليوم تلقائياً",
-                                    style: TextStyle(
-                                      fontFamily: AppConsts.expoArabic,
-                                      fontSize: 14.sp,
-                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                      fontWeight: FontWeight.bold,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.check_circle_outline_rounded,
+                                      color: Color(0xFFE9CE85),
+                                      size: 22,
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(width: 8.w),
+                                    Text(
+                                      "يتم حفظ إنجازك وسجل اليوم تلقائياً",
+                                      style: TextStyle(
+                                        fontFamily: AppConsts.expoArabic,
+                                        fontSize: 14.sp,
+                                        color:
+                                            (Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? const Color(0xFFE9CE85)
+                                            : const Color(0xFF7A5514)),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             SizedBox(height: 20.h),
@@ -1104,26 +1112,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   }
 
   Widget _buildDailyAchievementCard(bool isDark, Color textColor) {
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final progressInt = _todayTotalScore.round();
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
+      borderRadius: BorderRadius.circular(20.r),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 4.h),
-          ),
-        ],
-      ),
       child: Column(
         children: [
           Row(
@@ -1134,12 +1128,18 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   Container(
                     padding: EdgeInsets.all(8.w),
                     decoration: BoxDecoration(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+                      color:
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514))
+                              .withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.emoji_events_rounded,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514)),
                       size: 20.sp,
                     ),
                   ),
@@ -1150,7 +1150,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.bold,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514)),
                     ),
                   ),
                 ],
@@ -1158,10 +1160,18 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+                  color:
+                      (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514))
+                          .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+                    color:
+                        (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514))
+                            .withValues(alpha: 0.3),
                   ),
                 ),
                 child: Text(
@@ -1170,7 +1180,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                   ),
                 ),
               ),
@@ -1211,7 +1223,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontSize: 11.sp,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
           ),
         ),
         SizedBox(height: 2.h),
@@ -1221,7 +1235,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 12.sp,
             fontWeight: FontWeight.bold,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
           ),
         ),
       ],
@@ -1229,32 +1245,22 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   }
 
   Widget _buildQuranAndWirdSection(bool isDark, Color textColor) {
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 20.h),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 14.h),
             decoration: BoxDecoration(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514))
+                      .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1262,7 +1268,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 IconButton(
                   icon: Icon(
                     Icons.edit_outlined,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1284,7 +1292,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.motoNastaliq,
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                           ),
                         ),
                       ),
@@ -1319,7 +1330,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 13.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -1372,7 +1386,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 if (_dynamicWirds.isNotEmpty) ...[
                   SizedBox(height: 12.h),
                   Divider(
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+                    color:
+                        (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514))
+                            .withValues(alpha: 0.3),
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(
@@ -1391,7 +1409,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           ),
                           child: Icon(
                             Icons.auto_stories_rounded,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                             size: 18.sp,
                           ),
                         ),
@@ -1404,7 +1425,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               fontFamily: AppConsts.motoNastaliq,
                               fontSize: 18.sp,
                               fontWeight: FontWeight.normal,
-                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514)),
                             ),
                           ),
                         ),
@@ -1413,89 +1438,86 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   ),
                   ..._dynamicWirds.keys.map((key) {
                     final isDone = _dynamicWirds[key] ?? false;
-                    return Container(
+                    return GoldCard(
+                      emphasized: isDone,
+                      onTap: _showWirdBlockedPopup,
                       margin: EdgeInsets.symmetric(
                         vertical: 4.h,
                         horizontal: 2.w,
                       ),
+                      borderRadius: BorderRadius.circular(14.r),
                       padding: EdgeInsets.symmetric(
                         horizontal: 12.w,
                         vertical: 10.h,
                       ),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.black : const Color(0xFFFBF8F3),
-                        borderRadius: BorderRadius.circular(14.r),
-                        border: Border.all(
-                          color: isDone
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFFE9CE85).withValues(alpha: 0.25),
-                          width: isDone ? 1.5 : 1.0,
-                        ),
-                      ),
-                      child: InkWell(
-                        onTap: _showWirdBlockedPopup,
-                        borderRadius: BorderRadius.circular(10.r),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 24.w,
-                              height: 24.w,
-                              decoration: BoxDecoration(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 24.w,
+                            height: 24.w,
+                            decoration: BoxDecoration(
+                              color: isDone
+                                  ? const Color(0xFFE9CE85)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6.r),
+                              border: Border.all(
+                                color:
+                                    (Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFE9CE85)
+                                    : const Color(0xFF7A5514)),
+                                width: 2.0,
+                              ),
+                            ),
+                            child: isDone
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 18,
+                                    color: Colors.white,
+                                  )
+                                : null,
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Text(
+                              key,
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.bold,
                                 color: isDone
                                     ? const Color(0xFFE9CE85)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(6.r),
-                                border: Border.all(
-                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                  width: 2.0,
-                                ),
+                                    : textColor,
                               ),
-                              child: isDone
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 18,
-                                      color: Colors.white,
-                                    )
-                                  : null,
                             ),
-                            SizedBox(width: 12.w),
-                            Expanded(
+                          ),
+                          if (isDone)
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8.w,
+                                vertical: 3.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFE9CE85,
+                                ).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
                               child: Text(
-                                key,
+                                "مكتمل ✓",
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
-                                  fontSize: 14.sp,
+                                  fontSize: 11.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: isDone
+                                  color:
+                                      (Theme.of(context).brightness ==
+                                          Brightness.dark
                                       ? const Color(0xFFE9CE85)
-                                      : textColor,
+                                      : const Color(0xFF7A5514)),
                                 ),
                               ),
                             ),
-                            if (isDone)
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 8.w,
-                                  vertical: 3.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(8.r),
-                                ),
-                                child: Text(
-                                  "مكتمل ✓",
-                                  style: TextStyle(
-                                    fontFamily: AppConsts.expoArabic,
-                                    fontSize: 11.sp,
-                                    fontWeight: FontWeight.bold,
-                                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                     );
                   }),
@@ -1505,7 +1527,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 if (_isKahfTime) ...[
                   SizedBox(height: 10.h),
                   Divider(
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+                    color:
+                        (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514))
+                            .withValues(alpha: 0.3),
                   ),
                   CheckboxListTile(
                     activeColor: const Color(0xFFE9CE85),
@@ -1521,7 +1547,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontFamily: AppConsts.motoNastaliq,
                           fontSize: 18.sp,
                           fontWeight: FontWeight.normal,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514)),
                         ),
                       ),
                     ),
@@ -1530,7 +1559,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 11.sp,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFE9CE85)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                   ),
@@ -1544,29 +1575,20 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   }
 
   Widget _buildSalawatCounterCard(bool isDark, Color textColor) {
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 20.h),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF000000) : Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
             decoration: BoxDecoration(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514))
+                      .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1588,7 +1610,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontSize: 18.sp,
                             height: 1.0,
                             fontWeight: FontWeight.normal,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                           ),
                         ),
                         SizedBox(width: 4.w),
@@ -1600,7 +1625,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 12.sp,
                             height: 1.0,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                           ),
                         ),
                       ],
@@ -1615,7 +1643,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           icon: Icon(
                             Icons.refresh,
                             size: 20.sp,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFB8A888)
+                                : const Color(0xFF6B5B3E)),
                           ),
                           tooltip: "إعادة ضبط العداد",
                           onPressed: () => _updateSalawatCount(0),
@@ -1629,19 +1660,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
             child: Column(
               children: [
-                InkWell(
-                  onTap: () => _updateSalawatCount(_salawatCount + 1),
-                  borderRadius: BorderRadius.circular(16.r),
-                  child: Container(
-                    width: double.infinity,
+                SizedBox(
+                  width: double.infinity,
+                  child: GoldCard(
+                    onTap: () => _updateSalawatCount(_salawatCount + 1),
+                    borderRadius: BorderRadius.circular(16.r),
                     padding: EdgeInsets.symmetric(vertical: 18.h),
-                    decoration: BoxDecoration(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
-                      ),
-                    ),
                     child: Column(
                       children: [
                         Text(
@@ -1650,7 +1674,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 34.sp,
                             fontWeight: FontWeight.bold,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                           ),
                         ),
                         // Proposal #5: yesterday's final count next to
@@ -1703,10 +1730,18 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+          color:
+              (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514))
+                  .withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
+            color:
+                (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514))
+                    .withValues(alpha: 0.4),
           ),
         ),
         child: Text(
@@ -1715,7 +1750,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 13.sp,
             fontWeight: FontWeight.bold,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
           ),
         ),
       ),
@@ -1730,33 +1767,23 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     List<String> defaultList,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
     final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 20.h),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: Column(
         children: [
           Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 14.h),
             decoration: BoxDecoration(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.15),
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514))
+                      .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
             child: Row(
@@ -1764,7 +1791,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 IconButton(
                   icon: Icon(
                     Icons.edit_outlined,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1786,7 +1815,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontFamily: AppConsts.motoNastaliq,
                             fontSize: 23.sp,
                             fontWeight: FontWeight.normal,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514)),
                           ),
                         ),
                       ),
@@ -1819,7 +1851,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 13.sp,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1869,7 +1903,11 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                       style: TextStyle(
                                         fontFamily: AppConsts.expoArabic,
                                         fontSize: 11.sp,
-                                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                                        color:
+                                            (Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? const Color(0xFFB8A888)
+                                            : const Color(0xFF6B5B3E)),
                                       ),
                                     )
                                   : null,

@@ -607,13 +607,10 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
             ),
             SizedBox(height: 20.h),
 
-            Container(
-              width: double.infinity,
+            GoldCard(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-              decoration: BoxDecoration(
-                color: goldColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18.r),
-              ),
+              borderRadius: BorderRadius.circular(18.r),
+              emphasized: true,
               child: Column(
                 children: [
                   Text(

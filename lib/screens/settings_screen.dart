@@ -138,70 +138,47 @@ class _SettingsScreenState extends State<SettingsScreen>
     required VoidCallback onTap,
   }) {
     final isSelected = value == selectedValue;
-    return InkWell(
+    return GoldCard(
       onTap: onTap,
+      emphasized: isSelected,
       borderRadius: BorderRadius.circular(12.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? gold.withValues(alpha: 0.12)
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.03)),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: isSelected ? gold : Colors.transparent,
-            width: 1.5,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      child: Row(
+        children: [
+          Icon(
+            isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+            color: isSelected
+                ? gold
+                : (isDark ? Colors.grey[500] : Colors.grey[400]),
+            size: 20.sp,
           ),
-        ),
-        child: Stack(
-          children: [
-            if (isSelected)
-              Positioned.fill(
-                child: GoldInnerGlow(borderRadius: BorderRadius.circular(12.r)),
-              ),
-            Row(
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: isSelected
-                      ? gold
-                      : (isDark ? Colors.grey[500] : Colors.grey[400]),
-                  size: 20.sp,
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: AppConsts.cairo,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
                 ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontFamily: AppConsts.cairo,
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontFamily: AppConsts.cairo,
-                          fontSize: 11.sp,
-                          color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        ),
-                      ),
-                    ],
+                SizedBox(height: 2.h),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontFamily: AppConsts.cairo,
+                    fontSize: 11.sp,
+                    color: isDark ? Colors.grey[400] : Colors.grey[600],
                   ),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -260,7 +237,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                   child: Text(
                     "إلغاء",
                     style: TextStyle(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
                       fontSize: 14.sp,
                       fontFamily: AppConsts.cairo,
                     ),
@@ -306,7 +285,9 @@ class _SettingsScreenState extends State<SettingsScreen>
           "الإعدادات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 22.sp,
           ),
@@ -485,8 +466,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(val)
-                        .timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(
+                      val,
+                    ).timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -566,7 +548,13 @@ class _SettingsScreenState extends State<SettingsScreen>
           padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
           child: Row(
             children: [
-              Icon(Icons.volume_down, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), size: 20.sp),
+              Icon(
+                Icons.volume_down,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+                size: 20.sp,
+              ),
               Expanded(
                 child: Slider(
                   value: _customVolume.toDouble(),
@@ -587,7 +575,9 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
               Icon(
                 Icons.volume_up,
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFE9CE85)
+                    : const Color(0xFF7A5514)),
                 size: 20.sp,
               ),
             ],
@@ -612,7 +602,9 @@ class _SettingsScreenState extends State<SettingsScreen>
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 fontSize: 12.sp,
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
               ),
             ),
             SizedBox(height: 8.h),
@@ -977,7 +969,13 @@ class _SettingsScreenState extends State<SettingsScreen>
         color: Colors.transparent,
         child: ListTile(
           minTileHeight: 64,
-          leading: Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 22.sp),
+          leading: Icon(
+            icon,
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
+            size: 22.sp,
+          ),
           title: Text(
             title,
             style: TextStyle(
@@ -997,7 +995,9 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           trailing: Icon(
             isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
             size: 22.sp,
           ),
           onTap: onTap,
@@ -1042,7 +1042,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -1179,7 +1181,9 @@ class _SettingsScreenState extends State<SettingsScreen>
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
             ),
           ],
         ),
@@ -1369,7 +1373,9 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontFamily: 'Cairo',
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
           ),
         ),
         content: Text(
@@ -1419,7 +1425,13 @@ class _SettingsScreenState extends State<SettingsScreen>
       child: Material(
         color: Colors.transparent,
         child: ListTile(
-          leading: Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 20.sp),
+          leading: Icon(
+            icon,
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
+            size: 20.sp,
+          ),
           title: Text(
             title,
             style: TextStyle(
@@ -1439,7 +1451,13 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           trailing:
               trailing ??
-              Icon(Icons.arrow_forward_ios, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), size: 16.sp),
+              Icon(
+                Icons.arrow_forward_ios,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+                size: 16.sp,
+              ),
           onTap: onTap,
         ),
       ),
@@ -1483,21 +1501,24 @@ class _SettingsScreenState extends State<SettingsScreen>
           shrinkWrap: true,
           padding: EdgeInsets.all(16.w),
           children: methods.entries.map((entry) {
-            return ListTile(
-              title: Text(
-                entry.value,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontFamily: 'Cairo',
-                  fontSize: 14.sp,
+            return GoldCard(
+              margin: EdgeInsets.only(bottom: 8.h),
+              child: ListTile(
+                title: Text(
+                  entry.value,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamily: 'Cairo',
+                    fontSize: 14.sp,
+                  ),
                 ),
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  await _prayerService.saveMethod(entry.key);
+                  setState(() {});
+                  if (mounted) navigator.pop();
+                },
               ),
-              onTap: () async {
-                final navigator = Navigator.of(context);
-                await _prayerService.saveMethod(entry.key);
-                setState(() {});
-                if (mounted) navigator.pop();
-              },
             );
           }).toList(),
         );
@@ -1521,21 +1542,24 @@ class _SettingsScreenState extends State<SettingsScreen>
           shrinkWrap: true,
           padding: EdgeInsets.all(16.w),
           children: madhabs.entries.map((entry) {
-            return ListTile(
-              title: Text(
-                entry.value,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontFamily: 'Cairo',
-                  fontSize: 14.sp,
+            return GoldCard(
+              margin: EdgeInsets.only(bottom: 8.h),
+              child: ListTile(
+                title: Text(
+                  entry.value,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamily: 'Cairo',
+                    fontSize: 14.sp,
+                  ),
                 ),
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  await _prayerService.saveMadhab(entry.key);
+                  setState(() {});
+                  if (mounted) navigator.pop();
+                },
               ),
-              onTap: () async {
-                final navigator = Navigator.of(context);
-                await _prayerService.saveMadhab(entry.key);
-                setState(() {});
-                if (mounted) navigator.pop();
-              },
             );
           }).toList(),
         );
@@ -1562,34 +1586,37 @@ class _SettingsScreenState extends State<SettingsScreen>
           padding: EdgeInsets.all(16.w),
           children: AzkarFontHelper.options.map((option) {
             final selected = option.family == _azkarFontFamily;
-            return ListTile(
-              title: Text(
-                option.label,
-                style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black87,
-                  fontFamily: option.family,
-                  fontSize: 18.sp,
+            return GoldCard(
+              margin: EdgeInsets.only(bottom: 8.h),
+              child: ListTile(
+                title: Text(
+                  option.label,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamily: option.family,
+                    fontSize: 18.sp,
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                'بسم الله الرحمن الرحيم',
-                style: TextStyle(
-                  color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  fontFamily: option.family,
-                  fontSize: 14.sp,
+                subtitle: Text(
+                  'بسم الله الرحمن الرحيم',
+                  style: TextStyle(
+                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    fontFamily: option.family,
+                    fontSize: 14.sp,
+                  ),
                 ),
+                trailing: selected
+                    ? const Icon(Icons.check_circle, color: gold)
+                    : null,
+                onTap: () async {
+                  final navigator = Navigator.of(context);
+                  await AzkarFontHelper.saveFamily(option.family);
+                  if (mounted) {
+                    setState(() => _azkarFontFamily = option.family);
+                  }
+                  if (mounted) navigator.pop();
+                },
               ),
-              trailing: selected
-                  ? const Icon(Icons.check_circle, color: gold)
-                  : null,
-              onTap: () async {
-                final navigator = Navigator.of(context);
-                await AzkarFontHelper.saveFamily(option.family);
-                if (mounted) {
-                  setState(() => _azkarFontFamily = option.family);
-                }
-                if (mounted) navigator.pop();
-              },
             );
           }).toList(),
         );
@@ -1625,7 +1652,9 @@ class _SettingsGroupScreen extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1751,17 +1780,15 @@ class _ExportSelectionBottomSheetState
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
               ),
             ),
             SizedBox(height: 10.h),
-            Container(
+            GoldCard(
               padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
-              ),
+              borderRadius: BorderRadius.circular(10.r),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

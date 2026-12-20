@@ -102,16 +102,13 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (daysLate > 0)
-                Container(
+                GoldCard(
+                  emphasized: true,
                   margin: const EdgeInsets.only(bottom: 32),
+                  borderRadius: BorderRadius.circular(16),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: MetallicGold.warmBlack,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: MetallicGold.border, width: 1.5),
                   ),
                   child: Row(
                     children: [
@@ -128,8 +125,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               : daysLate == 2
                               ? "⚠️ أنت متأخر وردين"
                               : "⚠️ أنت متأخر $daysLate أوراد",
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -140,16 +137,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                 )
               else if (daysLate < 0)
-                Container(
+                GoldCard(
                   margin: const EdgeInsets.only(bottom: 32),
+                  borderRadius: BorderRadius.circular(16),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: MetallicGold.warmBlack,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: MetallicGold.border, width: 1.5),
                   ),
                   child: Row(
                     children: [
@@ -166,8 +159,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               : daysLate == -2
                               ? "🌟 ممتاز! أنت سابق بـ وردين"
                               : "🌟 ممتاز! أنت سابق بـ ${-daysLate} أوراد",
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : Colors.black87,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -178,33 +171,30 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                 )
               else
-                Container(
+                GoldCard(
                   margin: const EdgeInsets.only(bottom: 32),
+                  borderRadius: BorderRadius.circular(16),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       FaIcon(
                         FontAwesomeIcons.circleCheck,
-                        color: Color(0xFFE9CE85),
+                        color: isDark
+                            ? const Color(0xFFE9CE85)
+                            : const Color(0xFF7A5514),
                         size: 22,
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           "أنت تسير بمعدل منتظم وممتاز!",
                           style: TextStyle(
-                            color: Color(0xFFE9CE85),
+                            color: isDark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514),
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -226,7 +216,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+                      color:
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514))
+                              .withValues(alpha: 0.3),
                       blurRadius: 15,
                       offset: const Offset(0, 5),
                     ),
@@ -298,7 +292,6 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -490,7 +483,6 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -527,7 +519,9 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 12,
-                  backgroundColor: isDark ? MetallicGold.warmBlack : const Color(0xFFE8DCC0),
+                  backgroundColor: isDark
+                      ? MetallicGold.warmBlack
+                      : const Color(0xFFE8DCC0),
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     Color(0xFFE9CE85),
                   ),
@@ -537,7 +531,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               Text(
                 "أتممت $currentIndex من أصل $totalWirds ورد",
                 textAlign: TextAlign.center,
-                style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14),
+                style: TextStyle(
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
+                  fontSize: 14,
+                ),
               ),
               const SizedBox(height: 6),
               Row(
@@ -552,7 +551,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   Text(
                     "تاريخ البدء: ${DateFormat('d MMMM yyyy', 'ar').format(khatma.startDate)}",
                     style: TextStyle(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.8),
+                      color:
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514))
+                              .withValues(alpha: 0.8),
                       fontSize: 12.5,
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
@@ -682,13 +685,9 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Info Box
-                Container(
+                GoldCard(
+                  borderRadius: BorderRadius.circular(12),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: gold.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: gold.withValues(alpha: 0.3)),
-                  ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1070,33 +1069,29 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     IconData icon,
     VoidCallback onTap,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return InkWell(
+    return GoldCard(
       onTap: onTap,
       borderRadius: BorderRadius.circular(15),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF000000) : Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.5),
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
+            size: 30,
           ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)), size: 30),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).textTheme.bodyLarge?.color,
-                fontWeight: FontWeight.bold,
-              ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+              fontWeight: FontWeight.bold,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1300,28 +1295,26 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                   const SizedBox(height: 8),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
-                    child: Container(
+                    child: SizedBox(
                       key: ValueKey(selected.toString() + withLink.toString()),
                       width: double.infinity,
-                      constraints: const BoxConstraints(maxHeight: 220),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.black : const Color(0xFFFAF6EE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: MetallicGold.brightGold.withAlpha(120),
-                        ),
-                      ),
-                      child: SingleChildScrollView(
-                        child: Text(
-                          displayText,
-                          textAlign: TextAlign.right,
-                          textDirection: ui.TextDirection.rtl,
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            fontSize: 13,
-                            height: 1.9,
-                            color: isDark ? Colors.white : Colors.black87,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 220),
+                        child: GoldCard(
+                          borderRadius: BorderRadius.circular(12),
+                          padding: const EdgeInsets.all(14),
+                          child: SingleChildScrollView(
+                            child: Text(
+                              displayText,
+                              textAlign: TextAlign.right,
+                              textDirection: ui.TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: AppConsts.cairo,
+                                fontSize: 13,
+                                height: 1.9,
+                                color: isDark ? Colors.white : Colors.black87,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1679,22 +1672,12 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
             Container(
               color: Colors.black.withValues(alpha: 0.7),
               child: Center(
-                child: Container(
+                child: GoldCard(
                   margin: const EdgeInsets.symmetric(horizontal: 32),
+                  borderRadius: BorderRadius.circular(20),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 24,
                     vertical: 28,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.black : Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        blurRadius: 15,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

@@ -185,95 +185,82 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
               children: qualities.map((q) {
                 final double val = q['value'] as double;
                 final bool isSelected = selectedQuality == val;
-                return InkWell(
+                return GoldCard(
+                  emphasized: isSelected,
                   onTap: () => setDlgState(() => selectedQuality = val),
+                  margin: EdgeInsets.symmetric(vertical: 5.h),
                   borderRadius: BorderRadius.circular(16.r),
-                  child: Container(
-                    margin: EdgeInsets.symmetric(vertical: 5.h),
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? gold.withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: isSelected ? gold : Colors.transparent,
-                        width: 1.5,
+                  padding: EdgeInsets.all(12.w),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isSelected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: isSelected ? gold : Colors.grey,
+                        size: 20.sp,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: isSelected ? gold : Colors.grey,
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      q['title'] as String,
-                                      style: TextStyle(
-                                        fontFamily: 'Cairo',
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13.sp,
-                                        color: isSelected
-                                            ? gold
-                                            : (isDark
-                                                  ? Colors.white
-                                                  : Colors.black87),
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(width: 6.w),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6.w,
-                                      vertical: 2.h,
-                                    ),
-                                    decoration: BoxDecoration(
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    q['title'] as String,
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.sp,
                                       color: isSelected
-                                          ? gold.withValues(alpha: 0.2)
-                                          : Colors.grey.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(6.r),
-                                    ),
-                                    child: Text(
-                                      q['badge'] as String,
-                                      style: TextStyle(
-                                        fontFamily: 'Cairo',
-                                        fontSize: 10.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: isSelected ? gold : Colors.grey,
-                                      ),
+                                          ? gold
+                                          : (isDark
+                                                ? Colors.white
+                                                : Colors.black87),
                                     ),
                                   ),
-                                ],
-                              ),
-                              SizedBox(height: 2.h),
-                              Text(
-                                q['subtitle'] as String,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
                                 ),
+                                SizedBox(width: 6.w),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? gold.withValues(alpha: 0.2)
+                                        : Colors.grey.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6.r),
+                                  ),
+                                  child: Text(
+                                    q['badge'] as String,
+                                    style: TextStyle(
+                                      fontFamily: 'Cairo',
+                                      fontSize: 10.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: isSelected ? gold : Colors.grey,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              q['subtitle'] as String,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.sp,
+                                color: isDark
+                                    ? Colors.grey[400]
+                                    : Colors.grey[600],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
               }).toList(),
@@ -300,7 +287,9 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -791,22 +780,12 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   SizedBox(height: 18.h),
 
                   // 4. Intentions inclusion
-                  Container(
+                  GoldCard(
+                    emphasized: _includeIntentions,
+                    borderRadius: BorderRadius.circular(16.r),
                     padding: EdgeInsets.symmetric(
                       horizontal: 14.w,
                       vertical: 8.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _includeIntentions
-                          ? gold.withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: _includeIntentions ? gold : Colors.transparent,
-                        width: 1.5,
-                      ),
                     ),
                     child: Row(
                       children: [
@@ -892,60 +871,47 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     required Color gold,
     required VoidCallback onTap,
   }) {
-    return InkWell(
+    return GoldCard(
+      emphasized: isSelected,
       onTap: onTap,
       borderRadius: BorderRadius.circular(14.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? gold.withValues(alpha: 0.12)
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.03)),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: isSelected ? gold : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: isSelected ? gold : Colors.grey, size: 18.sp),
-                SizedBox(width: 6.w),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Cairo',
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: isSelected
-                          ? gold
-                          : (isDark ? Colors.white : Colors.black87),
-                    ),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: isSelected ? gold : Colors.grey, size: 18.sp),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Cairo',
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected
+                        ? gold
+                        : (isDark ? Colors.white : Colors.black87),
                   ),
                 ),
-              ],
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 10.sp,
-                color: isDark ? Colors.grey[400] : Colors.grey[600],
               ),
+            ],
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 10.sp,
+              color: isDark ? Colors.grey[400] : Colors.grey[600],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1042,20 +1008,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         _fastingDays.isNotEmpty &&
         _selectedForShare.length == _fastingDays.length;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+      borderRadius: BorderRadius.circular(16.r),
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: Row(
         children: [
           // Select all / Deselect all
@@ -1354,7 +1310,13 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                       ),
                       Text(
                         dateFormat.format(day.date),
-                        style: TextStyle(fontSize: 12.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
+                        ),
                       ),
                     ],
                   ),

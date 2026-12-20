@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -75,7 +76,10 @@ class WirdListScreen extends StatelessWidget {
                     final wird = wirds[index];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 15),
-                      child: InkWell(
+                      child: GoldCard(
+                        emphasized: wird.isCompleted,
+                        borderRadius: BorderRadius.circular(15),
+                        padding: const EdgeInsets.all(16),
                         onTap: () {
                           navigatorKey.currentState!.push(
                             MaterialPageRoute(
@@ -89,116 +93,96 @@ class WirdListScreen extends StatelessWidget {
                             ),
                           );
                         },
-                        borderRadius: BorderRadius.circular(15),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? const Color(0xFF000000)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(15),
-                            border: Border.all(
-                              color: wird.isCompleted
-                                  ? Colors.green.withValues(alpha: 0.5)
-                                  : (isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12),
-                              width: wird.isCompleted ? 2 : 1,
-                            ),
-                            boxShadow: isDark
-                                ? null
-                                : [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.05,
-                                      ),
-                                      blurRadius: 5,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    "الورد ${wird.wirdIndex + 1}",
-                                    style: const TextStyle(
-                                      color: Color(0xFFE9CE85),
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  if (wird.isCompleted)
-                                    const FaIcon(
-                                      FontAwesomeIcons.circleCheck,
-                                      color: Colors.green,
-                                      size: 20,
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Text(
-                                    "من:",
-                                    style: TextStyle(
-                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    "سورة ${wird.startSurahName} - آية ${wird.startAyah}",
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Row(
-                                children: [
-                                  Text(
-                                    "إلى:",
-                                    style: TextStyle(
-                                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    "سورة ${wird.endSurahName} - آية ${wird.endAyah}",
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  "صفحة ${wird.startPage} إلى ${wird.endPage}",
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "الورد ${wird.wirdIndex + 1}",
                                   style: const TextStyle(
                                     color: Color(0xFFE9CE85),
-                                    fontSize: 13,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+                                if (wird.isCompleted)
+                                  const FaIcon(
+                                    FontAwesomeIcons.circleCheck,
+                                    color: Colors.green,
+                                    size: 20,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Text(
+                                  "من:",
+                                  style: TextStyle(
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFB8A888)
+                                        : const Color(0xFF6B5B3E)),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  "سورة ${wird.startSurahName} - آية ${wird.startAyah}",
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                Text(
+                                  "إلى:",
+                                  style: TextStyle(
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFB8A888)
+                                        : const Color(0xFF6B5B3E)),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  "سورة ${wird.endSurahName} - آية ${wird.endAyah}",
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
                               ),
-                            ],
-                          ),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFE9CE85,
+                                ).withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                "صفحة ${wird.startPage} إلى ${wird.endPage}",
+                                style: const TextStyle(
+                                  color: Color(0xFFE9CE85),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );

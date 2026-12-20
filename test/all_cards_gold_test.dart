@@ -26,8 +26,7 @@ void main() {
         offenders.add(path);
       }
     }
-    expect(offenders, isEmpty,
-        reason: 'Convert these to GoldCard: $offenders');
-    expect(goldCards, greaterThanOrEqualTo(35));
+    expect(offenders, isEmpty, reason: 'Convert these to GoldCard: $offenders');
+    expect(goldCards, greaterThanOrEqualTo(140));
   });
 }

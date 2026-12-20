@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/features/share_cards/models/share_card_model.dart';
 import 'package:ibad_al_rahmann/features/share_cards/services/share_cards_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -240,22 +241,12 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   }
 
   Widget _buildCardItem(ShareCardItem item, String url) {
-    const gold = Color(0xFFE9CE85);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
 
     final isDownloading = _downloadingUrls.contains(url);
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 4.r,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(12.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -287,17 +278,13 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                     ? SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(
+                        child: CircularProgressIndicator(
                           color: gold,
                           strokeWidth: 2,
                         ),
                       )
                     : IconButton(
-                        icon: const Icon(
-                          Icons.share_outlined,
-                          color: gold,
-                          size: 20,
-                        ),
+                        icon: Icon(Icons.share_outlined, color: gold, size: 20),
                         onPressed: () => _downloadAndShare(url),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -306,13 +293,13 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                     ? SizedBox(
                         width: 20.w,
                         height: 20.w,
-                        child: const CircularProgressIndicator(
+                        child: CircularProgressIndicator(
                           color: gold,
                           strokeWidth: 2,
                         ),
                       )
                     : IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.save_alt_rounded,
                           color: gold,
                           size: 20,
@@ -332,7 +319,9 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   Widget _buildLoadingState() {
     return Center(
       child: CircularProgressIndicator(
-        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+        color: (Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFFE9CE85)
+            : const Color(0xFF7A5514)),
         strokeWidth: 3.w,
       ),
     );
@@ -346,12 +335,19 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
           Icon(
             Icons.image_not_supported_outlined,
             size: 64.sp,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
           ),
           SizedBox(height: 16.h),
           Text(
             "لا توجد بطاقات متاحة حالياً",
-            style: TextStyle(fontFamily: 'Cairo', color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
           ),
         ],
       ),

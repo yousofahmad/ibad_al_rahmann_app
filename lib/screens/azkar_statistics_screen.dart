@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -101,7 +102,11 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                             style: TextStyle(
                               fontFamily: AppConsts.cairo,
                               fontSize: 13.sp,
-                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFB8A888)
+                                  : const Color(0xFF6B5B3E)),
                             ),
                           ),
                         ],
@@ -131,15 +136,9 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                             final totalRepeats =
                                 prefs.getInt(itemTotalKey) ?? 0;
 
-                            return Container(
+                            return GoldCard(
+                              borderRadius: BorderRadius.circular(16.r),
                               padding: EdgeInsets.all(14.w),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(16.r),
-                                border: Border.all(
-                                  color: goldColor.withValues(alpha: 0.25),
-                                ),
-                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -240,62 +239,59 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
   }) {
     const goldColor = Color(0xFFE9CE85);
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      margin: EdgeInsets.only(bottom: 16.h),
-      padding: EdgeInsets.all(18.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+      child: GoldCard(
+        margin: EdgeInsets.only(bottom: 16.h),
         borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(
-          color: goldColor.withValues(alpha: 0.35),
-          width: 1.2.w,
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.info_outline, color: goldColor),
-                tooltip: "تفاصيل الأذكار وتكرارها",
-                onPressed: () => _showZekrDetails(title, jsonFile),
+        padding: EdgeInsets.all(18.w),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.info_outline, color: goldColor),
+                  tooltip: "تفاصيل الأذكار وتكرارها",
+                  onPressed: () => _showZekrDetails(title, jsonFile),
+                ),
+                Icon(icon, color: goldColor, size: 36.sp),
+                const SizedBox(width: 40), // Balance the (i) icon on left
+              ],
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              title,
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: AppConsts.cairo,
               ),
-              Icon(icon, color: goldColor, size: 36.sp),
-              const SizedBox(width: 40), // Balance the (i) icon on left
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            title,
-            style: TextStyle(
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              fontFamily: AppConsts.cairo,
             ),
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            count.toArabicDigits,
-            style: TextStyle(
-              color: goldColor,
-              fontSize: 30.sp,
-              fontWeight: FontWeight.bold,
-              fontFamily: AppConsts.expoArabic,
+            SizedBox(height: 6.h),
+            Text(
+              count.toArabicDigits,
+              style: TextStyle(
+                color: goldColor,
+                fontSize: 30.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: AppConsts.expoArabic,
+              ),
             ),
-          ),
-          SizedBox(height: 2.h),
-          Text(
-            "مرات الإتمام بالكامل",
-            style: TextStyle(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-              fontSize: 12.sp,
-              fontFamily: AppConsts.cairo,
+            SizedBox(height: 2.h),
+            Text(
+              "مرات الإتمام بالكامل",
+              style: TextStyle(
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+                fontSize: 12.sp,
+                fontFamily: AppConsts.cairo,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

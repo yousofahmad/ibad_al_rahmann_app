@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -133,15 +134,9 @@ class _StatsScreenState extends State<StatsScreen> {
               child: Column(
                 children: [
                   // Notice Card
-                  Container(
+                  GoldCard(
+                    borderRadius: BorderRadius.circular(15.r),
                     padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: goldColor.withValues(alpha: 0.1),
-                      border: Border.all(
-                        color: goldColor.withValues(alpha: 0.3),
-                      ),
-                      borderRadius: BorderRadius.circular(15.r),
-                    ),
                     child: Row(
                       children: [
                         Icon(Icons.info_outline, color: goldColor, size: 20.w),
@@ -168,7 +163,6 @@ class _StatsScreenState extends State<StatsScreen> {
                     "نسبة إنجاز هذا الشهر",
                     _monthAverage,
                     goldColor,
-                    cardColor,
                     textColor,
                   ),
                   SizedBox(height: 10.h),
@@ -177,7 +171,6 @@ class _StatsScreenState extends State<StatsScreen> {
                     "نسبة إنجاز هذا الأسبوع",
                     _weekAverage,
                     goldColor,
-                    cardColor,
                     textColor,
                   ),
 
@@ -276,13 +269,8 @@ class _StatsScreenState extends State<StatsScreen> {
                     )
                   else
                     ..._history.map(
-                      (data) => _buildDayCard(
-                        data,
-                        cardColor,
-                        textColor,
-                        goldColor,
-                        isDark,
-                      ),
+                      (data) =>
+                          _buildDayCard(data, textColor, goldColor, isDark),
                     ),
                 ],
               ),
@@ -295,64 +283,54 @@ class _StatsScreenState extends State<StatsScreen> {
     String title,
     double percent,
     Color goldColor,
-    Color cardColor,
     Color textColor,
   ) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: cardColor,
+      child: GoldCard(
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: goldColor.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20.r),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FractionallySizedBox(
-                  widthFactor: (percent / 100).clamp(0.0, 1.0),
-                  child: Container(color: goldColor.withValues(alpha: 0.1)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20.r),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FractionallySizedBox(
+                    widthFactor: (percent / 100).clamp(0.0, 1.0),
+                    child: Container(color: goldColor.withValues(alpha: 0.1)),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(vertical: 20.h, horizontal: 20.w),
-              child: Column(
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: textColor.withValues(alpha: 0.8),
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 20.h, horizontal: 20.w),
+                child: Column(
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: textColor.withValues(alpha: 0.8),
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 10.h),
-                  Text(
-                    "${percent.toInt()}%",
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: goldColor,
-                      fontSize: 32.sp,
-                      fontWeight: FontWeight.bold,
-                      height: 1,
+                    SizedBox(height: 10.h),
+                    Text(
+                      "${percent.toInt()}%",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: goldColor,
+                        fontSize: 32.sp,
+                        fontWeight: FontWeight.bold,
+                        height: 1,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -360,7 +338,6 @@ class _StatsScreenState extends State<StatsScreen> {
 
   Widget _buildDayCard(
     Map<String, dynamic> data,
-    Color cardColor,
     Color textColor,
     Color goldColor,
     bool isDark,
@@ -370,20 +347,9 @@ class _StatsScreenState extends State<StatsScreen> {
     String dateStr = "${date.day}-${date.month}-${date.year}";
     double totalProgress = ((data['total'] ?? 0) as num).toDouble() / 100.0;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 25.h),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: goldColor.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20.r),
         child: Stack(

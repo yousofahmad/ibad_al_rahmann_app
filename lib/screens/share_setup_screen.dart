@@ -21,6 +21,7 @@ import '../core/app_constants.dart';
 import '../features/quran/ui/widgets/components/db_mushaf_text.dart';
 import '../features/quran/ui/widgets/components/ayah_marker_widget.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -243,93 +244,80 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
               children: qualities.map((q) {
                 final double val = q['value'] as double;
                 final bool isSelected = selectedQuality == val;
-                return InkWell(
+                return GoldCard(
                   onTap: () => setDlgState(() => selectedQuality = val),
+                  margin: EdgeInsets.symmetric(vertical: 5.h),
+                  padding: EdgeInsets.all(12.w),
                   borderRadius: BorderRadius.circular(16.r),
-                  child: Container(
-                    margin: EdgeInsets.symmetric(vertical: 5.h),
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? gold.withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: isSelected ? gold : Colors.transparent,
-                        width: 1.5,
+                  emphasized: isSelected,
+                  child: Row(
+                    children: [
+                      Icon(
+                        isSelected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: isSelected ? gold : Colors.grey,
+                        size: 20.sp,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: isSelected ? gold : Colors.grey,
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    q['title'] as String,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  q['title'] as String,
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.sp,
+                                    color: isSelected
+                                        ? gold
+                                        : (isDark
+                                              ? Colors.white
+                                              : Colors.black87),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? gold.withValues(alpha: 0.2)
+                                        : Colors.grey.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6.r),
+                                  ),
+                                  child: Text(
+                                    q['badge'] as String,
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
+                                      fontSize: 10.sp,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13.sp,
-                                      color: isSelected
-                                          ? gold
-                                          : (isDark
-                                                ? Colors.white
-                                                : Colors.black87),
+                                      color: isSelected ? gold : Colors.grey,
                                     ),
                                   ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6.w,
-                                      vertical: 2.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? gold.withValues(alpha: 0.2)
-                                          : Colors.grey.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(6.r),
-                                    ),
-                                    child: Text(
-                                      q['badge'] as String,
-                                      style: TextStyle(
-                                        fontFamily: 'Cairo',
-                                        fontSize: 10.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: isSelected ? gold : Colors.grey,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 2.h),
-                              Text(
-                                q['subtitle'] as String,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
                                 ),
+                              ],
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              q['subtitle'] as String,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.sp,
+                                color: isDark
+                                    ? Colors.grey[400]
+                                    : Colors.grey[600],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
               }).toList(),
@@ -356,7 +344,9 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -1236,29 +1226,28 @@ class _TextPreviewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shareText = provider.buildShareText(withLogo: provider.showLogo);
+    // GoldCard inner follows the app theme (not the exported paper
+    // colour), so the preview text colour follows the theme too.
+    final previewTextColor = Theme.of(context).brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
     return Padding(
       padding: EdgeInsets.all(12.w),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: isLightBg ? Colors.grey.shade50 : Colors.grey.shade900,
+      child: SizedBox.expand(
+        child: GoldCard(
+          padding: EdgeInsets.all(16.w),
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isLightBg ? Colors.black12 : Colors.white12,
-            width: 1.0.w,
-          ),
-        ),
-        child: SingleChildScrollView(
-          child: Text(
-            shareText,
-            textAlign: TextAlign.right,
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: 'AmiriQuran',
-              fontSize: 20.sp,
-              height: 1.9,
-              color: onSurface,
+          child: SingleChildScrollView(
+            child: Text(
+              shareText,
+              textAlign: TextAlign.right,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: 'AmiriQuran',
+                fontSize: 20.sp,
+                height: 1.9,
+                color: previewTextColor,
+              ),
             ),
           ),
         ),
@@ -1501,6 +1490,10 @@ class _VerseDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color effectiveTextColor = isLightBg ? Colors.black87 : Colors.white;
+    // Inside the GoldCard field (and its menu) text follows the app
+    // theme; the label/preview outside stay on the paper colour.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fieldTextColor = isDark ? Colors.white : Colors.black87;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1516,21 +1509,14 @@ class _VerseDropdown extends StatelessWidget {
           ),
         ),
         SizedBox(height: 4.h),
-        Container(
+        GoldCard(
           padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 0),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(
-              color: primary.withValues(alpha: 0.5),
-              width: 1.0.w,
-            ),
-          ),
+          borderRadius: BorderRadius.circular(8.r),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               value: value,
               isExpanded: true,
-              dropdownColor: bgColor,
+              dropdownColor: isDark ? Colors.black : Colors.white,
               icon: Icon(
                 Icons.expand_more_rounded,
                 color: primary,
@@ -1539,7 +1525,7 @@ class _VerseDropdown extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
-                color: effectiveTextColor,
+                color: fieldTextColor,
               ),
               items: verses.map((v) {
                 return DropdownMenuItem<int>(
@@ -1560,7 +1546,7 @@ class _VerseDropdown extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14.sp,
-                              color: effectiveTextColor,
+                              color: fieldTextColor,
                             ),
                           ),
                         ),

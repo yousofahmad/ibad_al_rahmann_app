@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/core/constants/prayer_text_data.dart';
 import 'dart:async';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class PrayerDetailModal extends StatefulWidget {
   final ExtendedPrayer prayer;
@@ -89,229 +90,204 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final containerColor = isDark ? const Color(0xFF000000) : Colors.white;
-    final borderColor = isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12;
     final textColor = isDark ? Colors.white : Colors.black87;
 
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.85,
       ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+      child: GoldCard(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-      ),
-      padding: const EdgeInsets.only(top: 24, left: 24, right: 24, bottom: 0),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.prayer.name,
-                    style: const TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: Color(0xFFE9CE85),
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+        padding: const EdgeInsets.only(top: 24, left: 24, right: 24, bottom: 0),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Handle
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
+                          : Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  Text(
-                    PrayerService().formatTime(widget.prayer.time),
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: textColor,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                ),
+                const SizedBox(height: 24),
+
+                // Header
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      widget.prayer.name,
+                      style: const TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: Color(0xFFE9CE85),
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      PrayerService().formatTime(widget.prayer.time),
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: textColor,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+
+                // Religious Text Card
+                if (prayerDescriptions.containsKey(widget.prayer.id))
+                  GoldCard(
+                    padding: const EdgeInsets.all(16),
+                    margin: const EdgeInsets.only(bottom: 24),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Text(
+                      prayerDescriptions[widget.prayer.id]!,
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: textColor,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                      textAlign: TextAlign.justify,
+                      // textDirection: TextDirection.rtl,
+                    ),
+                  ),
+
+                // Smart Timer Section
+                _buildSmartTimer(isDark),
+                const SizedBox(height: 16),
+
+                if (widget.prayer.prayer != null ||
+                    widget.prayer.id == 'duha' ||
+                    widget.prayer.id == 'witr' ||
+                    widget.prayer.id == 'sunrise' ||
+                    widget.prayer.id == 'first_third' ||
+                    widget.prayer.id == 'midnight' ||
+                    widget.prayer.id == 'last_third') ...[
+                  // Adhan mode only (decision #7) — the alarms screen is the
+                  // full editor (time, sound, iqama).
+                  GoldCard(
+                    padding: const EdgeInsets.all(12),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Column(
+                      children: [
+                        // Adhan Mode 3-way
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.notifications_active,
+                            color: Color(0xFFE9CE85),
+                          ),
+                          title: Text(
+                            "تنبيه الأذان",
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              color: textColor,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: Text(
+                            _adhanMode == 'sound'
+                                ? 'صوت + إشعار'
+                                : _adhanMode == 'silent_notif'
+                                ? 'إشعار بدون صوت'
+                                : 'مُعطَّل',
+                            style: TextStyle(
+                              fontFamily: AppConsts.cairo,
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFB8A888)
+                                  : const Color(0xFF6B5B3E)),
+                              fontSize: 12,
+                            ),
+                          ),
+                          trailing: _buildModeSelector(_adhanMode, (v) async {
+                            setState(() => _adhanMode = v);
+                            final prefs = CacheHelper.prefs;
+                            final capKey = _modeCapKey();
+                            await prefs.setString('adhan_mode_$capKey', v);
+                            await prefs.setBool(_getNotifKey(), v != 'none');
+                            if (widget.prayer.id == 'last_third' ||
+                                widget.prayer.id == 'qiyam') {
+                              await prefs.setString('qiyam_mode_notif', v);
+                              await prefs.setBool('notif_qiyam', v != 'none');
+                            }
+                            // Duha special case (same pattern as qiyam): the
+                            // scheduler reads duha_mode_notif, not adhan_mode_Duha
+                            // — without this the modal toggle did nothing.
+                            // The generic line above already writes notif_duha.
+                            if (widget.prayer.id == 'duha') {
+                              await prefs.setString('duha_mode_notif', v);
+                            }
+                            PrayerService().scheduleNotificationsDebounced();
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Link to the full editor (decision #7).
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PrayerAlarmsScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.tune,
+                      color: Color(0xFFE9CE85),
+                      size: 18,
+                    ),
+                    label: const Text(
+                      "للضبط الكامل (الوقت والنغمة والإقامة) — من شاشة التنبيهات",
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: Color(0xFFE9CE85),
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
 
-              // Religious Text Card
-              if (prayerDescriptions.containsKey(widget.prayer.id))
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  margin: const EdgeInsets.only(bottom: 24),
-                  decoration: BoxDecoration(
-                    color: containerColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
+                const SizedBox(height: 24),
+                MetallicButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE9CE85),
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    boxShadow: isDark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
-                  child: Text(
-                    prayerDescriptions[widget.prayer.id]!,
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: textColor,
-                      fontSize: 14,
-                      height: 1.5,
-                    ),
-                    textAlign: TextAlign.justify,
-                    // textDirection: TextDirection.rtl,
-                  ),
-                ),
-
-              // Smart Timer Section
-              _buildSmartTimer(isDark),
-              const SizedBox(height: 16),
-
-              if (widget.prayer.prayer != null ||
-                  widget.prayer.id == 'duha' ||
-                  widget.prayer.id == 'witr' ||
-                  widget.prayer.id == 'sunrise' ||
-                  widget.prayer.id == 'first_third' ||
-                  widget.prayer.id == 'midnight' ||
-                  widget.prayer.id == 'last_third') ...[
-                // Adhan mode only (decision #7) — the alarms screen is the
-                // full editor (time, sound, iqama).
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: containerColor,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor),
-                    boxShadow: isDark
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 5,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                  ),
-                  child: Column(
-                    children: [
-                      // Adhan Mode 3-way
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(
-                          Icons.notifications_active,
-                          color: Color(0xFFE9CE85),
-                        ),
-                        title: Text(
-                          "تنبيه الأذان",
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: textColor,
-                            fontSize: 14,
-                          ),
-                        ),
-                        subtitle: Text(
-                          _adhanMode == 'sound'
-                              ? 'صوت + إشعار'
-                              : _adhanMode == 'silent_notif'
-                              ? 'إشعار بدون صوت'
-                              : 'مُعطَّل',
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: _buildModeSelector(_adhanMode, (v) async {
-                          setState(() => _adhanMode = v);
-                          final prefs = CacheHelper.prefs;
-                          final capKey = _modeCapKey();
-                          await prefs.setString('adhan_mode_$capKey', v);
-                          await prefs.setBool(_getNotifKey(), v != 'none');
-                          if (widget.prayer.id == 'last_third' ||
-                              widget.prayer.id == 'qiyam') {
-                            await prefs.setString('qiyam_mode_notif', v);
-                            await prefs.setBool('notif_qiyam', v != 'none');
-                          }
-                          // Duha special case (same pattern as qiyam): the
-                          // scheduler reads duha_mode_notif, not adhan_mode_Duha
-                          // — without this the modal toggle did nothing.
-                          // The generic line above already writes notif_duha.
-                          if (widget.prayer.id == 'duha') {
-                            await prefs.setString('duha_mode_notif', v);
-                          }
-                          PrayerService().scheduleNotificationsDebounced();
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Link to the full editor (decision #7).
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const PrayerAlarmsScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.tune,
-                    color: Color(0xFFE9CE85),
-                    size: 18,
-                  ),
-                  label: const Text(
-                    "للضبط الكامل (الوقت والنغمة والإقامة) — من شاشة التنبيهات",
+                  child: const Text(
+                    "إغلاق",
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: Color(0xFFE9CE85),
-                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ],
-
-              const SizedBox(height: 24),
-              MetallicButton(
-                onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE9CE85),
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
-                child: const Text(
-                  "إغلاق",
-                  style: TextStyle(
-                    fontFamily: AppConsts.cairo,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -333,17 +309,10 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
         final timerStr =
             "${twoDigits(diff.inHours)}:${twoDigits(diff.inMinutes.remainder(60))}:${twoDigits(diff.inSeconds.remainder(60))}";
 
-        return Container(
+        return GoldCard(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF000000) : Colors.grey[100],
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: isFuture
-                  ? const Color(0xFFE9CE85)
-                  : (isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12),
-            ),
-          ),
+          borderRadius: BorderRadius.circular(15),
+          emphasized: isFuture,
           child: Column(
             children: [
               if (isFuture) ...[
@@ -353,7 +322,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                       : "متبقي على الموعد",
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFB8A888)
+                        : const Color(0xFF6B5B3E)),
                     fontSize: 14,
                   ),
                 ),
@@ -364,7 +335,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                       : "مر على الموعد",
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFB8A888)
+                        : const Color(0xFF6B5B3E)),
                     fontSize: 14,
                   ),
                 ),

@@ -12,6 +12,7 @@ import '../qadaa_input_sanitizer.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -233,17 +234,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
   }
 
   Widget _buildPrayerSection(bool isDark, Color goldColor) {
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.black12,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(20),
       child: Column(
         children: [
           Row(
@@ -256,29 +249,20 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: goldColor,
+                  color: isDark ? goldColor : const Color(0xFF7A5514),
                 ),
               ),
-              InkWell(
+              GoldCard(
                 onTap: () => _showAddPeriodDialog(goldColor),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 6.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: goldColor.withAlpha(30),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: goldColor, width: 1),
-                  ),
-                  child: Text(
-                    "إضافة فوائت",
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      fontSize: 12.sp,
-                      color: goldColor,
-                      fontWeight: FontWeight.bold,
-                    ),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                borderRadius: BorderRadius.circular(10),
+                child: Text(
+                  "إضافة فوائت",
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 12.sp,
+                    color: isDark ? goldColor : const Color(0xFF7A5514),
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -332,7 +316,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 12.sp,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
                     ),
                   ),
                 ],
@@ -440,23 +426,32 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     ],
                   ),
                   SizedBox(height: 15.h),
-                  TextField(
-                    controller: controller,
-                    keyboardType: TextInputType.number,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: "أدخل العدد",
-                      hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14.sp),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: goldColor.withAlpha(100)),
-                        borderRadius: BorderRadius.circular(10),
+                  GoldCard(
+                    borderRadius: BorderRadius.circular(10),
+                    child: TextField(
+                      controller: controller,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: isDark ? Colors.white : Colors.black,
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(color: goldColor),
-                        borderRadius: BorderRadius.circular(10),
+                      decoration: InputDecoration(
+                        hintText: "أدخل العدد",
+                        hintStyle: TextStyle(
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
+                          fontSize: 14.sp,
+                        ),
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 14.h,
+                        ),
                       ),
                     ),
                   ),
@@ -467,7 +462,11 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     "إلغاء",
-                    style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                    style: TextStyle(
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
+                    ),
                   ),
                 ),
                 MetallicButton(
@@ -576,7 +575,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     return CircularProgressIndicator(
                       value: value,
                       strokeWidth: 3,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514)),
                       strokeCap: StrokeCap.round,
                     );
                   },
@@ -614,7 +615,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Icon(
                   Icons.add_circle,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514)),
                   size: 28.w,
                 ),
               ),
@@ -641,17 +644,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
   }
 
   Widget _buildFastingSection(bool isDark, Color goldColor) {
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.black12,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(20),
       child: Column(
         children: [
           Text(
@@ -660,7 +655,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: goldColor,
+              color: isDark ? goldColor : const Color(0xFF7A5514),
             ),
           ),
           SizedBox(height: 15.h),
@@ -721,48 +716,36 @@ class _QadaaScreenState extends State<QadaaScreen> {
               ),
               Column(
                 children: [
-                  InkWell(
+                  GoldCard(
                     onTap: () => _updateFastingCount(true),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: goldColor.withAlpha(30),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: goldColor),
-                      ),
-                      child: Text(
-                        "إضافة فوت",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          color: goldColor,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.w,
+                      vertical: 10.h,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Text(
+                      "إضافة فوت",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: isDark ? goldColor : const Color(0xFF7A5514),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                   SizedBox(height: 10.h),
-                  InkWell(
+                  GoldCard(
                     onTap: () => _updateFastingCount(false),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 30.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withAlpha(30),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.green),
-                      ),
-                      child: const Text(
-                        "قضاء",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 30.w,
+                      vertical: 10.h,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Text(
+                      "قضاء",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: isDark ? Colors.green : const Color(0xFF2E7D32),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -776,7 +759,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 10.sp,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
             ),
           ),
         ],
@@ -839,17 +824,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
       displayDate = target;
     }
 
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.black12,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(20),
       child: Column(
         children: [
           Text(
@@ -858,7 +835,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: goldColor,
+              color: isDark ? goldColor : const Color(0xFF7A5514),
             ),
           ),
           SizedBox(height: 15.h),
@@ -916,7 +893,10 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
                         ),
                       ),
                     ],
@@ -936,24 +916,19 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       ),
                     ),
                   SizedBox(height: 10.h),
-                  InkWell(
+                  GoldCard(
                     onTap: () => _showZakatDatePicker(context),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: goldColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        zakatDate == null ? "تحديد الموعد" : "تعديل الموعد",
-                        style: const TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.w,
+                      vertical: 10.h,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Text(
+                      zakatDate == null ? "تحديد الموعد" : "تعديل الموعد",
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: isDark ? goldColor : const Color(0xFF7A5514),
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -1122,14 +1097,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
               ),
             ),
             SizedBox(height: 20.h),
-            Container(
+            GoldCard(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withAlpha(10)
-                    : Colors.black.withAlpha(5),
-                borderRadius: BorderRadius.circular(15.r),
-              ),
+              borderRadius: BorderRadius.circular(15.r),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 
@@ -66,7 +67,9 @@ class _QadaListScreenState extends State<QadaListScreen> {
           "سجل القضاء",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
           ),
@@ -78,9 +81,10 @@ class _QadaListScreenState extends State<QadaListScreen> {
       ),
       body: Column(
         children: [
-          Container(
+          GoldCard(
+            margin: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 0),
             padding: EdgeInsets.all(16.w),
-            color: isDark ? Colors.black : Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -100,7 +104,9 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       "رمضان $_currentRamadanYear",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFE9CE85)
+                            : const Color(0xFF7A5514)),
                         fontSize: 14.sp,
                       ),
                     ),
@@ -126,25 +132,12 @@ class _QadaListScreenState extends State<QadaListScreen> {
                   }
                 }
 
-                return Container(
+                return GoldCard(
                   margin: EdgeInsets.only(bottom: 10.h),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF000000) : Colors.white,
-                    borderRadius: BorderRadius.circular(10.r),
-                    border: Border.all(
-                      color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12,
-                      width: 1.0.w,
-                    ),
-                    boxShadow: [
-                      if (!isDark)
-                        BoxShadow(
-                          color: Colors.grey.withValues(alpha: 0.1),
-                          blurRadius: 5.r,
-                          offset: Offset(0, 2.h),
-                        ),
-                    ],
-                  ),
+                  borderRadius: BorderRadius.circular(10.r),
+                  emphasized: _missedDays[day] ?? false,
                   child: ListTile(
+                    tileColor: Colors.transparent,
                     enabled: !isFuture,
                     title: Text(
                       "رمضان $day",
@@ -176,7 +169,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                           if (states.contains(WidgetState.selected)) {
                             return const Color(0xFFE9CE85);
                           }
-                          return Colors.white24;
+                          return isDark ? Colors.white24 : Colors.black12;
                         }),
                         checkColor: Colors.black,
                         onChanged: isFuture ? null : (v) => _toggleDay(day, v),

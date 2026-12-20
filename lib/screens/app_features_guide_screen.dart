@@ -29,6 +29,7 @@ import 'package:ibad_al_rahmann/features/qadaa/ui/qadaa_screen.dart';
 import 'package:ibad_al_rahmann/features/locations/ui/locations_list_screen.dart';
 import 'package:ibad_al_rahmann/features/qiblah/qiblah_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class AppFeaturesGuideScreen extends StatefulWidget {
   const AppFeaturesGuideScreen({super.key});
@@ -616,23 +617,11 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       body: Column(
         children: [
           // Header Banner
-          Container(
+          GoldCard(
             margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFF2A2418), Colors.black]
-                    : [const Color(0xFFFFF9EE), const Color(0xFFFCF5E5)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-              borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(
-                color: goldColor.withValues(alpha: 0.3),
-                width: 1.5,
-              ),
-            ),
+            borderRadius: BorderRadius.circular(18.r),
+            emphasized: true,
             child: Row(
               children: [
                 Container(
@@ -683,51 +672,39 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
           // Search Field
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
-              decoration: InputDecoration(
-                hintText: 'ابحث عن أي ميزة أو شاشة...',
-                hintStyle: TextStyle(
-                  fontFamily: AppConsts.cairo,
-                  fontSize: 12.sp,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                ),
-                prefixIcon: const Icon(Icons.search_rounded, color: goldColor),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: cardBg,
-                contentPadding: EdgeInsets.symmetric(
-                  vertical: 10.h,
-                  horizontal: 16.w,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                        : Colors.black12,
+            child: GoldCard(
+              borderRadius: BorderRadius.circular(14.r),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (val) => setState(() => _searchQuery = val),
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن أي ميزة أو شاشة...',
+                  hintStyle: TextStyle(
+                    fontFamily: AppConsts.cairo,
+                    fontSize: 12.sp,
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFB8A888)
+                        : const Color(0xFF6B5B3E)),
                   ),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide(
-                    color: isDark
-                        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                        : Colors.black12,
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: goldColor,
                   ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: const BorderSide(color: goldColor, width: 1.5),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  filled: false,
+                  contentPadding: EdgeInsets.symmetric(
+                    vertical: 10.h,
+                    horizontal: 16.w,
+                  ),
+                  border: InputBorder.none,
                 ),
               ),
             ),
@@ -773,7 +750,10 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                         Icon(
                           Icons.search_off_rounded,
                           size: 48.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFB8A888)
+                              : const Color(0xFF6B5B3E)),
                         ),
                         SizedBox(height: 12.h),
                         Text(
@@ -781,7 +761,10 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
                             fontSize: 13.sp,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFB8A888)
+                                : const Color(0xFF6B5B3E)),
                           ),
                         ),
                       ],
@@ -808,24 +791,8 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
     Color cardBg,
     Color textColor,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [
-          BoxShadow(
-            color: isDark ? Colors.black38 : Colors.grey.withValues(alpha: 0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.black.withValues(alpha: 0.06),
-          width: 1,
-        ),
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
       child: Padding(
         padding: EdgeInsets.all(16.w),
         child: Column(
@@ -916,44 +883,38 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
             SizedBox(height: 12.h),
 
             // Location Box: أين تجدها في التطبيق
-            Container(
+            SizedBox(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.black : const Color(0xFFF7F7F7),
+              child: GoldCard(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                 borderRadius: BorderRadius.circular(10.r),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                      : Colors.black12,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.near_me_rounded, size: 14.sp, color: goldColor),
-                  SizedBox(width: 8.w),
-                  Text(
-                    "المكان: ",
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.bold,
-                      color: goldColor,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      item.locationPath,
+                child: Row(
+                  children: [
+                    Icon(Icons.near_me_rounded, size: 14.sp, color: goldColor),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "المكان: ",
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         fontSize: 11.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onSurface,
+                        fontWeight: FontWeight.bold,
+                        color: goldColor,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: Text(
+                        item.locationPath,
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
 

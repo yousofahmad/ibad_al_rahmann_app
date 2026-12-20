@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'splash_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
@@ -66,7 +67,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514)),
               fontSize: 18.sp,
             ),
             textDirection: TextDirection.rtl,
@@ -88,7 +91,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'استمرار',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -133,7 +138,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'إلغاء',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black54,
                   fontSize: 14.sp,
                 ),
               ),
@@ -147,7 +154,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 'الإعدادات',
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -192,7 +201,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               Container(
                 padding: EdgeInsets.all(20.w),
                 decoration: BoxDecoration(
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
+                  color:
+                      (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514))
+                          .withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -218,7 +231,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 14.sp,
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white70
+                      : Colors.black54,
                 ),
               ),
               SizedBox(height: 32.h),
@@ -279,7 +294,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         : 'يرجى السماح بالإشعارات أولاً',
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: isNotificationGranted ? const Color(0xFF0F1520) : Colors.black54,
+                      color: isNotificationGranted
+                          ? const Color(0xFF0F1520)
+                          : Colors.black54,
                       fontSize: 16.sp,
                     ),
                   ),
@@ -302,7 +319,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   'دخول التطبيق بدون تنبيهات',
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black54,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white70
+                        : Colors.black54,
                     fontSize: 13.sp,
                     decoration: TextDecoration.underline,
                   ),
@@ -338,15 +357,11 @@ class _PermissionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GoldCard(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-      decoration: BoxDecoration(
-        color: isGranted ? Colors.green.shade50 : Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isGranted ? Colors.green.shade200 : Colors.grey.shade200,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(14.r),
+      emphasized: isGranted,
       child: Row(
         children: [
           // Icon badge
@@ -377,7 +392,7 @@ class _PermissionCard extends StatelessWidget {
                     fontFamily: AppConsts.expoArabic,
                     fontWeight: FontWeight.bold,
                     fontSize: 14.sp,
-                    color: Colors.black87,
+                    color: isDark ? Colors.white : Colors.black87,
                   ),
                   textDirection: TextDirection.rtl,
                 ),
@@ -387,7 +402,11 @@ class _PermissionCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 12.sp,
-                    color: isGranted ? Colors.green : Colors.grey.shade600,
+                    color: isGranted
+                        ? (isDark ? Colors.green : const Color(0xFF2E7D32))
+                        : (isDark
+                              ? const Color(0xFFB8A888)
+                              : Colors.grey.shade600),
                   ),
                   textDirection: TextDirection.rtl,
                 ),

@@ -345,7 +345,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             dateText,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514)),
               fontSize: 11.sp,
               fontFamily: AppConsts.cairo,
             ),
@@ -361,7 +363,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
+                      color:
+                          (Theme.of(context).brightness == Brightness.dark
+                                  ? const Color(0xFFE9CE85)
+                                  : const Color(0xFF7A5514))
+                              .withValues(alpha: 0.1),
                       blurRadius: 20.r,
                       spreadRadius: 5.r,
                     ),
@@ -373,7 +379,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 height: 230.w,
                 child: PrayerRingWidget(
                   percent: _progressValue,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
               Padding(
@@ -415,7 +423,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Text(
                         AppFormatters.toArabicDigits(countdownStr),
                         style: TextStyle(
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514)),
                           fontSize: 28.sp,
                           fontWeight: FontWeight.bold,
                           fontFamily: AppConsts.expoArabic,
@@ -486,7 +497,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       fit: BoxFit.contain,
                     )
             else
-              Icon(icon, size: 40.w, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514))),
+              Icon(
+                icon,
+                size: 40.w,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFE9CE85)
+                    : const Color(0xFF7A5514)),
+              ),
             if (!hideTitle) ...[
               SizedBox(height: 12.h),
               Transform.translate(
@@ -509,7 +526,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     title,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514)),
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
                       fontFamily: 'Cairo',
@@ -753,63 +772,49 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     bool isDelayed = true,
   }) {
     const goldColor = Color(0xFFE9CE85);
+    // Delayed meaning stays in the red icon/text; the card itself is
+    // a GoldCard, emphasized when delayed so it stands apart.
     final themeColor = isDelayed ? Colors.redAccent : goldColor;
-    final bgColor = isDelayed
-        ? Colors.red.withValues(alpha: 0.15)
-        : goldColor.withValues(alpha: 0.15);
-    final borderColor = isDelayed
-        ? Colors.red.withValues(alpha: 0.5)
-        : goldColor.withValues(alpha: 0.5);
 
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: GoldCard(
         margin: EdgeInsets.only(bottom: 8.h),
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(15.r),
-          border: Border.all(color: borderColor, width: 1.5.w),
-        ),
-        child: Stack(
+        borderRadius: BorderRadius.circular(15.r),
+        emphasized: isDelayed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Positioned.fill(
-              child: GoldInnerGlow(borderRadius: BorderRadius.circular(15.r)),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Row(
-                    children: [
-                      Icon(
-                        isDelayed
-                            ? FontAwesomeIcons.circleExclamation.data
-                            : FontAwesomeIcons.clockRotateLeft.data,
-                        color: themeColor,
-                        size: 20.sp,
-                      ),
-                      SizedBox(width: 12.w),
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.sp,
-                            color: themeColor,
-                          ),
-                        ),
-                      ),
-                    ],
+            Flexible(
+              child: Row(
+                children: [
+                  Icon(
+                    isDelayed
+                        ? FontAwesomeIcons.circleExclamation.data
+                        : FontAwesomeIcons.clockRotateLeft.data,
+                    color: themeColor,
+                    size: 20.sp,
                   ),
-                ),
-                SizedBox(width: 8.w),
-                Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
-              ],
+                  SizedBox(width: 12.w),
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14.sp,
+                        color: themeColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            SizedBox(width: 8.w),
+            Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
           ],
         ),
       ),
@@ -844,19 +849,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             if (_showHijri29Banner)
               SliverToBoxAdapter(
-                child: Container(
+                child: GoldCard(
                   margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   padding: EdgeInsets.symmetric(
                     horizontal: 12.w,
                     vertical: 8.h,
                   ),
-                  decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.5),
-                    ),
-                  ),
+                  borderRadius: BorderRadius.circular(12.r),
+                  emphasized: true,
                   child: Row(
                     children: [
                       const Icon(

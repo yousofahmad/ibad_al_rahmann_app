@@ -17,6 +17,7 @@ import '../widgets/app_skeleton.dart';
 import '../widgets/egyptian_hijri_sync_status.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class PrayerTaqwimScreen extends StatefulWidget {
   const PrayerTaqwimScreen({super.key});
@@ -171,93 +172,80 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
               children: qualities.map((q) {
                 final double val = q['value'] as double;
                 final bool isSelected = selectedQuality == val;
-                return InkWell(
+                return GoldCard(
                   onTap: () => setDlgState(() => selectedQuality = val),
+                  margin: EdgeInsets.symmetric(vertical: 5.h),
+                  padding: EdgeInsets.all(12.w),
                   borderRadius: BorderRadius.circular(16.r),
-                  child: Container(
-                    margin: EdgeInsets.symmetric(vertical: 5.h),
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? gold.withValues(alpha: 0.12)
-                          : (isDark
-                                ? Colors.white.withValues(alpha: 0.04)
-                                : Colors.black.withValues(alpha: 0.03)),
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: isSelected ? gold : Colors.transparent,
-                        width: 1.5,
+                  emphasized: isSelected,
+                  child: Row(
+                    children: [
+                      Icon(
+                        isSelected
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        color: isSelected ? gold : Colors.grey,
+                        size: 20.sp,
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: isSelected ? gold : Colors.grey,
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    q['title'] as String,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  q['title'] as String,
+                                  style: TextStyle(
+                                    fontFamily: 'Cairo',
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.sp,
+                                    color: isSelected
+                                        ? gold
+                                        : (isDark
+                                              ? Colors.white
+                                              : Colors.black87),
+                                  ),
+                                ),
+                                const Spacer(),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? gold.withValues(alpha: 0.2)
+                                        : Colors.grey.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6.r),
+                                  ),
+                                  child: Text(
+                                    q['badge'] as String,
                                     style: TextStyle(
                                       fontFamily: 'Cairo',
+                                      fontSize: 10.sp,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13.sp,
-                                      color: isSelected
-                                          ? gold
-                                          : (isDark
-                                                ? Colors.white
-                                                : Colors.black87),
+                                      color: isSelected ? gold : Colors.grey,
                                     ),
                                   ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 6.w,
-                                      vertical: 2.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? gold.withValues(alpha: 0.2)
-                                          : Colors.grey.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(6.r),
-                                    ),
-                                    child: Text(
-                                      q['badge'] as String,
-                                      style: TextStyle(
-                                        fontFamily: 'Cairo',
-                                        fontSize: 10.sp,
-                                        fontWeight: FontWeight.bold,
-                                        color: isSelected ? gold : Colors.grey,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: 2.h),
-                              Text(
-                                q['subtitle'] as String,
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 11.sp,
-                                  color: isDark
-                                      ? Colors.grey[400]
-                                      : Colors.grey[600],
                                 ),
+                              ],
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              q['subtitle'] as String,
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 11.sp,
+                                color: isDark
+                                    ? Colors.grey[400]
+                                    : Colors.grey[600],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 );
               }).toList(),
@@ -284,7 +272,9 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
-                        color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
                       ),
                     ),
                   ),
@@ -544,7 +534,9 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
             child: Text(
               'تم',
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFE9CE85)
+                    : const Color(0xFF7A5514)),
                 fontWeight: FontWeight.bold,
                 fontSize: 16.sp,
               ),
@@ -556,17 +548,10 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   }
 
   Widget _buildNavBar(bool isDark, Color goldColor) {
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 24.w, vertical: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: goldColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(
-          color: goldColor.withValues(alpha: 0.3),
-          width: 1.0.w,
-        ),
-      ),
+      borderRadius: BorderRadius.circular(20.r),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

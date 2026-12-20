@@ -16,6 +16,7 @@ import '../widgets/egyptian_hijri_sync_status.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class PrayerTimesScreen extends StatefulWidget {
   const PrayerTimesScreen({super.key});
@@ -415,7 +416,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   "المتبقي لـ ${_nextPrayer?.name ?? ''}",
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
-                                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFB8A888)
+                                        : const Color(0xFF6B5B3E)),
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -453,7 +458,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   gregStr,
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
-                                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFB8A888)
+                                        : const Color(0xFF6B5B3E)),
                                     fontSize: 12.sp,
                                   ),
                                 ),
@@ -531,7 +540,9 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   EgyptianHijriCalendar.instance.dateSourceLabel(civilDate),
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFB8A888)
+                        : const Color(0xFF6B5B3E)),
                     fontSize: 9.sp,
                   ),
                 ),
@@ -546,13 +557,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
 
   Widget _buildPrayerRow(ExtendedPrayer p, bool isActive) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final rowBgColor = isActive
-        ? _goldColor
-        : (isDark ? const Color(0xFF000000) : Colors.white);
-    final rowTextColor = isActive
-        ? Colors.black
-        : (isDark ? Colors.white : Colors.black);
-    final timeColor = isActive ? Colors.black : _goldColor;
+    // Next prayer keeps its distinction via GoldCard.emphasized
+    // (thicker frame + stronger inner glow) plus the «القادمة» label,
+    // instead of the old flat gold fill.
+    final rowTextColor = isDark ? Colors.white : Colors.black;
+    const timeColor = _goldColor;
 
     final mode = _notifModes[p.id] ?? 'none';
     final muezzin = _muezzinNames[p.id] ?? '';
@@ -577,28 +586,11 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         );
         _loadData();
       },
-      child: Container(
+      child: GoldCard(
         margin: EdgeInsets.only(bottom: 12.h),
         padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 20.w),
-        decoration: BoxDecoration(
-          color: rowBgColor,
-          borderRadius: BorderRadius.circular(15.r),
-          border: Border.all(
-            color: isActive
-                ? _goldColor
-                : (isDark ? Colors.white10 : _goldColor.withValues(alpha: 0.2)),
-            width: isActive ? 1.5.w : 1.0.w,
-          ),
-          boxShadow: (isActive || !isDark)
-              ? [
-                  BoxShadow(
-                    color: Colors.grey.withAlpha(20),
-                    blurRadius: 5.r,
-                    offset: Offset(0, 2.h),
-                  ),
-                ]
-              : [],
-        ),
+        borderRadius: BorderRadius.circular(15.r),
+        emphasized: isActive,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -621,18 +613,14 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                       Icon(
                         statusIcon,
                         size: 10.sp,
-                        color: isActive
-                            ? Colors.black.withValues(alpha: 0.6)
-                            : Colors.grey,
+                        color: isActive ? _goldColor : Colors.grey,
                       ),
                       SizedBox(width: 4.w),
                       Text(
                         statusText,
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
-                          color: isActive
-                              ? Colors.black.withValues(alpha: 0.6)
-                              : Colors.grey,
+                          color: isActive ? _goldColor : Colors.grey,
                           fontSize: 10.sp,
                         ),
                       ),
@@ -644,17 +632,13 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             Row(
               children: [
                 if (isActive) ...[
-                  Icon(
-                    Icons.timer,
-                    size: 16.sp,
-                    color: Colors.black.withValues(alpha: 0.6),
-                  ),
+                  Icon(Icons.timer, size: 16.sp, color: _goldColor),
                   SizedBox(width: 5.w),
                   Text(
                     "القادمة",
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: Colors.black.withValues(alpha: 0.6),
+                      color: _goldColor,
                       fontSize: 12.sp,
                     ),
                   ),

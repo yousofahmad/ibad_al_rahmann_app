@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -243,17 +244,12 @@ class _RamadanScreenState extends State<RamadanScreen> {
                     itemBuilder: (context, index) {
                       final item = _ramadanCards[index];
                       final fullUrl = _shareService.getFullImageUrl(item.url);
-                      return GestureDetector(
-                        onTap: () => _shareCard(fullUrl),
-                        child: Container(
-                          width: 130.w,
+                      return SizedBox(
+                        width: 130.w,
+                        child: GoldCard(
+                          onTap: () => _shareCard(fullUrl),
                           margin: EdgeInsets.only(left: 12.w),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(15.r),
-                            border: Border.all(
-                              color: _gold.withValues(alpha: 0.3),
-                            ),
-                          ),
+                          borderRadius: BorderRadius.circular(15.r),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(15.r),
                             child: Stack(
@@ -319,7 +315,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               ),
 
             // ── Qada Card ──────────────────────────────────────────────────
-            GestureDetector(
+            GoldCard(
               onTap: () async {
                 await Navigator.push(
                   context,
@@ -327,56 +323,41 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 );
                 _loadSettings();
               },
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE9CE85), Color(0xFFC9A84C)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              borderRadius: BorderRadius.circular(20.r),
+              emphasized: true,
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 25.h),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "أيام القضاء",
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        "الأيام التي فاتتك: $_qadaCount",
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          color: isDark ? Colors.white70 : Colors.black54,
+                          fontSize: 14.sp,
+                        ),
+                      ),
+                    ],
                   ),
-                  borderRadius: BorderRadius.circular(20.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _gold.withValues(alpha: 0.3),
-                      blurRadius: 12.r,
-                      offset: Offset(0, 5.h),
-                    ),
-                  ],
-                ),
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 25.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          "أيام القضاء",
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: Colors.white,
-                            fontSize: 20.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          "الأيام التي فاتتك: $_qadaCount",
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: Colors.white70,
-                            fontSize: 14.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      color: Colors.white,
-                      size: 22.sp,
-                    ),
-                  ],
-                ),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    color: isDark ? Colors.white : Colors.black87,
+                    size: 22.sp,
+                  ),
+                ],
               ),
             ),
 
@@ -564,23 +545,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
 
   Widget _buildIshaCard(bool isDark) {
     final textColor = isDark ? Colors.white : Colors.black87;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(14.r),
       child: Column(
         children: [
           RadioListTile<int>(
@@ -601,7 +567,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'حسب الحساب الفلكي',
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -636,7 +604,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'توقيت شائع في رمضان',
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -671,7 +641,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
             subtitle: Text(
               'تأخير رمضاني',
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -712,23 +684,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(14.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -747,7 +704,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
               '$minutes دقيقة قبل $prayer',
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -882,7 +841,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
           '$label: $value دقيقة',
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),
@@ -939,23 +900,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
     required Widget child,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.grey.withAlpha(40),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(14.r),
       child: Column(
         children: [
           SwitchListTile(
@@ -973,7 +919,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
               subtitle,
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1004,7 +952,9 @@ class _RamadanScreenState extends State<RamadanScreen> {
           label,
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
             fontSize: 12.sp,
           ),
         ),

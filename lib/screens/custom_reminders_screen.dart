@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -76,81 +77,94 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: labelController,
-                  autofocus: true,
-                  maxLength: 120,
-                  maxLines: 2,
-                  minLines: 1,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontFamily: AppConsts.cairo),
-                  decoration: const InputDecoration(
-                    labelText: 'نص التذكير / الذكر',
-                    hintText: 'مثال: سبحان الله وبحمده',
-                    border: OutlineInputBorder(),
+                GoldCard(
+                  borderRadius: BorderRadius.circular(14.r),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                  child: TextField(
+                    controller: labelController,
+                    autofocus: true,
+                    maxLength: 120,
+                    maxLines: 2,
+                    minLines: 1,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontFamily: AppConsts.cairo),
+                    decoration: const InputDecoration(
+                      labelText: 'نص التذكير / الذكر',
+                      hintText: 'مثال: سبحان الله وبحمده',
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
                 SizedBox(height: 12.h),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.access_time, color: _gold),
-                  title: const Text(
-                    'وقت التذكير',
-                    style: TextStyle(fontFamily: AppConsts.cairo),
+                GoldCard(
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
+                    leading: const Icon(Icons.access_time, color: _gold),
+                    title: const Text(
+                      'وقت التذكير',
+                      style: TextStyle(fontFamily: AppConsts.cairo),
+                    ),
+                    trailing: Text(
+                      time.format(context),
+                      style: const TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        fontWeight: FontWeight.bold,
+                        color: _gold,
+                      ),
+                    ),
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: time,
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: const ColorScheme.light(
+                                primary: _gold,
+                                onPrimary: Colors.white,
+                                onSurface: Colors.black,
+                              ),
+                            ),
+                            child: Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: child!,
+                            ),
+                          );
+                        },
+                      );
+                      if (picked != null) {
+                        setDialogState(() => time = picked);
+                      }
+                    },
                   ),
-                  trailing: Text(
-                    time.format(context),
-                    style: const TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontWeight: FontWeight.bold,
+                ),
+                SizedBox(height: 12.h),
+                GoldCard(
+                  borderRadius: BorderRadius.circular(14.r),
+                  child: SwitchListTile(
+                    contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
+                    secondary: Icon(
+                      sound ? Icons.volume_up : Icons.notifications_outlined,
                       color: _gold,
                     ),
-                  ),
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: time,
-                      builder: (context, child) {
-                        return Theme(
-                          data: Theme.of(context).copyWith(
-                            colorScheme: const ColorScheme.light(
-                              primary: _gold,
-                              onPrimary: Colors.white,
-                              onSurface: Colors.black,
-                            ),
-                          ),
-                          child: Directionality(
-                            textDirection: TextDirection.rtl,
-                            child: child!,
-                          ),
-                        );
-                      },
-                    );
-                    if (picked != null) {
-                      setDialogState(() => time = picked);
-                    }
-                  },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    sound ? Icons.volume_up : Icons.notifications_outlined,
-                    color: _gold,
-                  ),
-                  title: const Text(
-                    'صوت التنبيه',
-                    style: TextStyle(fontFamily: AppConsts.cairo),
-                  ),
-                  subtitle: Text(
-                    'إيقاف الصوت يجعل التذكير مرئيًا فقط',
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                      fontSize: 12,
+                    title: const Text(
+                      'صوت التنبيه',
+                      style: TextStyle(fontFamily: AppConsts.cairo),
                     ),
+                    subtitle: Text(
+                      'إيقاف الصوت يجعل التذكير مرئيًا فقط',
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        color: (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB8A888)
+                            : const Color(0xFF6B5B3E)),
+                        fontSize: 12,
+                      ),
+                    ),
+                    value: sound,
+                    onChanged: (v) => setDialogState(() => sound = v),
                   ),
-                  value: sound,
-                  onChanged: (v) => setDialogState(() => sound = v),
                 ),
               ],
             ),
@@ -162,7 +176,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 'إلغاء',
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
                 ),
               ),
             ),
@@ -250,7 +266,12 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               'إلغاء',
-              style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+              ),
             ),
           ),
           TextButton(
@@ -313,7 +334,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 11,
-                      color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
                     ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
@@ -355,7 +378,12 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           SizedBox(height: 8.h),
           Text(
             'أضف تذكيرًا في وقت ثابت — مثلاً ذكرًا بعد العصر أو وردًا قبل النوم — وسيصلك كل يوم في نفس الوقت.',
-            style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+            style: TextStyle(
+              fontFamily: AppConsts.cairo,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
+            ),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
           ),
@@ -384,13 +412,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
   }
 
   Widget _countBanner() {
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: _gold.withAlpha(25),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: _gold.withAlpha(80)),
-      ),
+      borderRadius: BorderRadius.circular(12.r),
       child: Text(
         '${_reminders.length} من ${CustomReminderService.maxReminders} تذكيرات',
         style: const TextStyle(
@@ -406,15 +430,17 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
 
   Widget _addButton() {
     if (_isFull) {
-      return Container(
+      return GoldCard(
         padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: Colors.grey.withAlpha(25),
-          borderRadius: BorderRadius.circular(14.r),
-        ),
+        borderRadius: BorderRadius.circular(14.r),
         child: Text(
           'وصلت إلى الحد الأقصى (12 تذكيرًا) — احذف تذكيرًا لإضافة غيره',
-          style: TextStyle(fontFamily: AppConsts.cairo, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+          style: TextStyle(
+            fontFamily: AppConsts.cairo,
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
+          ),
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.center,
         ),
@@ -443,26 +469,10 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
 
   Widget _reminderCard(CustomReminder reminder, bool isDark) {
     final time = TimeOfDay(hour: reminder.hour, minute: reminder.minute);
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.grey.withAlpha(40),
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+      borderRadius: BorderRadius.circular(14.r),
+      emphasized: reminder.enabled,
       child: ListTile(
         contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
         leading: Container(
@@ -497,7 +507,9 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           '${reminder.sound ? '' : ' • صامت'}',
           style: TextStyle(
             fontFamily: AppConsts.cairo,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
             fontSize: 12,
           ),
           textDirection: TextDirection.rtl,
@@ -516,7 +528,12 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               },
             ),
             PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+              icon: Icon(
+                Icons.more_vert,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+              ),
               onSelected: (value) {
                 if (value == 'edit') {
                   _showEditor(existing: reminder);

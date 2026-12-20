@@ -15,6 +15,7 @@ import '../services/notification_service.dart';
 import '../services/daily_tracker_service.dart';
 import '../services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class ZekrData {
   final String text;
@@ -314,128 +315,122 @@ class _AzkarPageState extends State<AzkarPage> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final bgColor = isDark ? Colors.black : const Color(0xFFFFF6E3);
         final textColor = isDark ? Colors.white : Colors.black87;
-        return Container(
+        return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.6,
           ),
-          decoration: BoxDecoration(
-            color: bgColor,
+          child: GoldCard(
             borderRadius: BorderRadius.vertical(top: Radius.circular(25.r)),
-            border: Border.all(
-              color: _goldColor.withValues(alpha: 0.3),
-              width: 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                margin: EdgeInsets.only(top: 10.h),
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: _goldColor.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2.r),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Handle bar
+                Container(
+                  margin: EdgeInsets.only(top: 10.h),
+                  width: 40.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: _goldColor.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
                 ),
-              ),
-              // Header
-              Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 15.h, 20.w, 10.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.auto_stories_rounded,
-                      color: _goldColor,
-                      size: 22.sp,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      "معلومات الذكر",
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18.sp,
-                        color: _goldColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(color: _goldColor.withValues(alpha: 0.15), height: 1),
-              // Scrollable content
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 10.h),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                // Header
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 15.h, 20.w, 10.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (data.virtue != null) ...[
-                        _buildZekrMetaBlock('الفضل', data.virtue!, isDark),
-                        SizedBox(height: 14.h),
-                      ],
-                      if (data.meaning != null) ...[
-                        _buildZekrMetaBlock('المعنى', data.meaning!, isDark),
-                        SizedBox(height: 14.h),
-                      ],
-                      if (data.source.isNotEmpty) ...[
-                        Text(
-                          'تخريج الحديث',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: _goldColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.sp,
-                          ),
+                      Icon(
+                        Icons.auto_stories_rounded,
+                        color: _goldColor,
+                        size: 22.sp,
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        "معلومات الذكر",
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18.sp,
+                          color: _goldColor,
                         ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          data.source,
-                          style: TextStyle(
-                            // Raddid #3: hadith-source text follows the
-                            // chosen azkar font (Amiri before this setting
-                            // existed).
-                            fontFamily: AzkarFontHelper.currentFamily(),
-                            fontSize: _fontSize.sp,
-                            height: 1.8,
-                            color: textColor,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                      ),
                     ],
                   ),
                 ),
-              ),
-              // Close button
-              Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 5.h, 20.w, 20.h),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: MetallicOutlinedButton(
-                    style: TextButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15.r),
-                      ),
-                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                Divider(color: _goldColor.withValues(alpha: 0.15), height: 1),
+                // Scrollable content
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 10.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (data.virtue != null) ...[
+                          _buildZekrMetaBlock('الفضل', data.virtue!, isDark),
+                          SizedBox(height: 14.h),
+                        ],
+                        if (data.meaning != null) ...[
+                          _buildZekrMetaBlock('المعنى', data.meaning!, isDark),
+                          SizedBox(height: 14.h),
+                        ],
+                        if (data.source.isNotEmpty) ...[
+                          Text(
+                            'تخريج الحديث',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              color: _goldColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            data.source,
+                            style: TextStyle(
+                              // Raddid #3: hadith-source text follows the
+                              // chosen azkar font (Amiri before this setting
+                              // existed).
+                              fontFamily: AzkarFontHelper.currentFamily(),
+                              fontSize: _fontSize.sp,
+                              height: 1.8,
+                              color: textColor,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ],
                     ),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(
-                      "إغلاق",
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16.sp,
+                  ),
+                ),
+                // Close button
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 5.h, 20.w, 20.h),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: MetallicOutlinedButton(
+                      style: TextButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15.r),
+                        ),
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(
+                        "إغلاق",
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16.sp,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -619,7 +614,10 @@ class _AzkarPageState extends State<AzkarPage> {
                             padding: EdgeInsets.only(bottom: 20.h),
                             child: MetallicButton.icon(
                               onPressed: _finishAzkarSession,
-                              icon: const Icon(Icons.home, color: MetallicGold.onGold),
+                              icon: const Icon(
+                                Icons.home,
+                                color: MetallicGold.onGold,
+                              ),
                               label: Text(
                                 "العودة للصفحة الرئيسية",
                                 style: TextStyle(
@@ -765,7 +763,10 @@ class _AzkarPageState extends State<AzkarPage> {
                                 width: 3.w,
                               ),
                               boxShadow: const [
-                                BoxShadow(color: MetallicGold.glow, blurRadius: 12),
+                                BoxShadow(
+                                  color: MetallicGold.glow,
+                                  blurRadius: 12,
+                                ),
                               ],
                             ),
                             child: Center(
@@ -786,171 +787,166 @@ class _AzkarPageState extends State<AzkarPage> {
                     if (hasSound)
                       SafeArea(
                         top: false,
-                        child: Container(
+                        child: SizedBox(
                           width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: (isDark ? Colors.black : Colors.white)
-                                .withValues(alpha: 0.95),
+                          child: GoldCard(
                             borderRadius: BorderRadius.vertical(
                               top: Radius.circular(25.r),
                             ),
-                            border: Border(
-                              top: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 15.w,
+                                vertical: 10.h,
                               ),
-                              left: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
-                              ),
-                              right: BorderSide(
-                                color: _goldColor.withValues(alpha: 0.5),
-                                width: 1.5.w,
-                              ),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black12,
-                                blurRadius: 10.r,
-                                spreadRadius: 2.r,
-                                offset: Offset(0, -2.h),
-                              ),
-                            ],
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 15.w,
-                              vertical: 10.h,
-                            ),
-                            child: Column(
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      "الاستماع للذكر",
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
-                                        fontSize: 12.sp,
-                                      ),
-                                    ),
-                                    InkWell(
-                                      onTap: _changeSpeed,
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w,
-                                          vertical: 2.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(color: _goldColor),
-                                          borderRadius: BorderRadius.circular(
-                                            5.r,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          "${_playbackSpeed}x",
-                                          style: TextStyle(
-                                            fontFamily: AppConsts.expoArabic,
-                                            color: _goldColor,
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        "الاستماع للذكر",
+                                        style: TextStyle(
+                                          fontFamily: AppConsts.expoArabic,
+                                          color: isDark
+                                              ? const Color(0xFFFFF6E3)
+                                              : const Color(0xFF7A5A00),
+                                          fontSize: 12.sp,
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                SliderTheme(
-                                  data: SliderTheme.of(context).copyWith(
-                                    thumbShape: RoundSliderThumbShape(
-                                      enabledThumbRadius: 6.r,
-                                    ),
-                                    trackHeight: 2.h,
-                                    thumbColor: _goldColor,
-                                    activeTrackColor: _goldColor,
-                                    inactiveTrackColor: isDark ? Colors.white24 : Colors.black26,
-                                  ),
-                                  child: Slider(
-                                    min: 0,
-                                    max: _duration.inSeconds.toDouble() > 0
-                                        ? _duration.inSeconds.toDouble()
-                                        : 1.0,
-                                    value: _position.inSeconds.toDouble().clamp(
-                                      0,
-                                      _duration.inSeconds.toDouble(),
-                                    ),
-                                    onChanged: (value) {
-                                      _player.seek(
-                                        Duration(seconds: value.toInt()),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      _formatTime(_position),
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        fontSize: 12.sp,
-                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
-                                      ),
-                                    ),
-                                    Row(
-                                      children: [
-                                        IconButton(
-                                          icon: Icon(
-                                            Icons.replay_10,
-                                            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
-                                            size: 24.sp,
+                                      InkWell(
+                                        onTap: _changeSpeed,
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 8.w,
+                                            vertical: 2.h,
                                           ),
-                                          onPressed: () => _seekAudio(-10),
-                                        ),
-                                        SizedBox(width: 10.w),
-                                        GestureDetector(
-                                          onTap: _toggleAudio,
-                                          child: Container(
-                                            padding: EdgeInsets.all(8.w),
-                                            decoration: BoxDecoration(
-                                              gradient: MetallicGold.gradient(),
-                                              shape: BoxShape.circle,
-                                              border: Border.all(color: MetallicGold.border),
+                                          decoration: BoxDecoration(
+                                            border: Border.all(
+                                              color: _goldColor,
                                             ),
-                                            child: Icon(
-                                              _isPlaying
-                                                  ? Icons.pause
-                                                  : Icons.play_arrow,
-                                              color: MetallicGold.onGold,
-                                              size: 28.sp,
+                                            borderRadius: BorderRadius.circular(
+                                              5.r,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            "${_playbackSpeed}x",
+                                            style: TextStyle(
+                                              fontFamily: AppConsts.expoArabic,
+                                              color: _goldColor,
+                                              fontSize: 12.sp,
+                                              fontWeight: FontWeight.bold,
                                             ),
                                           ),
                                         ),
-                                        SizedBox(width: 10.w),
-                                        IconButton(
-                                          icon: Icon(
-                                            Icons.forward_10,
-                                            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
-                                            size: 24.sp,
-                                          ),
-                                          onPressed: () => _seekAudio(10),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      _formatTime(_duration),
-                                      style: TextStyle(
-                                        fontFamily: AppConsts.expoArabic,
-                                        fontSize: 12.sp,
-                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                       ),
+                                    ],
+                                  ),
+                                  SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      thumbShape: RoundSliderThumbShape(
+                                        enabledThumbRadius: 6.r,
+                                      ),
+                                      trackHeight: 2.h,
+                                      thumbColor: _goldColor,
+                                      activeTrackColor: _goldColor,
+                                      inactiveTrackColor: isDark
+                                          ? Colors.white24
+                                          : Colors.black26,
                                     ),
-                                  ],
-                                ),
-                              ],
+                                    child: Slider(
+                                      min: 0,
+                                      max: _duration.inSeconds.toDouble() > 0
+                                          ? _duration.inSeconds.toDouble()
+                                          : 1.0,
+                                      value: _position.inSeconds
+                                          .toDouble()
+                                          .clamp(
+                                            0,
+                                            _duration.inSeconds.toDouble(),
+                                          ),
+                                      onChanged: (value) {
+                                        _player.seek(
+                                          Duration(seconds: value.toInt()),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        _formatTime(_position),
+                                        style: TextStyle(
+                                          fontFamily: AppConsts.expoArabic,
+                                          fontSize: 12.sp,
+                                          color: isDark
+                                              ? const Color(0xFFFFF6E3)
+                                              : const Color(0xFF7A5A00),
+                                        ),
+                                      ),
+                                      Row(
+                                        children: [
+                                          IconButton(
+                                            icon: Icon(
+                                              Icons.replay_10,
+                                              color: isDark
+                                                  ? const Color(0xFFFFF6E3)
+                                                  : const Color(0xFF7A5A00),
+                                              size: 24.sp,
+                                            ),
+                                            onPressed: () => _seekAudio(-10),
+                                          ),
+                                          SizedBox(width: 10.w),
+                                          GestureDetector(
+                                            onTap: _toggleAudio,
+                                            child: Container(
+                                              padding: EdgeInsets.all(8.w),
+                                              decoration: BoxDecoration(
+                                                gradient:
+                                                    MetallicGold.gradient(),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: MetallicGold.border,
+                                                ),
+                                              ),
+                                              child: Icon(
+                                                _isPlaying
+                                                    ? Icons.pause
+                                                    : Icons.play_arrow,
+                                                color: MetallicGold.onGold,
+                                                size: 28.sp,
+                                              ),
+                                            ),
+                                          ),
+                                          SizedBox(width: 10.w),
+                                          IconButton(
+                                            icon: Icon(
+                                              Icons.forward_10,
+                                              color: isDark
+                                                  ? const Color(0xFFFFF6E3)
+                                                  : const Color(0xFF7A5A00),
+                                              size: 24.sp,
+                                            ),
+                                            onPressed: () => _seekAudio(10),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        _formatTime(_duration),
+                                        style: TextStyle(
+                                          fontFamily: AppConsts.expoArabic,
+                                          fontSize: 12.sp,
+                                          color: isDark
+                                              ? const Color(0xFFFFF6E3)
+                                              : const Color(0xFF7A5A00),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1008,149 +1004,136 @@ class _AzkarPageState extends State<AzkarPage> {
       // إزالة SingleChildScrollView الخارجي لضمان ثبات الكارت في المنتصف واحترام القيود
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 10.h),
-        child: Container(
+        child: ConstrainedBox(
           constraints: BoxConstraints(
             // أقصى ارتفاع للكارت 70% من الشاشة عشان يسيب مسافة فوق وتحت
             maxHeight: MediaQuery.of(context).size.height * 0.70,
           ),
-          decoration: BoxDecoration(
-            color: (isDark ? Colors.black : Colors.white).withValues(
-              alpha: 0.95,
-            ),
+          child: GoldCard(
             borderRadius: BorderRadius.circular(25.r),
-            border: Border.all(
-              color: _goldColor.withValues(alpha: 0.5),
-              width: 1.5.w,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 10.r,
-                spreadRadius: 2.r,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min, // الكارت ينكمش لو الكلام قليل
-            children: [
-              if (headerText.isNotEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: _goldColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(23.r),
-                      topRight: Radius.circular(23.r),
+            emphasized: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min, // الكارت ينكمش لو الكلام قليل
+              children: [
+                if (headerText.isNotEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: _goldColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(23.r),
+                        topRight: Radius.circular(23.r),
+                      ),
+                    ),
+                    child: Text(
+                      headerText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: _goldColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15.sp,
+                      ),
                     ),
                   ),
-                  child: Text(
-                    headerText,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      color: _goldColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15.sp,
+                Flexible(
+                  fit: FlexFit.loose, // يسمح للنص يكون أصغر من المساحة المتاحة
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(20.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          data.text,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            // Raddid #3: dhikr text follows the font chosen
+                            // in settings (Amiri before this setting existed).
+                            fontFamily: AzkarFontHelper.currentFamily(),
+                            fontSize: _fontSize.sp,
+                            height: 1.8,
+                            color: (isDark
+                                ? Colors.white
+                                : const Color(0xFF2D2D2D)),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              Flexible(
-                fit: FlexFit.loose, // يسمح للنص يكون أصغر من المساحة المتاحة
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.all(20.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                Divider(color: _goldColor.withValues(alpha: 0.2), height: 1),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(15.w, 10.h, 15.w, 15.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        data.text,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          // Raddid #3: dhikr text follows the font chosen
-                          // in settings (Amiri before this setting existed).
-                          fontFamily: AzkarFontHelper.currentFamily(),
-                          fontSize: _fontSize.sp,
-                          height: 1.8,
-                          color: (isDark
-                              ? Colors.white
-                              : const Color(0xFF2D2D2D)),
-                          fontWeight: FontWeight.w500,
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              Icons.copy,
+                              color: _goldColor,
+                              size: 26.sp,
+                            ),
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: data.text));
+                              GoldToast.show(context, "تم النسخ");
+                            },
+                          ),
+                          // Raddid #4: (i) opens the info sheet (virtue +
+                          // meaning + source). Shown when any of them exists,
+                          // so the sheet is never empty.
+                          if (data.source.isNotEmpty ||
+                              data.virtue != null ||
+                              data.meaning != null)
+                            IconButton(
+                              icon: Icon(
+                                Icons.info_outline,
+                                color: _goldColor,
+                                size: 26.sp,
+                              ),
+                              onPressed: () => _showZekrInfoDialog(data),
+                            ),
+                        ],
+                      ),
+                      Flexible(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 4.h,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: MetallicGold.gradient(),
+                            borderRadius: BorderRadius.circular(15.r),
+                            border: Border.all(color: MetallicGold.border),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              "التكرار: ${data.count}",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.bold,
+                                color: MetallicGold.onGold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.share, color: _goldColor, size: 26.sp),
+                        onPressed: () => SharePlus.instance.share(
+                          ShareParams(text: data.text),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Divider(color: _goldColor.withValues(alpha: 0.2), height: 1),
-              Padding(
-                padding: EdgeInsets.fromLTRB(15.w, 10.h, 15.w, 15.h),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(
-                            Icons.copy,
-                            color: _goldColor,
-                            size: 26.sp,
-                          ),
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: data.text));
-                            GoldToast.show(context, "تم النسخ");
-                          },
-                        ),
-                        // Raddid #4: (i) opens the info sheet (virtue +
-                        // meaning + source). Shown when any of them exists,
-                        // so the sheet is never empty.
-                        if (data.source.isNotEmpty ||
-                            data.virtue != null ||
-                            data.meaning != null)
-                          IconButton(
-                            icon: Icon(
-                              Icons.info_outline,
-                              color: _goldColor,
-                              size: 26.sp,
-                            ),
-                            onPressed: () => _showZekrInfoDialog(data),
-                          ),
-                      ],
-                    ),
-                    Flexible(
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 4.h,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: MetallicGold.gradient(),
-                          borderRadius: BorderRadius.circular(15.r),
-                          border: Border.all(color: MetallicGold.border),
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            "التكرار: ${data.count}",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: MetallicGold.onGold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.share, color: _goldColor, size: 26.sp),
-                      onPressed: () => SharePlus.instance.share(
-                        ShareParams(text: data.text),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

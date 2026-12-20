@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:vibration/vibration.dart';
 import 'package:just_audio/just_audio.dart';
@@ -197,7 +198,9 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 "حدد الوقت (بالدقائق)",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
                   fontSize: 14.sp,
                 ),
               ),
@@ -213,36 +216,31 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
               ),
               SizedBox(height: 20.h),
               // Dhikr Input
-              TextField(
-                controller: _dhikrController,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  hintText: "أدخل الذكر الذي تريد تكراره",
-                  hintStyle: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)), fontSize: 14.sp),
-                  filled: true,
-                  fillColor: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                    borderSide: BorderSide(
-                      color: primaryColor.withValues(alpha: 0.2),
+              GoldCard(
+                borderRadius: BorderRadius.circular(15.r),
+                child: TextField(
+                  controller: _dhikrController,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    hintText: "أدخل الذكر الذي تريد تكراره",
+                    hintStyle: TextStyle(
+                      color: (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFB8A888)
+                          : const Color(0xFF6B5B3E)),
+                      fontSize: 14.sp,
                     ),
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.all(16.w),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                    borderSide: const BorderSide(color: primaryColor),
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.bold,
                   ),
-                ),
-                style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
               SizedBox(height: 40.h),
@@ -281,16 +279,9 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 ),
               ),
               SizedBox(height: 20.h),
-              Container(
+              GoldCard(
                 padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.3),
-                    width: 1.0.w,
-                  ),
-                ),
+                borderRadius: BorderRadius.circular(20.r),
                 child: Text(
                   _dhikrController.text,
                   textAlign: TextAlign.center,

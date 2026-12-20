@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/app_navigator.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
@@ -29,94 +30,80 @@ class ReciterWidget extends StatelessWidget {
             direction: NavigationDirection.downToUp,
           );
         },
-        child: Container(
+        child: SizedBox(
           width: 340.w,
-          padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 16.w),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.black : Colors.white,
+          child: GoldCard(
+            padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 16.w),
             borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(
-              color: primaryColor.withValues(alpha: isDark ? 0.35 : 0.25),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.3)
-                    : primaryColor.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 44.w,
-                height: 44.w,
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    color: primaryColor.withValues(alpha: isDark ? 0.2 : 0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: primaryColor.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.headphones_rounded,
+                    color: primaryColor,
+                    size: 22,
                   ),
                 ),
-                child: Icon(
-                  Icons.headphones_rounded,
-                  color: primaryColor,
-                  size: 22,
-                ),
-              ),
-              SizedBox(width: 14.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      reciter.displayName,
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontSize: (context.isTablet || context.isLandscape)
-                            ? 16.5.sp
-                            : 15.5.sp,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black87,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    SizedBox(height: 6.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8.w,
-                        vertical: 2.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: primaryColor.withValues(
-                          alpha: isDark ? 0.2 : 0.1,
-                        ),
-                        borderRadius: BorderRadius.circular(6.r),
-                      ),
-                      child: Text(
-                        reciter.style,
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        reciter.displayName,
                         style: TextStyle(
-                          fontFamily: AppConsts.cairo,
-                          color: primaryColor,
-                          fontSize: 10.5.sp,
+                          fontFamily: AppConsts.expoArabic,
+                          fontSize: (context.isTablet || context.isLandscape)
+                              ? 16.5.sp
+                              : 15.5.sp,
                           fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      SizedBox(height: 6.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 2.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primaryColor.withValues(
+                            alpha: isDark ? 0.2 : 0.1,
+                          ),
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: Text(
+                          reciter.style,
+                          style: TextStyle(
+                            fontFamily: AppConsts.cairo,
+                            color: primaryColor,
+                            fontSize: 10.5.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: isDark ? Colors.white60 : Colors.black54,
-              ),
-            ],
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 16,
+                  color: isDark ? Colors.white60 : Colors.black54,
+                ),
+              ],
+            ),
           ),
         ),
       ),

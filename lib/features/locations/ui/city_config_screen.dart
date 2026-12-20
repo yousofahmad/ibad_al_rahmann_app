@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,21 +40,23 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
       appBar: AppBar(
         title: Text(
           widget.city.name,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFE9CE85),
+            color: gold,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: IconThemeData(color: gold),
         actions: [IconButton(icon: const Icon(Icons.check), onPressed: _save)],
       ),
       body: ListView(
@@ -85,7 +88,9 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
         title,
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
-          color: Colors.white,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : Colors.black87,
           fontSize: 18.sp,
           fontWeight: FontWeight.bold,
         ),
@@ -106,21 +111,21 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
       'qatar': 'قطر',
     };
 
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GoldCard(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF000000),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white10),
-      ),
+      borderRadius: BorderRadius.circular(12),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: methods.containsKey(_method) ? _method : 'egypt',
-          dropdownColor: const Color(0xFF000000),
+          dropdownColor: isDark ? const Color(0xFF000000) : Colors.white,
+          iconEnabledColor: isDark
+              ? const Color(0xFFE9CE85)
+              : const Color(0xFF7A5514),
           isExpanded: true,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Colors.white,
+            color: isDark ? Colors.white : Colors.black87,
             fontSize: 14.sp,
           ),
           items: methods.keys.map((key) {
@@ -185,14 +190,12 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
 
     int val = _offsets[prayerKey] ?? 0;
 
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF000000),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white10),
-      ),
+      borderRadius: BorderRadius.circular(12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -200,17 +203,14 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
             names[prayerKey] ?? prayerKey,
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Colors.white,
+              color: isDark ? Colors.white : Colors.black87,
               fontSize: 16.sp,
             ),
           ),
           Row(
             children: [
               IconButton(
-                icon: const Icon(
-                  Icons.remove_circle_outline,
-                  color: Color(0xFFE9CE85),
-                ),
+                icon: Icon(Icons.remove_circle_outline, color: gold),
                 onPressed: () => setState(() {
                   _offsets[prayerKey] = val - 1;
                 }),
@@ -222,17 +222,14 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Colors.white,
+                    color: isDark ? Colors.white : Colors.black87,
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               IconButton(
-                icon: const Icon(
-                  Icons.add_circle_outline,
-                  color: Color(0xFFE9CE85),
-                ),
+                icon: Icon(Icons.add_circle_outline, color: gold),
                 onPressed: () => setState(() {
                   _offsets[prayerKey] = val + 1;
                 }),

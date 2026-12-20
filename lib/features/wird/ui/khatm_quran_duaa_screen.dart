@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -411,7 +412,6 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF9F9F9);
-    final cardColor = isDark ? Colors.black : Colors.white;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -464,17 +464,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
         body: Column(
           children: [
             // Subtitle source banner
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            GoldCard(
               margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.25),
-                ),
-              ),
+              borderRadius: BorderRadius.circular(12.r),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               child: Row(
                 children: [
                   Icon(
@@ -499,16 +492,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
             ),
 
             // Font Size Control Header
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+            GoldCard(
               margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.2),
-                ),
-              ),
+              borderRadius: BorderRadius.circular(12.r),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -577,27 +564,12 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 itemCount: KhatmQuranDuaa.sections.length,
                 itemBuilder: (context, index) {
                   final sectionText = KhatmQuranDuaa.sections[index];
-                  return Container(
+                  return GoldCard(
                     margin: EdgeInsets.only(bottom: 12.h),
+                    borderRadius: BorderRadius.circular(16.r),
                     padding: EdgeInsets.symmetric(
                       horizontal: 18.w,
                       vertical: 16.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(
-                        color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
-                      ),
-                      boxShadow: isDark
-                          ? []
-                          : [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

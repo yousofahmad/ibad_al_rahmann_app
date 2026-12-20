@@ -374,7 +374,9 @@ class _MoreScreenState extends State<MoreScreen> {
               fontSize: 14.sp,
               fontFamily: 'Cairo',
               fontWeight: FontWeight.bold,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           SizedBox(height: 5.h),
@@ -581,14 +583,8 @@ class _MoreScreenState extends State<MoreScreen> {
               ),
               SizedBox(height: 8.h),
               // Times table
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(10.r),
-                  border: Border.all(color: gold.withValues(alpha: 0.3)),
-                ),
+              GoldCard(
+                borderRadius: BorderRadius.circular(10.r),
                 padding: EdgeInsets.all(10.w),
                 child: Column(
                   children: rows
@@ -622,7 +618,11 @@ class _MoreScreenState extends State<MoreScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
                                   fontSize: 11.sp,
-                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                                  color:
+                                      (Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFFB8A888)
+                                      : const Color(0xFF6B5B3E)),
                                 ),
                               ),
                             ],
@@ -641,7 +641,9 @@ class _MoreScreenState extends State<MoreScreen> {
                 style: TextStyle(
                   fontFamily: 'Cairo',
                   fontSize: 11.sp,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB8A888)
+                      : const Color(0xFF6B5B3E)),
                 ),
                 textDirection: TextDirection.rtl,
               ),
@@ -662,40 +664,36 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Widget _diagCard(bool isDark, String title, String body) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: EdgeInsets.all(10.w),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.grey.shade50,
+      child: GoldCard(
+        padding: EdgeInsets.all(10.w),
         borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12.sp,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFE9CE85)
+                    : const Color(0xFF7A5514)),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              body,
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12.sp,
+                color: isDark ? Colors.white70 : Colors.black87,
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12.sp,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            body,
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12.sp,
-              color: isDark ? Colors.white70 : Colors.black87,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -739,7 +737,9 @@ class _GatheredScreen extends StatelessWidget {
           title,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514)),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -982,15 +982,9 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           ),
         ),
         SizedBox(height: 8.h),
-        Container(
+        GoldCard(
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: isDark ? Colors.black : Colors.grey[100],
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.3),
-            ),
-          ),
+          borderRadius: BorderRadius.circular(12.r),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value:
@@ -1088,7 +1082,9 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514)),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1167,7 +1163,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
   }
 
   Widget _quietTimePicker(String label, TimeOfDay time, VoidCallback onTap) {
-    bool isDark = Theme.of(context).brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -1176,16 +1171,15 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             label,
             style: TextStyle(
               fontFamily: AppConsts.cairo,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
             ),
           ),
           SizedBox(height: 4.h),
-          Container(
+          GoldCard(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.black : Colors.grey[200],
-              borderRadius: BorderRadius.circular(10.r),
-            ),
+            borderRadius: BorderRadius.circular(10.r),
             child: Text(
               time.format(context),
               style: const TextStyle(
@@ -1203,334 +1197,361 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
   Widget build(BuildContext context) {
     bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
-      backgroundColor: isDark ? Colors.black : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      child: Container(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.symmetric(vertical: 16.h),
-              decoration: BoxDecoration(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-              ),
-              child: const Center(
-                child: Text(
-                  "تنبيهات الصلاة على النبي ﷺ",
-                  style: TextStyle(
-                    fontFamily: AppConsts.expoArabic,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
-                    color: Color(0xFFE9CE85),
+        child: GoldCard(
+          borderRadius: BorderRadius.circular(20.r),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: EdgeInsets.symmetric(vertical: 16.h),
+                decoration: BoxDecoration(
+                  color:
+                      (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514))
+                          .withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(20.r),
+                  ),
+                ),
+                child: const Center(
+                  child: Text(
+                    "تنبيهات الصلاة على النبي ﷺ",
+                    style: TextStyle(
+                      fontFamily: AppConsts.expoArabic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: Color(0xFFE9CE85),
+                    ),
                   ),
                 ),
               ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(20.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Section 1: Periodic Reminders
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "تنبيهات دورية",
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        Switch(
-                          value: _isEnabled,
-                          onChanged: (val) => setState(() => _isEnabled = val),
-                        ),
-                      ],
-                    ),
-                    if (_isEnabled) ...[
-                      SizedBox(height: 16.h),
-                      _buildSoundSelector(
-                        title: "صوت التذكير الدوري:",
-                        value: _periodicSound,
-                        onChanged: (val) {
-                          if (val != null) setState(() => _periodicSound = val);
-                        },
-                      ),
-                      SizedBox(height: 16.h),
-                      const Text(
-                        "الأيام:",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 8.h),
-                      Wrap(
-                        spacing: 8.w,
-                        runSpacing: 8.h,
-                        children: _daysMap.entries
-                            .map(
-                              (e) => MetallicChip(
-                                label: Text(
-                                  e.value,
-                                  style: TextStyle(
-                                    fontFamily: AppConsts.cairo,
-                                    fontSize: 12.sp,
-                                  ),
-                                ),
-                                selected: _selectedDays.contains(e.key),
-                                showCheckmark: true,
-                                onSelected: (val) => setState(() {
-                                  val
-                                      ? _selectedDays.add(e.key)
-                                      : _selectedDays.remove(e.key);
-                                }),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                      SizedBox(height: 16.h),
-                      TextField(
-                        controller: _controller,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: "تكرار كل (دقيقة)",
-                          labelStyle: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: const BorderSide(
-                              color: Color(0xFFE9CE85),
-                            ),
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 16.h),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(20.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Section 1: Periodic Reminders
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
-                            "ساعات الهدوء (لن يتم التنبيه خلالها):",
+                            "تنبيهات دورية",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
                               fontWeight: FontWeight.bold,
+                              fontSize: 16,
                             ),
                           ),
                           Switch(
-                            value: _quietHoursEnabled,
+                            value: _isEnabled,
                             onChanged: (val) =>
-                                setState(() => _quietHoursEnabled = val),
+                                setState(() => _isEnabled = val),
                           ),
                         ],
                       ),
-                      if (_quietHoursEnabled) ...[
-                        SizedBox(height: 8.h),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _quietTimePicker(
-                              "من",
-                              _quietHoursStart,
-                              () => _pickTime(true),
-                            ),
-                            _quietTimePicker(
-                              "إلى",
-                              _quietHoursEnd,
-                              () => _pickTime(false),
-                            ),
-                          ],
+                      if (_isEnabled) ...[
+                        SizedBox(height: 16.h),
+                        _buildSoundSelector(
+                          title: "صوت التذكير الدوري:",
+                          value: _periodicSound,
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() => _periodicSound = val);
+                            }
+                          },
                         ),
-                      ],
-                    ],
-                    Divider(
-                      height: 40.h,
-                      color: Colors.grey.withValues(alpha: 0.2),
-                    ),
-                    // Section 2: Lock Screen
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+                        SizedBox(height: 16.h),
                         const Text(
-                          "عند فتح قفل الشاشة",
+                          "الأيام:",
                           style: TextStyle(
                             fontFamily: AppConsts.expoArabic,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
                           ),
                         ),
-                        Switch(
-                          value: _unlockEnabled,
-                          onChanged: (val) => setState(() {
-                            _unlockEnabled = val;
-                            if (val && _unlockMode == 'none') {
-                              _unlockMode = 'saly_3ala_mo7amad';
-                            }
-                          }),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                    if (_unlockEnabled) ...[
-                      SizedBox(height: 4.h),
-                      _buildSoundSelector(
-                        title: "اختر الصوت:",
-                        value: _unlockMode == 'none'
-                            ? 'saly_3ala_mo7amad'
-                            : _unlockMode,
-                        showNone: false,
-                        showBoth: true,
-                        showCustom: true,
-                        previewVolume: _unlockVolume,
-                        onChanged: (val) {
-                          if (val != null) setState(() => _unlockMode = val);
-                        },
-                      ),
-                      SizedBox(height: 14.h),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              "تخصيص مستوى الصوت (تعلية مؤقتة)",
-                              style: TextStyle(
-                                fontFamily: AppConsts.cairo,
-                                fontSize: 13.sp,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Switch(
-                            value: _useCustomVolume,
-                            onChanged: (val) =>
-                                setState(() => _useCustomVolume = val),
-                          ),
-                        ],
-                      ),
-                      if (_useCustomVolume) ...[
                         SizedBox(height: 8.h),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.volume_mute,
-                              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                              size: 20,
-                            ),
-                            Expanded(
-                              child: Slider(
-                                value: _unlockVolume,
-                                min: 0.1,
-                                max: 1.0,
-                                divisions: 9,
-                                activeColor: const Color(0xFFE9CE85),
-                                inactiveColor: const Color(
-                                  0xFFE9CE85,
-                                ).withValues(alpha: 0.2),
-                                onChanged: (val) =>
-                                    setState(() => _unlockVolume = val),
-                              ),
-                            ),
-                            const Icon(
-                              Icons.volume_up,
-                              color: Color(0xFFE9CE85),
-                              size: 20,
-                            ),
-                            SizedBox(width: 6.w),
-                            SizedBox(
-                              width: 36.w,
-                              child: Text(
-                                '${(_unlockVolume * 100).round()}%',
-                                style: TextStyle(
-                                  fontFamily: AppConsts.cairo,
-                                  fontSize: 12.sp,
-                                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
-                                  fontWeight: FontWeight.bold,
+                        Wrap(
+                          spacing: 8.w,
+                          runSpacing: 8.h,
+                          children: _daysMap.entries
+                              .map(
+                                (e) => MetallicChip(
+                                  label: Text(
+                                    e.value,
+                                    style: TextStyle(
+                                      fontFamily: AppConsts.cairo,
+                                      fontSize: 12.sp,
+                                    ),
+                                  ),
+                                  selected: _selectedDays.contains(e.key),
+                                  showCheckmark: true,
+                                  onSelected: (val) => setState(() {
+                                    val
+                                        ? _selectedDays.add(e.key)
+                                        : _selectedDays.remove(e.key);
+                                  }),
                                 ),
-                                textAlign: TextAlign.right,
+                              )
+                              .toList(),
+                        ),
+                        SizedBox(height: 16.h),
+                        GoldCard(
+                          borderRadius: BorderRadius.circular(12.r),
+                          padding: EdgeInsets.symmetric(horizontal: 12.w),
+                          child: TextField(
+                            controller: _controller,
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: "تكرار كل (دقيقة)",
+                              labelStyle: TextStyle(
+                                fontFamily: AppConsts.cairo,
+                                color:
+                                    (Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFB8A888)
+                                    : const Color(0xFF6B5B3E)),
                               ),
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 16.h),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "ساعات الهدوء (لن يتم التنبيه خلالها):",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Switch(
+                              value: _quietHoursEnabled,
+                              onChanged: (val) =>
+                                  setState(() => _quietHoursEnabled = val),
                             ),
                           ],
                         ),
-                        Text(
-                          "يتم تعلية الصوت مؤقتاً أثناء التنبيه ثم استعادة مستوى صوت النظام تلقائياً",
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            fontSize: 11.sp,
-                            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                        if (_quietHoursEnabled) ...[
+                          SizedBox(height: 8.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              _quietTimePicker(
+                                "من",
+                                _quietHoursStart,
+                                () => _pickTime(true),
+                              ),
+                              _quietTimePicker(
+                                "إلى",
+                                _quietHoursEnd,
+                                () => _pickTime(false),
+                              ),
+                            ],
                           ),
+                        ],
+                      ],
+                      Divider(
+                        height: 40.h,
+                        color: Colors.grey.withValues(alpha: 0.2),
+                      ),
+                      // Section 2: Lock Screen
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            "عند فتح قفل الشاشة",
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          Switch(
+                            value: _unlockEnabled,
+                            onChanged: (val) => setState(() {
+                              _unlockEnabled = val;
+                              if (val && _unlockMode == 'none') {
+                                _unlockMode = 'saly_3ala_mo7amad';
+                              }
+                            }),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 12.h),
+                      if (_unlockEnabled) ...[
+                        SizedBox(height: 4.h),
+                        _buildSoundSelector(
+                          title: "اختر الصوت:",
+                          value: _unlockMode == 'none'
+                              ? 'saly_3ala_mo7amad'
+                              : _unlockMode,
+                          showNone: false,
+                          showBoth: true,
+                          showCustom: true,
+                          previewVolume: _unlockVolume,
+                          onChanged: (val) {
+                            if (val != null) setState(() => _unlockMode = val);
+                          },
                         ),
+                        SizedBox(height: 14.h),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                "تخصيص مستوى الصوت (تعلية مؤقتة)",
+                                style: TextStyle(
+                                  fontFamily: AppConsts.cairo,
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Switch(
+                              value: _useCustomVolume,
+                              onChanged: (val) =>
+                                  setState(() => _useCustomVolume = val),
+                            ),
+                          ],
+                        ),
+                        if (_useCustomVolume) ...[
+                          SizedBox(height: 8.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.volume_mute,
+                                color:
+                                    (Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFB8A888)
+                                    : const Color(0xFF6B5B3E)),
+                                size: 20,
+                              ),
+                              Expanded(
+                                child: Slider(
+                                  value: _unlockVolume,
+                                  min: 0.1,
+                                  max: 1.0,
+                                  divisions: 9,
+                                  activeColor: const Color(0xFFE9CE85),
+                                  inactiveColor: const Color(
+                                    0xFFE9CE85,
+                                  ).withValues(alpha: 0.2),
+                                  onChanged: (val) =>
+                                      setState(() => _unlockVolume = val),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.volume_up,
+                                color: Color(0xFFE9CE85),
+                                size: 20,
+                              ),
+                              SizedBox(width: 6.w),
+                              SizedBox(
+                                width: 36.w,
+                                child: Text(
+                                  '${(_unlockVolume * 100).round()}%',
+                                  style: TextStyle(
+                                    fontFamily: AppConsts.cairo,
+                                    fontSize: 12.sp,
+                                    color:
+                                        (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFE9CE85)
+                                        : const Color(0xFF7A5514)),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  textAlign: TextAlign.right,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            "يتم تعلية الصوت مؤقتاً أثناء التنبيه ثم استعادة مستوى صوت النظام تلقائياً",
+                            style: TextStyle(
+                              fontFamily: AppConsts.cairo,
+                              fontSize: 11.sp,
+                              color:
+                                  (Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFB8A888)
+                                  : const Color(0xFF6B5B3E)),
+                            ),
+                          ),
+                        ],
                       ],
                     ],
+                  ),
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.black : Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(20.r),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          "إلغاء",
+                          style: TextStyle(
+                            fontFamily: AppConsts.expoArabic,
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFB8A888)
+                                : const Color(0xFF6B5B3E)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      flex: 2,
+                      child: MetallicButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFE9CE85),
+                          foregroundColor: MetallicGold.onGold,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                        ),
+                        onPressed: _saveSettings,
+                        child: const Text(
+                          "حفظ وتفعيل",
+                          style: TextStyle(
+                            fontFamily: AppConsts.expoArabic,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: isDark ? Colors.black : Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(20.r),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text(
-                        "إلغاء",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    flex: 2,
-                    child: MetallicButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE9CE85),
-                        foregroundColor: MetallicGold.onGold,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                      ),
-                      onPressed: _saveSettings,
-                      child: const Text(
-                        "حفظ وتفعيل",
-                        style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

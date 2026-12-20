@@ -1,6 +1,7 @@
 import 'package:just_audio/just_audio.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/services/quran_audio_download_service.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
@@ -23,35 +24,15 @@ class SurahWidget extends StatelessWidget {
     final primaryColor = Theme.of(context).primaryColor;
 
     return Center(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16.r),
-        onTap: () {
-          context.read<QuranPlayerCubit>().playSurah(index);
-        },
-        child: Container(
+      child: SizedBox(
+        width: 330.w,
+        child: GoldCard(
+          onTap: () {
+            context.read<QuranPlayerCubit>().playSurah(index);
+          },
+          emphasized: selected,
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-          width: 330.w,
-          decoration: BoxDecoration(
-            color: selected
-                ? primaryColor.withValues(alpha: isDark ? 0.25 : 0.12)
-                : (isDark ? Colors.black : Colors.white),
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: selected
-                  ? primaryColor
-                  : primaryColor.withValues(alpha: isDark ? 0.25 : 0.25),
-              width: selected ? 1.5 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.2)
-                    : primaryColor.withValues(alpha: 0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(16.r),
           child: Row(
             children: [
               Container(
@@ -88,11 +69,16 @@ class SurahWidget extends StatelessWidget {
                 surahNumber: index,
               ),
               StreamBuilder<PlayerState>(
-                stream: context.read<QuranPlayerCubit>().player.playerStateStream,
+                stream: context
+                    .read<QuranPlayerCubit>()
+                    .player
+                    .playerStateStream,
                 builder: (context, snapshot) {
-                  final isPlaying = selected &&
+                  final isPlaying =
+                      selected &&
                       (snapshot.data?.playing ?? false) &&
-                      snapshot.data?.processingState != ProcessingState.completed;
+                      snapshot.data?.processingState !=
+                          ProcessingState.completed;
                   return IconButton(
                     padding: EdgeInsets.zero,
                     onPressed: () {
@@ -161,7 +147,10 @@ class _DownloadButtonState extends State<_DownloadButton> {
 
         if (state == AudioDownloadState.downloaded) {
           return IconButton(
-            icon: Icon(Icons.check_circle, color: Theme.of(context).primaryColor),
+            icon: Icon(
+              Icons.check_circle,
+              color: Theme.of(context).primaryColor,
+            ),
             onPressed: () {
               QuranAudioDownloadService().deleteSurah(
                 widget.reciterId,

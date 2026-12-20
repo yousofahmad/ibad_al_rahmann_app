@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/app_colors.dart';
 import 'gradient_icons.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 /// A small reusable card used in the services grid.
 /// Displays a gradient icon and a title, and notifies via [onTap] when tapped.
@@ -23,20 +24,8 @@ class ServiceCard extends StatelessWidget {
     return GestureDetector(
       // Handle tap events coming from the parent
       onTap: onTap,
-      child: Container(
-        // Card visual styling: white background, rounded corners, subtle shadow
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              // subtle drop shadow to lift the card from the background
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10.r,
-              spreadRadius: 1.r,
-            ),
-          ],
-        ),
+      child: GoldCard(
+        borderRadius: BorderRadius.circular(16.r),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -50,7 +39,9 @@ class ServiceCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primaryGold,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.primaryGold
+                    : AppColors.goldOnLight,
               ),
             ),
           ],

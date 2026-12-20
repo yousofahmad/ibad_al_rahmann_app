@@ -12,6 +12,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
   const PrayerAlarmsScreen({super.key});
@@ -194,7 +195,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               "لا، شكراً",
-              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+              style: TextStyle(
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+              ),
             ),
           ),
           TextButton(
@@ -436,20 +441,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   Widget _buildPrayerSilenceCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 14.h),
       padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: _prayerSilenceEnabled
-              ? _gold.withValues(alpha: 0.65)
-              : (isDark
-                    ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                    : Colors.grey.withAlpha(40)),
-        ),
-      ),
+      borderRadius: BorderRadius.circular(14.r),
+      emphasized: _prayerSilenceEnabled,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -489,14 +485,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             SizedBox(height: 10.h),
             MetallicOutlinedButton.icon(
               label: Text(
-                _silenceNeedsPermission
-                    ? 'فعّل إذن الصامت'
-                    : 'فعّل إذن الصامت',
+                _silenceNeedsPermission ? 'فعّل إذن الصامت' : 'فعّل إذن الصامت',
               ),
               icon: const Icon(Icons.volume_off_rounded),
               onPressed: () async {
-                await PrayerSilencePlatformChannel
-                    .openNotificationPolicySettings();
+                await PrayerSilencePlatformChannel.openNotificationPolicySettings();
               },
             ),
           ],
@@ -562,7 +555,6 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   Widget _buildSinglePrayerCard(String key, String name, IconData icon) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
-    final cardColor = isDark ? Colors.black : Colors.white;
     final divColor = isDark
         ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
         : Colors.grey.withAlpha(30);
@@ -572,27 +564,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     final preMins = _fardMinutes[key] ?? 15;
     final iqamaMins = _iqamaMinutes[key] ?? 15;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 10.h),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.grey.withAlpha(40),
-          width: 1.0.w,
-        ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 6.r,
-                  offset: Offset(0, 2.h),
-                ),
-              ],
-      ),
+      borderRadius: BorderRadius.circular(14.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -742,7 +716,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16.sp, color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+              Icon(
+                icon,
+                size: 16.sp,
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFB8A888)
+                    : const Color(0xFF6B5B3E)),
+              ),
               SizedBox(width: 8.w),
               Text(
                 label,
@@ -856,7 +836,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
-            color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+            color: (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFB8A888)
+                : const Color(0xFF6B5B3E)),
           ),
         ),
       ],
@@ -909,15 +891,9 @@ class _CompactMinutesPickerWidgetState
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
+    return GoldCard(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.03)
-            : Colors.grey.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8.r),
-      ),
+      borderRadius: BorderRadius.circular(8.r),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -926,7 +902,9 @@ class _CompactMinutesPickerWidgetState
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFB8A888)
+                  : const Color(0xFF6B5B3E)),
             ),
           ),
           const Spacer(),
