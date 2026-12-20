@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 /// Unified popup + toast system (Yousef, 2026-12-18: «النوافذ اللي
 /// بتطلع تعملها للبرنامج كله موحدة زي الصورة، حتى اللي بتطلع في
@@ -259,6 +260,133 @@ class _GoldPopupDialog<T> extends StatelessWidget {
   }
 }
 
+/// Drop-in replacement for the old [AlertDialog] sites (Yousef,
+/// 2026-12-20: «صلحهم»): same title/content/actions contract and
+/// button behaviour, rendered as the unified gold popup — metallic
+/// frame, inner glow, medallion. Legacy background/shape arguments
+/// are accepted and ignored so call sites keep their logic untouched.
+/// Mushaf dialogs are the exception and stay on the Mushaf theme.
+class GoldAlertDialog extends StatelessWidget {
+  const GoldAlertDialog({
+    super.key,
+    this.title,
+    this.content,
+    this.actions,
+    this.scrollable = false,
+    this.titlePadding,
+    this.contentPadding,
+    this.actionsPadding,
+    this.insetPadding,
+    this.backgroundColor,
+    this.surfaceTintColor,
+    this.shape,
+    this.icon,
+  });
+
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+  final bool scrollable;
+  final EdgeInsetsGeometry? titlePadding;
+  final EdgeInsetsGeometry? contentPadding;
+  final EdgeInsetsGeometry? actionsPadding;
+  final EdgeInsets? insetPadding;
+  final Color? backgroundColor;
+  final Color? surfaceTintColor;
+  final ShapeBorder? shape;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor = dark ? MetallicGold.cream : const Color(0xFF2A1D0B);
+    final contentColor = dark
+        ? MetallicGold.cream.withValues(alpha: 0.88)
+        : const Color(0xFF3A2A10);
+    final media = MediaQuery.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding:
+          insetPadding ??
+          const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 460,
+          maxHeight: media.size.height * 0.86,
+        ),
+        child: GoldCard(
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (title != null)
+                  Padding(
+                    padding: titlePadding ?? EdgeInsets.zero,
+                    child: Row(
+                      children: [
+                        GoldMedallion(
+                          icon: icon ?? Icons.info_outline_rounded,
+                          size: 46,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DefaultTextStyle.merge(
+                            style: TextStyle(
+                              color: titleColor,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
+                              height: 1.35,
+                            ),
+                            child: title!,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (content != null) ...[
+                  const SizedBox(height: 16),
+                  Flexible(
+                    child: Padding(
+                      padding: contentPadding ?? EdgeInsets.zero,
+                      child: DefaultTextStyle.merge(
+                        style: TextStyle(
+                          color: contentColor,
+                          fontSize: 15,
+                          height: 1.5,
+                        ),
+                        child: scrollable
+                            ? SingleChildScrollView(child: content)
+                            : content!,
+                      ),
+                    ),
+                  ),
+                ],
+                if (actions != null && actions!.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Padding(
+                    padding: actionsPadding ?? EdgeInsets.zero,
+                    child: OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      spacing: 10,
+                      overflowSpacing: 10,
+                      children: actions!,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The one bottom confirmation bar (preview item 3): warm-black /
 /// cream body, gold frame, medallion icon, optional action
 /// («تراجع»). One visible at a time; the same [key] replaces the
@@ -461,7 +589,8 @@ class _GoldToastBarState extends State<_GoldToastBar>
                           child: Text(
                             widget.actionLabel!,
                             style: TextStyle(
-                              color: Theme.of(context).brightness ==
+                              color:
+                                  Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? MetallicGold.brightGold
                                   : MetallicGold.frameTextLight,

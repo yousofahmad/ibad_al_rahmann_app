@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/helpers/share_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 const List<String> fastingIntentions = [
   'الدخول من باب الريان',
@@ -143,7 +144,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
+        builder: (context, setDlgState) => GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
@@ -1345,7 +1346,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   void _pickCustomColor() {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: const Text(
           'اختر لوناً مخصصاً',
           style: TextStyle(fontFamily: 'Cairo'),

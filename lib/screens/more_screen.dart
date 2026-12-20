@@ -305,7 +305,7 @@ class _MoreScreenState extends State<MoreScreen> {
       if (!mounted) return;
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => GoldAlertDialog(
           title: const Text('سجل التطبيق'),
           content: SingleChildScrollView(
             child: SelectableText(content, textDirection: TextDirection.ltr),
@@ -547,7 +547,7 @@ class _MoreScreenState extends State<MoreScreen> {
     if (!context.mounted) return;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Row(
           children: [
             const Icon(Icons.gps_fixed, color: gold),

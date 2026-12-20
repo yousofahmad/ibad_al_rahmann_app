@@ -558,7 +558,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             context: context,
             builder: (ctx) {
               final textColor = isDark ? Colors.white : Colors.black87;
-              return AlertDialog(
+              return GoldAlertDialog(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.r),
                 ),

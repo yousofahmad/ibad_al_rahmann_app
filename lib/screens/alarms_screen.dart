@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -147,7 +148,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(

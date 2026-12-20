@@ -386,7 +386,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تأكيد التصفير",
           textAlign: TextAlign.right,

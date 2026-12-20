@@ -815,7 +815,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     var selectedColor = initialColor;
     final color = await showDialog<Color>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => GoldAlertDialog(
         title: Text(title),
         content: SingleChildScrollView(
           child: ColorPicker(

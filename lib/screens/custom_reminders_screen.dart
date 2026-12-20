@@ -61,7 +61,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => GoldAlertDialog(
           title: Text(
             existing == null ? 'تذكير جديد' : 'تعديل التذكير',
             style: const TextStyle(
@@ -246,7 +246,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
   Future<void> _confirmDelete(CustomReminder reminder) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: const Text(
           'حذف التذكير؟',
           style: TextStyle(

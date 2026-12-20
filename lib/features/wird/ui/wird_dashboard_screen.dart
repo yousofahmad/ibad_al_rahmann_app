@@ -62,7 +62,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: GoldAlertDialog(
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -842,7 +842,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   void _showDeleteDialog(BuildContext context, String khatmaId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: const Text(
           "تنبيه",
           style: TextStyle(

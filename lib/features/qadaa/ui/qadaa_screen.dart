@@ -13,6 +13,7 @@ import '../qadaa_input_sanitizer.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -378,7 +379,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
-            return AlertDialog(
+            return GoldAlertDialog(
               title: Text(
                 "إضافة فوائت",
                 textAlign: TextAlign.right,

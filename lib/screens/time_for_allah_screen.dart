@@ -88,7 +88,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     if (mounted) {
       showDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => GoldAlertDialog(
           title: const Text(
             "تقبل الله منك",
             textAlign: TextAlign.center,

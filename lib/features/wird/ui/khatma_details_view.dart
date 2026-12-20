@@ -662,7 +662,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           const gold = Color(0xFFE9CE85);
 
-          return AlertDialog(
+          return GoldAlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
@@ -1235,7 +1235,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
               '\n\nتطبيق عِبَادُ الرَّحْمَٰن:\nhttps://play.google.com/store/apps/details?id=app.ibad_al_rahmann';
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
-          return AlertDialog(
+          return GoldAlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(

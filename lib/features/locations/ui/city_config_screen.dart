@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class CityConfigScreen extends StatefulWidget {
   final CityProfile city;
@@ -252,7 +253,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
         // Confirm dialog
         bool? confirm = await showDialog(
           context: context,
-          builder: (_) => AlertDialog(
+          builder: (_) => GoldAlertDialog(
             backgroundColor: const Color(0xFF171006),
             title: const Text(
               "حذف المدينة",

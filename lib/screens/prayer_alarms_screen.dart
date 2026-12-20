@@ -180,7 +180,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(fontFamily: AppConsts.expoArabic, color: _gold),

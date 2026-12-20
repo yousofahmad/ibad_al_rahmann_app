@@ -193,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         String selected = _hijriSystem;
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
+            return GoldAlertDialog(
               title: Text(
                 "نظام التاريخ الهجري",
                 textAlign: TextAlign.right,
@@ -766,7 +766,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           onTap: () async {
             showDialog(
               context: context,
-              builder: (ctx) => AlertDialog(
+              builder: (ctx) => GoldAlertDialog(
                 title: const Text(
                   "تسجيل الخروج",
                   style: TextStyle(fontFamily: AppConsts.cairo),
@@ -895,7 +895,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           AppLoadingDialog.hide(context);
           showDialog(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (ctx) => GoldAlertDialog(
               title: const Text(
                 "تشخيص المزامنة",
                 style: TextStyle(fontFamily: AppConsts.cairo),
@@ -1266,7 +1266,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.r),
         ),
@@ -1362,7 +1362,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => GoldAlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20.r),
         ),

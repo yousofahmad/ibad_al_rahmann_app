@@ -118,7 +118,7 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
     }
   }
 
-  AlertDialog _buildConfirmationDialog(
+  Widget _buildConfirmationDialog(
     BuildContext dialogContext,
     PendingHijriConfirmation pending,
   ) {
@@ -146,7 +146,7 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
     final boundaryText = displayed.hDay >= 29
         ? 'سنعيد التحقق عند حد الشهر.'
         : 'سنستخدم تأكيدك حتى يوم ٢٩ ثم نعيد التحقق.';
-    return AlertDialog(
+    return GoldAlertDialog(
       title: const Text('تأكيد التاريخ الهجري'),
       content: SingleChildScrollView(
         child: Column(

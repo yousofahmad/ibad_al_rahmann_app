@@ -1476,7 +1476,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),

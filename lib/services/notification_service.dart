@@ -18,6 +18,7 @@ import 'notification_schedule_runner.dart';
 
 import 'package:home_widget/home_widget.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class NotificationContentService {
   static String getNotificationBody(String prayerName) {
@@ -235,7 +236,7 @@ class NotificationService {
       // Show explanatory dialog before opening settings
       final result = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => GoldAlertDialog(
           title: const Text(
             "تحسين البطارية",
             textAlign: TextAlign.right,
