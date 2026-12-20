@@ -14,16 +14,30 @@ class MushafFormatPicker extends StatefulWidget {
   /// route loses the cubit provider).
   final Color? paperColor;
 
-  const MushafFormatPicker({super.key, this.repository, this.paperColor});
+  /// Mushaf theme captured by [show] (the sheet route otherwise
+  /// inherits the app gold theme, not the Mushaf family colour).
+  final ThemeData? mushafTheme;
 
-  static Future<void> show(BuildContext context) async {
-    final paperColor = mushafPaperColorOf(context);
+  const MushafFormatPicker({
+    super.key,
+    this.repository,
+    this.paperColor,
+    this.mushafTheme,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    ThemeData? mushafTheme,
+    Color? paperColor,
+  }) async {
+    final paper = paperColor ?? mushafPaperColorOf(context);
+    final theme = mushafTheme ?? Theme.of(context);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: QuranColors.paperSurface(paperColor),
-      builder: (_) => MushafFormatPicker(paperColor: paperColor),
+      backgroundColor: QuranColors.paperSurface(paper),
+      builder: (_) => MushafFormatPicker(paperColor: paper, mushafTheme: theme),
     );
   }
 
@@ -90,6 +104,17 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
 
   @override
   Widget build(BuildContext context) {
+    final mushafTheme = widget.mushafTheme;
+    if (mushafTheme != null && Theme.of(context) != mushafTheme) {
+      return Theme(
+        data: mushafTheme,
+        child: Builder(builder: _buildSheet),
+      );
+    }
+    return _buildSheet(context);
+  }
+
+  Widget _buildSheet(BuildContext context) {
     final theme = Theme.of(context);
     final onPaper = QuranColors.onPaper(widget.paperColor);
     return Directionality(

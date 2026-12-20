@@ -367,7 +367,7 @@ class _PageActionBarState extends State<PageActionBar>
     _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _scaleAnim = CurvedAnimation(parent: _controller, curve: Curves.elasticOut);
     _slideAnim = Tween<Offset>(
-      begin: const Offset(0, -0.3), // Bug 5: slides in from above
+      begin: const Offset(0, 0.3), // slides in from below (bottom bar)
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
@@ -700,12 +700,15 @@ class _PageActionBarState extends State<PageActionBar>
         opacity: _fadeAnim,
         child: ScaleTransition(
           scale: _scaleAnim,
-          alignment: Alignment.topCenter, // Bug 5: anchor at top
+          alignment: Alignment.bottomCenter,
           child: Align(
-            alignment: Alignment.topCenter,
+            alignment: Alignment.bottomCenter,
             child: Container(
-              // Sit just below the safe area (status bar)
-              margin: const EdgeInsets.only(top: 8),
+              // Bottom action bar (audio Mushaf + settings), above
+              // the safe area — not repeated at the top.
+              margin: EdgeInsets.only(
+                bottom: MediaQuery.of(context).padding.bottom + 8,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: barBg,

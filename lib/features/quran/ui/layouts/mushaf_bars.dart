@@ -426,14 +426,9 @@ class QuranTopBarShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final contentColor = mushafBarContentColor(context);
+    // No settings gear here: it was repeated with the bottom
+    // section's settings circle — settings live at the bottom only.
     final trailing = <Widget>[
-      IconButton(
-        onPressed: () => MushafSettingsPanel.show(context),
-        icon: SvgPicture.asset(
-          AppAssets.svgsSettings,
-          colorFilter: ColorFilter.mode(contentColor, BlendMode.srcIn),
-        ),
-      ),
       IconButton(
         onPressed: () => IntroService.showQuranIntro(context),
         icon: Icon(Icons.info_outline, color: contentColor),

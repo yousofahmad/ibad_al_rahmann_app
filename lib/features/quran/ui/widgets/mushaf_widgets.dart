@@ -248,9 +248,11 @@ class MushafSecondaryButton extends StatelessWidget {
   }
 }
 
-/// Mushaf card: paper-card background, primary-tinted border,
-/// radius 16. [color] overrides the fill (e.g. the active/selected
-/// primary fill); [borderColor] overrides the tinted border.
+/// Mushaf card: paper-card background, primary-tinted border and an
+/// inner glow in the Mushaf theme colour (mostly inside, faint
+/// outside — Yousef 2026-12-20), radius 16. [color] overrides the
+/// fill (e.g. the active/selected primary fill); [borderColor]
+/// overrides the tinted border.
 class MushafCard extends StatelessWidget {
   const MushafCard({
     super.key,
@@ -279,20 +281,17 @@ class MushafCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final radius = BorderRadius.circular(borderRadius);
-    // Inner glow in the Mushaf family colour, mostly INSIDE the
-    // card (gradient wash + inset frame), faint outside shadow.
+    final glow = borderColor ?? primary;
     Widget content = Container(
       decoration: BoxDecoration(
         color: color ?? QuranColors.paperCard(paperColor),
         borderRadius: radius,
-        border: Border.all(
-          color: borderColor ?? primary.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: glow.withValues(alpha: 0.45)),
         boxShadow: [
           BoxShadow(
-            color: primary.withValues(alpha: 0.10),
-            blurRadius: 8,
-            spreadRadius: -2,
+            color: glow.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -304,20 +303,16 @@ class MushafCard extends StatelessWidget {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                    gradient: RadialGradient(
+                      center: const Alignment(0, -1.15),
+                      radius: 1.1,
                       colors: [
-                        primary.withValues(alpha: 0.20),
-                        primary.withValues(alpha: 0.06),
+                        glow.withValues(alpha: 0.28),
+                        glow.withValues(alpha: 0.14),
                         Colors.transparent,
                       ],
                       stops: const [0, 0.45, 1],
                     ),
-                    border: Border.all(
-                      color: primary.withValues(alpha: 0.18),
-                    ),
-                    borderRadius: radius,
                   ),
                 ),
               ),

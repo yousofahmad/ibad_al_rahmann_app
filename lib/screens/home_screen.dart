@@ -772,49 +772,68 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     bool isDelayed = true,
   }) {
     const goldColor = Color(0xFFE9CE85);
-    // Delayed meaning stays in the red icon/text; the card itself is
-    // a GoldCard, emphasized when delayed so it stands apart.
     final themeColor = isDelayed ? Colors.redAccent : goldColor;
+    final bgColor = isDelayed
+        ? Colors.red.withValues(alpha: 0.15)
+        : goldColor.withValues(alpha: 0.15);
+    final borderColor = isDelayed
+        ? Colors.red.withValues(alpha: 0.5)
+        : goldColor.withValues(alpha: 0.5);
 
     return GestureDetector(
       onTap: onTap,
-      child: GoldCard(
+      child: Container(
         margin: EdgeInsets.only(bottom: 8.h),
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        borderRadius: BorderRadius.circular(15.r),
-        emphasized: isDelayed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(15.r),
+          border: Border.all(color: borderColor, width: 1.5.w),
+        ),
+        child: Stack(
           children: [
-            Flexible(
-              child: Row(
-                children: [
-                  Icon(
-                    isDelayed
-                        ? FontAwesomeIcons.circleExclamation.data
-                        : FontAwesomeIcons.clockRotateLeft.data,
-                    color: themeColor,
-                    size: 20.sp,
-                  ),
-                  SizedBox(width: 12.w),
-                  Flexible(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14.sp,
-                        color: themeColor,
-                      ),
-                    ),
-                  ),
-                ],
+            Positioned.fill(
+              child: GoldInnerGlow(
+                borderRadius: BorderRadius.circular(15.r),
+                // Late warning glows the same red as its text/icon,
+                // not gold; on-time reminders keep the gold glow.
+                color: isDelayed ? Colors.redAccent : null,
               ),
             ),
-            SizedBox(width: 8.w),
-            Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Row(
+                    children: [
+                      Icon(
+                        isDelayed
+                            ? FontAwesomeIcons.circleExclamation.data
+                            : FontAwesomeIcons.clockRotateLeft.data,
+                        color: themeColor,
+                        size: 20.sp,
+                      ),
+                      SizedBox(width: 12.w),
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppConsts.cairo,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14.sp,
+                            color: themeColor,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Icon(Icons.arrow_forward_ios, color: themeColor, size: 16.sp),
+              ],
+            ),
           ],
         ),
       ),
@@ -849,14 +868,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
             if (_showHijri29Banner)
               SliverToBoxAdapter(
-                child: GoldCard(
+                child: Container(
                   margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   padding: EdgeInsets.symmetric(
                     horizontal: 12.w,
                     vertical: 8.h,
                   ),
-                  borderRadius: BorderRadius.circular(12.r),
-                  emphasized: true,
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(
+                      color: Colors.redAccent.withValues(alpha: 0.5),
+                    ),
+                  ),
                   child: Row(
                     children: [
                       const Icon(

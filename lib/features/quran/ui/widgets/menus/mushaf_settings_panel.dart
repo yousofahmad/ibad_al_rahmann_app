@@ -10,6 +10,7 @@ import '../themes/quran_theme_selection_dialog.dart';
 import 'mushaf_format_picker.dart';
 import 'single_tap_menu.dart';
 import '../../quran_colors.dart';
+import '../mushaf_widgets.dart';
 
 /// Unified Mushaf settings panel — THE settings entry inside the Mushaf
 /// (Yousef 2026-12-18: «في الإعدادات بلاش زراير كتير»).
@@ -39,6 +40,7 @@ class MushafSettingsPanel extends StatefulWidget {
   final QuranThemeCubit? themeCubit;
   final NavigatorState? navigator;
   final ThemeData? callerTheme;
+  final Color? paperColor;
 
   const MushafSettingsPanel({
     super.key,
@@ -47,6 +49,7 @@ class MushafSettingsPanel extends StatefulWidget {
     this.themeCubit,
     this.navigator,
     this.callerTheme,
+    this.paperColor,
   });
 
   /// Opens the panel as a modal bottom sheet. Captures the cubits,
@@ -71,15 +74,18 @@ class MushafSettingsPanel extends StatefulWidget {
     }
     final navigator = Navigator.of(context);
     final callerTheme = Theme.of(context);
+    final paperColor = mushafPaperColorOf(context);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: QuranColors.paperSurface(paperColor),
       builder: (_) => MushafSettingsPanel(
         quranCubit: quranCubit,
         themeCubit: themeCubit,
         navigator: navigator,
         callerTheme: callerTheme,
+        paperColor: paperColor,
       ),
     );
   }
@@ -172,7 +178,11 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
     }
     final navigator = widget.navigator ?? Navigator.of(context);
     navigator.pop();
-    MushafFormatPicker.show(navigator.context);
+    MushafFormatPicker.show(
+      navigator.context,
+      mushafTheme: widget.callerTheme,
+      paperColor: widget.paperColor,
+    );
   }
 
   void _openPersonalMushaf() {
@@ -208,6 +218,17 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final callerTheme = widget.callerTheme;
+    if (callerTheme != null && Theme.of(context) != callerTheme) {
+      return Theme(
+        data: callerTheme,
+        child: Builder(builder: _buildPanel),
+      );
+    }
+    return _buildPanel(context);
+  }
+
+  Widget _buildPanel(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.primaryColor;
     return Directionality(
@@ -236,6 +257,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'الألوان',
               subtitle: 'لون المصحف الأساسي والهوامش',
               accent: accent,
+              paperColor: widget.paperColor,
               onTap: _openColors,
             ),
             const SizedBox(height: 8),
@@ -244,11 +266,12 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'لون الورق',
               subtitle: 'لون خلفية الصفحة وهامشها',
               accent: accent,
+              paperColor: widget.paperColor,
               onTap: _openPaperColor,
             ),
             const SizedBox(height: 8),
-            Card(
-              margin: EdgeInsets.zero,
+            MushafCard(
+              paperColor: widget.paperColor,
               child: SwitchListTile(
                 secondary: Icon(
                   _isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
@@ -268,6 +291,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'تنسيقات المصحف',
               subtitle: 'تنزيل تنسيق مدعوم أو تفعيله',
               accent: accent,
+              paperColor: widget.paperColor,
               onTap: _openFormats,
             ),
             const SizedBox(height: 8),
@@ -276,6 +300,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'المصحف الشخصي',
               subtitle: _personalStateLabel,
               accent: accent,
+              paperColor: widget.paperColor,
               onTap: _openPersonalMushaf,
             ),
           ],
@@ -290,6 +315,7 @@ class _SettingTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color accent;
+  final Color? paperColor;
   final VoidCallback onTap;
 
   const _SettingTile({
@@ -297,13 +323,14 @@ class _SettingTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.accent,
+    this.paperColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
+    return MushafCard(
+      paperColor: paperColor,
       child: ListTile(
         leading: Icon(icon, color: accent),
         title: Text(title),

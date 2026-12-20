@@ -72,15 +72,26 @@ abstract final class GoldCardStyle {
 /// scales it; secondary buttons raise it while pressed so the
 /// button lights up from inside.
 class GoldInnerGlow extends StatelessWidget {
-  const GoldInnerGlow({super.key, this.intensity = 1, this.borderRadius});
+  const GoldInnerGlow({
+    super.key,
+    this.intensity = 1,
+    this.borderRadius,
+    this.color,
+  });
 
   final double intensity;
   final BorderRadiusGeometry? borderRadius;
+
+  /// Optional semantic glow colour (e.g. the home late-warning card
+  /// glows the same red as its text/icon, never gold). Null keeps the
+  /// approved metallic-gold gradient.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final i = intensity.clamp(0.0, 2.0);
+    final glow = color;
     return IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -88,7 +99,14 @@ class GoldInnerGlow extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(0, -1.15),
             radius: 1.1,
-            colors: dark
+            colors: glow != null
+                ? [
+                    glow.withValues(alpha: (dark ? 0.40 : 0.32) * i),
+                    glow.withValues(alpha: (dark ? 0.26 : 0.18) * i),
+                    glow.withValues(alpha: 0.08 * i),
+                    Colors.transparent,
+                  ]
+                : dark
                 ? [
                     const Color(0xFFF7E2A4).withValues(alpha: 0.40 * i),
                     const Color(0xFFE9CE85).withValues(alpha: 0.26 * i),
@@ -99,7 +117,9 @@ class GoldInnerGlow extends StatelessWidget {
                     const Color(0xFFF7E2A4).withValues(alpha: 0.45 * i),
                     Colors.transparent,
                   ],
-            stops: dark ? const [0, 0.35, 0.7, 1] : const [0, 1],
+            stops: glow != null || dark
+                ? const [0, 0.35, 0.7, 1]
+                : const [0, 1],
           ),
         ),
       ),
