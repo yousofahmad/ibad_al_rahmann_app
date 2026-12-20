@@ -18,6 +18,7 @@ import '../widgets/egyptian_hijri_sync_status.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class PrayerTaqwimScreen extends StatefulWidget {
   const PrayerTaqwimScreen({super.key});
@@ -103,7 +104,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -184,7 +185,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         isSelected
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
-                        color: isSelected ? gold : Colors.grey,
+                        color: isSelected ? gold : const Color(0xFF757575),
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -225,7 +226,9 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                       fontFamily: 'Cairo',
                                       fontSize: 10.sp,
                                       fontWeight: FontWeight.bold,
-                                      color: isSelected ? gold : Colors.grey,
+                                      color: isSelected
+                                          ? gold
+                                          : const Color(0xFF757575),
                                     ),
                                   ),
                                 ),
@@ -346,7 +349,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -363,7 +366,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: goldColor),
+        iconTheme: IconThemeData(color: goldColor),
         actions: [
           IconButton(
             icon: const Icon(Icons.palette_outlined),
@@ -595,13 +598,15 @@ class _TaqwimPage extends StatelessWidget {
     final gregMonthYear = DateFormat('MMMM yyyy', 'ar').format(date);
 
     final isFriday = date.weekday == DateTime.friday;
-    const goldColor = Color(0xFFE9CE85);
 
     // Use forced color if provided, otherwise theme-based default
     final cardBg = forcedBgColor ?? (isDark ? Colors.black : Colors.white);
 
     // Smart text color adjustment based on background luminance
-    final bool isLightBg = cardBg.computeLuminance() > 0.5;
+    final bool isLightBg = cardBg.computeLuminance() > 0.18;
+    final goldColor = isLightBg
+        ? const Color(0xFF7A5514)
+        : const Color(0xFFE9CE85);
     final textColor = isLightBg ? Colors.black87 : Colors.white;
     final subTextColor = isLightBg ? Colors.black54 : Colors.white70;
 

@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class AzkarStatisticsScreen extends StatefulWidget {
   const AzkarStatisticsScreen({super.key});
@@ -57,7 +58,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
-          const goldColor = Color(0xFFE9CE85);
+          final goldColor = context.goldText;
 
           return DraggableScrollableSheet(
             initialChildSize: 0.75,
@@ -237,7 +238,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
     required IconData icon,
     required String jsonFile,
   }) {
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     return SizedBox(
       width: double.infinity,
@@ -251,7 +252,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.info_outline, color: goldColor),
+                  icon: Icon(Icons.info_outline, color: goldColor),
                   tooltip: "تفاصيل الأذكار وتكرارها",
                   onPressed: () => _showZekrDetails(title, jsonFile),
                 ),

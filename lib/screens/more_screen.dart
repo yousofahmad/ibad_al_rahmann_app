@@ -23,6 +23,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -68,11 +69,11 @@ class _MoreScreenState extends State<MoreScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor, // Adaptive BG
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "المزيد",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFE9CE85), // Keep Gold Title
+            color: context.goldText, // Keep Gold Title
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -499,7 +500,7 @@ class _MoreScreenState extends State<MoreScreen> {
 
   Future<void> _showAccuracyDialog(BuildContext context) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
     final ps = PrayerService();
     final prefs = CacheHelper.prefs;
 
@@ -551,7 +552,7 @@ class _MoreScreenState extends State<MoreScreen> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.gps_fixed, color: gold),
+            Icon(Icons.gps_fixed, color: gold),
             SizedBox(width: 8.w),
             Text(
               'دقة أوقات الصلاة',
@@ -654,7 +655,7 @@ class _MoreScreenState extends State<MoreScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'إغلاق',
               style: TextStyle(color: gold, fontFamily: 'Cairo'),
             ),
@@ -994,10 +995,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   ? value
                   : 'saly_3ala_mo7amad',
               isExpanded: true,
-              icon: const Icon(
-                Icons.keyboard_arrow_down,
-                color: Color(0xFFE9CE85),
-              ),
+              icon: Icon(Icons.keyboard_arrow_down, color: context.goldText),
               items: [
                 if (showNone)
                   DropdownMenuItem(
@@ -1070,9 +1068,9 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 ),
                 padding: EdgeInsets.symmetric(vertical: 8.h),
               ),
-              icon: const Icon(
+              icon: Icon(
                 Icons.file_upload_outlined,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
                 size: 18,
               ),
               label: Text(
@@ -1210,14 +1208,14 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                     top: Radius.circular(20.r),
                   ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     "تنبيهات الصلاة على النبي ﷺ",
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
-                      color: Color(0xFFE9CE85),
+                      color: context.goldText,
                     ),
                   ),
                 ),
@@ -1436,9 +1434,9 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                       setState(() => _unlockVolume = val),
                                 ),
                               ),
-                              const Icon(
+                              Icon(
                                 Icons.volume_up,
-                                color: Color(0xFFE9CE85),
+                                color: context.goldText,
                                 size: 20,
                               ),
                               SizedBox(width: 6.w),

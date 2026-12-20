@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import '../widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class FastingTrackerScreen extends StatefulWidget {
   const FastingTrackerScreen({super.key});
@@ -90,12 +91,12 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "سجل الصيام",
-          style: TextStyle(color: Color(0xFFE9CE85), fontFamily: 'Cairo'),
+          style: TextStyle(color: context.goldText, fontFamily: 'Cairo'),
         ),
         backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: IconThemeData(color: context.goldText),
         actions: [
           IconButton(
             icon: const Icon(Icons.save_outlined),
@@ -152,7 +153,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           _focusedDay.month + _focusedDay.year * 12,
                         ),
                         style: TextStyle(
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                          color: const Color(0xFFE9CE85),
                           fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                         ),
@@ -191,7 +192,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           .map(
                             (d) => Text(
                               d,
-                              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514))),
+                              style: const TextStyle(color: Color(0xFFF3E3B3)),
                             ),
                           )
                           .toList(),
@@ -282,7 +283,12 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         decoration: BoxDecoration(
                           color: const Color(0xFF000000),
                           shape: BoxShape.circle,
-                          border: Border.all(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514))),
+                          border: Border.all(
+                            color:
+                                (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFF3E3B3)
+                                : const Color(0xFF7A5514)),
+                          ),
                         ),
                       ),
                       SizedBox(width: 8.w),

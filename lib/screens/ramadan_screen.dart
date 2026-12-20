@@ -18,8 +18,7 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
-
-const _gold = Color(0xFFC9A84C);
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class RamadanScreen extends StatefulWidget {
   const RamadanScreen({super.key});
@@ -204,7 +203,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
           "رمضان كريم",
           style: TextStyle(
             fontFamily: AppConsts.motoNastaliq,
-            color: _gold,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
             fontSize: 38.sp,
           ),
@@ -450,7 +449,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 children: [
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.access_time, color: _gold),
+                    leading: Icon(Icons.access_time, color: context.goldText),
                     title: const Text('تحديد وقت صلاة العيد'),
                     trailing: Text(
                       _eidFitrTime?.format(context) ?? 'اختر الوقت',
@@ -498,7 +497,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                     'الله أكبر الله أكبر الله أكبر، لا إله إلا الله، الله أكبر الله أكبر ولله الحمد',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: _gold,
+                      color: context.goldText,
                       fontSize: 12.sp,
                     ),
                     textAlign: TextAlign.center,
@@ -536,7 +535,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
         title,
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
-          color: _gold,
+          color: context.goldText,
           fontSize: 18.sp,
           fontWeight: FontWeight.bold,
         ),
@@ -688,7 +687,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MetallicSwitchListTile(
-            secondary: Icon(icon, color: _gold, size: 22.sp),
+            secondary: Icon(icon, color: context.goldText, size: 22.sp),
             title: Text(
               title,
               style: TextStyle(
@@ -850,7 +849,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             IconButton(
               icon: Icon(
                 Icons.remove_circle_outline,
-                color: _gold,
+                color: context.goldText,
                 size: 24.sp,
               ),
               onPressed: value > min
@@ -877,7 +876,11 @@ class _RamadanScreenState extends State<RamadanScreen> {
               ),
             ),
             IconButton(
-              icon: Icon(Icons.add_circle_outline, color: _gold, size: 24.sp),
+              icon: Icon(
+                Icons.add_circle_outline,
+                color: context.goldText,
+                size: 24.sp,
+              ),
               onPressed: value < max
                   ? () => onChanged((value + step).clamp(min, max))
                   : null,
@@ -903,7 +906,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       child: Column(
         children: [
           MetallicSwitchListTile(
-            secondary: Icon(icon, color: _gold, size: 22.sp),
+            secondary: Icon(icon, color: context.goldText, size: 22.sp),
             title: Text(
               title,
               style: TextStyle(

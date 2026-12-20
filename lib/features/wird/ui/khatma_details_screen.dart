@@ -9,6 +9,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'khatma_details_view.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class KhatmaDetailsScreen extends StatelessWidget {
   final String khatmaId;
@@ -19,10 +20,10 @@ class KhatmaDetailsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        title: Text(
           "تنبيه",
           style: TextStyle(
-            color: Colors.redAccent,
+            color: context.redText,
             fontWeight: FontWeight.bold,
             fontFamily: AppConsts.cairo,
           ),
@@ -208,7 +209,10 @@ class KhatmaDetailsScreen extends StatelessWidget {
             style: TextStyle(color: isDark ? Colors.white : Colors.black),
             decoration: InputDecoration(
               suffixText: 'دقيقة',
-              suffixStyle: const TextStyle(color: Colors.grey, fontSize: 12),
+              suffixStyle: const TextStyle(
+                color: Color(0xFF757575),
+                fontSize: 12,
+              ),
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -283,10 +287,10 @@ class KhatmaDetailsScreen extends StatelessWidget {
       backgroundColor: bgColor,
       extendBodyBehindAppBar: false,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "تفاصيل الختمة",
           style: TextStyle(
-            color: Color(0xFFE9CE85),
+            color: context.goldText,
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
           ),
@@ -346,9 +350,9 @@ class KhatmaDetailsScreen extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => _showDeleteWarningDialog(context),
-            icon: const FaIcon(
+            icon: FaIcon(
               FontAwesomeIcons.trashCan,
-              color: Colors.redAccent,
+              color: context.redText,
               size: 20,
             ),
           ),

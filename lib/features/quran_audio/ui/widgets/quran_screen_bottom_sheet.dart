@@ -16,7 +16,7 @@ class SurahOverlayPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<QuranPlayerCubit>();
-    final primaryColor = Theme.of(context).primaryColor;
+    const primaryColor = Color(0xFF171006);
     return IntrinsicHeight(
       child: Container(
         width: context.screenWidth * .85,
@@ -32,28 +32,36 @@ class SurahOverlayPlayer extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          children: [
-            Text(
-              'سورة ${quranSurahs[cubit.selectedSurah! - 1]}',
-              style: AppStyles.style26expo,
-              overflow: TextOverflow.ellipsis,
+        child: IconTheme(
+          data: const IconThemeData(color: Color(0xFFE9CE85)),
+          child: DefaultTextStyle(
+            style: const TextStyle(color: Color(0xFFFFF6E3)),
+            child: Column(
+              children: [
+                Text(
+                  'سورة ${quranSurahs[cubit.selectedSurah! - 1]}',
+                  style: AppStyles.style26expo.copyWith(
+                    color: const Color(0xFFE9CE85),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  reciter.highlightSupport == ReciterHighlightSupport.wordByWord
+                      ? '${cubit.currentReciterName!} • أصوات مقسمة كلمات وآيات'
+                      : (reciter.hasSegments
+                            ? '${cubit.currentReciterName!} • أصوات مقسمة آيات'
+                            : '${cubit.currentReciterName!} • سورة كاملة'),
+                  style: AppStyles.style20harmattan.copyWith(
+                    color: const Color(0xFFF3E3B3),
+                    fontSize: 14,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const CustomAudioSlider(),
+                const SurahPlayerControllers(),
+              ],
             ),
-            Text(
-              reciter.highlightSupport == ReciterHighlightSupport.wordByWord
-                  ? '${cubit.currentReciterName!} • أصوات مقسمة كلمات وآيات'
-                  : (reciter.hasSegments
-                      ? '${cubit.currentReciterName!} • أصوات مقسمة آيات'
-                      : '${cubit.currentReciterName!} • سورة كاملة'),
-              style: AppStyles.style20harmattan.copyWith(
-                color: Colors.grey.shade200,
-                fontSize: 14,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-            const CustomAudioSlider(),
-            const SurahPlayerControllers(),
-          ],
+          ),
         ),
       ),
     );

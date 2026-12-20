@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'home_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -32,12 +33,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          title: const Text(
+          title: Text(
             "إذن الموقع",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
             ),
             textDirection: TextDirection.rtl,
           ),
@@ -57,7 +58,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 "تخطي",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
             ),
@@ -66,11 +69,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 userWantsLocation = true;
                 Navigator.pop(ctx);
               },
-              child: const Text(
+              child: Text(
                 "السماح",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Color(0xFFE9CE85),
+                  color: context.goldText,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -106,11 +109,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final bgColor = isDark ? Colors.black : Colors.white; // أسود حالك في الليلي
 
     // 🔥 إصلاح لون الآية: أبيض في الدارك، أسود في اللايت
-    final verseColor = isDark ? Colors.white : Colors.black87;
 
     // ألوان النصوص الفرعية
     // final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -158,7 +160,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 fontFamily: AppConsts.motoNastaliq,
                                 fontSize: 40.sp,
                                 fontWeight: FontWeight.bold,
-                                color: goldColor,
+                                // Fixed dark gold: this page sits on the
+                                // light mosque image in both modes.
+                                color: const Color(0xFF7A5514),
                               ),
                             ),
                             SizedBox(height: 20.h),
@@ -169,7 +173,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 fontFamily: AppConsts.uthmanic,
                                 fontSize: 22.sp,
                                 fontWeight: FontWeight.bold,
-                                color: verseColor,
+                                color: Colors.black87,
                                 height: 1.5,
                               ),
                             ),
@@ -393,7 +397,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             height: 220.h, // Fixed height
             padding: EdgeInsets.all(40.w), // Adjusted padding
             decoration: BoxDecoration(
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
+              color:
+                  (Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFE9CE85)
+                          : const Color(0xFF7A5514))
+                      .withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: FittedBox(child: imageWidget), // Ensure icon fits
@@ -407,7 +415,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 30.sp,
               fontWeight: FontWeight.bold,
-              color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           SizedBox(height: 15.h),
@@ -419,7 +429,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 16.sp,
-              color: isDark ? Colors.grey[300] : Colors.grey[600],
+              color: isDark ? Colors.grey[300] : context.mutedText,
               height: 1.5,
             ),
           ),

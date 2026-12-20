@@ -10,6 +10,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:zoom_tap_animation/zoom_tap_animation.dart';
 
 import '../../data/models/reciter_model.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class ReciterWidget extends StatelessWidget {
   const ReciterWidget({super.key, required this.reciter});
@@ -18,7 +19,7 @@ class ReciterWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
 
     return Center(
       child: ZoomTapAnimation(

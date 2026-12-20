@@ -12,6 +12,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import '../qadaa_input_sanitizer.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QadaaSettingsScreen extends StatefulWidget {
   final VoidCallback? onSettingsChanged;
@@ -149,7 +150,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 children: [
                   TabBar(
                     indicatorColor: const Color(0xFFE9CE85),
-                    labelColor: const Color(0xFFE9CE85),
+                    labelColor: context.goldText,
                     unselectedLabelColor: isDark
                         ? Colors.white60
                         : Colors.black54,
@@ -484,7 +485,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     String? zakatFormatted;
     if (_zakatDate != null) {
@@ -578,7 +579,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                             padding: EdgeInsets.only(top: 8.h),
                             child: Text(
                               "وقت التذكير: ${_prayerReminderTime!.format(context)}",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppConsts.expoArabic,
                                 color: goldColor,
                               ),
@@ -589,7 +590,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                     secondary: IconButton(
                       icon: Icon(
                         Icons.access_time,
-                        color: _dailyPrayerReminder ? goldColor : Colors.grey,
+                        color: _dailyPrayerReminder
+                            ? goldColor
+                            : const Color(0xFF757575),
                       ),
                       onPressed: () => _selectPrayerTime(context),
                     ),
@@ -769,14 +772,14 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             GoldCard(
               borderRadius: BorderRadius.circular(15.r),
               child: ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading: Icon(Icons.delete_outline, color: context.redText),
                 title: Text(
                   "تصفير جميع البيانات",
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
-                    color: Colors.red,
+                    color: context.redText,
                   ),
                 ),
                 onTap: _clearData,

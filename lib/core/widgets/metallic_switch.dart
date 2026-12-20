@@ -67,7 +67,7 @@ class MetallicSwitch extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: enabled
-                      ? brightFrame
+                      ? (dark ? brightFrame : const Color(0xFFB38728))
                       : brightFrame.withValues(alpha: 0.45),
                   width: 1.8,
                 ),
@@ -105,7 +105,9 @@ class MetallicSwitch extends StatelessWidget {
                     border: Border.all(
                       color: value
                           ? brightFrame
-                          : darkThumb.withValues(alpha: 0.25),
+                          : (dark
+                                ? darkThumb.withValues(alpha: 0.25)
+                                : const Color(0xFFB38728)),
                       width: 1.2,
                     ),
                     boxShadow: [

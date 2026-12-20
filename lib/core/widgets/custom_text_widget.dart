@@ -19,7 +19,7 @@ class CustomTextWidget extends StatelessWidget {
       text,
       style: TextStyle(
         fontSize: fontSize ?? 16.sp,
-        color: color ?? Colors.black,
+        color: color,
         fontFamily: 'Cairo', // Assuming App font
       ),
     );

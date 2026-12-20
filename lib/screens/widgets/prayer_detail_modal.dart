@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class PrayerDetailModal extends StatefulWidget {
   final ExtendedPrayer prayer;
@@ -127,9 +128,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   children: [
                     Text(
                       widget.prayer.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: Color(0xFFE9CE85),
+                        color: context.goldText,
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -187,9 +188,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                         // Adhan Mode 3-way
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.notifications_active,
-                            color: Color(0xFFE9CE85),
+                            color: context.goldText,
                           ),
                           title: Text(
                             "تنبيه الأذان",
@@ -251,16 +252,12 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                         ),
                       );
                     },
-                    icon: const Icon(
-                      Icons.tune,
-                      color: Color(0xFFE9CE85),
-                      size: 18,
-                    ),
-                    label: const Text(
+                    icon: Icon(Icons.tune, color: context.goldText, size: 18),
+                    label: Text(
                       "للضبط الكامل (الوقت والنغمة والإقامة) — من شاشة التنبيهات",
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
-                        color: Color(0xFFE9CE85),
+                        color: context.goldText,
                         fontSize: 12,
                       ),
                     ),
@@ -348,7 +345,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: isFuture
-                      ? const Color(0xFFE9CE85)
+                      ? context.goldText
                       : (isDark ? Colors.white : Colors.black),
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -366,7 +363,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
     final modes = [
       ('sound', Icons.volume_up, const Color(0xFFE9CE85)),
       ('silent_notif', Icons.notifications_outlined, Colors.blueGrey),
-      ('none', Icons.block_outlined, Colors.red),
+      ('none', Icons.block_outlined, const Color(0xFFC62828)),
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -390,7 +387,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
             child: Icon(
               m.$2,
               size: 15,
-              color: selected ? Colors.white : Colors.grey,
+              color: selected
+                  ? (m.$1 == 'sound' ? const Color(0xFF0F1520) : Colors.white)
+                  : const Color(0xFF757575),
             ),
           ),
         );

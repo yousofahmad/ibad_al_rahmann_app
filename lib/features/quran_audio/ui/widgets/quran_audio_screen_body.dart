@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'bottom_sheet_bloc_builder.dart';
 import 'quran_list_view.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QuranAudioScreenBody extends StatelessWidget {
   const QuranAudioScreenBody({super.key, required this.reciter});
@@ -18,7 +19,7 @@ class QuranAudioScreenBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scaffoldBg = isDark ? Colors.black : Colors.white;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
 
     return BlocListener<QuranPlayerCubit, QuranPlayerState>(
       listener: (context, state) {

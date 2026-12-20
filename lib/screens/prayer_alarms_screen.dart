@@ -15,6 +15,7 @@ import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
   const PrayerAlarmsScreen({super.key});
@@ -182,9 +183,12 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        title: Text(
           "تفعيل الإشعارات",
-          style: TextStyle(fontFamily: AppConsts.expoArabic, color: _gold),
+          style: TextStyle(
+            fontFamily: AppConsts.expoArabic,
+            color: context.goldText,
+          ),
           textDirection: TextDirection.rtl,
         ),
         content: const Text(
@@ -210,9 +214,12 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               final result = await Permission.notification.request();
               if (result.isPermanentlyDenied) await openAppSettings();
             },
-            child: const Text(
+            child: Text(
               "تفعيل",
-              style: TextStyle(color: _gold, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: context.goldText,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -389,18 +396,18 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "إشعارات الصلوات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: _gold,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: _gold),
+        iconTheme: IconThemeData(color: context.goldText),
         actions: [
           if (_hasChanges)
             Padding(
@@ -417,7 +424,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                     children: [
                       Icon(
                         Icons.check_circle_outline,
-                        color: _gold,
+                        color: context.goldText,
                         size: 14.sp,
                       ),
                       SizedBox(width: 4.w),
@@ -426,7 +433,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 11.sp,
-                          color: _gold,
+                          color: context.goldText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -445,7 +452,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _modeLegend(Icons.volume_up, 'صوت', _gold),
+                _modeLegend(Icons.volume_up, 'صوت', context.goldText),
                 SizedBox(width: 14.w),
                 _modeLegend(
                   Icons.notifications_outlined,
@@ -453,7 +460,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                   Colors.blueGrey,
                 ),
                 SizedBox(width: 14.w),
-                _modeLegend(Icons.block_outlined, 'إيقاف', Colors.red.shade300),
+                _modeLegend(Icons.block_outlined, 'إيقاف', context.redText),
               ],
             ),
           ),
@@ -479,7 +486,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.volume_off_rounded, color: _gold, size: 22.sp),
+              Icon(
+                Icons.volume_off_rounded,
+                color: context.goldText,
+                size: 22.sp,
+              ),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
@@ -506,7 +517,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 11.sp,
               height: 1.45,
-              color: isDark ? Colors.grey[400] : Colors.grey[700],
+              color: isDark ? const Color(0xFF757575) : Colors.grey[700],
             ),
           ),
           if (_prayerSilenceEnabled && !_silencePolicyGranted) ...[
@@ -602,7 +613,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
             child: Row(
               children: [
-                Icon(icon, color: _gold, size: 18.sp),
+                Icon(icon, color: context.goldText, size: 18.sp),
                 SizedBox(width: 8.w),
                 Text(
                   name,
@@ -623,9 +634,15 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             label: 'قبل الأذان',
             icon: Icons.alarm_outlined,
             mode: _preMode[key]!,
-            soundName: _prefs.getString('pre_sound_$key') ?? 'pre_${key.toLowerCase()}',
-            onSoundTap: () =>
-                _openNonAdhanSoundPicker('pre_sound_$key', 'صوت تنبيه قبل الأذان', 'pre_${key.toLowerCase()}', 'تنبيه قبل $name'),
+            soundName:
+                _prefs.getString('pre_sound_$key') ??
+                'pre_${key.toLowerCase()}',
+            onSoundTap: () => _openNonAdhanSoundPicker(
+              'pre_sound_$key',
+              'صوت تنبيه قبل الأذان',
+              'pre_${key.toLowerCase()}',
+              'تنبيه قبل $name',
+            ),
             textColor: textColor,
             onModeChanged: (v) {
               setState(() {
@@ -699,8 +716,12 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             icon: Icons.timer_outlined,
             mode: _iqamaMode[key]!,
             soundName: _prefs.getString('iqama_sound_$key') ?? 'iqama',
-            onSoundTap: () =>
-                _openNonAdhanSoundPicker('iqama_sound_$key', 'صوت الإقامة', 'iqama', 'الإقامة'),
+            onSoundTap: () => _openNonAdhanSoundPicker(
+              'iqama_sound_$key',
+              'صوت الإقامة',
+              'iqama',
+              'الإقامة',
+            ),
             textColor: textColor,
             onModeChanged: (v) {
               setState(() => _iqamaMode[key] = v);
@@ -771,7 +792,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               child: Row(
                 children: [
                   SizedBox(width: 24.w),
-                  Icon(Icons.audiotrack, size: 12.sp, color: _gold),
+                  Icon(Icons.audiotrack, size: 12.sp, color: context.goldText),
                   SizedBox(width: 4.w),
                   Expanded(
                     child: Text(
@@ -779,7 +800,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         fontSize: 11.sp,
-                        color: _gold,
+                        color: context.goldText,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -805,7 +826,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _modeIconBtn(Icons.volume_up, 'sound', currentMode, _gold, onChanged),
+          _modeIconBtn(
+            Icons.volume_up,
+            'sound',
+            currentMode,
+            context.goldText,
+            onChanged,
+          ),
           _modeIconBtn(
             Icons.notifications_outlined,
             'silent_notif',
@@ -817,7 +844,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             Icons.block_outlined,
             'none',
             currentMode,
-            Colors.red.shade300,
+            context.redText,
             onChanged,
           ),
         ],
@@ -847,7 +874,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         child: Icon(
           icon,
           size: 16.sp,
-          color: isActive ? activeColor : Colors.grey,
+          color: isActive ? activeColor : const Color(0xFF757575),
         ),
       ),
     );

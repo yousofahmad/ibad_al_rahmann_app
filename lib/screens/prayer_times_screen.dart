@@ -17,6 +17,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class PrayerTimesScreen extends StatefulWidget {
   const PrayerTimesScreen({super.key});
@@ -346,7 +347,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               "مواقيت الصلاة",
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                color: _goldColor,
+                color: context.goldText,
                 fontWeight: FontWeight.bold,
                 fontSize: 18.sp,
               ),
@@ -369,7 +370,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: _goldColor),
+        iconTheme: IconThemeData(color: context.goldText),
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_month_outlined),
@@ -407,7 +408,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                           children: [
                             PrayerRingWidget(
                               percent: _progressValue,
-                              color: _goldColor,
+                              color: context.goldText,
                             ),
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -450,7 +451,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                   hijriStr,
                                   style: TextStyle(
                                     fontFamily: AppConsts.expoArabic,
-                                    color: _goldColor,
+                                    color: context.goldText,
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -522,7 +523,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       padding: EdgeInsets.symmetric(vertical: 20.h),
       child: Row(
         children: [
-          const Expanded(child: Divider(color: _goldColor)),
+          Expanded(child: Divider(color: context.goldText)),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w),
             child: Column(
@@ -531,7 +532,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   dateText,
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: _goldColor,
+                    color: context.goldText,
                     fontWeight: FontWeight.bold,
                     fontSize: 14.sp,
                   ),
@@ -549,7 +550,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
               ],
             ),
           ),
-          const Expanded(child: Divider(color: _goldColor)),
+          Expanded(child: Divider(color: context.goldText)),
         ],
       ),
     );
@@ -613,14 +614,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                       Icon(
                         statusIcon,
                         size: 10.sp,
-                        color: isActive ? _goldColor : Colors.grey,
+                        color: isActive
+                            ? context.goldText
+                            : const Color(0xFF757575),
                       ),
                       SizedBox(width: 4.w),
                       Text(
                         statusText,
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
-                          color: isActive ? _goldColor : Colors.grey,
+                          color: isActive
+                              ? context.goldText
+                              : const Color(0xFF757575),
                           fontSize: 10.sp,
                         ),
                       ),
@@ -632,13 +637,13 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             Row(
               children: [
                 if (isActive) ...[
-                  Icon(Icons.timer, size: 16.sp, color: _goldColor),
+                  Icon(Icons.timer, size: 16.sp, color: context.goldText),
                   SizedBox(width: 5.w),
                   Text(
                     "القادمة",
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: _goldColor,
+                      color: context.goldText,
                       fontSize: 12.sp,
                     ),
                   ),

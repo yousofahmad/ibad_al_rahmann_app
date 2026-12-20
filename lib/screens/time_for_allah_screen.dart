@@ -8,6 +8,7 @@ import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:vibration/vibration.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class TimeForAllahScreen extends StatefulWidget {
   const TimeForAllahScreen({super.key});
@@ -89,12 +90,12 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text(
+          title: Text(
             "تقبل الله منك",
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
             ),
           ),
           content: const Text(
@@ -105,11 +106,11 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "أمين",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: Color(0xFFE9CE85),
+                  color: context.goldText,
                 ),
               ),
             ),
@@ -128,7 +129,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFFE9CE85);
+    final primaryColor = context.goldText;
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF9F9F9),
@@ -144,7 +145,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: primaryColor),
+        iconTheme: IconThemeData(color: primaryColor),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(24.w),
@@ -167,7 +168,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                             backgroundColor: const Color(
                               0xFFE9CE85,
                             ).withValues(alpha: 0.15),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
+                            valueColor: AlwaysStoppedAnimation<Color>(
                               primaryColor,
                             ),
                           )
@@ -298,13 +299,13 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 onPressed: _stopTimer,
                 icon: Icon(
                   Icons.stop_circle_outlined,
-                  color: Colors.redAccent,
+                  color: context.redText,
                   size: 24.sp,
                 ),
                 label: Text(
                   "إنهاء الجلسة",
                   style: TextStyle(
-                    color: Colors.redAccent,
+                    color: context.redText,
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 16.sp,
                   ),

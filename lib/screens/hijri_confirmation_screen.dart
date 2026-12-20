@@ -7,6 +7,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class HijriConfirmationScreen extends StatefulWidget {
   const HijriConfirmationScreen({super.key});
@@ -90,19 +91,19 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(
+            Icon(
               Icons.calendar_today_rounded,
               size: 64,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
             ),
             const SizedBox(height: 24),
             Text(
               'التاريخ المعروض الآن: $currentDateText',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontFamily: AppConsts.cairo,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
               ),
               textAlign: TextAlign.center,
             ),
@@ -214,7 +215,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontFamily: AppConsts.cairo,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -235,7 +238,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.add_circle_outline),
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                     iconSize: 32,
                   ),
                   const SizedBox(width: 16),
@@ -243,11 +248,11 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     children: [
                       Text(
                         "التاريخ: ${Provider.of<PrayerService>(context).getAdjustedHijriString()}",
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -275,7 +280,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       setState(() {});
                     },
                     icon: const Icon(Icons.remove_circle_outline),
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)),
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514)),
                     iconSize: 32,
                   ),
                 ],
@@ -291,11 +298,11 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     ).refreshUI();
                     setState(() {});
                   },
-                  child: const Text(
+                  child: Text(
                     "إعادة ضبط",
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
-                      color: Colors.red,
+                      color: context.redText,
                     ),
                   ),
                 ),

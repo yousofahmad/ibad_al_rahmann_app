@@ -7,6 +7,7 @@ import 'splash_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -79,7 +80,9 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             'تطبيقنا يحترم خصوصيتك ولا يجمع أي بيانات، وهذا الإذن ضروري لخدمتك.',
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Colors.black87,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white70
+                  : Colors.black87,
               fontSize: 14.sp,
             ),
             textDirection: TextDirection.rtl,
@@ -211,7 +214,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 child: Icon(
                   Icons.security_rounded,
                   size: 60.sp,
-                  color: const Color(0xFF7A5514),
+                  color: context.goldText,
                 ),
               ),
               SizedBox(height: 20.h),
@@ -241,7 +244,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // ── Card 1: Notifications ──
               _PermissionCard(
                 icon: Icons.notifications_active_rounded,
-                iconColor: const Color(0xFF2E7D32),
+                iconColor: context.greenText,
                 title: 'إشعارات الصلاة والأذكار',
                 subtitle: 'ضروري لإعلامك بأوقات الأذان والأذكار اليومية',
                 isGranted: isNotificationGranted,
@@ -253,7 +256,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               // ── Card 2: Exact Alarm ──
               _PermissionCard(
                 icon: Icons.alarm_on_rounded,
-                iconColor: const Color(0xFF7A5514),
+                iconColor: context.goldText,
                 title: 'دقة مواعيد الأذان',
                 subtitle:
                     'يضمن وصول الأذان في وقته الدقيق حتى في وضع توفير الطاقة',
@@ -376,7 +379,7 @@ class _PermissionCard extends StatelessWidget {
             ),
             child: Icon(
               isGranted ? Icons.check_circle_rounded : icon,
-              color: isGranted ? Colors.green : iconColor,
+              color: isGranted ? context.greenText : iconColor,
               size: 24.sp,
             ),
           ),

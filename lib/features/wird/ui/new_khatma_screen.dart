@@ -9,6 +9,7 @@ import '../bloc/khatma_cubit.dart';
 import '../utils/wird_calculator.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class NewKhatmaScreen extends StatefulWidget {
   const NewKhatmaScreen({super.key});
@@ -510,7 +511,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         Text(
                           _isPerPrayer ? "بعد كل صلاة (×٥ يومياً)" : "يومياً",
                           style: TextStyle(
-                            color: goldColor.withValues(alpha: 0.7),
+                            color: goldColor,
                             fontSize: 13,
                             fontFamily: AppConsts.cairo,
                           ),
@@ -555,7 +556,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   "بالجزء",
                                   style: TextStyle(
                                     color: _startByJuz
-                                        ? Colors.black
+                                        ? (isDark
+                                              ? Colors.black
+                                              : const Color(0xFFFFF6E3))
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -585,7 +588,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   "بالصفحة",
                                   style: TextStyle(
                                     color: !_startByJuz
-                                        ? Colors.black
+                                        ? (isDark
+                                              ? Colors.black
+                                              : const Color(0xFFFFF6E3))
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -643,7 +648,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         child: Text(
                           "صفحات متبقية: $_remainingPages من 604",
                           style: TextStyle(
-                            color: goldColor.withValues(alpha: 0.7),
+                            color: goldColor,
                             fontSize: 13,
                             fontFamily: AppConsts.cairo,
                           ),
@@ -677,7 +682,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         child: Text(
                           "صفحات متبقية: ${604 - _startPage + 1} من 604",
                           style: TextStyle(
-                            color: goldColor.withValues(alpha: 0.7),
+                            color: goldColor,
                             fontSize: 13,
                             fontFamily: AppConsts.cairo,
                           ),
@@ -724,7 +729,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   "اليوم (افتراضي)",
                                   style: TextStyle(
                                     color: !_isCustomStartDate
-                                        ? Colors.black
+                                        ? (isDark
+                                              ? Colors.black
+                                              : const Color(0xFFFFF6E3))
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -755,7 +762,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   "تاريخ سابق / مخصص",
                                   style: TextStyle(
                                     color: _isCustomStartDate
-                                        ? Colors.black
+                                        ? (isDark
+                                              ? Colors.black
+                                              : const Color(0xFFFFF6E3))
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -806,7 +815,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   Text(
                                     "بدأت منذ $_passedDaysSinceStart يوم",
                                     style: TextStyle(
-                                      color: goldColor.withValues(alpha: 0.8),
+                                      color: goldColor,
                                       fontSize: 12,
                                       fontFamily: AppConsts.cairo,
                                     ),
@@ -942,8 +951,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             if (_initialCompletedWirds < _expectedWirdsByDate)
                               Text(
                                 "⚠️ سيتم احتساب تأخير بمقدار ${_expectedWirdsByDate - _initialCompletedWirds} ورد للبدء في تعويضه.",
-                                style: const TextStyle(
-                                  color: Colors.orangeAccent,
+                                style: TextStyle(
+                                  color: context.orangeText,
                                   fontSize: 12,
                                   fontFamily: AppConsts.cairo,
                                   fontWeight: FontWeight.bold,
@@ -951,10 +960,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                               )
                             else if (_initialCompletedWirds ==
                                 _expectedWirdsByDate)
-                              const Text(
+                              Text(
                                 "🌟 أنت في الموعد المحدد تماماً بحسب تاريخ البدء.",
                                 style: TextStyle(
-                                  color: Colors.green,
+                                  color: context.greenText,
                                   fontSize: 12,
                                   fontFamily: AppConsts.cairo,
                                   fontWeight: FontWeight.bold,
@@ -963,8 +972,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                             else
                               Text(
                                 "🌟 ممتاز! أنت متقدم بمقدار ${_initialCompletedWirds - _expectedWirdsByDate} ورد عن الجدول.",
-                                style: const TextStyle(
-                                  color: Colors.green,
+                                style: TextStyle(
+                                  color: context.greenText,
                                   fontSize: 12,
                                   fontFamily: AppConsts.cairo,
                                   fontWeight: FontWeight.bold,
@@ -1029,7 +1038,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                         "مرة في اليوم",
                                         style: TextStyle(
                                           color: _noneDivision == 'daily'
-                                              ? Colors.black
+                                              ? (isDark
+                                                    ? Colors.black
+                                                    : const Color(0xFFFFF6E3))
                                               : goldColor,
                                           fontWeight: FontWeight.bold,
                                           fontFamily: AppConsts.cairo,
@@ -1062,9 +1073,13 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                         "بعد كل صلاة",
                                         style: TextStyle(
                                           color: !_canDistributeOverPrayers
-                                              ? Colors.grey
+                                              ? const Color(0xFF757575)
                                               : (_noneDivision == 'prayer'
-                                                    ? Colors.black
+                                                    ? (isDark
+                                                          ? Colors.black
+                                                          : const Color(
+                                                              0xFFFFF6E3,
+                                                            ))
                                                     : goldColor),
                                           fontWeight: FontWeight.bold,
                                           fontFamily: AppConsts.cairo,
@@ -1113,11 +1128,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Icon(
-                                Icons.edit,
-                                color: goldColor.withValues(alpha: 0.5),
-                                size: 16,
-                              ),
+                              Icon(Icons.edit, color: goldColor, size: 16),
                             ],
                           ),
                         ),
@@ -1128,14 +1139,16 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       title: Text(
                         "توزيع بعد الصلوات",
                         style: TextStyle(
-                          color: _canDistributeOverPrayers ? null : Colors.grey,
+                          color: _canDistributeOverPrayers
+                              ? null
+                              : const Color(0xFF757575),
                         ),
                       ),
                       subtitle: !_canDistributeOverPrayers
                           ? Text(
                               "يتطلب ٥ صفحات على الأقل يومياً",
                               style: TextStyle(
-                                color: Colors.red.withValues(alpha: 0.7),
+                                color: context.redText,
                                 fontSize: 12,
                               ),
                             )
@@ -1143,7 +1156,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                 ? Text(
                                     "كل صلاة = جزء من الورد اليومي",
                                     style: TextStyle(
-                                      color: goldColor.withValues(alpha: 0.7),
+                                      color: goldColor,
                                       fontSize: 12,
                                     ),
                                   )
@@ -1283,19 +1296,13 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   const SizedBox(height: 4),
                   Text(
                     "~$_pagesPerDay صفحة يومياً",
-                    style: TextStyle(
-                      color: goldColor.withValues(alpha: 0.7),
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: goldColor, fontSize: 13),
                   ),
                   if (_isPerPrayer) ...[
                     const SizedBox(height: 4),
                     Text(
                       "$_estimatedWirds ورد ($_estimatedDays يوم × ٥ صلوات)",
-                      style: TextStyle(
-                        color: goldColor.withValues(alpha: 0.7),
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: goldColor, fontSize: 13),
                     ),
                   ],
                 ],
@@ -1410,11 +1417,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 ),
               ),
               const SizedBox(width: 4),
-              Icon(
-                Icons.edit,
-                color: goldColor.withValues(alpha: 0.5),
-                size: 14,
-              ),
+              Icon(Icons.edit, color: goldColor, size: 14),
             ],
           ),
         ),
@@ -1475,7 +1478,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 borderSide: BorderSide(color: goldColor, width: 2),
               ),
               hintText: "$currentValue",
-              hintStyle: TextStyle(color: goldColor.withValues(alpha: 0.3)),
+              hintStyle: TextStyle(color: goldColor),
             ),
             onSubmitted: (text) {
               final parsed = int.tryParse(text);

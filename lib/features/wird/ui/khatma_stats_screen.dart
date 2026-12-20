@@ -12,6 +12,7 @@ import '../data/completed_khatma_model.dart';
 import '../data/khatma_model.dart';
 import 'khatm_quran_duaa_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class KhatmaStatsScreen extends StatefulWidget {
   const KhatmaStatsScreen({super.key});
@@ -145,12 +146,12 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          title: const Text(
+          title: Text(
             "حذف سجل الختمة",
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               fontWeight: FontWeight.bold,
-              color: Colors.redAccent,
+              color: context.redText,
             ),
           ),
           content: Text(
@@ -243,20 +244,20 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
-          title: const Text(
+          title: Text(
             "إحصائيات وسجل الختمات",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
             ),
           ),
           actions: [
             IconButton(
               tooltip: "دعاء ختم القرآن",
-              icon: const FaIcon(
+              icon: FaIcon(
                 FontAwesomeIcons.bookOpen,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
                 size: 18,
               ),
               onPressed: () {
@@ -442,9 +443,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 .withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const FaIcon(
+                      child: FaIcon(
                         FontAwesomeIcons.circlePlus,
-                        color: Color(0xFFE9CE85),
+                        color: context.goldText,
                         size: 20,
                       ),
                     ),
@@ -652,10 +653,10 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   ),
                   child: Column(
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.bookOpenReader,
                         size: 44,
-                        color: Color(0xFFE9CE85),
+                        color: context.goldText,
                       ),
                       SizedBox(height: 14.h),
                       Text(
@@ -704,9 +705,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               Expanded(
                                 child: Row(
                                   children: [
-                                    const FaIcon(
+                                    FaIcon(
                                       FontAwesomeIcons.circleCheck,
-                                      color: Colors.green,
+                                      color: context.greenText,
                                       size: 18,
                                     ),
                                     SizedBox(width: 8.w),

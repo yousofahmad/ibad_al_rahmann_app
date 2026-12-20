@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/logic/quran_readers_cubit.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class RecitersSearchBar extends StatelessWidget {
   const RecitersSearchBar({super.key});
@@ -11,7 +12,7 @@ class RecitersSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
 
     return Container(
       decoration: BoxDecoration(
@@ -47,7 +48,7 @@ class RecitersSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: context.isLandscape ? 12.sp : 13.sp,
-            color: isDark ? Colors.white60 : Colors.grey.shade500,
+            color: isDark ? Colors.white60 : const Color(0xFF757575),
           ),
           hintTextDirection: TextDirection.rtl,
           contentPadding: EdgeInsets.symmetric(

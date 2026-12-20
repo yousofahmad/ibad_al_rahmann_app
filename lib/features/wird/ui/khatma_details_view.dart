@@ -36,6 +36,7 @@ import 'khatma_stats_screen.dart';
 import '../data/khatma_model.dart';
 import '../../../services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class KhatmaDetailsView extends StatefulWidget {
   final KhatmaModel khatma;
@@ -127,9 +128,9 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   ),
                   child: Row(
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.triangleExclamation,
-                        color: Colors.redAccent,
+                        color: context.redText,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -548,10 +549,10 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const FaIcon(
+                  FaIcon(
                     FontAwesomeIcons.calendarDay,
                     size: 13,
-                    color: Color(0xFFE9CE85),
+                    color: context.goldText,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -642,7 +643,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 14,
-                          color: Colors.grey.shade600,
+                          color: context.mutedText,
                         ),
                       ),
                     ],
@@ -666,7 +667,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) {
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          const gold = Color(0xFFE9CE85);
+          final gold = context.goldText;
 
           return AlertDialog(
             shape: RoundedRectangleBorder(
@@ -697,11 +698,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        color: gold,
-                        size: 20,
-                      ),
+                      Icon(Icons.info_outline_rounded, color: gold, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -1691,7 +1688,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const CircularProgressIndicator(color: Color(0xFFE9CE85)),
+                      CircularProgressIndicator(color: context.goldText),
                       const SizedBox(height: 20),
                       Text(
                         'جاري تجهيز وتصدير صفحات الورد...',
@@ -1705,10 +1702,10 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                       const SizedBox(height: 8),
                       Text(
                         '$_currentCapturingIndex / $_totalPages',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 15,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

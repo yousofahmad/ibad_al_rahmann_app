@@ -574,7 +574,7 @@ class _AzkarPageState extends State<AzkarPage> {
                     LinearProgressIndicator(
                       value: (_currentIndex + 1) / _azkarList.length,
                       backgroundColor: Colors.white30,
-                      color: _goldColor,
+                      color: const Color(0xFFE9CE85),
                       minHeight: 4.h,
                     ),
                     Expanded(

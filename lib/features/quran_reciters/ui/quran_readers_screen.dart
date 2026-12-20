@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/logic/quran_readers_cubit.dart';
 
 import 'widgets/quran_readers_screen_body.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QuranReadersScreen extends StatelessWidget {
   const QuranReadersScreen({super.key, this.paperColor});
@@ -13,7 +14,7 @@ class QuranReadersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final defaultBg = isDark ? Colors.black : Colors.white;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,

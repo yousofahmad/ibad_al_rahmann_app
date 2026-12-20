@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/helpers/share_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 const List<String> fastingIntentions = [
   'الدخول من باب الريان',
@@ -120,7 +121,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
     double selectedQuality = 1.0; // الافتراضي 1080p مناسب تماماً للواتساب
 
     final qualities = [
@@ -202,7 +203,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         isSelected
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
-                        color: isSelected ? gold : Colors.grey,
+                        color: isSelected ? gold : const Color(0xFF757575),
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -245,7 +246,9 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                                       fontFamily: 'Cairo',
                                       fontSize: 10.sp,
                                       fontWeight: FontWeight.bold,
-                                      color: isSelected ? gold : Colors.grey,
+                                      color: isSelected
+                                          ? gold
+                                          : const Color(0xFF757575),
                                     ),
                                   ),
                                 ),
@@ -422,7 +425,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   void _showIntentionsDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
 
     showDialog(
       context: context,
@@ -547,7 +550,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
 
   void _showCustomizationSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
 
     showModalBottomSheet(
       context: context,
@@ -930,7 +933,11 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: isSelected ? gold : Colors.grey, size: 18.sp),
+              Icon(
+                icon,
+                color: isSelected ? gold : const Color(0xFF757575),
+                size: 18.sp,
+              ),
               SizedBox(width: 6.w),
               Expanded(
                 child: Text(
@@ -957,7 +964,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             style: TextStyle(
               fontFamily: 'Cairo',
               fontSize: 10.sp,
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: isDark ? const Color(0xFF757575) : context.mutedText,
             ),
           ),
         ],
@@ -968,7 +975,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).primaryColor;
+    final primary = context.goldText;
 
     return Scaffold(
       backgroundColor: isDark
@@ -1054,7 +1061,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildTopControlBar(bool isDark) {
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
     final allSelected =
         _fastingDays.isNotEmpty &&
         _selectedForShare.length == _fastingDays.length;
@@ -1191,7 +1198,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildBottomExportBar(bool isDark) {
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
     final count = _selectedForShare.length;
 
     return Container(
@@ -1232,7 +1239,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
               child: OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: gold,
-                  side: const BorderSide(color: gold, width: 1.5),
+                  side: BorderSide(color: gold, width: 1.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14.r),
                   ),
@@ -1312,7 +1319,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildFastingCard(FastingDay day, bool isSelected) {
-    final primary = Theme.of(context).primaryColor;
+    final primary = context.goldText;
     final dateFormat = DateFormat('EEEE, d MMMM yyyy', 'ar');
 
     // Check if the day is in the past
@@ -1336,7 +1343,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
         },
         borderRadius: BorderRadius.circular(15.r),
         child: Opacity(
-          opacity: isPast ? 0.6 : 1.0,
+          opacity: isPast ? 0.85 : 1.0,
           child: Padding(
             padding: EdgeInsets.all(12.w),
             child: Row(
@@ -1356,7 +1363,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                       style: TextStyle(
                         fontSize: 20.sp,
                         fontWeight: FontWeight.bold,
-                        color: isPast ? Colors.grey : primary,
+                        color: isPast ? const Color(0xFF757575) : primary,
                       ),
                     ),
                   ),
@@ -1372,7 +1379,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
-                          color: isPast ? Colors.grey : null,
+                          color: isPast ? const Color(0xFF757575) : null,
                         ),
                       ),
                       Text(
@@ -1461,7 +1468,7 @@ class FastingShareDesign extends StatelessWidget {
   Widget build(BuildContext context) {
     const double width = 1080;
     final isDarkBg = backgroundColor.computeLuminance() < 0.5;
-    const gold = Color(0xFFE9CE85);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
 
     final textColor = isDarkBg
         ? Colors.white.withValues(alpha: 0.95)
@@ -1535,8 +1542,8 @@ class FastingShareDesign extends StatelessWidget {
                           height: 85,
                         ),
                         const SizedBox(width: 20),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 20),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
                           child: Text(
                             "عباد الرحمن",
                             style: TextStyle(
@@ -1569,7 +1576,7 @@ class FastingShareDesign extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         hijriMonthName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppConsts.motoNastaliq,
                           fontSize: 72,
                           fontWeight: FontWeight.normal,
@@ -1579,7 +1586,7 @@ class FastingShareDesign extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    const Divider(
+                    Divider(
                       color: gold,
                       thickness: 2.5,
                       indent: 140,
@@ -1705,7 +1712,7 @@ class FastingShareDesign extends StatelessWidget {
                                       children: [
                                         Text(
                                           '${index + 1}. ',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Cairo',
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -1749,7 +1756,7 @@ class FastingShareDesign extends StatelessWidget {
                                       children: [
                                         Text(
                                           '${index + 1}. ',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Cairo',
                                             fontSize: 18,
                                             fontWeight: FontWeight.bold,
@@ -1830,7 +1837,7 @@ class FastingShareDesign extends StatelessWidget {
     required Color dateColor,
     required bool isDarkBg,
   }) {
-    const gold = Color(0xFFE9CE85);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
     const headerBg = Color(0xFFC9A84C);
     final weekdayFormat = DateFormat('EEEE', 'ar');
     final gregorianFormat = DateFormat('d MMMM yyyy', 'ar');
@@ -2032,7 +2039,7 @@ class FastingShareDesign extends StatelessWidget {
     required Color dateColor,
     required bool isDarkBg,
   }) {
-    const gold = Color(0xFFE9CE85);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
     final dateFormat = DateFormat('EEEE, d MMMM yyyy', 'ar');
 
     return Container(
@@ -2109,7 +2116,7 @@ class FastingShareDesign extends StatelessWidget {
                     child: Text(
                       "${day.hijriDate.hDay} $hijriMonthName",
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppConsts.motoNastaliq,
                         fontSize: 24,
                         color: gold,
@@ -2156,7 +2163,7 @@ class FastingShareDesign extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
                       "${day.hijriDate.hDay} $hijriMonthName",
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppConsts.motoNastaliq,
                         fontSize: 20,
                         color: gold,

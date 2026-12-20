@@ -15,20 +15,20 @@ extension SalatiStatusStyle on SalatiStatus {
   /// Gradient stops: light → base → deep, sheen near the start.
   List<Color> get gradientStops => switch (this) {
     SalatiStatus.onTime => const [
-      Color(0xFF66BB6A),
-      Color(0xFF43A047),
+      Color(0xFF2E7D32),
+      Color(0xFF256B2A),
       Color(0xFF2E7D32),
       Color(0xFF1B5E20),
     ],
     SalatiStatus.late => const [
-      Color(0xFFFF8A50),
-      Color(0xFFF4511E),
-      Color(0xFFD84315),
+      Color(0xFFBF360C),
+      Color(0xFFA62E0A),
+      Color(0xFF8F2708),
       Color(0xFFBF360C),
     ],
     SalatiStatus.missed => const [
-      Color(0xFFEF5350),
-      Color(0xFFE53935),
+      Color(0xFFC62828),
+      Color(0xFFB71C1C),
       Color(0xFFC62828),
       Color(0xFF8E0000),
     ],

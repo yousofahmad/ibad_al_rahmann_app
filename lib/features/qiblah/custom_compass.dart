@@ -67,7 +67,7 @@ class CompassCustomPainter extends CustomPainter {
     canvas.rotate(-pi / 2);
 
     final minorTick = Paint()
-      ..color = dark ? const Color(0xFF9A7B34) : const Color(0xFFC9A84C)
+      ..color = dark ? const Color(0xFF9A7B34) : const Color(0xFFB38728)
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 16; i++) {
@@ -106,7 +106,7 @@ class CompassCustomPainter extends CustomPainter {
       Offset.fromDirection(rotation, radius * 0.60),
       Offset.fromDirection(rotation, radius * 0.92),
       Paint()
-        ..color = const Color(0xFFF7E2A4)
+        ..color = dark ? const Color(0xFFF7E2A4) : const Color(0xFF8A6414)
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 11,
     );

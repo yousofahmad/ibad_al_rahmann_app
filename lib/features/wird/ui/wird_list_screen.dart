@@ -7,6 +7,7 @@ import '../../../main.dart';
 import '../bloc/khatma_cubit.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'isolated_wird_screen.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class WirdListScreen extends StatelessWidget {
   final String khatmaId;
@@ -28,8 +29,8 @@ class WirdListScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           showPrevious ? "الأوراد السابقة" : "الأوراد القادمة",
-          style: const TextStyle(
-            color: Color(0xFFE9CE85),
+          style: TextStyle(
+            color: context.goldText,
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
           ),
@@ -101,16 +102,16 @@ class WirdListScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   "الورد ${wird.wirdIndex + 1}",
-                                  style: const TextStyle(
-                                    color: Color(0xFFE9CE85),
+                                  style: TextStyle(
+                                    color: context.goldText,
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                                 if (wird.isCompleted)
-                                  const FaIcon(
+                                  FaIcon(
                                     FontAwesomeIcons.circleCheck,
-                                    color: Colors.green,
+                                    color: context.greenText,
                                     size: 20,
                                   ),
                               ],
@@ -175,8 +176,8 @@ class WirdListScreen extends StatelessWidget {
                               ),
                               child: Text(
                                 "صفحة ${wird.startPage} إلى ${wird.endPage}",
-                                style: const TextStyle(
-                                  color: Color(0xFFE9CE85),
+                                style: TextStyle(
+                                  color: context.goldText,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                 ),

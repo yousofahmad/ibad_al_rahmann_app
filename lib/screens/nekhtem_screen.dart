@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/screens/widgets/nekhtem_settings_section.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// «آية عند فتح الهاتف».
 ///
@@ -19,11 +20,11 @@ class NekhtemScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'آية عند فتح الهاتف',
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Color(0xFFE9CE85),
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),

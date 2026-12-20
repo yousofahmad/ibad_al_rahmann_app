@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class MuezzinSelectionScreen extends StatefulWidget {
   final String? prefsKey; // If null, sets Global Default
@@ -491,7 +492,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                 decoration: InputDecoration(
                   hintText: "بحث عن مؤذن...",
                   hintStyle: TextStyle(
-                    color: isDark ? Colors.grey : Colors.grey[600],
+                    color: isDark ? const Color(0xFF757575) : context.mutedText,
                     fontFamily: AppConsts.cairo,
                   ),
                   prefixIcon: Icon(Icons.search, color: primaryColor),

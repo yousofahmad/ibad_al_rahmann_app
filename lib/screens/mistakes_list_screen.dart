@@ -530,9 +530,11 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
                     ),
                     child: Text(
                       m.mistakeType.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'cairo',
-                        color: Colors.red,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFFF5252)
+                            : const Color(0xFFC62828),
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),

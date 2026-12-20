@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:intl/intl.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class OccasionsScreen extends StatefulWidget {
   const OccasionsScreen({super.key});
@@ -92,12 +93,12 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     yearEvents.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "المناسبات الإسلامية",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
@@ -108,7 +109,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: goldColor),
+        iconTheme: IconThemeData(color: goldColor),
       ),
       body: ListView.builder(
         padding: EdgeInsets.all(16.w),
@@ -215,7 +216,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               ).format(event.gregDate),
                               style: TextStyle(
                                 fontFamily: AppConsts.cairo,
-                                color: Colors.grey.shade600,
+                                color: context.mutedText,
                                 fontSize: 13.sp,
                               ),
                             ),
@@ -238,7 +239,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               "${event.hijriDate.hDay} ${event.hijriDate.longMonthName} ${event.hijriDate.hYear}",
                               style: TextStyle(
                                 fontFamily: AppConsts.cairo,
-                                color: Colors.grey.shade600,
+                                color: context.mutedText,
                                 fontSize: 13.sp,
                               ),
                             ),

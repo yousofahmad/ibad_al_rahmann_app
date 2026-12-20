@@ -158,7 +158,9 @@ class AppThemes {
             ? MetallicGold.onGold
             : const Color(0xFFF0CD7E),
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Color(0xFFF0CD7E)),
+      trackOutlineColor: WidgetStatePropertyAll(
+        dark ? const Color(0xFFF0CD7E) : const Color(0xFFB38728),
+      ),
       trackOutlineWidth: const WidgetStatePropertyAll(1.8),
       thumbIcon: WidgetStateProperty.resolveWith(
         (states) => Icon(
@@ -180,11 +182,13 @@ class AppThemes {
 
   static SliderThemeData _metallicSliderTheme(bool dark) {
     return SliderThemeData(
-      activeTrackColor: dark ? MetallicGold.brightGold : MetallicGold.border,
-      thumbColor: dark ? MetallicGold.brightGold : MetallicGold.border,
+      activeTrackColor: dark
+          ? MetallicGold.brightGold
+          : MetallicGold.frameTextLight,
+      thumbColor: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
       inactiveTrackColor: dark
           ? MetallicGold.warmBlack
-          : const Color(0xFFE8DCC0),
+          : const Color(0xFFD8C9A3),
       overlayColor: MetallicGold.brightGold.withValues(alpha: 0.22),
       valueIndicatorColor: MetallicGold.border,
       valueIndicatorTextStyle: const TextStyle(
@@ -200,12 +204,14 @@ class AppThemes {
         (states) => states.contains(WidgetState.disabled)
             ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
             : states.contains(WidgetState.selected)
-            ? MetallicGold.border
+            ? (dark ? MetallicGold.border : MetallicGold.frameTextLight)
             : Colors.transparent,
       ),
-      checkColor: const WidgetStatePropertyAll(MetallicGold.onGold),
+      checkColor: WidgetStatePropertyAll(
+        dark ? MetallicGold.onGold : MetallicGold.cream,
+      ),
       side: BorderSide(
-        color: dark ? MetallicGold.brightGold : MetallicGold.border,
+        color: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
         width: 1.4,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
@@ -379,7 +385,7 @@ class AppThemes {
       dialBackgroundColor: dark
           ? MetallicGold.warmBlack
           : const Color(0xFFF5E6B8),
-      dialHandColor: MetallicGold.border,
+      dialHandColor: dark ? MetallicGold.border : MetallicGold.frameTextLight,
       dialTextColor: WidgetStateColor.resolveWith(
         (states) =>
             states.contains(WidgetState.selected) ? MetallicGold.onGold : text,
@@ -565,7 +571,7 @@ class AppThemes {
     dropdownMenuTheme: _goldDropdownMenuTheme(false),
     canvasColor: const Color(0xFFFFF9EC),
     navigationBarTheme: const NavigationBarThemeData(
-      indicatorColor: Color(0xFF0A0703),
+      indicatorColor: Color(0xFFF5E6B8),
     ),
     dividerTheme: const DividerThemeData(color: Color(0x66C9A84C)),
     textTheme: TextTheme(

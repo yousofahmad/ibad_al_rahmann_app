@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/services/overlay_permission_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// Settings tile for the shared overlay permission (SYSTEM_ALERT_WINDOW).
 ///
@@ -79,7 +80,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
         tileColor: Colors.transparent,
         leading: Icon(
           granted ? Icons.layers : Icons.layers_outlined,
-          color: granted ? Colors.green : AppColors.primaryGold,
+          color: granted ? context.greenText : context.goldText,
         ),
         title: const Text('إذن العرض فوق التطبيقات'),
         subtitle: Text(
@@ -94,10 +95,10 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : granted
-            ? const Text(
+            ? Text(
                 'مفعّل ✓',
                 style: TextStyle(
-                  color: Colors.green,
+                  color: context.greenText,
                   fontWeight: FontWeight.bold,
                 ),
               )

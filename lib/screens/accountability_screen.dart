@@ -24,6 +24,7 @@ import 'package:ibad_al_rahmann/features/accountability/accountability_prayer_st
 import 'package:ibad_al_rahmann/services/app_route_observer.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class AccountabilityScreen extends StatefulWidget {
   const AccountabilityScreen({super.key});
@@ -823,9 +824,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
-                                color: Colors.redAccent,
+                                color: context.redText,
                                 size: 20,
                               ),
                               onPressed: () async {
@@ -1055,9 +1056,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.check_circle_outline_rounded,
-                                      color: Color(0xFFE9CE85),
+                                      color: context.goldText,
                                       size: 22,
                                     ),
                                     SizedBox(width: 8.w),
@@ -1174,9 +1175,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               value: (_todayTotalScore / 100.0).clamp(0.0, 1.0),
               minHeight: 10.h,
               backgroundColor: isDark ? Colors.black : Colors.grey[200],
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFFE9CE85),
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(context.goldText),
             ),
           ),
           SizedBox(height: 10.h),
@@ -1224,7 +1223,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   }
 
   Widget _buildQuranAndWirdSection(bool isDark, Color textColor) {
-    final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    final subTextColor = context.mutedText;
 
     return GoldCard(
       margin: EdgeInsets.only(bottom: 20.h),
@@ -1326,9 +1325,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       return SizedBox(
                         width: MediaQuery.of(context).size.width / 2.5,
                         child: Theme(
-                          data: ThemeData(
-                            unselectedWidgetColor: const Color(0xFFE9CE85),
-                          ),
+                          data: Theme.of(
+                            context,
+                          ).copyWith(unselectedWidgetColor: context.goldText),
                           child: CheckboxListTile(
                             checkColor: const Color(0xFF0F1520),
                             contentPadding: EdgeInsets.zero,
@@ -1451,7 +1450,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 ? const Icon(
                                     Icons.check,
                                     size: 18,
-                                    color: Colors.white,
+                                    color: Color(0xFF0F1520),
                                   )
                                 : null,
                           ),
@@ -1463,9 +1462,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 fontFamily: AppConsts.expoArabic,
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.bold,
-                                color: isDone
-                                    ? const Color(0xFFE9CE85)
-                                    : textColor,
+                                color: isDone ? context.goldText : textColor,
                               ),
                             ),
                           ),
@@ -1745,7 +1742,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : Colors.black87;
-    final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    final subTextColor = context.mutedText;
 
     return GoldCard(
       margin: EdgeInsets.only(bottom: 20.h),
@@ -1852,13 +1849,13 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       final windowLabel =
                           AccountabilityPrayerStatus.dueWindowLabel(key);
                       return Opacity(
-                        opacity: notYetDue ? 0.45 : 1.0,
+                        opacity: notYetDue ? 0.75 : 1.0,
                         child: SizedBox(
                           width: MediaQuery.of(context).size.width / 2.5,
                           child: Theme(
-                            data: ThemeData(
-                              unselectedWidgetColor: const Color(0xFFE9CE85),
-                            ),
+                            data: Theme.of(
+                              context,
+                            ).copyWith(unselectedWidgetColor: context.goldText),
                             child: CheckboxListTile(
                               checkColor: const Color(0xFF0F1520),
                               contentPadding: EdgeInsets.zero,

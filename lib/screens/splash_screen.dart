@@ -32,9 +32,9 @@ class _SplashScreenState extends State<SplashScreen> {
       AppLogger.logEvent('Splash', 'image_precache_started');
       unawaited(
         precacheImage(
-          const AssetImage('assets/images/mosque_bottom.webp'),
-          context,
-        )
+              const AssetImage('assets/images/mosque_bottom.webp'),
+              context,
+            )
             .then((_) {
               imageStopwatch.stop();
               AppLogger.logEvent('Splash', 'image_precache_finished', {
@@ -49,7 +49,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 'elapsedMs': imageStopwatch.elapsedMilliseconds,
                 'errorType': error.runtimeType,
               });
-              debugPrint('Splash image precache error type: ${error.runtimeType}');
+              debugPrint(
+                'Splash image precache error type: ${error.runtimeType}',
+              );
             }),
       );
 
@@ -165,7 +167,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: AppConsts.motoNastaliq,
                     fontSize: 40,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFFE9CE85),
+                    color: Color(0xFF7A5514),
                   ),
                 ),
               ],

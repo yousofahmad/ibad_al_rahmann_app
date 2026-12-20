@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class FiqhScreen extends StatefulWidget {
   const FiqhScreen({super.key});
@@ -63,7 +64,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     if (_isLoading) {
       return ListView.builder(
@@ -89,9 +90,11 @@ class _FiqhScreenState extends State<FiqhScreen> {
               decoration: InputDecoration(
                 hintText: "بحث في الفتاوى...",
                 hintStyle: const TextStyle(fontFamily: AppConsts.expoArabic),
-                prefixIcon: const Icon(Icons.search, color: goldColor),
+                prefixIcon: Icon(Icons.search, color: goldColor),
                 filled: true,
-                fillColor: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.white,
+                fillColor: isDark
+                    ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
+                    : Colors.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   borderSide: BorderSide.none,
@@ -117,7 +120,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                     backgroundColor: goldColor.withAlpha(30),
                     child: Text(
                       q['id'].toString(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: goldColor,
                         fontWeight: FontWeight.bold,
                       ),
@@ -159,7 +162,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text(
+                Text(
                   "المرئيات",
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
@@ -179,8 +182,8 @@ class _FiqhScreenState extends State<FiqhScreen> {
                     width: double.infinity,
                     padding: EdgeInsets.all(20.w),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [goldColor, Color(0xFFB8860B)],
+                      gradient: LinearGradient(
+                        colors: [goldColor, const Color(0xFFB8860B)],
                       ),
                       borderRadius: BorderRadius.circular(20.r),
                       boxShadow: [
@@ -196,7 +199,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                       children: [
                         const Icon(
                           Icons.play_circle_fill,
-                          color: Colors.white,
+                          color: Color(0xFF0F1520),
                           size: 40,
                         ),
                         Expanded(
@@ -209,7 +212,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: const Color(0xFF0F1520),
                                 ),
                               ),
                               Text(
@@ -217,7 +220,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 12.sp,
-                                  color: Colors.white70,
+                                  color: const Color(0xFF0F1520),
                                 ),
                               ),
                             ],

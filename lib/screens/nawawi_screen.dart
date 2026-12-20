@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class NawawiScreen extends StatefulWidget {
   const NawawiScreen({super.key});
@@ -122,18 +123,18 @@ class _NawawiScreenState extends State<NawawiScreen> {
           style: const TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF3E2723),
+            color: Color(0xFF201500),
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF3E2723)),
+        iconTheme: const IconThemeData(color: Color(0xFF201500)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               _showFavoritesOnly ? Icons.list : Icons.favorite,
-              color: const Color(0xFF3E2723),
+              color: const Color(0xFF201500),
             ),
             onPressed: () {
               setState(() {
@@ -222,7 +223,11 @@ class _NawawiScreenState extends State<NawawiScreen> {
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: BorderSide(
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.4),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFE9CE85)
+                                      : const Color(0xFF7A5514))
+                                  .withValues(alpha: 0.4),
                         ),
                       ),
                     ),
@@ -276,14 +281,16 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                 _searchQuery,
                                                 TextStyle(
                                                   backgroundColor: isDark
-                                                      ? const Color(0xFFC9A84C)
-                                                            .withValues(
-                                                              alpha: 0.45,
-                                                            )
-                                                      : const Color(0xFFFFE082)
-                                                            .withValues(
-                                                              alpha: 0.8,
-                                                            ),
+                                                      ? const Color(
+                                                          0xFFC9A84C,
+                                                        ).withValues(
+                                                          alpha: 0.45,
+                                                        )
+                                                      : const Color(
+                                                          0xFFFFE082,
+                                                        ).withValues(
+                                                          alpha: 0.8,
+                                                        ),
                                                   color: isDark
                                                       ? const Color(0xFFFFF8E1)
                                                       : const Color(0xFF4E342E),
@@ -388,7 +395,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                         ? Icons.favorite
                                         : Icons.favorite_border,
                                     color: isFav
-                                        ? Colors.red
+                                        ? context.redText
                                         : (isDark
                                               ? const Color(0xFFE9CE85)
                                               : const Color(0xFF7A5A00)),
@@ -483,18 +490,18 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
             fontFamily: AppConsts.expoArabic,
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF3E2723),
+            color: const Color(0xFF201500),
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF3E2723)),
+        iconTheme: const IconThemeData(color: Color(0xFF201500)),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
-              color: _isFav ? Colors.red : const Color(0xFF3E2723),
+              color: _isFav ? const Color(0xFF8E0000) : const Color(0xFF201500),
             ),
             onPressed: _toggle,
           ),
@@ -567,7 +574,11 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                           vertical: 5.h,
                         ),
                         decoration: BoxDecoration(
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.1),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                                      ? const Color(0xFFE9CE85)
+                                      : const Color(0xFF7A5514))
+                                  .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(15.r),
                         ),
                         child: Row(
@@ -603,7 +614,11 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                   color: descBgColor,
                   borderRadius: BorderRadius.circular(15.r),
                   border: Border.all(
-                    color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514)).withValues(alpha: 0.2),
+                    color:
+                        (Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514))
+                            .withValues(alpha: 0.2),
                   ),
                 ),
                 child: Column(

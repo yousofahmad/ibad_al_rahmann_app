@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/home_widget_service.dart';
 import 'package:ibad_al_rahmann/services/tasbih_keys.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
@@ -179,7 +180,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
 
     // تعريف الألوان بناءً على الثيم
     final Color mainTextColor = isDark ? Colors.white : Colors.black87;
-    const Color borderColor = Color(0xFFE9CE85);
+    final Color borderColor = context.goldText;
     final Color scaffoldBgColor = isDark
         ? Colors.black
         : const Color(0xFFF5F5F5);
@@ -355,7 +356,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                   width: 90.w,
                   height: 90.w,
                   decoration: BoxDecoration(
-                    color: borderColor,
+                    color: const Color(0xFFE9CE85),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
@@ -367,7 +368,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                   ),
                   child: Icon(
                     Icons.touch_app,
-                    color: isDark ? Colors.black : Colors.white,
+                    color: const Color(0xFF0F1520),
                     size: 40.sp,
                   ),
                 ),
@@ -443,14 +444,14 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         onPressed: _resetCounter,
                         icon: Icon(
                           Icons.refresh,
-                          color: Colors.redAccent,
+                          color: context.redText,
                           size: 20.sp,
                         ),
                         label: Text(
                           "تصفير العداد",
                           style: TextStyle(
                             fontFamily: AppConsts.expoArabic,
-                            color: Colors.redAccent,
+                            color: context.redText,
                             fontSize: 14.sp,
                           ),
                         ),
@@ -491,9 +492,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           color: isSelected ? borderColor : Colors.transparent,
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
-            color: isSelected
-                ? borderColor
-                : (isDark ? Colors.grey : Colors.grey.shade400),
+            color: isSelected ? borderColor : const Color(0xFF757575),
             width: 1.0.w,
           ),
         ),
@@ -502,8 +501,8 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: isSelected
-                ? (isDark ? Colors.black : Colors.white)
-                : textColor.withValues(alpha: 0.6),
+                ? (isDark ? const Color(0xFF0F1520) : const Color(0xFFFFF6E3))
+                : textColor.withValues(alpha: 0.75),
             fontWeight: FontWeight.bold,
             fontSize: 12.sp,
           ),

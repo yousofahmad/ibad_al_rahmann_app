@@ -14,6 +14,31 @@ extension ThemeExtensions on BuildContext {
   Color get secondaryContainer => Theme.of(this).colorScheme.secondaryContainer;
   Color get errorColor => Theme.of(this).colorScheme.error;
 
+  bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+
+  /// Readable gold for TEXT/ICONS on the app's own surfaces
+  /// (Yousef 2026-12-21, rule 65): bright gold #E9CE85 is 13.6:1 on
+  /// black but only ~1.5:1 on white/cream, so light mode uses deep
+  /// gold #7A5514 (6.7:1 on white). Every text/icon colour must be
+  /// paired like this — never one fixed gold for both modes.
+  /// Bright gold stays correct for frames/glow/gradients and on
+  /// fixed dark surfaces.
+  Color get goldText =>
+      isDarkMode ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+
+  /// Secondary/muted text that stays readable in both modes.
+  Color get mutedText =>
+      isDarkMode ? const Color(0xFFF3E3B3) : const Color(0xFF616161);
+
+  /// Semantic text/icon colours, darkened in light mode so small
+  /// text clears 4.5:1 on white/cream (rule 65).
+  Color get redText =>
+      isDarkMode ? const Color(0xFFFF5252) : const Color(0xFFC62828);
+  Color get greenText =>
+      isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF2E7D32);
+  Color get orangeText =>
+      isDarkMode ? const Color(0xFFF57C00) : const Color(0xFFBF360C);
+
   TextStyle get headlineLarge => Theme.of(this).textTheme.headlineLarge!;
   TextStyle get headlineMedium => Theme.of(this).textTheme.headlineMedium!;
   TextStyle get headlineSmall => Theme.of(this).textTheme.headlineSmall!;

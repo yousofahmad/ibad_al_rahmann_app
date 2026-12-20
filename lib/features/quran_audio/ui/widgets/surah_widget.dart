@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_pl
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../data/surah_list.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class SurahWidget extends StatelessWidget {
   const SurahWidget({super.key, required this.index, required this.selected});
@@ -21,7 +22,7 @@ class SurahWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
 
     return Center(
       child: SizedBox(
@@ -147,10 +148,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
 
         if (state == AudioDownloadState.downloaded) {
           return IconButton(
-            icon: Icon(
-              Icons.check_circle,
-              color: Theme.of(context).primaryColor,
-            ),
+            icon: Icon(Icons.check_circle, color: context.goldText),
             onPressed: () {
               QuranAudioDownloadService().deleteSurah(
                 widget.reciterId,
@@ -172,7 +170,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
           );
         } else {
           return IconButton(
-            icon: const Icon(Icons.download, color: Colors.grey),
+            icon: const Icon(Icons.download, color: Color(0xFF757575)),
             onPressed: () {
               QuranAudioDownloadService().downloadSurah(
                 widget.reciterId,

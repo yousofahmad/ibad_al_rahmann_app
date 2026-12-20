@@ -9,6 +9,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/share_helper.dart';
 import '../data/khatm_quran_duaa.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class KhatmQuranDuaaScreen extends StatefulWidget {
   const KhatmQuranDuaaScreen({super.key});
@@ -366,14 +367,14 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               ? SizedBox(
                                   width: 16.w,
                                   height: 16.w,
-                                  child: const CircularProgressIndicator(
+                                  child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Color(0xFFE9CE85),
+                                    color: context.goldText,
                                   ),
                                 )
-                              : const Icon(
+                              : Icon(
                                   Icons.save_alt_rounded,
-                                  color: Color(0xFFE9CE85),
+                                  color: context.goldText,
                                 ),
                           label: Text(
                             "حفظ بالمعرض",
@@ -381,7 +382,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 13.sp,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFFE9CE85),
+                              color: context.goldText,
                             ),
                           ),
                           onPressed: isBusy
@@ -489,28 +490,28 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
           actions: [
             IconButton(
               tooltip: "مشاركة كصورة",
-              icon: const FaIcon(
+              icon: FaIcon(
                 FontAwesomeIcons.image,
                 size: 18,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
               ),
               onPressed: () => _showImageShareSheet(),
             ),
             IconButton(
               tooltip: "نسخ النص",
-              icon: const FaIcon(
+              icon: FaIcon(
                 FontAwesomeIcons.copy,
                 size: 18,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
               ),
               onPressed: _copyAll,
             ),
             IconButton(
               tooltip: "مشاركة كنص",
-              icon: const FaIcon(
+              icon: FaIcon(
                 FontAwesomeIcons.shareNodes,
                 size: 18,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
               ),
               onPressed: _shareText,
             ),
@@ -552,10 +553,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 children: [
                   Row(
                     children: [
-                      const FaIcon(
+                      FaIcon(
                         FontAwesomeIcons.font,
                         size: 15,
-                        color: Color(0xFFE9CE85),
+                        color: context.goldText,
                       ),
                       SizedBox(width: 8.w),
                       Text(
@@ -572,9 +573,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.remove_circle_outline,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                         ),
                         onPressed: () {
                           if (_fontSize > 16) {
@@ -592,9 +593,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.add_circle_outline,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                         ),
                         onPressed: () {
                           if (_fontSize < 32) {
@@ -686,10 +687,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               },
                             ),
                             IconButton(
-                              icon: const FaIcon(
+                              icon: FaIcon(
                                 FontAwesomeIcons.image,
                                 size: 14,
-                                color: Color(0xFFE9CE85),
+                                color: context.goldText,
                               ),
                               tooltip: "مشاركة هذا الدعاء كصورة",
                               onPressed: () =>

@@ -12,6 +12,7 @@ import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class ShareCardsScreen extends StatefulWidget {
   const ShareCardsScreen({super.key});
@@ -148,7 +149,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                 tooltip: 'إغلاق',
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.black,
-                  foregroundColor: const Color(0xFFE9CE85),
+                  foregroundColor: context.goldText,
                   side: const BorderSide(color: Color(0xFFE9CE85), width: 1.5),
                   minimumSize: const Size(48, 48),
                 ),

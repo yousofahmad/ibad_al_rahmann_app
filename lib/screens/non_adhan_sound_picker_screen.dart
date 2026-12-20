@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// Picker for NON-adhan notification sounds (pre-prayer, iqama, ...).
 ///
@@ -40,7 +41,6 @@ class NonAdhanSoundPickerScreen extends StatefulWidget {
 }
 
 class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
-  static const Color _gold = Color(0xFFE9CE85);
   final AudioPlayer _player = AudioPlayer();
   String? _selected;
   String? _customName;
@@ -146,16 +146,16 @@ class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
       appBar: AppBar(
         title: Text(
           widget.title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: _gold,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: _gold),
+        iconTheme: IconThemeData(color: context.goldText),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -170,7 +170,7 @@ class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
                     _selected == id
                         ? Icons.radio_button_checked
                         : Icons.radio_button_unchecked,
-                    color: _gold,
+                    color: context.goldText,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -198,7 +198,7 @@ class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
                     customSelected
                         ? Icons.radio_button_checked
                         : Icons.radio_button_unchecked,
-                    color: _gold,
+                    color: context.goldText,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -211,7 +211,7 @@ class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
                   IconButton(
                     icon: Icon(
                       _playingCustom ? Icons.stop : Icons.play_arrow,
-                      color: _gold,
+                      color: context.goldText,
                     ),
                     onPressed: _previewCustom,
                   ),

@@ -30,6 +30,7 @@ import 'package:ibad_al_rahmann/features/locations/ui/locations_list_screen.dart
 import 'package:ibad_al_rahmann/features/qiblah/qiblah_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class AppFeaturesGuideScreen extends StatefulWidget {
   const AppFeaturesGuideScreen({super.key});
@@ -598,11 +599,11 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "دليل مميزات التطبيق",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: goldColor,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -632,7 +633,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                   ),
                   child: Icon(
                     Icons.lightbulb_rounded,
-                    color: goldColor,
+                    color: context.goldText,
                     size: 26.sp,
                   ),
                 ),
@@ -647,7 +648,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
-                          color: goldColor,
+                          color: context.goldText,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -686,9 +687,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                         ? const Color(0xFFF3E3B3)
                         : const Color(0xFF7A5514)),
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: goldColor,
+                    color: context.goldText,
                   ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
@@ -808,7 +809,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                     color: item.iconColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(14.r),
                   ),
-                  child: Icon(item.icon, color: item.iconColor, size: 24.sp),
+                  child: Icon(item.icon, color: context.goldText, size: 24.sp),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
@@ -835,7 +836,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                                 vertical: 3.h,
                               ),
                               decoration: BoxDecoration(
-                                color: (item.badgeColor ?? goldColor)
+                                color: (item.badgeColor ?? context.goldText)
                                     .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
@@ -845,7 +846,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 10.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: item.badgeColor ?? goldColor,
+                                  color: context.goldText,
                                 ),
                               ),
                             ),
@@ -857,7 +858,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 10.5.sp,
-                          color: goldColor,
+                          color: context.goldText,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -890,7 +891,11 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 borderRadius: BorderRadius.circular(10.r),
                 child: Row(
                   children: [
-                    Icon(Icons.near_me_rounded, size: 14.sp, color: goldColor),
+                    Icon(
+                      Icons.near_me_rounded,
+                      size: 14.sp,
+                      color: context.goldText,
+                    ),
                     SizedBox(width: 8.w),
                     Text(
                       "المكان: ",
@@ -898,7 +903,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                         fontFamily: AppConsts.cairo,
                         fontSize: 11.sp,
                         fontWeight: FontWeight.bold,
-                        color: goldColor,
+                        color: context.goldText,
                       ),
                     ),
                     Expanded(
@@ -927,7 +932,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 child: MetallicOutlinedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: goldColor.withValues(alpha: 0.15),
-                    foregroundColor: goldColor,
+                    foregroundColor: context.goldText,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10.r),

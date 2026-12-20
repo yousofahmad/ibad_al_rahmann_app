@@ -134,7 +134,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               // Active Indicator Icon
               Icon(
                 isActive ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: isActive ? gold : Colors.grey,
+                color: isActive ? gold : const Color(0xFF757575),
               ),
               SizedBox(width: 16.w),
 

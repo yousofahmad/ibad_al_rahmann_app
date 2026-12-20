@@ -42,7 +42,7 @@ class GoldBottomNav extends StatelessWidget {
 
   /// Dark brown/black on the gold gradient (MetallicGold.onGold
   /// family, softened for unselected items).
-  static const Color unselectedColor = Color(0xB30F1520);
+  static const Color unselectedColor = Color(0xFF0F1520);
 
   /// Fully rounded ends: radius = half the 64dp bar height, so the
   /// bar reads as one smooth pill with no sharp corners anywhere.

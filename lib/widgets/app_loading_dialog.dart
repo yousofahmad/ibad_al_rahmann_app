@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class AppLoadingDialog {
   static DialogRoute<void> createRoute(
@@ -34,8 +35,8 @@ class AppLoadingDialog {
                 SizedBox(
                   width: 24.w,
                   height: 24.w,
-                  child: const CircularProgressIndicator(
-                    color: Color(0xFFE9CE85),
+                  child: CircularProgressIndicator(
+                    color: context.goldText,
                     strokeWidth: 2.5,
                   ),
                 ),

@@ -20,6 +20,7 @@ import '../core/helpers/prayer_day_helper.dart';
 import '../core/helpers/prayer_focus_helpers.dart';
 import '../core/helpers/prayer_streak.dart';
 import '../core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// شاشة "صلاتي" — التركيز للصلاة
 /// • Streak موحد لجميع الصلوات (سلسلة واحدة)
@@ -720,7 +721,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   fontWeight: FontWeight.bold,
-                  color: gold, // الذهبي يبرز بشكل رائع على الخلفية الداكنة
+                  color:
+                      MetallicGold.brightGold, // header gradient is always dark
                   fontSize: 15.sp, // تصغير الكلمة قليلاً
                 ),
               ),
@@ -824,7 +826,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               children: [
                 Icon(
                   Icons.warning_amber_rounded,
-                  color: const Color(0xFFE65100),
+                  color: (isDark
+                      ? const Color(0xFFE65100)
+                      : const Color(0xFFBF360C)),
                   size: 24.sp,
                 ),
                 SizedBox(width: 10.w),
@@ -865,7 +869,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE65100),
+                  backgroundColor: const Color(0xFFBF360C),
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: const Color(
                     0xFFE65100,
@@ -910,7 +914,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       fajrColor = gold;
       fajrText = 'أذان الفجر مجدول ✓';
     } else {
-      fajrColor = const Color(0xFFE65100);
+      fajrColor = (isDark ? const Color(0xFFE65100) : const Color(0xFFBF360C));
       fajrText = 'أذان الفجر غير مجدول ⚠';
     }
     return GoldCard(
@@ -987,7 +991,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 12.sp,
-                          color: textColor.withValues(alpha: 0.55),
+                          color: textColor.withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -1015,7 +1019,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: Colors.amber,
+                      color: isDark ? Colors.amber : const Color(0xFFB45309),
                       size: 18.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -1025,14 +1029,16 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 13.sp,
-                          color: Colors.amber.shade700,
+                          color: isDark
+                              ? Colors.amber.shade700
+                              : const Color(0xFFB45309),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: Colors.amber,
+                      color: isDark ? Colors.amber : const Color(0xFFB45309),
                       size: 13.sp,
                     ),
                   ],
@@ -1129,7 +1135,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     fontSize: 11.sp,
                     color: _preAdhanScheduleState == 'done'
                         ? gold
-                        : textColor.withValues(alpha: 0.5),
+                        : textColor.withValues(alpha: 0.7),
                   ),
                 ),
               ),
@@ -1330,10 +1336,18 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 final isDone = status != null;
                 final isOnTime = status == 'ontime';
                 final circleColor = isDone
-                    ? (isOnTime ? gold : const Color(0xFFE65100))
+                    ? (isOnTime
+                          ? gold
+                          : (isDark
+                                ? const Color(0xFFE65100)
+                                : const Color(0xFFBF360C)))
                     : gold.withValues(alpha: 0.12);
                 final borderColor = isDone
-                    ? (isOnTime ? gold : const Color(0xFFE65100))
+                    ? (isOnTime
+                          ? gold
+                          : (isDark
+                                ? const Color(0xFFE65100)
+                                : const Color(0xFFBF360C)))
                     : gold.withValues(alpha: 0.4);
 
                 return Column(
@@ -1384,7 +1398,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     decoration: BoxDecoration(
                                       color: isOnTime
                                           ? gold
-                                          : const Color(0xFFE65100),
+                                          : (isDark
+                                                ? const Color(0xFFE65100)
+                                                : const Color(0xFFBF360C)),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: circleColor,
@@ -1418,7 +1434,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         fontSize: 10.sp,
                         color: isDone
                             ? borderColor
-                            : textColor.withValues(alpha: 0.5),
+                            : textColor.withValues(alpha: 0.7),
                         fontWeight: isDone
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -1451,7 +1467,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 11.sp,
-                    color: textColor.withValues(alpha: 0.45),
+                    color: textColor.withValues(alpha: 0.7),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -1692,7 +1708,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                               style: TextStyle(
                                 fontFamily: AppConsts.expoArabic,
                                 fontSize: 10.sp,
-                                color: textColor.withValues(alpha: 0.4),
+                                color: textColor.withValues(alpha: 0.7),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -1747,9 +1763,11 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     } else if (total == 5 && ontime == 5) {
                       dotColor = gold;
                     } else if (total == 5) {
-                      dotColor = const Color(0xFFFBC02D);
+                      dotColor = const Color(0xFFB45309);
                     } else if (total > 0) {
-                      dotColor = const Color(0xFFE65100);
+                      dotColor = (isDark
+                          ? const Color(0xFFE65100)
+                          : const Color(0xFFBF360C));
                     } else {
                       dotColor = Colors.transparent;
                     }
@@ -1825,9 +1843,14 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     _legendDot(gold, 'في وقتها'),
                     SizedBox(width: 14.w),
-                    _legendDot(const Color(0xFFFBC02D), 'متأخر'),
+                    _legendDot(const Color(0xFFB45309), 'متأخر'),
                     SizedBox(width: 14.w),
-                    _legendDot(const Color(0xFFE65100), 'فروض ناقصة'),
+                    _legendDot(
+                      (isDark
+                          ? const Color(0xFFE65100)
+                          : const Color(0xFFBF360C)),
+                      'فروض ناقصة',
+                    ),
                   ],
                 ),
               ],
@@ -2075,7 +2098,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   isDark: isDark,
                   textColor: textColor,
                   onTimeColor: gold,
-                  lateColor: const Color(0xFFFBC02D),
+                  lateColor: const Color(0xFFB45309),
                   missedColor: const Color(0xFFE53935),
                 ),
               ),
@@ -2089,7 +2112,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               children: [
                 _barLegendItem(const Color(0xFFE53935), 'فاتتني (Missed)'),
                 SizedBox(width: 14.w),
-                _barLegendItem(const Color(0xFFFBC02D), 'متأخراً (Late)'),
+                _barLegendItem(const Color(0xFFB45309), 'متأخراً (Late)'),
                 SizedBox(width: 14.w),
                 _barLegendItem(gold, 'في وقتها (On Time)'),
               ],
@@ -2118,7 +2141,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontSize: 10.sp,
-            color: const Color(0xFF888888),
+            color: context.isDarkMode
+                ? const Color(0xFFBDBDBD)
+                : const Color(0xFF616161),
           ),
         ),
       ],
@@ -2264,10 +2289,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                 fontFamily: AppConsts.cairo,
                                 fontSize: 11.sp,
                                 color: total == 0
-                                    ? textColor.withValues(alpha: 0.4)
+                                    ? textColor.withValues(alpha: 0.7)
                                     : (onTimePct >= 0.7
                                           ? gold
-                                          : const Color(0xFFE65100)),
+                                          : (isDark
+                                                ? const Color(0xFFE65100)
+                                                : const Color(0xFFBF360C))),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -2285,7 +2312,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                         : textColor)
                                     .withValues(alpha: 0.15),
                             valueColor: AlwaysStoppedAnimation(
-                              onTimePct >= 0.7 ? gold : const Color(0xFFFBC02D),
+                              onTimePct >= 0.7 ? gold : const Color(0xFFB45309),
                             ),
                           ),
                         ),
@@ -2348,7 +2375,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     final status = currentLog[p];
 
                     String statusText = "اضغط للتسجيل";
-                    Color statusColor = textColor.withValues(alpha: 0.5);
+                    Color statusColor = textColor.withValues(alpha: 0.7);
                     IconData iconData = Icons.radio_button_unchecked;
 
                     if (status == 'ontime') {
@@ -2357,7 +2384,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                       iconData = Icons.check_circle;
                     } else if (status == 'late') {
                       statusText = "متأخراً";
-                      statusColor = const Color(0xFFE65100);
+                      statusColor = (isDark
+                          ? const Color(0xFFE65100)
+                          : const Color(0xFFBF360C));
                       iconData = Icons.access_time_filled;
                     }
 
@@ -2446,7 +2475,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontSize: 9.sp,
-            color: const Color(0xFF888888),
+            color: context.isDarkMode
+                ? const Color(0xFFBDBDBD)
+                : const Color(0xFF616161),
           ),
         ),
       ],
@@ -2589,7 +2620,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     _statBubble(
                       'متأخراً',
                       totalLate,
-                      const Color(0xFFE65100),
+                      (isDark
+                          ? const Color(0xFFE65100)
+                          : const Color(0xFFBF360C)),
                       textColor,
                     ),
                     SizedBox(width: 8.w),
@@ -2650,8 +2683,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     color: pct > 0.8
                                         ? gold
                                         : pct > 0.4
-                                        ? const Color(0xFFFBC02D)
-                                        : const Color(0xFFE65100),
+                                        ? const Color(0xFFB45309)
+                                        : (isDark
+                                              ? const Color(0xFFE65100)
+                                              : const Color(0xFFBF360C)),
                                     borderRadius: BorderRadius.circular(6.r),
                                   ),
                                 ),
@@ -2831,7 +2866,7 @@ class WeeklyCompletionSplinePainter extends CustomPainter {
           fontFamily: AppConsts.cairo,
           fontSize: 9.5.sp,
           height: 1.0,
-          color: textColor.withValues(alpha: 0.5),
+          color: textColor.withValues(alpha: 0.7),
         ),
       );
       textPainter.text = textSpan;
@@ -2929,7 +2964,7 @@ class WeeklyCompletionSplinePainter extends CustomPainter {
       style: TextStyle(
         fontFamily: AppConsts.expoArabic,
         fontSize: 11.sp,
-        color: textColor.withValues(alpha: 0.5),
+        color: textColor.withValues(alpha: 0.7),
       ),
     );
     textPainter.text = weekLabelSpan;
@@ -3016,7 +3051,7 @@ class WeeklyConsistencyBarPainter extends CustomPainter {
         style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontSize: 9.5.sp,
-          color: textColor.withValues(alpha: 0.45),
+          color: textColor.withValues(alpha: 0.7),
         ),
       );
       textPainter.text = textSpan;
@@ -3106,7 +3141,7 @@ class WeeklyConsistencyBarPainter extends CustomPainter {
       style: TextStyle(
         fontFamily: AppConsts.expoArabic,
         fontSize: 11.sp,
-        color: textColor.withValues(alpha: 0.5),
+        color: textColor.withValues(alpha: 0.7),
       ),
     );
     textPainter.text = weekLabelSpan;

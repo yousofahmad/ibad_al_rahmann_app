@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class CityConfigScreen extends StatefulWidget {
   final CityProfile city;
@@ -244,11 +245,14 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
 
   Widget _buildDeleteButton() {
     return TextButton.icon(
-      label: const Text(
+      label: Text(
         "حذف المدينة",
-        style: TextStyle(fontFamily: AppConsts.expoArabic, color: Colors.red),
+        style: TextStyle(
+          fontFamily: AppConsts.expoArabic,
+          color: context.redText,
+        ),
       ),
-      icon: const Icon(Icons.delete, color: Colors.red),
+      icon: Icon(Icons.delete, color: context.redText),
       onPressed: () async {
         // Confirm dialog
         bool? confirm = await showDialog(
@@ -281,10 +285,10 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                 onPressed: () => Navigator.pop(context, false),
               ),
               TextButton(
-                child: const Text(
+                child: Text(
                   "حذف",
                   style: TextStyle(
-                    color: Colors.red,
+                    color: context.redText,
                     fontFamily: AppConsts.expoArabic,
                   ),
                 ),

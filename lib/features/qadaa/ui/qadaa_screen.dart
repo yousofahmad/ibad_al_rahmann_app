@@ -13,6 +13,7 @@ import '../qadaa_input_sanitizer.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -170,22 +171,22 @@ class _QadaaScreenState extends State<QadaaScreen> {
       child: Scaffold(
         backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             "القضاء والزكاة",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
               fontWeight: FontWeight.bold,
             ),
           ),
           centerTitle: true,
           backgroundColor: Colors.transparent,
           elevation: 0,
-          iconTheme: const IconThemeData(color: goldColor),
+          iconTheme: IconThemeData(color: context.goldText),
           bottom: TabBar(
             indicatorColor: goldColor,
-            labelColor: goldColor,
-            unselectedLabelColor: const Color(0xFFCBB98A),
+            labelColor: context.goldText,
+            unselectedLabelColor: context.mutedText,
             labelStyle: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
@@ -249,11 +250,11 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? goldColor : const Color(0xFF7A5514),
+                  color: isDark ? context.goldText : const Color(0xFF7A5514),
                 ),
               ),
               GoldCard(
-                onTap: () => _showAddPeriodDialog(goldColor),
+                onTap: () => _showAddPeriodDialog(context.goldText),
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                 borderRadius: BorderRadius.circular(10),
                 child: Text(
@@ -261,7 +262,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 12.sp,
-                    color: isDark ? goldColor : const Color(0xFF7A5514),
+                    color: isDark ? context.goldText : const Color(0xFF7A5514),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -294,7 +295,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     return CircularProgressIndicator(
                       value: value,
                       strokeWidth: 8,
-                      color: goldColor,
+                      color: context.goldText,
                       strokeCap: StrokeCap.round,
                     );
                   },
@@ -384,7 +385,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: goldColor,
+                  color: context.goldText,
                 ),
               ),
               content: Column(
@@ -632,7 +633,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 borderRadius: BorderRadius.circular(20),
                 child: Icon(
                   Icons.check_circle,
-                  color: Colors.green,
+                  color: context.greenText,
                   size: 28.w,
                 ),
               ),
@@ -655,7 +656,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? goldColor : const Color(0xFF7A5514),
+              color: isDark ? context.goldText : const Color(0xFF7A5514),
             ),
           ),
           SizedBox(height: 15.h),
@@ -697,7 +698,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                           return CircularProgressIndicator(
                             value: value,
                             strokeWidth: 6,
-                            color: goldColor,
+                            color: context.goldText,
                             strokeCap: StrokeCap.round,
                           );
                         },
@@ -727,7 +728,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       "إضافة فوت",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: isDark ? goldColor : const Color(0xFF7A5514),
+                        color: isDark
+                            ? context.goldText
+                            : const Color(0xFF7A5514),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -744,7 +747,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       "قضاء",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: isDark ? Colors.green : const Color(0xFF2E7D32),
+                        color: isDark
+                            ? context.greenText
+                            : const Color(0xFF2E7D32),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -835,7 +840,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? goldColor : const Color(0xFF7A5514),
+              color: isDark ? context.goldText : const Color(0xFF7A5514),
             ),
           ),
           SizedBox(height: 15.h),
@@ -871,7 +876,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         return CircularProgressIndicator(
                           value: value,
                           strokeWidth: 7,
-                          color: goldColor,
+                          color: context.goldText,
                           strokeCap: StrokeCap.round,
                         );
                       },
@@ -927,7 +932,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       zakatDate == null ? "تحديد الموعد" : "تعديل الموعد",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: isDark ? goldColor : const Color(0xFF7A5514),
+                        color: isDark
+                            ? context.goldText
+                            : const Color(0xFF7A5514),
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -960,7 +967,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 children: [
                   TabBar(
                     indicatorColor: const Color(0xFFE9CE85),
-                    labelColor: const Color(0xFFE9CE85),
+                    labelColor: context.goldText,
                     unselectedLabelColor: isDark
                         ? Colors.white60
                         : Colors.black54,

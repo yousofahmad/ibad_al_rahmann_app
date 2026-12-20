@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// Help / FAQ for «آية عند فتح الهاتف» (the ayah overlay).
 ///
@@ -108,7 +108,7 @@ class NekhtemHelpScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                iconColor: AppColors.primaryGold,
+                iconColor: context.goldText,
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),

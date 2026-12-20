@@ -12,6 +12,7 @@ import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -149,12 +150,12 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        title: Text(
           "تفعيل الإشعارات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFFE9CE85),
+            color: context.goldText,
           ),
           textDirection: TextDirection.rtl,
         ),
@@ -187,11 +188,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                 await openAppSettings();
               }
             },
-            child: const Text(
+            child: Text(
               "تفعيل",
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -398,18 +399,18 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "المنبهات",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: _gold,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: _gold),
+        iconTheme: IconThemeData(color: context.goldText),
       ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
@@ -897,17 +898,17 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.access_time, color: _gold),
+                  leading: Icon(Icons.access_time, color: context.goldText),
                   title: const Text(
                     'تحديد وقت صلاة العيد',
                     style: TextStyle(fontFamily: AppConsts.cairo),
                   ),
                   trailing: Text(
                     _eidAdhaTime?.format(context) ?? 'اختر الوقت',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: _gold,
+                      color: context.goldText,
                     ),
                   ),
                   onTap: () => _pickEidTime(true),
@@ -1026,17 +1027,17 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               children: [
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.access_time, color: _gold),
+                  leading: Icon(Icons.access_time, color: context.goldText),
                   title: const Text(
                     'تحديد وقت صلاة العيد',
                     style: TextStyle(fontFamily: AppConsts.cairo),
                   ),
                   trailing: Text(
                     _eidFitrTime?.format(context) ?? 'اختر الوقت',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: _gold,
+                      color: context.goldText,
                     ),
                   ),
                   onTap: () => _pickEidTime(false),
@@ -1119,7 +1120,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         title,
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
-          color: _gold,
+          color: context.goldText,
           fontSize: 18.sp,
           fontWeight: FontWeight.bold,
         ),
@@ -1150,7 +1151,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           Icons.block_outlined,
           'none',
           current,
-          Colors.red.shade300,
+          const Color(0xFFC62828),
           onChanged,
         ),
       ],
@@ -1183,7 +1184,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         child: Icon(
           icon,
           size: 13,
-          color: selected ? Colors.white : Colors.grey,
+          color: selected
+              ? (value == 'sound' ? const Color(0xFF0F1520) : Colors.white)
+              : const Color(0xFF757575),
         ),
       ),
     );
@@ -1202,7 +1205,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       margin: EdgeInsets.only(bottom: 10.h),
       borderRadius: BorderRadius.circular(14.r),
       child: MetallicSwitchListTile(
-        secondary: Icon(icon, color: _gold, size: 22.sp),
+        secondary: Icon(icon, color: context.goldText, size: 22.sp),
         title: Text(
           title,
           style: TextStyle(
@@ -1244,7 +1247,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       child: Column(
         children: [
           MetallicSwitchListTile(
-            secondary: Icon(icon, color: _gold, size: 22.sp),
+            secondary: Icon(icon, color: context.goldText, size: 22.sp),
             title: Text(
               title,
               style: TextStyle(
@@ -1303,7 +1306,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MetallicSwitchListTile(
-            secondary: Icon(icon, color: _gold, size: 22.sp),
+            secondary: Icon(icon, color: context.goldText, size: 22.sp),
             title: Text(
               title,
               style: TextStyle(
@@ -1472,7 +1475,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
             IconButton(
               icon: Icon(
                 Icons.remove_circle_outline,
-                color: _gold,
+                color: context.goldText,
                 size: 24.sp,
               ),
               onPressed: value > min
@@ -1497,7 +1500,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               ),
             ),
             IconButton(
-              icon: Icon(Icons.add_circle_outline, color: _gold, size: 24.sp),
+              icon: Icon(
+                Icons.add_circle_outline,
+                color: context.goldText,
+                size: 24.sp,
+              ),
               onPressed: value < max
                   ? () => onChanged((value + step).clamp(min, max))
                   : null,
@@ -1629,7 +1636,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           fontFamily: AppConsts.cairo,
           fontSize: 13.sp,
           color: selected
-              ? _gold
+              ? context.goldText
               : (Theme.of(context).brightness == Brightness.dark
                     ? Colors.white70
                     : Colors.black87),
@@ -1684,7 +1691,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 16.sp,
               fontWeight: FontWeight.bold,
-              color: _gold,
+              color: context.goldText,
             ),
           ),
         ],

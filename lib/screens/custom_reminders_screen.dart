@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -65,10 +66,10 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         builder: (ctx, setDialogState) => AlertDialog(
           title: Text(
             existing == null ? 'تذكير جديد' : 'تعديل التذكير',
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
-              color: _gold,
+              color: context.goldText,
             ),
             textDirection: TextDirection.rtl,
           ),
@@ -101,17 +102,17 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                   borderRadius: BorderRadius.circular(14.r),
                   child: ListTile(
                     contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
-                    leading: const Icon(Icons.access_time, color: _gold),
+                    leading: Icon(Icons.access_time, color: context.goldText),
                     title: const Text(
                       'وقت التذكير',
                       style: TextStyle(fontFamily: AppConsts.cairo),
                     ),
                     trailing: Text(
                       time.format(context),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         fontWeight: FontWeight.bold,
-                        color: _gold,
+                        color: context.goldText,
                       ),
                     ),
                     onTap: () async {
@@ -132,7 +133,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                     contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
                     secondary: Icon(
                       sound ? Icons.volume_up : Icons.notifications_outlined,
-                      color: _gold,
+                      color: context.goldText,
                     ),
                     title: const Text(
                       'صوت التنبيه',
@@ -176,11 +177,11 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text(
+              child: Text(
                 'حفظ',
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: _gold,
+                  color: context.goldText,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -233,12 +234,12 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        title: Text(
           'حذف التذكير؟',
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: _gold,
+            color: context.goldText,
           ),
           textDirection: TextDirection.rtl,
         ),
@@ -266,7 +267,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               'حذف',
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
-                color: Colors.red.shade300,
+                color: context.redText,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -286,21 +287,21 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'تذكيرات مخصصة',
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: _gold,
+            color: context.goldText,
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: _gold),
+        iconTheme: IconThemeData(color: context.goldText),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: _gold))
+          ? Center(child: CircularProgressIndicator(color: context.goldText))
           : _reminders.isEmpty
           ? _emptyState()
           : ListView(
@@ -349,7 +350,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           Icon(
             Icons.notifications_active_outlined,
             size: 64.sp,
-            color: _gold.withAlpha(150),
+            color: context.goldText.withAlpha(150),
           ),
           SizedBox(height: 16.h),
           const Text(
@@ -403,10 +404,10 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
       borderRadius: BorderRadius.circular(12.r),
       child: Text(
         '${_reminders.length} من ${CustomReminderService.maxReminders} تذكيرات',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontWeight: FontWeight.bold,
-          color: _gold,
+          color: context.goldText,
         ),
         textDirection: TextDirection.rtl,
         textAlign: TextAlign.center,
@@ -464,14 +465,14 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         leading: Container(
           padding: EdgeInsets.all(8.w),
           decoration: BoxDecoration(
-            color: _gold.withAlpha(30),
+            color: context.goldText.withAlpha(30),
             shape: BoxShape.circle,
           ),
           child: Icon(
             reminder.sound
                 ? Icons.notifications_active_outlined
                 : Icons.notifications_off_outlined,
-            color: _gold,
+            color: context.goldText,
             size: 20.sp,
           ),
         ),

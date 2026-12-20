@@ -13,6 +13,7 @@ import '../../core/helpers/alert_helper.dart';
 import '../../core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'custom_compass.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QiblahCompass extends StatefulWidget {
   const QiblahCompass({super.key});
@@ -399,8 +400,14 @@ class _QiblahCompassState extends State<QiblahCompass>
                             child: Icon(
                               Icons.expand_less_rounded,
                               color: isAligned
-                                  ? const Color(0xFFF7E2A4)
-                                  : MetallicGold.border,
+                                  ? (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFF7E2A4)
+                                        : const Color(0xFF8A6414))
+                                  : (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? MetallicGold.border
+                                        : const Color(0xFF7A5514)),
                               size: 50.sp,
                               shadows: isAligned
                                   ? [
@@ -429,8 +436,8 @@ class _QiblahCompassState extends State<QiblahCompass>
                           _sensorWorking ? Icons.sensors : Icons.sensors_off,
                           size: 16.sp,
                           color: _sensorWorking
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFFEF5350),
+                              ? context.goldText
+                              : context.redText,
                         ),
                         SizedBox(width: 6.w),
                         Flexible(
@@ -529,7 +536,11 @@ extension _AccuracyBadge on _QiblahCompassState {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: color, size: 16.sp),
+                Icon(
+                  icon,
+                  color: dark ? color : const Color(0xFF7A5514),
+                  size: 16.sp,
+                ),
                 SizedBox(width: 6.w),
                 Text(
                   label,
@@ -559,7 +570,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                     '∞',
                     style: TextStyle(
                       fontSize: 20.sp,
-                      color: color,
+                      color: dark ? color : const Color(0xFF7A5514),
                       fontWeight: FontWeight.bold,
                     ),
                   ),

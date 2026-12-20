@@ -32,7 +32,10 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
                   ? const Color(0xFFE9CE85)
                   : const Color(0xFF2C3E50),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(
+                color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
+                width: 2,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.3),
@@ -46,16 +49,16 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
               children: [
                 Icon(
                   isMorning() ? Icons.wb_sunny : Icons.nights_stay,
-                  color: Colors.white,
+                  color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
                   size: 24,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   isMorning() ? "أذكار\nالصباح" : "أذكار\nالمساء",
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: Colors.white,
+                    color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     height: 1.0,

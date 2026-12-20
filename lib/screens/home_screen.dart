@@ -47,6 +47,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/home_navigation_reset.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_bottom_nav.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   final int initialIndex;
@@ -392,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Text(
                       _isCountUp ? "مضى على" : "الصلاة القادمة",
                       style: TextStyle(
-                        color: Colors.grey[400],
+                        color: const Color(0xFF757575),
                         fontSize: 13.sp,
                         fontFamily: AppConsts.expoArabic,
                       ),
@@ -511,12 +512,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: ShaderMask(
                   blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) =>
-                      const LinearGradient(
-                        colors: [
-                          Color(0xFFF7E2A4),
-                          Color(0xFFE9CE85),
-                          Color(0xFFC9A84C),
-                        ],
+                      LinearGradient(
+                        colors: Theme.of(context).brightness == Brightness.dark
+                            ? const [
+                                Color(0xFFF7E2A4),
+                                Color(0xFFE9CE85),
+                                Color(0xFFC9A84C),
+                              ]
+                            : const [
+                                Color(0xFF8A6414),
+                                Color(0xFF7A5514),
+                                Color(0xFF6B4A10),
+                              ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ).createShader(
@@ -771,8 +778,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     VoidCallback onTap, {
     bool isDelayed = true,
   }) {
-    const goldColor = Color(0xFFE9CE85);
-    final themeColor = isDelayed ? Colors.redAccent : goldColor;
+    final goldColor = context.goldText;
+    final themeColor = isDelayed ? context.redText : goldColor;
     final bgColor = isDelayed
         ? Colors.red.withValues(alpha: 0.15)
         : goldColor.withValues(alpha: 0.15);
@@ -797,7 +804,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(15.r),
                 // Late warning glows the same red as its text/icon,
                 // not gold; on-time reminders keep the gold glow.
-                color: isDelayed ? Colors.redAccent : null,
+                color: isDelayed ? context.redText : null,
               ),
             ),
             Row(
@@ -883,24 +890,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Colors.redAccent,
-                      ),
+                      Icon(Icons.warning_amber_rounded, color: context.redText),
                       SizedBox(width: 10.w),
                       Expanded(
                         child: Text(
                           "يرجى تأكيد التاريخ الهجري لليوم الجديد",
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
-                            color: Colors.redAccent,
+                            color: context.redText,
                             fontSize: 13.sp,
                           ),
                         ),
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: const Color(0xFFC62828),
                           padding: EdgeInsets.symmetric(horizontal: 16.w),
                           minimumSize: Size(0, 36.h),
                         ),

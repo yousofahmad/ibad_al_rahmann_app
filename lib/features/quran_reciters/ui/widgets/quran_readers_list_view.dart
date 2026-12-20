@@ -6,6 +6,7 @@ import '../../data/models/reciter_model.dart';
 import 'reciter_filter_widget.dart';
 import 'reciter_widget.dart';
 import 'reciters_search_bar.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class ReadersBody extends StatelessWidget {
   const ReadersBody({super.key, required this.reciters});
@@ -80,7 +81,7 @@ class _CategoryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).primaryColor;
+    final primaryColor = context.goldText;
     return Padding(
       padding: EdgeInsets.fromLTRB(28.w, 16.h, 28.w, 6.h),
       child: Row(

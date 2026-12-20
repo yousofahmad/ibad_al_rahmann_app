@@ -17,6 +17,7 @@ import 'khatma_details_view.dart';
 import 'khatma_details_screen.dart';
 import 'khatma_stats_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class WirdDashboardScreen extends StatefulWidget {
   const WirdDashboardScreen({super.key});
@@ -268,10 +269,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
         backgroundColor: bgColor,
         extendBodyBehindAppBar: false,
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             "الورد اليومي",
             style: TextStyle(
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
             ),
@@ -283,9 +284,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           actions: [
             IconButton(
               tooltip: 'إحصائيات وسجل الختمات',
-              icon: const FaIcon(
+              icon: FaIcon(
                 FontAwesomeIcons.chartPie,
-                color: Color(0xFFE9CE85),
+                color: context.goldText,
                 size: 18,
               ),
               onPressed: () {
@@ -304,9 +305,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                     children: [
                       IconButton(
                         tooltip: 'تعديل تاريخ بدء الختمة',
-                        icon: const FaIcon(
+                        icon: FaIcon(
                           FontAwesomeIcons.calendarDay,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                           size: 18,
                         ),
                         onPressed: () => _showStartDatePickerDialog(
@@ -318,9 +319,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                       IconButton(
                         tooltip: 'تعديل وقت التنبيه',
-                        icon: const FaIcon(
+                        icon: FaIcon(
                           FontAwesomeIcons.clock,
-                          color: Color(0xFFE9CE85),
+                          color: context.goldText,
                           size: 18,
                         ),
                         onPressed: () {
@@ -391,7 +392,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         return Center(
                           child: Text(
                             state.message,
-                            style: const TextStyle(color: Colors.red),
+                            style: TextStyle(color: context.redText),
                           ),
                         );
                       }
@@ -508,9 +509,9 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
         },
         child: Row(
           children: [
-            const FaIcon(
+            FaIcon(
               FontAwesomeIcons.bookOpenReader,
-              color: Color(0xFFE9CE85),
+              color: context.goldText,
               size: 26,
             ),
             SizedBox(width: 14.w),
@@ -541,11 +542,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 ],
               ),
             ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: Color(0xFFE9CE85),
-              size: 16,
-            ),
+            Icon(Icons.arrow_forward_ios, color: context.goldText, size: 16),
           ],
         ),
       ),
@@ -557,10 +554,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const FaIcon(
+          FaIcon(
             FontAwesomeIcons.bookOpenReader,
             size: 80,
-            color: Color(0xFFE9CE85),
+            color: context.goldText,
           ),
           const SizedBox(height: 20),
           Text(
@@ -614,17 +611,17 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                   ),
-                  icon: const FaIcon(
+                  icon: FaIcon(
                     FontAwesomeIcons.trophy,
                     size: 15,
-                    color: Color(0xFFE9CE85),
+                    color: context.goldText,
                   ),
                   label: Text(
                     "عرض إحصائيات وسجل الختمات ($completedCount)",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFE9CE85),
+                      color: context.goldText,
                     ),
                   ),
                   onPressed: () {
@@ -710,8 +707,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                 khatma.name.isNotEmpty
                                     ? khatma.name
                                     : "الختمة ${index + 1}",
-                                style: const TextStyle(
-                                  color: Color(0xFFE9CE85),
+                                style: TextStyle(
+                                  color: context.goldText,
                                   fontSize: 18,
                                   fontFamily: AppConsts.expoArabic,
                                   fontWeight: FontWeight.bold,
@@ -725,7 +722,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.red,
+                                  color: const Color(0xFFC62828),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -745,7 +742,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.green.shade600,
+                                  color: const Color(0xFF2E7D32),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -777,10 +774,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                         : const Color(0xFF7A5514)),
                                   ),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   "منتظم (عادي)",
                                   style: TextStyle(
-                                    color: Color(0xFFE9CE85),
+                                    color: context.goldText,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -810,10 +807,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                 fontFamily: AppConsts.cairo,
                                 fontWeight: FontWeight.bold,
                                 color: isLate
-                                    ? Colors.redAccent
+                                    ? context.redText
                                     : isAhead
-                                    ? Colors.green
-                                    : const Color(0xFFE9CE85),
+                                    ? context.greenText
+                                    : context.goldText,
                               ),
                             ),
                           ],
@@ -834,10 +831,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(
+        title: Text(
           "تنبيه",
           style: TextStyle(
-            color: Colors.redAccent,
+            color: context.redText,
             fontWeight: FontWeight.bold,
             fontFamily: AppConsts.cairo,
           ),

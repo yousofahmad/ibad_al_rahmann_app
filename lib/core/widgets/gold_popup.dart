@@ -53,7 +53,7 @@ class GoldMedallion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ring = dark ? MetallicGold.brightGold : MetallicGold.border;
+    final ring = dark ? MetallicGold.brightGold : MetallicGold.frameTextLight;
     return Container(
       width: size,
       height: size,

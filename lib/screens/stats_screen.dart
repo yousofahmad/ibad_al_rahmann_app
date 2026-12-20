@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -99,7 +100,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final bgColor = isDark ? Colors.black : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
-    const goldColor = Color(0xFFE9CE85);
+    final goldColor = context.goldText;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -183,7 +184,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         child: MetallicOutlinedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: cardColor,
-                            side: const BorderSide(color: goldColor),
+                            side: BorderSide(color: goldColor),
                             padding: EdgeInsets.symmetric(vertical: 15.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15.r),
@@ -223,7 +224,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             children: [
                               Icon(
                                 Icons.history,
-                                color: Colors.white,
+                                color: const Color(0xFF0F1520),
                                 size: 20.w,
                               ),
                               SizedBox(width: 8.w),
@@ -231,7 +232,7 @@ class _StatsScreenState extends State<StatsScreen> {
                                 "آخر 31 يوم",
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
-                                  color: Colors.white,
+                                  color: const Color(0xFF0F1520),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14.sp,
                                 ),
@@ -254,14 +255,14 @@ class _StatsScreenState extends State<StatsScreen> {
                           Icon(
                             Icons.analytics_outlined,
                             size: 50.w,
-                            color: textColor.withValues(alpha: 0.3),
+                            color: textColor.withValues(alpha: 0.6),
                           ),
                           SizedBox(height: 10.h),
                           Text(
                             "لا توجد سجلات سابقة",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: textColor.withValues(alpha: 0.5),
+                              color: textColor.withValues(alpha: 0.75),
                             ),
                           ),
                         ],
@@ -393,7 +394,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 14.sp,
-                              color: textColor.withValues(alpha: 0.5),
+                              color: textColor.withValues(alpha: 0.75),
                             ),
                           ),
                         ],
@@ -419,7 +420,7 @@ class _StatsScreenState extends State<StatsScreen> {
                               fontFamily: AppConsts.expoArabic,
                               fontWeight: FontWeight.bold,
                               fontSize: 18.sp,
-                              color: Colors.white,
+                              color: const Color(0xFF0F1520),
                             ),
                           ),
                         ),

@@ -20,6 +20,7 @@ import 'package:ibad_al_rahmann/screens/nekhtem_help_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/overlay_permission_tile.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_stats_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 /// Nekhtem settings section (2026-12-11 redesign).
 ///
@@ -346,7 +347,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
       padding: EdgeInsets.only(bottom: 8.h),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.primaryGold, size: 20.sp),
+          Icon(icon, color: context.goldText, size: 20.sp),
           SizedBox(width: 6.w),
           Text(
             title,
@@ -567,7 +568,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                   children: [
                     LinearProgressIndicator(
                       value: progress > 0 ? progress : null,
-                      color: AppColors.primaryGold,
+                      color: context.goldText,
                     ),
                     SizedBox(height: 6.h),
                     const Text('جارٍ تحميل السورة…'),
@@ -586,7 +587,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           if (_bulkDownloading) ...[
             LinearProgressIndicator(
               value: _bulkTotal > 0 ? _bulkDone / _bulkTotal : null,
-              color: AppColors.primaryGold,
+              color: context.goldText,
             ),
             SizedBox(height: 6.h),
             Row(
@@ -668,10 +669,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           _goldCard(
             child: Row(
               children: [
-                const Icon(
-                  Icons.text_fields_rounded,
-                  color: AppColors.primaryGold,
-                ),
+                Icon(Icons.text_fields_rounded, color: context.goldText),
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Column(
@@ -725,7 +723,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                       '${stats.khatmaCurrent} من 6,236 آية',
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: AppColors.primaryGold,
+                        color: context.goldText,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -768,7 +766,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 24.sp,
               fontWeight: FontWeight.bold,
-              color: AppColors.primaryGold,
+              color: context.goldText,
             ),
           ),
           Text('$label • $unit', style: TextStyle(fontSize: 13.sp)),

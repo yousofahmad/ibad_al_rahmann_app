@@ -23,6 +23,7 @@ import '../features/quran/ui/widgets/components/ayah_marker_widget.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -994,7 +995,9 @@ class _VersesSection extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'SurahNames',
           fontSize: fontSize * 0.6,
-          color: const Color(0xFFE9CE85),
+          color: textColor.computeLuminance() > 0.5
+              ? const Color(0xFFE9CE85)
+              : const Color(0xFF7A5514),
           height: 1.0,
         ),
       );
@@ -1041,10 +1044,14 @@ class _VersesSection extends StatelessWidget {
     const double contentWidth = 980.0; // 1080 - 50 - 50
 
     if (provider.isLoading || provider.allWords == null) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 50.0),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 50.0),
         child: Center(
-          child: CircularProgressIndicator(color: Color(0xFFE9CE85)),
+          child: CircularProgressIndicator(
+            color: textColor.computeLuminance() > 0.5
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514),
+          ),
         ),
       );
     }
@@ -1233,9 +1240,11 @@ class _ShareFooter extends StatelessWidget {
           width: 80.0,
           height: 80.0,
           fit: BoxFit.contain,
-          placeholderBuilder: (_) => const Icon(
+          placeholderBuilder: (_) => Icon(
             Icons.mosque_rounded,
-            color: Color(0xFFE9CE85),
+            color: isLightBg
+                ? const Color(0xFF7A5514)
+                : const Color(0xFFE9CE85),
             size: 50.0,
           ),
         ),
@@ -1471,7 +1480,7 @@ class _VerseRangeDropdowns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).primaryColor;
+    final primary = context.goldText;
     final bgColor = isLightBg ? const Color(0xFFFFF9EC) : Colors.black;
     final surahNum = provider.surahNumber;
     final total = provider.totalVerses;
@@ -1660,7 +1669,7 @@ class _PremiumVerseStarPainter extends StatelessWidget {
               fontFamily: 'Cairo',
               fontSize: size * 0.30,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: const Color(0xFF0F1520),
               height: 1.0,
               shadows: const [
                 Shadow(

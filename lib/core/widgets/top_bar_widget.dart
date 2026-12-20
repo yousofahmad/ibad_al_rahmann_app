@@ -51,7 +51,10 @@ class TopBar extends StatelessWidget {
                     width: context.screenWidth * .6,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(100),
-                      border: Border.all(color: Colors.white, width: 3),
+                      border: Border.all(
+                        color: const Color(0xFF0F1520),
+                        width: 3,
+                      ),
                     ),
                     child: Text(
                       label!,
@@ -59,7 +62,7 @@ class TopBar extends StatelessWidget {
                         fontSize: (context.isLandscape || context.isTablet)
                             ? 30.sp
                             : null,
-                        color: Colors.white,
+                        color: const Color(0xFF0F1520),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -75,7 +78,7 @@ class TopBar extends StatelessWidget {
                     },
                     icon: Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: Colors.white,
+                      color: const Color(0xFF0F1520),
                       size: context.isLandscape ? 18.w : 26.w,
                     ),
                   ),

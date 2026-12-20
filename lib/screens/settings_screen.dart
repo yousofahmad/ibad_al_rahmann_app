@@ -23,6 +23,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -148,9 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         children: [
           Icon(
             isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: isSelected
-                ? gold
-                : (isDark ? Colors.grey[500] : Colors.grey[400]),
+            color: isSelected ? gold : const Color(0xFF757575),
             size: 20.sp,
           ),
           SizedBox(width: 12.w),
@@ -173,7 +172,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 11.sp,
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: isDark ? const Color(0xFF757575) : context.mutedText,
                   ),
                 ),
               ],
@@ -186,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _showHijriSystemDialog() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
 
     await showDialog(
       context: context,
@@ -453,12 +452,12 @@ class _SettingsScreenState extends State<SettingsScreen>
         "عرض أوقات الصلاة دائمًا في شريط الإشعارات",
         FontAwesomeIcons.mobileScreen.data,
         trailing: _isPersistentSwitchLoading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Color(0xFFE9CE85),
+                  color: context.goldText,
                 ),
               )
             : MetallicSwitch(
@@ -798,11 +797,11 @@ class _SettingsScreenState extends State<SettingsScreen>
                         'تم تسجيل الخروج من حساب المزامنة',
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       "تسجيل الخروج",
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
-                        color: Colors.red,
+                        color: context.redText,
                       ),
                     ),
                   ),
@@ -993,7 +992,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: isDark ? const Color(0xFF757575) : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1016,7 +1015,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sheetBg = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : Colors.black87;
-    final subColor = isDark ? Colors.grey[400]! : Colors.grey[600]!;
+    final subColor = context.mutedText;
 
     showModalBottomSheet(
       context: context,
@@ -1066,7 +1065,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── WhatsApp ──────────────────────────────────────────
                 _contactTile(
                   icon: Icons.chat_rounded,
-                  iconColor: const Color(0xFF25D366),
+                  iconColor: isDark
+                      ? const Color(0xFF25D366)
+                      : const Color(0xFF128C7E),
                   title: 'واتساب',
                   subtitle: '+201552323060',
                   textColor: textColor,
@@ -1096,7 +1097,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── Email ─────────────────────────────────────────────
                 _contactTile(
                   icon: Icons.email_rounded,
-                  iconColor: const Color(0xFFE9CE85),
+                  iconColor: context.goldText,
                   title: 'البريد الإلكتروني',
                   subtitle: 'yousefahmedfawzy@gmail.com',
                   textColor: textColor,
@@ -1453,7 +1454,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? Colors.grey[400] : Colors.grey[600],
+              color: isDark ? const Color(0xFF757575) : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1589,7 +1590,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   /// row gets a gold check. Gold theme only, no new colors (Rule 9).
   Future<void> _showAzkarFontDialog() async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = context.goldText;
 
     await showModalBottomSheet(
       context: context,
@@ -1621,13 +1622,13 @@ class _SettingsScreenState extends State<SettingsScreen>
                 subtitle: Text(
                   'بسم الله الرحمن الرحيم',
                   style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    color: isDark ? const Color(0xFF757575) : context.mutedText,
                     fontFamily: option.family,
                     fontSize: 14.sp,
                   ),
                 ),
                 trailing: selected
-                    ? const Icon(Icons.check_circle, color: gold)
+                    ? Icon(Icons.check_circle, color: gold)
                     : null,
                 onTap: () async {
                   final navigator = Navigator.of(context);
