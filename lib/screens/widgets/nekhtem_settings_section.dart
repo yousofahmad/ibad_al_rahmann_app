@@ -465,6 +465,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
             borderRadius: BorderRadius.circular(12.r),
             child: DropdownButtonFormField<int>(
+              alignment: AlignmentDirectional.center,
               initialValue: _surah,
               decoration: const InputDecoration(
                 labelText: 'السورة',
@@ -495,6 +496,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
             borderRadius: BorderRadius.circular(12.r),
             child: DropdownButtonFormField<int>(
+              alignment: AlignmentDirectional.center,
               initialValue: _ayah,
               decoration: const InputDecoration(
                 labelText: 'الآية',

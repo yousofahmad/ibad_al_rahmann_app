@@ -51,7 +51,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
           final themes = [
             {
               'name': 'فحمي ذهبي',
-              'bg': const Color(0xFF141414),
+              'bg': const Color(0xFF000000),
               'border': const Color(0xFFE9CE85),
               'text': const Color(0xFFF0ECE1),
               'accent': const Color(0xFFE9CE85),
@@ -61,13 +61,13 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               'bg': const Color(0xFFFAF7F2),
               'border': const Color(0xFFE9CE85),
               'text': const Color(0xFF2C2523),
-              'accent': const Color(0xFF9E7738),
+              'accent': const Color(0xFF7A5514),
             },
             {
-              'name': 'زمردي فاخر',
-              'bg': const Color(0xFF0F261F),
+              'name': 'أسود دافئ',
+              'bg': const Color(0xFF171006),
               'border': const Color(0xFFE9CE85),
-              'text': const Color(0xFFE8F3EE),
+              'text': const Color(0xFFFFF6E3),
               'accent': const Color(0xFFE9CE85),
             },
           ];
@@ -79,8 +79,23 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               maxHeight: MediaQuery.of(context).size.height * 0.9,
             ),
             decoration: BoxDecoration(
-              color: isDark ? Colors.black : Colors.white,
+              color: isDark ? Colors.black : const Color(0xFFFFF9EC),
               borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFFC9A84C),
+                  width: 2,
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFC9A84C).withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  offset: const Offset(0, -4),
+                ),
+              ],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -91,7 +106,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                   height: 4.h,
                   margin: EdgeInsets.symmetric(vertical: 12.h),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.3),
+                    color: const Color(0xFFC9A84C).withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -106,7 +121,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFE9CE85),
+                          color: isDark
+                              ? const Color(0xFFE9CE85)
+                              : const Color(0xFF7A5514),
                         ),
                       ),
                       // Theme selector chips
@@ -145,7 +162,11 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 11.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: isSel ? Colors.black : Colors.grey,
+                                  color: isSel
+                                      ? Colors.black
+                                      : (isDark
+                                            ? const Color(0xFFFFF6E3)
+                                            : const Color(0xFF5C430E)),
                                 ),
                               ),
                             ),
@@ -158,20 +179,29 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                 SizedBox(height: 12.h),
 
                 // Card Preview Container
-                Expanded(
+                Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.all(16.w),
                     child: Center(
                       child: RepaintBoundary(
                         key: _cardExportKey,
                         child: Container(
-                          width: 360.w,
+                          width: double.infinity,
                           padding: EdgeInsets.symmetric(
-                            horizontal: 20.w,
-                            vertical: 22.h,
+                            horizontal: 24.w,
+                            vertical: 28.h,
                           ),
                           decoration: BoxDecoration(
-                            color: current['bg'] as Color,
+                            gradient: RadialGradient(
+                              center: const Alignment(0, -0.7),
+                              radius: 1.1,
+                              colors: [
+                                (current['accent'] as Color).withValues(
+                                  alpha: selectedTheme == 1 ? 0.18 : 0.22,
+                                ),
+                                current['bg'] as Color,
+                              ],
+                            ),
                             borderRadius: BorderRadius.circular(20.r),
                             border: Border.all(
                               color: (current['border'] as Color).withValues(
@@ -191,24 +221,46 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               // Decorative Header
-                              Text(
-                                "﷽",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.quranCommon,
-                                  fontSize: 22.sp,
-                                  color: current['accent'] as Color,
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 6.h),
+                                child: Text(
+                                  "﷽",
+                                  textAlign: TextAlign.center,
+                                  softWrap: true,
+                                  style: TextStyle(
+                                    fontFamily: AppConsts.quranCommon,
+                                    fontSize: 24.sp,
+                                    height: 1.8,
+                                    color: current['accent'] as Color,
+                                  ),
+                                  strutStyle: StrutStyle(
+                                    fontFamily: AppConsts.quranCommon,
+                                    fontSize: 24.sp,
+                                    height: 1.8,
+                                    forceStrutHeight: true,
+                                  ),
                                 ),
                               ),
                               SizedBox(height: 6.h),
                               Padding(
-                                padding: EdgeInsets.only(top: 4.h, bottom: 8.h),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 8.w,
+                                  vertical: 10.h,
+                                ),
                                 child: Text(
                                   KhatmQuranDuaa.title,
+                                  softWrap: true,
                                   style: TextStyle(
                                     fontFamily: AppConsts.motoNastaliq,
-                                    fontSize: 21.sp,
+                                    fontSize: 22.sp,
                                     color: current['accent'] as Color,
-                                    height: 2.3,
+                                    height: 2.2,
+                                  ),
+                                  strutStyle: StrutStyle(
+                                    fontFamily: AppConsts.motoNastaliq,
+                                    fontSize: 22.sp,
+                                    height: 2.2,
+                                    forceStrutHeight: true,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -217,9 +269,11 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 KhatmQuranDuaa.source,
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
-                                  fontSize: 10.sp,
+                                  fontSize: 11.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.6,
                                   color: (current['text'] as Color).withValues(
-                                    alpha: 0.6,
+                                    alpha: 0.85,
                                   ),
                                 ),
                                 textAlign: TextAlign.center,
@@ -238,7 +292,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 textToRender,
                                 style: TextStyle(
                                   fontFamily: AppConsts.amiri,
-                                  fontSize: 16.5.sp,
+                                  fontSize: 17.5.sp,
                                   color: current['text'] as Color,
                                   height: 2.1,
                                   fontWeight: FontWeight.w500,
@@ -290,10 +344,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                     vertical: 12.h,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.black : Colors.grey[100],
+                    color: isDark ? Colors.black : const Color(0xFFFFF9EC),
                     border: Border(
                       top: BorderSide(
-                        color: Colors.grey.withValues(alpha: 0.2),
+                        color: const Color(0xFFC9A84C).withValues(alpha: 0.6),
                       ),
                     ),
                   ),
@@ -412,6 +466,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF9F9F9);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -428,7 +483,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontWeight: FontWeight.bold,
               fontSize: 17.sp,
-              color: const Color(0xFFE9CE85),
+              color: gold,
             ),
           ),
           actions: [
@@ -470,11 +525,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.menu_book_rounded,
-                    color: const Color(0xFFE9CE85),
-                    size: 16.sp,
-                  ),
+                  Icon(Icons.menu_book_rounded, color: gold, size: 16.sp),
                   SizedBox(width: 8.w),
                   Expanded(
                     child: Text(
@@ -483,7 +534,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFFE9CE85),
+                        color: gold,
                       ),
                     ),
                   ),
@@ -536,7 +587,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFFE9CE85),
+                          color: gold,
                           fontSize: 14.sp,
                         ),
                       ),
@@ -586,10 +637,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   0xFFE9CE85,
                                 ).withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: const Color(0xFFE9CE85),
-                                  width: 1,
-                                ),
+                                border: Border.all(color: gold, width: 1),
                               ),
                               alignment: Alignment.center,
                               child: Text(
@@ -598,7 +646,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontFamily: AppConsts.cairo,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFE9CE85),
+                                  color: gold,
                                 ),
                               ),
                             ),
@@ -624,10 +672,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             IconButton(
-                              icon: const FaIcon(
+                              icon: FaIcon(
                                 FontAwesomeIcons.copy,
                                 size: 14,
-                                color: Colors.grey,
+                                color: gold,
                               ),
                               tooltip: "نسخ هذا الدعاء",
                               onPressed: () {

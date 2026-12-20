@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -389,7 +390,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             "الوضع الليلي",
             "تفعيل الوضع الداكن للتطبيق",
             FontAwesomeIcons.moon.data,
-            trailing: Switch(
+            trailing: MetallicSwitch(
               value: isDarkMode,
               onChanged: (val) {
                 // Fix: Explicitly set the mode based on the new switch value.
@@ -438,7 +439,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         "إمالة الهاتف للصمت",
         "إيقاف صوت الأذان أو التنبيه عند قلب الهاتف",
         Icons.phonelink_ring_rounded,
-        trailing: Switch(
+        trailing: MetallicSwitch(
           value: _flipToMute,
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
@@ -460,7 +461,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   color: Color(0xFFE9CE85),
                 ),
               )
-            : Switch(
+            : MetallicSwitch(
                 value: _persistentNotification,
                 onChanged: (val) async {
                   if (_isPersistentSwitchLoading) return;
@@ -521,7 +522,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         "تخطي الوضع الصامت",
         "تشغيل صوت الأذان والتنبيهات حتى لو كان الهاتف صامتاً",
         Icons.volume_off_rounded,
-        trailing: Switch(
+        trailing: MetallicSwitch(
           value: _overrideSilent,
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
@@ -534,7 +535,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         "مستوى صوت مخصص",
         "تحديد مستوى صوت ثابت للتنبيهات واستعادته تلقائياً",
         Icons.volume_up_rounded,
-        trailing: Switch(
+        trailing: MetallicSwitch(
           value: _useCustomVolume,
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
@@ -608,6 +609,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             SizedBox(height: 8.h),
             DropdownButtonFormField<String>(
+              alignment: AlignmentDirectional.center,
               initialValue: _audioStream,
               decoration: InputDecoration(
                 contentPadding: EdgeInsets.symmetric(
@@ -859,7 +861,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         "المزامنة التلقائية يومياً",
         "حفظ الإعدادات تلقائياً في السحاب يومياً بعد صلاة العشاء بساعة",
         Icons.sync_rounded,
-        trailing: Switch(
+        trailing: MetallicSwitch(
           value: _autoSyncDrive,
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
@@ -1725,8 +1727,10 @@ class _ExportSelectionBottomSheetState
 
   @override
   Widget build(BuildContext context) {
-    const goldColor = Color(0xFFE9CE85);
     final isDark = widget.isDark;
+    final goldColor = isDark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
     final allSelected = _selected.length == BackupCategory.values.length;
 
     final categories = [
@@ -1813,7 +1817,7 @@ class _ExportSelectionBottomSheetState
                 children: [
                   Icon(
                     Icons.privacy_tip_outlined,
-                    color: Colors.amber.shade700,
+                    color: goldColor,
                     size: 18.sp,
                   ),
                   SizedBox(width: 8.w),
@@ -1854,7 +1858,11 @@ class _ExportSelectionBottomSheetState
                     children: [
                       Icon(
                         icon,
-                        color: isChecked ? goldColor : Colors.grey,
+                        color: isChecked
+                            ? goldColor
+                            : (isDark
+                                  ? const Color(0xFFD8C9A3)
+                                  : const Color(0xFF7A5514)),
                         size: 20.sp,
                       ),
                       SizedBox(width: 12.w),
@@ -1866,7 +1874,9 @@ class _ExportSelectionBottomSheetState
                             fontSize: 13.sp,
                             color: isChecked
                                 ? (isDark ? Colors.white : Colors.black87)
-                                : Colors.grey,
+                                : (isDark
+                                      ? const Color(0xFFD8C9A3)
+                                      : const Color(0xFF5C430E)),
                           ),
                         ),
                       ),
@@ -1957,7 +1967,7 @@ class _ExportSelectionBottomSheetState
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: goldColor,
-                      side: const BorderSide(color: goldColor),
+                      side: BorderSide(color: goldColor),
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),

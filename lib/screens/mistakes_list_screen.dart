@@ -490,6 +490,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
       children: [
         Text(label, style: const TextStyle(fontFamily: 'cairo', fontSize: 12)),
         DropdownButton<T>(
+          alignment: AlignmentDirectional.center,
           value: value,
           items: items,
           isDense: true,

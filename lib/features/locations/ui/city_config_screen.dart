@@ -118,8 +118,8 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
       borderRadius: BorderRadius.circular(12),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
+          alignment: AlignmentDirectional.center,
           value: methods.containsKey(_method) ? _method : 'egypt',
-          dropdownColor: isDark ? const Color(0xFF000000) : Colors.white,
           iconEnabledColor: isDark
               ? const Color(0xFFE9CE85)
               : const Color(0xFF7A5514),

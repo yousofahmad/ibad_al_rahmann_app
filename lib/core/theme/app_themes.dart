@@ -148,7 +148,7 @@ class AppThemes {
         (states) => states.contains(WidgetState.disabled)
             ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
             : states.contains(WidgetState.selected)
-            ? MetallicGold.brightGold
+            ? MetallicGold.border
             : (dark ? MetallicGold.warmBlack : const Color(0xFFFFF9EC)),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
@@ -161,7 +161,22 @@ class AppThemes {
       trackOutlineColor: WidgetStatePropertyAll(
         dark ? MetallicGold.brightGold : MetallicGold.border,
       ),
-      trackOutlineWidth: const WidgetStatePropertyAll(1.2),
+      trackOutlineWidth: const WidgetStatePropertyAll(1.8),
+      thumbIcon: WidgetStateProperty.resolveWith(
+        (states) => Icon(
+          states.contains(WidgetState.selected)
+              ? Icons.check_rounded
+              : Icons.close_rounded,
+          size: 16,
+          color: states.contains(WidgetState.selected)
+              ? MetallicGold.brightGold
+              : MetallicGold.onGold,
+        ),
+      ),
+      overlayColor: WidgetStatePropertyAll(
+        MetallicGold.border.withValues(alpha: 0.28),
+      ),
+      splashRadius: 26,
     );
   }
 
@@ -223,6 +238,273 @@ class AppThemes {
     );
   }
 
+  // Date/time pickers (Yousef 2026-12-21): every picker in the app —
+  // daily-reminder time included — uses this one gold theme. Light
+  // mode previously had NO picker theme at all and several call sites
+  // forced a light ColorScheme in their builder, so pickers came up
+  // pale/grey in dark mode. Shape carries the luxurious gold frame,
+  // shadowColor+elevation the gold glow, selected day / hour-minute
+  // filled metallic gold with dark text, today ringed bright gold,
+  // and both action buttons centred with clear labels. Call sites
+  // must NOT override with a local builder Theme.
+  static ButtonStyle _pickerCancelStyle(bool dark) => ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(
+      dark ? MetallicGold.cream : MetallicGold.frameTextLight,
+    ),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+    ),
+    side: WidgetStatePropertyAll(
+      BorderSide(
+        color: dark ? MetallicGold.brightGold : MetallicGold.border,
+        width: 1.5,
+      ),
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    minimumSize: const WidgetStatePropertyAll(Size(96, 48)),
+    alignment: Alignment.center,
+  );
+
+  static const _pickerConfirmStyle = ButtonStyle(
+    backgroundColor: WidgetStatePropertyAll(MetallicGold.border),
+    foregroundColor: WidgetStatePropertyAll(MetallicGold.onGold),
+    textStyle: WidgetStatePropertyAll(
+      TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+    ),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: MetallicGold.brightGold, width: 1.5),
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+    ),
+    minimumSize: WidgetStatePropertyAll(Size(96, 48)),
+    alignment: Alignment.center,
+  );
+
+  static DatePickerThemeData _goldDatePickerTheme(bool dark) {
+    final frame = dark ? MetallicGold.brightGold : MetallicGold.border;
+    final text = dark ? MetallicGold.cream : const Color(0xFF201500);
+    final muted = dark ? const Color(0xFFD8C9A3) : const Color(0xFF7A5514);
+    return DatePickerThemeData(
+      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      elevation: 18,
+      shadowColor: MetallicGold.border.withValues(alpha: 0.55),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: frame, width: 2),
+      ),
+      headerBackgroundColor: MetallicGold.border,
+      headerForegroundColor: MetallicGold.onGold,
+      headerHeadlineStyle: const TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 28,
+        height: 1.25,
+      ),
+      headerHelpStyle: const TextStyle(
+        fontWeight: FontWeight.w700,
+        fontSize: 14,
+      ),
+      weekdayStyle: TextStyle(
+        color: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
+        fontWeight: FontWeight.w800,
+        fontSize: 13,
+      ),
+      dayStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.onGold
+            : states.contains(WidgetState.disabled)
+            ? muted.withValues(alpha: 0.55)
+            : text,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : Colors.transparent,
+      ),
+      dayOverlayColor: WidgetStatePropertyAll(
+        MetallicGold.brightGold.withValues(alpha: 0.25),
+      ),
+      dayShape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: frame.withValues(alpha: 0.35)),
+        ),
+      ),
+      todayForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.onGold
+            : (dark ? MetallicGold.brightGold : MetallicGold.frameTextLight),
+      ),
+      todayBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : MetallicGold.brightGold.withValues(alpha: dark ? 0.18 : 0.30),
+      ),
+      todayBorder: BorderSide(color: frame, width: 2),
+      yearStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+      yearForegroundColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? MetallicGold.onGold : text,
+      ),
+      yearBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : Colors.transparent,
+      ),
+      dividerColor: frame.withValues(alpha: 0.5),
+      cancelButtonStyle: _pickerCancelStyle(dark),
+      confirmButtonStyle: _pickerConfirmStyle,
+    );
+  }
+
+  static TimePickerThemeData _goldTimePickerTheme(bool dark) {
+    final frame = dark ? MetallicGold.brightGold : MetallicGold.border;
+    final text = dark ? MetallicGold.cream : const Color(0xFF201500);
+    return TimePickerThemeData(
+      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      elevation: 18,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: frame, width: 2),
+      ),
+      helpTextStyle: TextStyle(
+        color: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
+        fontWeight: FontWeight.w800,
+        fontSize: 15,
+      ),
+      dialBackgroundColor: dark
+          ? MetallicGold.warmBlack
+          : const Color(0xFFF5E6B8),
+      dialHandColor: MetallicGold.border,
+      dialTextColor: WidgetStateColor.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? MetallicGold.onGold : text,
+      ),
+      dialTextStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+      entryModeIconColor: dark
+          ? MetallicGold.brightGold
+          : MetallicGold.frameTextLight,
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : (dark ? MetallicGold.warmBlack : const Color(0xFFF5E6B8)),
+      ),
+      hourMinuteTextColor: WidgetStateColor.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? MetallicGold.onGold : text,
+      ),
+      hourMinuteTextStyle: const TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 44,
+      ),
+      hourMinuteShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: frame, width: 1.5),
+      ),
+      dayPeriodColor: WidgetStateColor.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? MetallicGold.border
+            : Colors.transparent,
+      ),
+      dayPeriodTextColor: WidgetStateColor.resolveWith(
+        (states) =>
+            states.contains(WidgetState.selected) ? MetallicGold.onGold : text,
+      ),
+      dayPeriodTextStyle: const TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: 15,
+      ),
+      dayPeriodBorderSide: BorderSide(color: frame, width: 1.5),
+      dayPeriodShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      timeSelectorSeparatorColor: WidgetStatePropertyAll(frame),
+      cancelButtonStyle: _pickerCancelStyle(dark),
+      confirmButtonStyle: _pickerConfirmStyle,
+    );
+  }
+
+  // Dropdowns + popup menus (Yousef 2026-12-21): one luxurious gold
+  // menu everywhere — gold frame, gold glow shadow, centred clear
+  // text/icons. DropdownButton menus take their surface from
+  // canvasColor, so it is gold-tinted in both modes and call sites
+  // must not set a local dropdownColor.
+  static PopupMenuThemeData _goldPopupMenuTheme(bool dark) {
+    return PopupMenuThemeData(
+      color: dark ? Colors.black : const Color(0xFFFFF9EC),
+      elevation: 16,
+      shadowColor: MetallicGold.border.withValues(alpha: 0.55),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: dark ? MetallicGold.brightGold : MetallicGold.border,
+          width: 1.8,
+        ),
+      ),
+      textStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: dark ? MetallicGold.cream : const Color(0xFF201500),
+      ),
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: dark ? MetallicGold.cream : const Color(0xFF201500),
+        ),
+      ),
+      iconColor: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
+      iconSize: 22,
+      position: PopupMenuPosition.under,
+    );
+  }
+
+  static MenuThemeData _goldMenuTheme(bool dark) {
+    return MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          dark ? Colors.black : const Color(0xFFFFF9EC),
+        ),
+        elevation: const WidgetStatePropertyAll(16),
+        shadowColor: WidgetStatePropertyAll(
+          MetallicGold.border.withValues(alpha: 0.55),
+        ),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: dark ? MetallicGold.brightGold : MetallicGold.border,
+              width: 1.8,
+            ),
+          ),
+        ),
+        alignment: AlignmentDirectional.center,
+      ),
+    );
+  }
+
+  static DropdownMenuThemeData _goldDropdownMenuTheme(bool dark) {
+    return DropdownMenuThemeData(
+      textStyle: TextStyle(
+        fontFamily: 'Cairo',
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: dark ? MetallicGold.cream : const Color(0xFF201500),
+      ),
+      menuStyle: _goldMenuTheme(dark).style,
+    );
+  }
+
   // Standard App Themes (Gold - The Core Identity)
   static final goldLight = ThemeData(
     splashFactory: const SheenSplashFactory(),
@@ -280,14 +562,10 @@ class AppThemes {
         side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
       ),
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
-      ),
-    ),
+    popupMenuTheme: _goldPopupMenuTheme(false),
+    menuTheme: _goldMenuTheme(false),
+    dropdownMenuTheme: _goldDropdownMenuTheme(false),
+    canvasColor: const Color(0xFFFFF9EC),
     navigationBarTheme: const NavigationBarThemeData(
       indicatorColor: Color(0xFF0A0703),
     ),
@@ -341,6 +619,8 @@ class AppThemes {
     checkboxTheme: _metallicCheckboxTheme(false),
     radioTheme: _metallicRadioTheme(false),
     iconButtonTheme: _metallicIconButtonTheme(false),
+    datePickerTheme: _goldDatePickerTheme(false),
+    timePickerTheme: _goldTimePickerTheme(false),
     extensions: const [
       QuranThemeColors(
         paperColorLight: Colors.white,
@@ -434,14 +714,10 @@ class AppThemes {
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: Color(0xFF171006),
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
-      ),
-    ),
+    popupMenuTheme: _goldPopupMenuTheme(true),
+    menuTheme: _goldMenuTheme(true),
+    dropdownMenuTheme: _goldDropdownMenuTheme(true),
+    canvasColor: Colors.black,
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
@@ -502,20 +778,8 @@ class AppThemes {
       linearTrackColor: MetallicGold.warmBlack,
       circularTrackColor: MetallicGold.warmBlack,
     ),
-    datePickerTheme: const DatePickerThemeData(
-      backgroundColor: Color(0xFF171006),
-      surfaceTintColor: Colors.transparent,
-      headerBackgroundColor: MetallicGold.border,
-      headerForegroundColor: MetallicGold.onGold,
-    ),
-    timePickerTheme: const TimePickerThemeData(
-      backgroundColor: Color(0xFF171006),
-      dialHandColor: MetallicGold.border,
-      hourMinuteColor: MetallicGold.warmBlack,
-      hourMinuteTextColor: MetallicGold.cream,
-      dayPeriodColor: MetallicGold.border,
-      dayPeriodTextColor: MetallicGold.onGold,
-    ),
+    datePickerTheme: _goldDatePickerTheme(true),
+    timePickerTheme: _goldTimePickerTheme(true),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Color(0xFF171006),
       contentTextStyle: TextStyle(
@@ -778,13 +1042,46 @@ class AppThemes {
             side: BorderSide(color: primary.withValues(alpha: 0.45)),
           ),
         ),
+        canvasColor: surface,
         popupMenuTheme: PopupMenuThemeData(
           color: surface,
+          elevation: 16,
+          shadowColor: primary.withValues(alpha: 0.45),
           surfaceTintColor: Colors.transparent,
-          textStyle: TextStyle(fontFamily: 'cairo', color: onSurface),
+          textStyle: TextStyle(
+            fontFamily: 'cairo',
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: onSurface,
+          ),
+          iconColor: accentText,
+          iconSize: 22,
           shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
-            side: BorderSide(color: primary.withValues(alpha: 0.35)),
+            borderRadius: const BorderRadius.all(Radius.circular(16)),
+            side: BorderSide(
+              color: primary.withValues(alpha: 0.65),
+              width: 1.8,
+            ),
+          ),
+        ),
+        menuTheme: MenuThemeData(
+          style: MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(surface),
+            elevation: const WidgetStatePropertyAll(16),
+            shadowColor: WidgetStatePropertyAll(
+              primary.withValues(alpha: 0.45),
+            ),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: primary.withValues(alpha: 0.65),
+                  width: 1.8,
+                ),
+              ),
+            ),
+            alignment: AlignmentDirectional.center,
           ),
         ),
         listTileTheme: ListTileThemeData(
@@ -883,7 +1180,22 @@ class AppThemes {
           trackOutlineColor: WidgetStatePropertyAll(
             primary.withValues(alpha: 0.65),
           ),
-          trackOutlineWidth: const WidgetStatePropertyAll(1.2),
+          trackOutlineWidth: const WidgetStatePropertyAll(1.8),
+          thumbIcon: WidgetStateProperty.resolveWith(
+            (states) => Icon(
+              states.contains(WidgetState.selected)
+                  ? Icons.check_rounded
+                  : Icons.close_rounded,
+              size: 16,
+              color: states.contains(WidgetState.selected)
+                  ? MetallicGold.brightGold
+                  : MetallicGold.onGold,
+            ),
+          ),
+          overlayColor: WidgetStatePropertyAll(
+            MetallicGold.border.withValues(alpha: 0.28),
+          ),
+          splashRadius: 26,
         ),
         sliderTheme: SliderThemeData(
           activeTrackColor: primary,

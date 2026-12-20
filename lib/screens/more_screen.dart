@@ -1,4 +1,5 @@
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -960,7 +961,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
     bool showCustom = false,
     double previewVolume = 1.0,
   }) {
-    bool isDark = Theme.of(context).brightness == Brightness.dark;
     final soundLabel = {
       'saly_3ala_mo7amad': 'صلي على محمد',
       'salah_2': 'اللهم صلي وسلم على نبينا محمد',
@@ -987,6 +987,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           borderRadius: BorderRadius.circular(12.r),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
+              alignment: AlignmentDirectional.center,
               value:
                   (showCustom && value == 'custom') ||
                       soundLabel.containsKey(value)
@@ -997,7 +998,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 Icons.keyboard_arrow_down,
                 color: Color(0xFFE9CE85),
               ),
-              dropdownColor: isDark ? Colors.black : Colors.white,
               items: [
                 if (showNone)
                   DropdownMenuItem(
@@ -1140,16 +1140,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: isStart ? _quietHoursStart : _quietHoursEnd,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: Color(0xFFE9CE85),
-            onPrimary: Colors.white,
-            onSurface: Colors.black,
-          ),
-        ),
-        child: Directionality(textDirection: TextDirection.rtl, child: child!),
-      ),
     );
     if (picked != null) {
       setState(() {
@@ -1250,7 +1240,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                               fontSize: 16,
                             ),
                           ),
-                          Switch(
+                          MetallicSwitch(
                             value: _isEnabled,
                             onChanged: (val) =>
                                 setState(() => _isEnabled = val),
@@ -1333,7 +1323,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            Switch(
+                            MetallicSwitch(
                               value: _quietHoursEnabled,
                               onChanged: (val) =>
                                   setState(() => _quietHoursEnabled = val),
@@ -1375,7 +1365,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                               fontSize: 16,
                             ),
                           ),
-                          Switch(
+                          MetallicSwitch(
                             value: _unlockEnabled,
                             onChanged: (val) => setState(() {
                               _unlockEnabled = val;
@@ -1416,7 +1406,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 ),
                               ),
                             ),
-                            Switch(
+                            MetallicSwitch(
                               value: _useCustomVolume,
                               onChanged: (val) =>
                                   setState(() => _useCustomVolume = val),

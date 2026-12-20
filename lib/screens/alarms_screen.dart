@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
@@ -320,21 +321,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _gold,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-        );
-      },
     );
 
     if (!mounted) return;
@@ -358,21 +344,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _gold,
-              onPrimary: Colors.white,
-              onSurface: Colors.black,
-            ),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-        );
-      },
     );
 
     if (picked != null) {
@@ -825,7 +796,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Switch(
+                    MetallicSwitch(
                       value: _takbeeratRestrictedEnabled,
                       onChanged: (v) {
                         setState(() => _takbeeratRestrictedEnabled = v);
@@ -869,7 +840,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Switch(
+                    MetallicSwitch(
                       value: _takbeeratQuietEnabled,
                       onChanged: (v) {
                         setState(() => _takbeeratQuietEnabled = v);

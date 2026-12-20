@@ -22,6 +22,7 @@ import '../features/quran/ui/widgets/components/db_mushaf_text.dart';
 import '../features/quran/ui/widgets/components/ayah_marker_widget.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -175,7 +176,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -183,26 +184,26 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
         'title': 'فائقة (4K Ultra HD)',
         'subtitle': 'أعلى وضوح ونقاء فائق لبطاقة الآية القرآنية',
         'value': 5.0,
-        'badge': 'أفضل نقاء 🌟',
+        'badge': 'أفضل نقاء',
       },
       {
         'title': 'عالية (QHD)',
         'subtitle': 'دقة ممتازة وسريعة في الحفظ والمشاركة',
         'value': 3.0,
-        'badge': 'سريعة ومتوازنة ⚡',
+        'badge': 'سريعة ومتوازنة',
       },
       {
         'title': 'قياسية (Full HD)',
         'subtitle': 'حجم مناسب ومثالي لحالات الواتساب وإنستغرام',
         'value': 1.5,
-        'badge': 'خفيفة وسريعة 📱',
+        'badge': 'خفيفة وسريعة',
       },
     ];
 
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
+        builder: (context, setDlgState) => GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
@@ -256,7 +257,11 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         isSelected
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
-                        color: isSelected ? gold : Colors.grey,
+                        color: isSelected
+                            ? gold
+                            : (isDark
+                                  ? const Color(0xFFD8C9A3)
+                                  : const Color(0xFF7A5514)),
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -288,7 +293,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? gold.withValues(alpha: 0.2)
-                                        : Colors.grey.withValues(alpha: 0.15),
+                                        : gold.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(6.r),
                                   ),
                                   child: Text(
@@ -297,7 +302,11 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                       fontFamily: 'Cairo',
                                       fontSize: 10.sp,
                                       fontWeight: FontWeight.bold,
-                                      color: isSelected ? gold : Colors.grey,
+                                      color: isSelected
+                                          ? gold
+                                          : (isDark
+                                                ? const Color(0xFFD8C9A3)
+                                                : const Color(0xFF7A5514)),
                                     ),
                                   ),
                                 ),
@@ -333,9 +342,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      side: BorderSide(
-                        color: Colors.grey.withValues(alpha: 0.4),
-                      ),
+                      side: const BorderSide(color: Color(0xFFC9A84C)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
                     child: Text(
@@ -498,9 +505,24 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
           decoration: BoxDecoration(
             color: sheetBg,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20.r),
-              topRight: Radius.circular(20.r),
+              topLeft: Radius.circular(24.r),
+              topRight: Radius.circular(24.r),
             ),
+            border: Border(
+              top: BorderSide(
+                color: isLightBg
+                    ? const Color(0xFFC9A84C)
+                    : const Color(0xFFE9CE85),
+                width: 2,
+              ),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFC9A84C).withValues(alpha: 0.35),
+                blurRadius: 24,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
           child: Column(
             children: [
@@ -519,7 +541,13 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
               // ── Header ────────────────────────────────────────────────────────
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 4.h),
-                decoration: BoxDecoration(color: primary),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: MetallicGold.stops,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
                 child: Row(
                   children: [
                     IconButton(
@@ -586,8 +614,12 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                 height: 45.h,
                 child: TabBar(
                   controller: _tabController,
-                  indicatorColor: primary,
-                  labelColor: primary,
+                  indicatorColor: isLightBg
+                      ? const Color(0xFF7A5514)
+                      : const Color(0xFFE9CE85),
+                  labelColor: isLightBg
+                      ? const Color(0xFF7A5514)
+                      : const Color(0xFFE9CE85),
                   unselectedLabelColor: onSurface.withValues(alpha: 0.75),
                   labelStyle: TextStyle(
                     fontFamily: 'Cairo',
@@ -703,21 +735,21 @@ class _HeaderIconButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Container(
-          width: 34.w,
-          height: 34.h,
+          width: 44.w,
+          height: 44.h,
           margin: EdgeInsets.symmetric(horizontal: 4.w),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isActive
-                ? Colors.white.withValues(alpha: 0.25)
-                : Colors.white.withValues(alpha: 0.08),
+                ? Colors.black.withValues(alpha: 0.22)
+                : Colors.black.withValues(alpha: 0.08),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.5),
-              width: 1.0.w,
+              color: MetallicGold.onGold.withValues(alpha: 0.65),
+              width: 1.2,
             ),
           ),
           child: Center(
-            child: child ?? Icon(icon, color: Colors.white, size: 18.w),
+            child: child ?? Icon(icon, color: MetallicGold.onGold, size: 20.w),
           ),
         ),
       ),
@@ -800,8 +832,18 @@ class _ShareableImageCard extends StatelessWidget {
     return Container(
       width: 1080.0,
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border.all(color: primary.withValues(alpha: 0.3), width: 6.0),
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.75),
+          radius: 1.15,
+          colors: [
+            const Color(0xFFE9CE85).withValues(alpha: isLightBg ? 0.28 : 0.20),
+            bgColor,
+          ],
+        ),
+        border: Border.all(
+          color: isLightBg ? const Color(0xFFC9A84C) : const Color(0xFFE9CE85),
+          width: 6.0,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -875,7 +917,9 @@ class _SurahNameFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const goldenColor = Color(0xFFE9CE85);
+    final goldenColor = textColor.computeLuminance() > 0.5
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5514);
     const double frameH = 120.0;
 
     return Padding(
@@ -900,7 +944,7 @@ class _SurahNameFrame extends StatelessWidget {
                 fit: BoxFit.contain,
                 child: Text(
                   surahNameCode,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'SurahNames',
                     fontSize: 70.0,
                     color: goldenColor,
@@ -1177,7 +1221,9 @@ class _ShareFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isLightBg ? Colors.black54 : Colors.white60;
+    final textColor = isLightBg
+        ? const Color(0xFF5C430E)
+        : const Color(0xFFF3E3B3);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1381,23 +1427,30 @@ class _ToolbarButton extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.15),
+              color: const Color(0xFFC9A84C).withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: primary.withValues(alpha: 0.4),
-                width: 1.0.w,
-              ),
+              border: Border.all(color: const Color(0xFFC9A84C), width: 1.4),
             ),
-            child: Icon(icon, color: primary, size: 22.sp),
+            child: Icon(
+              icon,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514),
+              size: 24.sp,
+            ),
           ),
         ),
         SizedBox(height: 2.h),
         Text(
           label,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'Cairo',
-            fontSize: 10.sp,
-            color: primary,
+            fontSize: 11.sp,
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFFE9CE85)
+                : const Color(0xFF7A5514),
           ),
         ),
       ],
@@ -1419,7 +1472,7 @@ class _VerseRangeDropdowns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).primaryColor;
-    final bgColor = isLightBg ? Colors.grey.shade100 : Colors.grey.shade900;
+    final bgColor = isLightBg ? const Color(0xFFFFF9EC) : Colors.black;
     final surahNum = provider.surahNumber;
     final total = provider.totalVerses;
     final verses = List.generate(total, (i) => i + 1);
@@ -1514,9 +1567,9 @@ class _VerseDropdown extends StatelessWidget {
           borderRadius: BorderRadius.circular(8.r),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
+              alignment: AlignmentDirectional.center,
               value: value,
               isExpanded: true,
-              dropdownColor: isDark ? Colors.black : Colors.white,
               icon: Icon(
                 Icons.expand_more_rounded,
                 color: primary,

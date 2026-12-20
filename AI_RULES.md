@@ -372,3 +372,12 @@
 - One overlay at a time, priority: صلاتي > آية عند فتح القفل > salawat-on-unlock sound. The ayah queues (persisted) behind صلاتي and shows when it closes; صلاتي parks a showing ayah. Salawat defers while a notification sound plays or صلاتي is up (retry 5s, max 3min) instead of overlapping/vanishing.
 - No two notification sounds at once and none lost: non-adhan sounds queue behind the playing one (visual shows immediately; bounded, de-duplicated, 10-min expiry). The adhan preempts and the interrupted sound re-queues behind it. No separate STOP intent races the adhan PLAY.
 - Non-adhan notifications (pre-prayer, iqama, ...) keep their ORIGINAL sounds; a stored muezzin id is sanitized to the type's original in scheduler + receiver. The user may add their own sound file for non-adhan types (`custom:<file>` + `<key>_custom_path`, copied to app documents). The muezzin picker is for the adhan only.
+
+## 63. Commit Messages in English (Dec 21 2026)
+- Yousef decision: every commit message from now on is written in English (subject and body), regardless of the chat language.
+
+## 64. Gold Pickers + Share/Export Surfaces (Dec 21 2026)
+- Every date/time picker (daily-reminder time included) uses the one central gold picker theme in `app_themes.dart` for light and dark: luxurious gold frame, gold glow shadow, selected day/hour-minute filled metallic gold with dark text, today ringed, centred clear cancel/confirm buttons. Call sites must not override with a local builder Theme/ColorScheme (several forced a light scheme and broke dark mode).
+- Export/share pages and share images (share cards, ayah share sheet + image, khatm-duaa image, backup export sheet, fasting share image) use the same gold frame + inner glow, centred titles/buttons, clear labelled icons (no tiny icon-only share/save), and readable gold (bright on black, deep gold #7A5514 on light — never pale gold text on light, never grey).
+- Khatm-duaa share image: titles must never clip (Nastaliq strut + vertical padding, softWrap) and the preview sheet fits its content — no large empty black area under a short dua; the card uses the full width.
+- Fasting share has a monthly-table option: Hijri date, weekday, Gregorian date, fasting type and an empty follow-up checkbox per row; white days (13–15 Hijri) highlighted with a filled gold row + «الأيام البيض» badge. The customization sheet shows a live preview of the table.

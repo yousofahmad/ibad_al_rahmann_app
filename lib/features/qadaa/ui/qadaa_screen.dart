@@ -1017,21 +1017,6 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   const Duration(days: 365 * 2),
                 ),
                 lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
-                builder: (context, child) {
-                  return Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: ColorScheme.light(
-                        primary: MetallicGold.border,
-                        onPrimary: MetallicGold.onGold,
-                        onSurface: isDark ? Colors.white : Colors.black,
-                      ),
-                      dialogTheme: DialogThemeData(
-                        backgroundColor: isDark ? Colors.black : Colors.white,
-                      ),
-                    ),
-                    child: child!,
-                  );
-                },
               );
               if (picked != null) {
                 setState(() {
@@ -1175,9 +1160,9 @@ class _QadaaScreenState extends State<QadaaScreen> {
     String Function(T)? labelBuilder,
   }) {
     return DropdownButton<T>(
+      alignment: AlignmentDirectional.center,
       value: value,
       underline: const SizedBox(),
-      dropdownColor: isDark ? Colors.black : Colors.white,
       items: items.map((T item) {
         return DropdownMenuItem<T>(
           value: item,

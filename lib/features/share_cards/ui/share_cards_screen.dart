@@ -134,15 +134,25 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
               child: CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.contain,
-                placeholder: (context, url) =>
-                    const CircularProgressIndicator(color: Color(0xFFE9CE85)),
+                placeholder: (context, url) => CircularProgressIndicator(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFE9CE85)
+                      : const Color(0xFF7A5514),
+                ),
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: 40.h,
-              right: 20.w,
+              end: 20.w,
               child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                tooltip: 'إغلاق',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  foregroundColor: const Color(0xFFE9CE85),
+                  side: const BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+                  minimumSize: const Size(48, 48),
+                ),
+                icon: const Icon(Icons.close, size: 26),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -155,15 +165,16 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const gold = Color(0xFFE9CE85);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
 
     return Scaffold(
       backgroundColor: isDark
           ? const Color(0xFF000000)
           : const Color(0xFFF5F5F5),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           "بطاقات المشاركة",
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: gold,
@@ -175,7 +186,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             ? const Color(0xFF000000)
             : const Color(0xFFF5F5F5),
         elevation: 0,
-        iconTheme: const IconThemeData(color: gold),
+        iconTheme: IconThemeData(color: gold),
       ),
       body: _isLoading
           ? _buildLoadingState()
@@ -260,11 +271,45 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                   fit: BoxFit.cover,
                   memCacheWidth: 400, // Optimize memory usage for grid images
                   placeholder: (context, url) => Shimmer.fromColors(
-                    baseColor: Colors.grey[300]!,
-                    highlightColor: Colors.grey[100]!,
-                    child: Container(color: Colors.white),
+                    baseColor: isDark
+                        ? const Color(0xFF171006)
+                        : const Color(0xFFF5E6B8),
+                    highlightColor: isDark
+                        ? const Color(0xFF2A1D0B)
+                        : const Color(0xFFFFF9EC),
+                    child: Container(
+                      color: isDark ? Colors.black : const Color(0xFFFFF9EC),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.image_outlined,
+                        color: gold,
+                        size: 32.sp,
+                      ),
+                    ),
                   ),
-                  errorWidget: (context, url, error) => const Icon(Icons.error),
+                  errorWidget: (context, url, error) => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.broken_image_outlined,
+                          color: gold,
+                          size: 32.sp,
+                        ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          'تعذر تحميل الصورة',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.bold,
+                            color: gold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -283,11 +328,21 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : IconButton(
-                        icon: Icon(Icons.share_outlined, color: gold, size: 20),
+                    : TextButton.icon(
                         onPressed: () => _downloadAndShare(url),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        style: TextButton.styleFrom(
+                          foregroundColor: gold,
+                          minimumSize: const Size(72, 48),
+                          alignment: Alignment.center,
+                        ),
+                        icon: Icon(Icons.share_outlined, color: gold, size: 22),
+                        label: const Text(
+                          'مشاركة',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                 isDownloading
                     ? SizedBox(
@@ -298,15 +353,25 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                           strokeWidth: 2,
                         ),
                       )
-                    : IconButton(
+                    : TextButton.icon(
+                        onPressed: () => _saveToGallery(url),
+                        style: TextButton.styleFrom(
+                          foregroundColor: gold,
+                          minimumSize: const Size(72, 48),
+                          alignment: Alignment.center,
+                        ),
                         icon: Icon(
                           Icons.save_alt_rounded,
                           color: gold,
-                          size: 20,
+                          size: 22,
                         ),
-                        onPressed: () => _saveToGallery(url),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        label: const Text(
+                          'حفظ',
+                          style: TextStyle(
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
               ],
             ),

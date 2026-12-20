@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -7,7 +8,7 @@ import 'package:ibad_al_rahmann/models/fasting_day.dart';
 import 'package:ibad_al_rahmann/services/fasting_logic.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/image_generation_service.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:hijri/hijri_calendar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -61,6 +62,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   bool _isCapturing = false;
   Color _shareBgColor = const Color(0xFFFCF9F2);
   bool _isVerticalShareLayout = false;
+  bool _isTableShareLayout = false;
   bool _includeIntentions = false;
   bool _isStoryMode = true;
 
@@ -671,11 +673,15 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                           title: 'قائمة طولية',
                           subtitle: 'بطاقات متتالية رأسياً',
                           icon: Icons.view_agenda_rounded,
-                          isSelected: _isVerticalShareLayout,
+                          isSelected:
+                              _isVerticalShareLayout && !_isTableShareLayout,
                           isDark: isDark,
                           gold: gold,
                           onTap: () {
-                            setState(() => _isVerticalShareLayout = true);
+                            setState(() {
+                              _isVerticalShareLayout = true;
+                              _isTableShareLayout = false;
+                            });
                             setSheetState(() {});
                           },
                         ),
@@ -686,17 +692,57 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                           title: 'شبكة متجاورة',
                           subtitle: 'أيام متقابلة في صفين',
                           icon: Icons.grid_view_rounded,
-                          isSelected: !_isVerticalShareLayout,
+                          isSelected:
+                              !_isVerticalShareLayout && !_isTableShareLayout,
                           isDark: isDark,
                           gold: gold,
                           onTap: () {
-                            setState(() => _isVerticalShareLayout = false);
+                            setState(() {
+                              _isVerticalShareLayout = false;
+                              _isTableShareLayout = false;
+                            });
                             setSheetState(() {});
                           },
                         ),
                       ),
                     ],
                   ),
+
+                  SizedBox(height: 10.h),
+                  _buildChoiceCard(
+                    title: 'جدول الصيام الشهري',
+                    subtitle:
+                        'هجري ويوم وميلادي ونوع وخانة متابعة، والأيام البيض مميزة',
+                    icon: Icons.table_chart_rounded,
+                    isSelected: _isTableShareLayout,
+                    isDark: isDark,
+                    gold: gold,
+                    onTap: () {
+                      setState(() => _isTableShareLayout = true);
+                      setSheetState(() {});
+                    },
+                  ),
+                  if (_isTableShareLayout) ...[
+                    SizedBox(height: 12.h),
+                    Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: FastingShareDesign(
+                          selectedDays:
+                              (_selectedForShare.isEmpty
+                                    ? _fastingDays
+                                    : _selectedForShare.toList())
+                                ..sort((a, b) => a.date.compareTo(b.date)),
+                          hijriMonthName: _currentHijri.longMonthName,
+                          primaryColor: gold,
+                          backgroundColor: _shareBgColor,
+                          isTableLayout: true,
+                          includeIntentions: false,
+                          isStoryMode: false,
+                        ),
+                      ),
+                    ),
+                  ],
 
                   SizedBox(height: 18.h),
 
@@ -820,7 +866,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                             ],
                           ),
                         ),
-                        Switch(
+                        MetallicSwitch(
                           value: _includeIntentions,
                           onChanged: (val) {
                             setState(() => _includeIntentions = val);
@@ -981,12 +1027,14 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             left: -5000,
             child: RepaintBoundary(
               key: _shareBoundaryKey,
-              child: _FastingShareDesign(
-                selectedDays: _selectedForShare.toList(),
+              child: FastingShareDesign(
+                selectedDays: _selectedForShare.toList()
+                  ..sort((a, b) => a.date.compareTo(b.date)),
                 hijriMonthName: _currentHijri.longMonthName,
                 primaryColor: primary,
                 backgroundColor: _shareBgColor,
                 isVerticalLayout: _isVerticalShareLayout,
+                isTableLayout: _isTableShareLayout,
                 includeIntentions: _includeIntentions,
                 isStoryMode: _isStoryMode,
               ),
@@ -1387,21 +1435,24 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 }
 
-class _FastingShareDesign extends StatelessWidget {
+class FastingShareDesign extends StatelessWidget {
   final List<FastingDay> selectedDays;
   final String hijriMonthName;
   final Color primaryColor;
   final Color backgroundColor;
   final bool isVerticalLayout;
+  final bool isTableLayout;
   final bool includeIntentions;
   final bool isStoryMode;
 
-  const _FastingShareDesign({
+  const FastingShareDesign({
+    super.key,
     required this.selectedDays,
     required this.hijriMonthName,
     required this.primaryColor,
     required this.backgroundColor,
     this.isVerticalLayout = false,
+    this.isTableLayout = false,
     this.includeIntentions = false,
     this.isStoryMode = true,
   });
@@ -1540,7 +1591,14 @@ class _FastingShareDesign extends StatelessWidget {
                 // Middle Fasting Days Section
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: isVerticalLayout
+                  child: isTableLayout
+                      ? _buildMonthlyTable(
+                          cardBg: cardBg,
+                          titleColor: cardTitleColor,
+                          dateColor: cardDateColor,
+                          isDarkBg: isDarkBg,
+                        )
+                      : isVerticalLayout
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: selectedDays
@@ -1758,6 +1816,210 @@ class _FastingShareDesign extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Monthly fasting table (Yousef 2026-12-21): Hijri date, weekday,
+  /// Gregorian date, fasting type and an empty follow-up checkbox the
+  /// recipient can tick on paper/screenshot. White days (13-15 Hijri)
+  /// are highlighted with a filled metallic-gold row + badge.
+  Widget _buildMonthlyTable({
+    required Color cardBg,
+    required Color titleColor,
+    required Color dateColor,
+    required bool isDarkBg,
+  }) {
+    const gold = Color(0xFFE9CE85);
+    const headerBg = Color(0xFFC9A84C);
+    final weekdayFormat = DateFormat('EEEE', 'ar');
+    final gregorianFormat = DateFormat('d MMMM yyyy', 'ar');
+    final days = [...selectedDays]..sort((a, b) => a.date.compareTo(b.date));
+
+    Widget cell(
+      String text, {
+      required Color color,
+      double size = 25,
+      FontWeight weight = FontWeight.w700,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        softWrap: true,
+        style: TextStyle(
+          fontFamily: 'Cairo',
+          fontSize: size,
+          fontWeight: weight,
+          color: color,
+          height: 1.35,
+        ),
+      ),
+    );
+
+    return Container(
+      width: 920,
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: gold, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: gold.withValues(alpha: 0.30),
+            blurRadius: 28,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Table(
+          columnWidths: const {
+            0: FlexColumnWidth(1.25), // Hijri
+            1: FlexColumnWidth(1.15), // weekday
+            2: FlexColumnWidth(1.75), // Gregorian
+            3: FlexColumnWidth(2.0), // type
+            4: FlexColumnWidth(0.85), // follow checkbox
+          },
+          border: TableBorder.symmetric(
+            inside: BorderSide(
+              color: gold.withValues(alpha: isDarkBg ? 0.35 : 0.45),
+              width: 1.2,
+            ),
+          ),
+          children: [
+            TableRow(
+              decoration: const BoxDecoration(color: headerBg),
+              children: [
+                cell(
+                  'التاريخ الهجري',
+                  color: const Color(0xFF0F1520),
+                  size: 24,
+                  weight: FontWeight.w800,
+                ),
+                cell(
+                  'اليوم',
+                  color: const Color(0xFF0F1520),
+                  size: 24,
+                  weight: FontWeight.w800,
+                ),
+                cell(
+                  'التاريخ الميلادي',
+                  color: const Color(0xFF0F1520),
+                  size: 24,
+                  weight: FontWeight.w800,
+                ),
+                cell(
+                  'نوع الصيام',
+                  color: const Color(0xFF0F1520),
+                  size: 24,
+                  weight: FontWeight.w800,
+                ),
+                cell(
+                  'تابعت؟',
+                  color: const Color(0xFF0F1520),
+                  size: 24,
+                  weight: FontWeight.w800,
+                ),
+              ],
+            ),
+            for (final day in days)
+              () {
+                final isWhiteDay =
+                    day.hijriDate.hDay >= 13 && day.hijriDate.hDay <= 15;
+                final rowText = isWhiteDay
+                    ? const Color(0xFF0F1520)
+                    : titleColor;
+                final rowDate = isWhiteDay
+                    ? const Color(0xFF3A2A05)
+                    : dateColor;
+                return TableRow(
+                  decoration: BoxDecoration(
+                    color: isWhiteDay
+                        ? const Color(0xFFE9CE85)
+                        : (days.indexOf(day).isEven
+                              ? Colors.transparent
+                              : gold.withValues(alpha: isDarkBg ? 0.08 : 0.12)),
+                  ),
+                  children: [
+                    cell(
+                      '${day.hijriDate.hDay} $hijriMonthName',
+                      color: rowText,
+                      weight: FontWeight.w800,
+                    ),
+                    cell(weekdayFormat.format(day.date), color: rowText),
+                    cell(
+                      gregorianFormat.format(day.date),
+                      color: rowDate,
+                      size: 23,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 12,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            day.title,
+                            textAlign: TextAlign.center,
+                            softWrap: true,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 25,
+                              fontWeight: FontWeight.w800,
+                              color: rowText,
+                              height: 1.35,
+                            ),
+                          ),
+                          if (isWhiteDay) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F1520),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Text(
+                                'الأيام البيض',
+                                style: TextStyle(
+                                  fontFamily: 'Cairo',
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFFE9CE85),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isWhiteDay
+                              ? const Color(0xFFFFF9EC)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                            color: isWhiteDay ? const Color(0xFF0F1520) : gold,
+                            width: 3,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }(),
+          ],
+        ),
       ),
     );
   }

@@ -110,7 +110,6 @@ void main() {
         theme.drawerTheme.backgroundColor!,
         theme.navigationBarTheme.backgroundColor!,
         theme.bottomNavigationBarTheme.backgroundColor!,
-        theme.listTileTheme.tileColor!,
         theme.chipTheme.backgroundColor!,
         theme.chipTheme.disabledColor!,
         theme.inputDecorationTheme.fillColor!,
@@ -120,7 +119,6 @@ void main() {
       for (final warm in [
         theme.cardTheme.color!,
         theme.dialogTheme.backgroundColor!,
-        theme.popupMenuTheme.color!,
         theme.snackBarTheme.backgroundColor!,
       ]) {
         expect(warm, const Color(0xFF171006));

@@ -19,7 +19,13 @@ class QuranWbwDbHelper {
   QuranWbwDbHelper._init();
 
   bool _isPreloading = false;
-  final int _maxCachePages = 100;
+  // Light cache (Yousef 2026-12-21): current page + neighbours +
+  // recent pages only. 100 cached pages held words/lines for a sixth
+  // of the Mushaf in RAM; 15 keeps swipe-back instant (sync hit, no
+  // DB reload) without the weight.
+  final int _maxCachePages = 15;
+  final Map<String, Future<List<QuranWord>>> _wordsInFlight = {};
+  final Map<String, Future<List<PageLine>>> _linesInFlight = {};
 
   final LinkedHashMap<String, List<PageLine>> _pageLinesCache =
       LinkedHashMap<String, List<PageLine>>();
@@ -226,7 +232,16 @@ class QuranWbwDbHelper {
 
   /// Query all words and headers for a specific page.
   /// Merges `words` from main DB and `pages` from map_db dynamically.
-  Future<List<QuranWord>> getPageWords(int pageNumber) async {
+  Future<List<QuranWord>> getPageWords(int pageNumber) {
+    final key = '$_formatKey:$pageNumber';
+    final inFlight = _wordsInFlight[key];
+    if (inFlight != null) return inFlight;
+    final future = _getPageWordsUncached(pageNumber);
+    _wordsInFlight[key] = future;
+    return future.whenComplete(() => _wordsInFlight.remove(key));
+  }
+
+  Future<List<QuranWord>> _getPageWordsUncached(int pageNumber) async {
     final formatKey = _formatKey;
     final cached = getPageWordsSync(pageNumber);
     if (cached != null && cached.isNotEmpty) {
@@ -285,7 +300,16 @@ class QuranWbwDbHelper {
     }
   }
 
-  Future<List<PageLine>> getPageLines(int pageNumber) async {
+  Future<List<PageLine>> getPageLines(int pageNumber) {
+    final key = '$_formatKey:$pageNumber';
+    final inFlight = _linesInFlight[key];
+    if (inFlight != null) return inFlight;
+    final future = _getPageLinesUncached(pageNumber);
+    _linesInFlight[key] = future;
+    return future.whenComplete(() => _linesInFlight.remove(key));
+  }
+
+  Future<List<PageLine>> _getPageLinesUncached(int pageNumber) async {
     final formatKey = _formatKey;
     final cached = getPageLinesSync(pageNumber);
     if (cached != null && cached.isNotEmpty) {
@@ -322,6 +346,22 @@ class QuranWbwDbHelper {
     } catch (e) {
       // debugPrint('🔴 Error in getPageLines($pageNumber): $e');
       return [];
+    }
+  }
+
+  /// Warm the light cache for [pageNumber] and its immediate
+  /// neighbours (data only; fonts are warmed by the page widget).
+  /// Fire-and-forget and de-duplicated by the in-flight maps, so
+  /// swiping either way lands on a sync cache hit — no reload flash.
+  void preloadPageAndNeighbours(int pageNumber) {
+    for (final page in [pageNumber - 1, pageNumber, pageNumber + 1]) {
+      if (page < 1 || page > 604) continue;
+      if (getPageWordsSync(page) == null) {
+        getPageWords(page).ignore();
+      }
+      if (getPageLinesSync(page) == null) {
+        getPageLines(page).ignore();
+      }
     }
   }
 

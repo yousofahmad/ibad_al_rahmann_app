@@ -116,7 +116,14 @@ class KhatmaDetailsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('إلغاء', style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)))),
+              child: Text(
+                'إلغاء',
+                style: TextStyle(
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
+                ),
+              ),
             ),
             MetallicButton(
               onPressed: () {
@@ -255,15 +262,6 @@ class KhatmaDetailsScreen extends StatelessWidget {
       firstDate: DateTime(now.year - 2, 1, 1),
       lastDate: DateTime(now.year + 2, 12, 31),
       helpText: 'تعديل تاريخ بدء الختمة',
-      builder: (ctx, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-            primary: MetallicGold.border,
-            onPrimary: MetallicGold.onGold,
-          ),
-        ),
-        child: Directionality(textDirection: TextDirection.rtl, child: child!),
-      ),
     );
     if (picked != null) {
       await cubit.updateKhatmaStartDate(khatmaId, picked);

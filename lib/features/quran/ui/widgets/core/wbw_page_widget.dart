@@ -69,8 +69,12 @@ class WbwPageWidget extends StatefulWidget {
 
 class _WbwPageWidgetState extends State<WbwPageWidget>
     with AutomaticKeepAliveClientMixin {
+  // Light cache (Yousef 2026-12-21): do not keep every visited page's
+  // widget/render tree alive forever. Page data lives in the bounded
+  // sync LRU cache, so returning to a page rebuilds instantly with no
+  // DB/font reload, while memory stays flat however far he swipes.
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => false;
 
   List<PageLine>? _pageLines;
   Map<int, List<QuranWord>> _lineWordsMap = {};
@@ -155,6 +159,10 @@ class _WbwPageWidgetState extends State<WbwPageWidget>
       }
       _lineWordsMap = lineMap;
       _isLoading = false;
+      // Warm neighbours even on a cache hit, otherwise the next swipe
+      // is the first load of that page and flashes a reload.
+      _preloadNeighbor(widget.pageNumber + 1);
+      _preloadNeighbor(widget.pageNumber - 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onPageLoaded?.call();
       });

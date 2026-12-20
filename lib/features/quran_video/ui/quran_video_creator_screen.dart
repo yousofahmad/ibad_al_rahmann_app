@@ -543,6 +543,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<ReciterAudioModel>(
+          alignment: AlignmentDirectional.center,
           initialValue: _reciter,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -578,6 +579,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<int>(
+          alignment: AlignmentDirectional.center,
           initialValue: _surahNumber,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -640,6 +642,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<QuranVideoDisplayMode>(
+          alignment: AlignmentDirectional.center,
           initialValue: _options.displayMode,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -850,6 +853,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<QuranVideoAspectRatio>(
+          alignment: AlignmentDirectional.center,
           initialValue: _options.aspectRatio,
           isExpanded: true,
           decoration: const InputDecoration(
@@ -875,6 +879,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<QuranVideoResolution>(
+          alignment: AlignmentDirectional.center,
           initialValue: _options.resolution,
           isExpanded: true,
           decoration: const InputDecoration(

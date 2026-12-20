@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -117,21 +118,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                       final picked = await showTimePicker(
                         context: context,
                         initialTime: time,
-                        builder: (context, child) {
-                          return Theme(
-                            data: Theme.of(context).copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: _gold,
-                                onPrimary: Colors.white,
-                                onSurface: Colors.black,
-                              ),
-                            ),
-                            child: Directionality(
-                              textDirection: TextDirection.rtl,
-                              child: child!,
-                            ),
-                          );
-                        },
                       );
                       if (picked != null) {
                         setDialogState(() => time = picked);
@@ -517,7 +503,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Switch(
+            MetallicSwitch(
               value: reminder.enabled,
               onChanged: (v) async {
                 await CustomReminderService.updateReminder(
@@ -544,18 +530,40 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               itemBuilder: (ctx) => const [
                 PopupMenuItem(
                   value: 'edit',
-                  child: Text(
-                    'تعديل',
-                    style: TextStyle(fontFamily: AppConsts.cairo),
-                    textDirection: TextDirection.rtl,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.edit_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'تعديل',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ],
                   ),
                 ),
                 PopupMenuItem(
                   value: 'delete',
-                  child: Text(
-                    'حذف',
-                    style: TextStyle(fontFamily: AppConsts.cairo),
-                    textDirection: TextDirection.rtl,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.delete_rounded, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'حذف',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textDirection: TextDirection.rtl,
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -203,21 +203,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 initialDate: DateTime.now(),
                 firstDate: DateTime.now().subtract(const Duration(days: 365)),
                 lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
-                builder: (context, child) {
-                  return Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: ColorScheme.light(
-                        primary: MetallicGold.border,
-                        onPrimary: MetallicGold.onGold,
-                        onSurface: isDark ? Colors.white : Colors.black,
-                      ),
-                      dialogTheme: DialogThemeData(
-                        backgroundColor: isDark ? Colors.black : Colors.white,
-                      ),
-                    ),
-                    child: child!,
-                  );
-                },
               );
               if (picked != null) {
                 final prefs = CacheHelper.prefs;
@@ -362,9 +347,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     String Function(T)? labelBuilder,
   }) {
     return DropdownButton<T>(
+      alignment: AlignmentDirectional.center,
       value: value,
       underline: const SizedBox(),
-      dropdownColor: isDark ? Colors.black : Colors.white,
       items: items.map((T item) {
         return DropdownMenuItem<T>(
           value: item,
@@ -409,7 +394,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             child: Text(
               "إلغاء",
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -767,7 +754,10 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
+                          color:
+                              (Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                         ),
                       ),
                     ],
@@ -798,9 +788,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   }
 
   Widget _buildCard(bool isDark, {required Widget child}) {
-    return GoldCard(
-      borderRadius: BorderRadius.circular(15.r),
-      child: child,
-    );
+    return GoldCard(borderRadius: BorderRadius.circular(15.r), child: child);
   }
 }

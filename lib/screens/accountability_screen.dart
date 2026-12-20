@@ -519,27 +519,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       initialDate: DateTime.now(),
       firstDate: DateTime(2024),
       lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: isDark
-              ? ThemeData.dark().copyWith(
-                  colorScheme: const ColorScheme.dark(
-                    primary: Color(0xFFE9CE85),
-                    onPrimary: Colors.black,
-                    surface: Color(0xFF000000),
-                    onSurface: Colors.white,
-                  ),
-                )
-              : ThemeData.light().copyWith(
-                  colorScheme: const ColorScheme.light(
-                    primary: Color(0xFFE9CE85),
-                    onPrimary: Colors.white,
-                    surface: Colors.black,
-                  ),
-                ),
-          child: child!,
-        );
-      },
     );
 
     if (pickedDate != null) {

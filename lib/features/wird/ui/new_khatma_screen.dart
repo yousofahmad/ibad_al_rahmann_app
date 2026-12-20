@@ -214,23 +214,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
       firstDate: DateTime(now.year - 2, 1, 1),
       lastDate: DateTime(now.year + 2, 12, 31),
       helpText: 'تاريخ بدء الختمة',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: MetallicGold.border,
-              onPrimary: MetallicGold.onGold,
-              surface: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF1E1E1E)
-                  : Colors.white,
-            ),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.rtl,
-            child: child!,
-          ),
-        );
-      },
     );
     if (picked != null) {
       setState(() {
@@ -244,17 +227,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     final picked = await showTimePicker(
       context: context,
       initialTime: _dailyTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-              primary: MetallicGold.border,
-              onPrimary: MetallicGold.onGold,
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
     if (picked != null) {
       setState(() => _dailyTime = picked);
@@ -492,10 +464,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             DropdownButton<WirdUnit>(
+                              alignment: AlignmentDirectional.center,
                               value: _selectedUnit,
-                              dropdownColor: isDark
-                                  ? Colors.black
-                                  : Colors.white,
                               style: TextStyle(
                                 color: textColor,
                                 fontFamily: AppConsts.cairo,
@@ -640,8 +610,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           style: TextStyle(fontSize: 16),
                         ),
                         DropdownButton<int>(
+                          alignment: AlignmentDirectional.center,
                           value: _startJuz,
-                          dropdownColor: isDark ? Colors.black : Colors.white,
                           style: TextStyle(
                             color: textColor,
                             fontFamily: AppConsts.cairo,
@@ -1338,11 +1308,11 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               title: "الربط بحاسب نفسك (المتابعة اليومية)",
               icon: FontAwesomeIcons.listCheck,
               child: DropdownButton<String>(
+                alignment: AlignmentDirectional.center,
                 value: _isPerPrayer
                     ? '+ بند جديد بنفس اسم الختمة'
                     : _selectedAccountabilityLabel,
                 isExpanded: true,
-                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   color: textColor,
                   fontFamily: AppConsts.cairo,

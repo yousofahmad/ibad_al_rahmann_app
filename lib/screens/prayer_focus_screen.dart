@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -992,7 +993,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ],
                   ),
                 ),
-                Switch(value: _isEnabled, onChanged: _toggleFeature),
+                MetallicSwitch(value: _isEnabled, onChanged: _toggleFeature),
               ],
             ),
           ),
@@ -1047,9 +1048,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               textColor: textColor,
               isDark: isDark,
               child: DropdownButton<int>(
+                alignment: AlignmentDirectional.center,
                 value: _preAdhanMinutes,
                 underline: const SizedBox(),
-                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 13.sp,
@@ -1140,9 +1141,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               textColor: textColor,
               isDark: isDark,
               child: DropdownButton<int>(
+                alignment: AlignmentDirectional.center,
                 value: _snoozeDuration,
                 underline: const SizedBox(),
-                dropdownColor: isDark ? Colors.black : Colors.white,
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 13.sp,
@@ -1205,9 +1206,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   ),
                   SizedBox(width: 8.w),
                   DropdownButton<int>(
+                    alignment: AlignmentDirectional.center,
                     value: _previewPrayerIndex,
                     underline: const SizedBox(),
-                    dropdownColor: isDark ? Colors.black : Colors.white,
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 13.sp,
