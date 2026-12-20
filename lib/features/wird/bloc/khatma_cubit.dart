@@ -365,10 +365,8 @@ class KhatmaCubit extends Cubit<KhatmaState> {
     if (passedPeriods < 0) passedPeriods = 0;
 
     int completed = khatma.currentWirdIndex;
-    AppLogger.log(
-      "KhatmaCubit",
-      "getDaysLate(`$khatmaId) -> daysSinceStart: $daysSinceStart, passedPeriods: $passedPeriods, completed: $completed",
-    );
+    // No per-call log: the home screen calls this every second and the
+    // spam rotated native lines out of the unified log (2026-12-20).
 
     if (completed < passedPeriods) {
       // Late! User missed previous periods.

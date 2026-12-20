@@ -159,8 +159,33 @@ Future<void> main() async {
     _runStartupStep('notification_channel', NotificationService.init),
   ]);
 
-  // Firebase is not used by the first screen. PrayerService initializes it
-  // during the already-deferred background startup work below.
+  // just_audio_background must be initialized BEFORE any AudioPlayer is
+  // created (QuranPlayerCubit is created by runApp below and the audio
+  // Mushaf crashed/closed the app when init was deferred seconds into
+  // background startup, 2026-12-20). A failure degrades to in-app
+  // playback instead of blocking startup, and is logged with its reason.
+  await _runStartupStep('just_audio_background', () async {
+    try {
+      await JustAudioBackground.init(
+        androidNotificationChannelId: 'app.ibad_al_rahmann.audio',
+        androidNotificationChannelName: 'Audio playback',
+        androidNotificationOngoing: true,
+        androidNotificationIcon: 'drawable/ic_stat_audio',
+        notificationColor: const Color(0xFFC9A84C),
+      );
+      AppLogger.logEvent('QuranAudio', 'background_audio_initialized');
+    } catch (error, stack) {
+      AppLogger.logFailure(
+        'QuranAudio',
+        'background_audio_init_failed',
+        error,
+        stack,
+      );
+    }
+  });
+
+  // Firebase is not used by the first screen. FCMService initializes it
+  // itself before touching FirebaseMessaging.
   AppLogger.logEvent('Startup', 'run_app_called', {
     'elapsedMs': startupStopwatch.elapsedMilliseconds,
   });
@@ -301,18 +326,7 @@ Future<void> _runBackgroundInits() async {
     debugPrint('FCM error: $e');
   });
 
-  await Future.delayed(const Duration(seconds: 2));
-  AppLogger.log('BgInit', 'JustAudioBackground.init start');
-  JustAudioBackground.init(
-    androidNotificationChannelId: 'app.ibad_al_rahmann.audio',
-    androidNotificationChannelName: 'Audio playback',
-    androidNotificationOngoing: true,
-    androidNotificationIcon: 'drawable/ic_stat_audio',
-    notificationColor: const Color(0xFFC9A84C),
-  ).catchError((e) {
-    AppLogger.log('BgInit', 'JustAudio error: $e');
-    debugPrint('JustAudio error: $e');
-  });
+  // JustAudioBackground.init already ran before runApp (see main()).
 
   // Phase 3: Background Heavy Preloading
   await Future.delayed(const Duration(seconds: 20));

@@ -62,6 +62,7 @@ object NativeLogger {
         .replace(phonePattern, "[phone redacted]")
         .replace(pathPattern, "[path redacted]")
 
+    @Synchronized
     fun log(context: Context, message: String) {
         try {
             // Always on for every user by default (Yousef, Dec 19 2026):

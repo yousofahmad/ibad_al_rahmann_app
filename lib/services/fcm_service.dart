@@ -60,6 +60,15 @@ class FCMService {
     if (_initialized) return;
     _initialized = true;
     try {
+      // FCMService.init is the first Firebase touch in the main isolate
+      // (RemoteConfigService.init is a no-op and PrayerService no longer
+      // initializes Firebase in the foreground), so initialize here or
+      // FirebaseMessaging.instance throws [core/no-app] (2026-12-20 log).
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
       FirebaseMessaging.onBackgroundMessage(
         _firebaseMessagingBackgroundHandler,
       );

@@ -409,11 +409,17 @@ class AppLogger {
     };
   }
 
-  static Future<void> _flushBuffer() async {
-    if (_buffer.isEmpty) return;
+  static Future<void> _writeChain = Future<void>.value();
+
+  static Future<void> _flushBuffer() {
+    if (_buffer.isEmpty) return Future<void>.value();
     final content = _buffer.toString();
     _buffer.clear();
-    await _write(content);
+    // Serialize writes: concurrent flushes racing the rotation
+    // truncate could wipe native lines appended between the tail read
+    // and the rewrite (2026-12-20 report had zero native lines).
+    _writeChain = _writeChain.then((_) => _write(content));
+    return _writeChain;
   }
 
   static Future<void> _write(String content) async {

@@ -93,18 +93,37 @@ class NotificationService {
   /// AppLogger event — when the channel has no native handler, which is the
   /// normal state inside a background isolate. Callers must not treat a
   /// false result as success and must not clear state that was never applied.
+  /// Methods already logged as unavailable in this isolate. The
+  /// channel is never registered in a background isolate, so logging
+  /// every cancelAlarms call floods the unified log and rotates the
+  /// native silence/fired lines out of it (2026-12-20 report:
+  /// hundreds of identical lines, zero PrayerSilence lines).
+  static final Set<String> _nativeUnavailableLogged = {};
+
   static Future<bool> _invokeNative(String method, [dynamic arguments]) async {
+    // cancelAlarms is called in loops; once it is known unavailable in
+    // this isolate, further calls are no-ops. Other methods still try
+    // (a foreground handler may appear later) but log only once each.
+    if (method == 'cancelAlarms' &&
+        _nativeUnavailableLogged.contains(method)) {
+      return false;
+    }
     try {
       await _platform.invokeMethod(method, arguments);
+      _nativeUnavailableLogged.clear();
       return true;
     } on MissingPluginException catch (e) {
-      AppLogger.logEvent('NotificationService', 'native_channel_unavailable', {
-        'method': method,
-        'error_type': e.runtimeType.toString(),
-      });
+      if (_nativeUnavailableLogged.add(method)) {
+        AppLogger.logEvent('NotificationService', 'native_channel_unavailable', {
+          'method': method,
+          'error_type': e.runtimeType.toString(),
+          'further_calls_suppressed': true,
+        });
+      }
       // Hand the work to the native flusher instead of dropping it:
       // it re-runs the prayer engine + azkar/wird schedulers and
       // schedules the persisted batch without needing this channel.
+      // MainApplication watches this flag and flushes immediately.
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool(_nativeRebuildRequestedKey, true);

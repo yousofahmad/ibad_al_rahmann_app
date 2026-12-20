@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.content.IntentFilter
-import androidx.core.content.ContextCompat
+import android.content.SharedPreferences
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 
 class MainApplication : Application() {
     // NOTE — background isolates and the native_notifications channel:
@@ -18,10 +20,16 @@ class MainApplication : Application() {
     // callback instead. Dart-owned scheduling from background isolates must
     // therefore treat the channel as unavailable: NotificationService logs
     // the failure, persists the batch + a rebuild flag, and
-    // PendingNativeWorkFlusher applies both natively (process start,
-    // persistent-bar tick, boot, midnight) instead of waiting for the
-    // next foreground rebuild.
+    // PendingNativeWorkFlusher applies both natively instead of waiting
+    // for the next foreground rebuild. The prefs listener below is the
+    // immediate trigger: the background isolate runs in this process,
+    // so when Dart persists the batch/rebuild flag the listener flushes
+    // it within moments (2026-12-20 19:22 report: the batch sat
+    // unflushed because process-start ran before Dart wrote it and the
+    // persistent-bar tick never came). Process start / tick / boot /
+    // midnight remain as backstops for a killed process.
     private var screenUnlockReceiver: ScreenUnlockReceiver? = null
+    private var pendingWorkListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -50,6 +58,9 @@ class MainApplication : Application() {
             previousHandler?.uncaughtException(thread, error)
         }
 
+        logPreviousExitReason()
+        watchPendingNativeWork()
+
         // Ensure prayer epoch data is always available for widgets & notification
         Thread {
             try {
@@ -75,6 +86,80 @@ class MainApplication : Application() {
             android.util.Log.d("MainApplication", "ScreenUnlockReceiver registered dynamically successfully")
         } catch (e: Exception) {
             NativeLogger.logFailure(this, "screen_unlock_receiver_register_failed", e)
+        }
+    }
+
+    /**
+     * Immediate native flush when a background Dart isolate persists
+     * pending scheduling work. SharedPreferences instances are cached
+     * per file by ContextImpl, so this listener receives the plugin's
+     * writes in this process.
+     */
+    private fun watchPendingNativeWork() {
+        try {
+            val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == PendingNativeWorkFlusher.REBUILD_REQUESTED_KEY ||
+                    key == PendingNativeWorkFlusher.PENDING_BATCH_KEY
+                ) {
+                    Thread {
+                        // Brief settle so the batch write that follows
+                        // the flag write is included in the same flush.
+                        Thread.sleep(300)
+                        PendingNativeWorkFlusher.flush(this, "prefs_flag_changed")
+                    }.start()
+                }
+            }
+            pendingWorkListener = listener
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "pending_work_watch_failed", e)
+        }
+    }
+
+    /**
+     * Why did the previous process end? Android 11+ records exit
+     * reasons (crash / ANR / killed / user request...). Log the newest
+     * one once, so a crash that never reached the uncaught handler
+     * (native audio crash, 2026-12-20) still names its reason in the
+     * unified log on the next start.
+     */
+    private fun logPreviousExitReason() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val exits = am.getHistoricalProcessExitReasons(packageName, 0, 1)
+            val latest = exits.firstOrNull() ?: return
+            val prefs = getSharedPreferences("NativeLoggerPrefs", Context.MODE_PRIVATE)
+            if (prefs.getLong("last_exit_timestamp", 0L) >= latest.timestamp) return
+            prefs.edit().putLong("last_exit_timestamp", latest.timestamp).apply()
+            val reasonName = when (latest.reason) {
+                ApplicationExitInfo.REASON_CRASH -> "crash"
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash_native"
+                ApplicationExitInfo.REASON_ANR -> "anr"
+                ApplicationExitInfo.REASON_LOW_MEMORY -> "low_memory"
+                ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "excessive_resource_usage"
+                ApplicationExitInfo.REASON_USER_REQUESTED -> "user_requested"
+                ApplicationExitInfo.REASON_USER_STOPPED -> "user_stopped"
+                ApplicationExitInfo.REASON_SIGNALED -> "signaled"
+                ApplicationExitInfo.REASON_EXIT_SELF -> "exit_self"
+                ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "initialization_failure"
+                ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "permission_change"
+                ApplicationExitInfo.REASON_OTHER -> "other"
+                else -> "unknown_${latest.reason}"
+            }
+            NativeLogger.logEvent(
+                this, "previous_process_exit",
+                mapOf(
+                    "reason" to reasonName,
+                    "status" to latest.status,
+                    "importance" to latest.importance,
+                    "description" to (latest.description ?: "none"),
+                    "exit_time_ms" to latest.timestamp,
+                ),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "previous_exit_read_failed", e)
         }
     }
 }

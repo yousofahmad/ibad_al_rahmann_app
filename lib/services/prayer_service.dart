@@ -2377,10 +2377,10 @@ class PrayerService extends ChangeNotifier {
         "${baseDate.year}-${baseDate.month.toString().padLeft(2, '0')}-${baseDate.day.toString().padLeft(2, '0')}";
     CacheHelper.prefs.setString('shared_hijri_date', hijriStr);
     CacheHelper.prefs.setString('shared_hijri_date_$gDateStr', hijriStr);
-    AppLogger.log(
-      "PrayerService",
-      "getHijriWithOffset() [${isEgyptian ? 'Egyptian' : 'UmmAlQura'}] -> baseDate: ${baseDate.toIso8601String()}, localOffset: $localOffset, manual: $manualAdjustment, remote: $remoteOffset, effective: ${effectiveDate.toIso8601String()}, Hijri: $hijriStr",
-    );
+    // No per-call log here: the home countdown calls this every second
+    // and the spam rotated native silence/fired lines out of the
+    // unified log (2026-12-20 report). Hijri sync decisions are logged
+    // by EgyptianHijriSync instead.
     return h;
   }
 

@@ -59,6 +59,15 @@ object PrayerSilenceScheduler {
         val beforeMinutes = safeInt(flutterPrefs.all[BEFORE_KEY], 5).coerceIn(0, 180)
         val afterMinutes = safeInt(flutterPrefs.all[AFTER_KEY], 30).coerceIn(0, 180)
         if (!enabled || (beforeMinutes == 0 && afterMinutes == 0)) {
+            // Always leave a line: a report with zero PrayerSilence
+            // lines cannot tell "disabled" from "never scheduled"
+            // (2026-12-20 report).
+            NativeLogger.log(
+                context,
+                "PrayerSilence: event=silence_not_scheduled enabled=$enabled " +
+                    "before_minutes=$beforeMinutes after_minutes=$afterMinutes " +
+                    "permission=${hasNotificationPolicyAccess(context)}",
+            )
             reconcileRingerMode(context, null, endReason = "disabled_or_zero_window")
             return
         }
