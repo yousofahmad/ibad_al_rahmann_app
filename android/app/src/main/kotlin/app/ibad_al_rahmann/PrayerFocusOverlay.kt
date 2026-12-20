@@ -670,7 +670,7 @@ object PrayerFocusOverlay {
                     textSize = 16f; gravity = Gravity.CENTER
                     setTextColor(palette.text)
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
-                    setPadding(0, 0, 0, dpToPx(dm, 16))
+                    setPadding(0, 0, 0, dpToPx(dm, 10))
                 }
 
                 centerContent.addView(iconView)
@@ -1397,11 +1397,23 @@ object PrayerFocusOverlay {
         val card = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(palette.cardBg)
+            // Streak popup: metallic gold edge frame + warm inner
+            // glow, compact (Yousef 2026-12-20 screenshot).
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                if (palette.label == "light") {
+                    intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFF6E3.toInt(), 0xFFFFEFC4.toInt())
+                } else {
+                    intArrayOf(0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF050403.toInt())
+                },
+            ).apply {
                 cornerRadius = 28f * dm.density
+                setStroke(
+                    dpToPx(dm, 2),
+                    if (palette.label == "light") 0xFFB38728.toInt() else 0xFFE9CE85.toInt(),
+                )
             }
-            setPadding(dpToPx(dm, 24), dpToPx(dm, 28), dpToPx(dm, 24), dpToPx(dm, 28))
+            setPadding(dpToPx(dm, 20), dpToPx(dm, 18), dpToPx(dm, 20), dpToPx(dm, 18))
         }
 
         val titleView = android.widget.TextView(context).apply {
@@ -1409,7 +1421,7 @@ object PrayerFocusOverlay {
             textSize = 28f; gravity = Gravity.CENTER
             setTextColor(goldColor)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding(0, dpToPx(dm, 8), 0, dpToPx(dm, 4))
+            setPadding(0, dpToPx(dm, 2), 0, dpToPx(dm, 2))
         }
 
         val descView = android.widget.TextView(context).apply {
@@ -1423,9 +1435,19 @@ object PrayerFocusOverlay {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dpToPx(dm, 16), dpToPx(dm, 12), dpToPx(dm, 16), dpToPx(dm, 16))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(palette.softAccent)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                if (palette.label == "light") {
+                    intArrayOf(0xFFFFF6E3.toInt(), 0xFFFFEFC4.toInt())
+                } else {
+                    intArrayOf(0xFF2A1D0B.toInt(), 0xFF0A0703.toInt())
+                },
+            ).apply {
                 cornerRadius = 16f * dm.density
+                setStroke(
+                    dpToPx(dm, 1),
+                    if (palette.label == "light") 0xFFC9A84C.toInt() else 0xFFD9B96A.toInt(),
+                )
             }
         }
 
@@ -1450,7 +1472,7 @@ object PrayerFocusOverlay {
             android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-            bottomMargin = dpToPx(dm, 20)
+            bottomMargin = dpToPx(dm, 12)
         }
         streakCard.layoutParams = streakCardParams
 

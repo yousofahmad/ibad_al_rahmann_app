@@ -43,6 +43,9 @@ void main() {
       'private fun onSnooze(',
     );
     expect(achievement, contains('dismiss(context)'));
+    // Streak popup: metallic gold edge + inner glow gradient.
+    expect(achievement, contains('Streak popup: metallic gold edge frame'));
+    expect(achievement, contains('0xFFE9CE85'));
   });
 
   test('remind: dismisses overlay, re-arms snooze, keeps notifications', () {
