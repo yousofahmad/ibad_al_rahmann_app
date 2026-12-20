@@ -148,7 +148,7 @@ class AppThemes {
         (states) => states.contains(WidgetState.disabled)
             ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
             : states.contains(WidgetState.selected)
-            ? MetallicGold.border
+            ? MetallicGold.brightGold
             : (dark ? MetallicGold.warmBlack : const Color(0xFFFFF9EC)),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
@@ -165,6 +165,20 @@ class AppThemes {
     );
   }
 
+
+  static SliderThemeData _metallicSliderTheme(bool dark) {
+    return SliderThemeData(
+      activeTrackColor: dark ? MetallicGold.brightGold : MetallicGold.border,
+      thumbColor: dark ? MetallicGold.brightGold : MetallicGold.border,
+      inactiveTrackColor: dark ? MetallicGold.warmBlack : const Color(0xFFE8DCC0),
+      overlayColor: MetallicGold.brightGold.withValues(alpha: 0.22),
+      valueIndicatorColor: MetallicGold.border,
+      valueIndicatorTextStyle: const TextStyle(
+        color: MetallicGold.onGold,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+  }
 
   static CheckboxThemeData _metallicCheckboxTheme(bool dark) {
     return CheckboxThemeData(
@@ -191,7 +205,7 @@ class AppThemes {
             ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
             : states.contains(WidgetState.selected)
             ? (dark ? MetallicGold.brightGold : const Color(0xFF7A5514))
-            : (dark ? MetallicGold.cream : const Color(0xFF6B5B3E)),
+            : (dark ? MetallicGold.cream : const Color(0xFF7A5514)),
       ),
     );
   }
@@ -322,6 +336,7 @@ class AppThemes {
     chipTheme: _metallicChipTheme(false),
     segmentedButtonTheme: _metallicSegmentedTheme(false),
     switchTheme: _metallicSwitchTheme(false),
+    sliderTheme: _metallicSliderTheme(false),
     checkboxTheme: _metallicCheckboxTheme(false),
     radioTheme: _metallicRadioTheme(false),
     iconButtonTheme: _metallicIconButtonTheme(false),
@@ -475,11 +490,7 @@ class AppThemes {
     checkboxTheme: _metallicCheckboxTheme(true),
     radioTheme: _metallicRadioTheme(true),
     iconButtonTheme: _metallicIconButtonTheme(true),
-    sliderTheme: const SliderThemeData(
-      activeTrackColor: MetallicGold.border,
-      thumbColor: MetallicGold.border,
-      inactiveTrackColor: MetallicGold.warmBlack,
-    ),
+    sliderTheme: _metallicSliderTheme(true),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: MetallicGold.border,
       linearTrackColor: MetallicGold.warmBlack,

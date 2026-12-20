@@ -586,6 +586,25 @@ object NekhtemOverlay {
             return
         }
         cancelPlayTimeout()
+        // Closing is final: clear the pending record and cancel the
+        // watchdog alarms, otherwise the watchdog re-showed the ayah
+        // minutes after the user closed it (2026-12-20).
+        clearPendingOverlay(context)
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            for (code in listOf(WATCHDOG_ALARM_ID_FIRST, WATCHDOG_ALARM_ID_SECOND)) {
+                val pi = PendingIntent.getBroadcast(
+                    context, code,
+                    Intent(context, AlarmReceiver::class.java).apply {
+                        putExtra("payload", WATCHDOG_PAYLOAD)
+                        putExtra("alarm_id", code)
+                    },
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+                )
+                if (pi != null) { am?.cancel(pi); pi.cancel() }
+            }
+        } catch (_: Exception) {}
+        NativeLogger.log(context, "$TAG event=dismissed pending_cleared=true watchdog_cancelled=true")
         playState = "idle"
         playButtonView = null
         playIconView = null
@@ -779,7 +798,7 @@ object NekhtemOverlay {
                     // keeps tall marks clear of the line above.
                     typeface = ayahFont
                     includeFontPadding = true
-                    setLineSpacing(0f, 1.45f)
+                    setLineSpacing(0f, 1.25f)
                     setPadding(0, dpToPx(dm, 6), 0, dpToPx(dm, 2))
                 }
                 scrollContent.addView(ayahView)
@@ -809,7 +828,7 @@ object NekhtemOverlay {
                     textSize = 15f
                     gravity = Gravity.CENTER
                     setTextColor(ayahColor)
-                    setLineSpacing(0f, 1.65f)
+                    setLineSpacing(0f, 1.4f)
                     setPadding(0, dpToPx(dm, 6), 0, 0)
                 })
                 // Tafsir lives in its OWN panel added between the
@@ -1458,8 +1477,18 @@ object NekhtemOverlay {
             // lattice stops either side of the logo, no ornament
             // behind or under it.
             val logoGapHalf = 52f * d
-            canvas.drawLine(rect.left, frameTop + bandH, w / 2f - logoGapHalf, frameTop + bandH, lattice)
-            canvas.drawLine(w / 2f + logoGapHalf, frameTop + bandH, rect.right, frameTop + bandH, lattice)
+            canvas.drawLine(rect.left, frameTop + bandH, rect.right, frameTop + bandH, lattice)
+            // Complete ornament under the logo: three small diamonds
+            // centred below it so the band reads finished, not cut.
+            for (dx in listOf(-22f, 0f, 22f)) {
+                val cx = w / 2f + dx * d
+                val cy = frameTop + bandH / 2f
+                val r = 4.5f * d
+                val diamond = Path().apply {
+                    moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close()
+                }
+                canvas.drawPath(diamond, lattice)
+            }
             val step = 15f * d
             var x = rect.left - bandH
             while (x < rect.right + bandH) {

@@ -139,6 +139,8 @@ class GoldCard extends StatelessWidget {
     this.margin,
     this.padding,
     this.emphasized = false,
+    this.glowColor,
+    this.glowIntensity = 1,
   });
 
   final Widget child;
@@ -150,6 +152,8 @@ class GoldCard extends StatelessWidget {
   /// Selected state: thicker luxurious frame + stronger inner glow,
   /// obviously distinct from unselected cards (Yousef distinction rule).
   final bool emphasized;
+  final Color? glowColor;
+  final double glowIntensity;
 
   @override
   Widget build(BuildContext context) {
@@ -182,7 +186,8 @@ class GoldCard extends StatelessWidget {
           Positioned.fill(
             child: GoldInnerGlow(
               borderRadius: innerRadius,
-              intensity: emphasized ? 1.8 : 1,
+              intensity: emphasized ? 1.8 : glowIntensity,
+              color: glowColor,
             ),
           ),
           // Warm bottom reflection (dark only): the light version's

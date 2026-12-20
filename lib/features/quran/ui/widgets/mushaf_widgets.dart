@@ -307,8 +307,8 @@ class MushafCard extends StatelessWidget {
                       center: const Alignment(0, -1.15),
                       radius: 1.1,
                       colors: [
-                        glow.withValues(alpha: 0.28),
-                        glow.withValues(alpha: 0.14),
+                        glow.withValues(alpha: 0.38),
+                        glow.withValues(alpha: 0.18),
                         Colors.transparent,
                       ],
                       stops: const [0, 0.45, 1],

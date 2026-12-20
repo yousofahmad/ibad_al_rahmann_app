@@ -130,7 +130,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => GoldAlertDialog(
+        builder: (context, setDlgState) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
@@ -273,8 +273,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                   ),
@@ -511,7 +511,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   void _pickCustomColor() {
     showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: Text(
           'اختر لوناً مخصصاً',
           style: TextStyle(fontFamily: 'Cairo', fontSize: 18.sp),

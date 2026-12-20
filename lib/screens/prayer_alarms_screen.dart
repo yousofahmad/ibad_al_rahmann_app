@@ -180,7 +180,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(fontFamily: AppConsts.expoArabic, color: _gold),
@@ -198,8 +198,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               "لا، شكراً",
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
               ),
             ),
           ),
@@ -747,8 +747,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 icon,
                 size: 16.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
               ),
               SizedBox(width: 8.w),
               Text(
@@ -864,8 +864,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
           ),
         ),
       ],
@@ -930,8 +930,8 @@ class _CompactMinutesPickerWidgetState
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           const Spacer(),

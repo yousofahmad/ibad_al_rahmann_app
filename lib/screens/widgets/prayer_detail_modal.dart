@@ -210,8 +210,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFB8A888)
-                                  : const Color(0xFF6B5B3E)),
+                                  ? const Color(0xFFF3E3B3)
+                                  : const Color(0xFF7A5514)),
                               fontSize: 12,
                             ),
                           ),
@@ -323,8 +323,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFB8A888)
-                        : const Color(0xFF6B5B3E)),
+                        ? const Color(0xFFF3E3B3)
+                        : const Color(0xFF7A5514)),
                     fontSize: 14,
                   ),
                 ),
@@ -336,8 +336,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFB8A888)
-                        : const Color(0xFF6B5B3E)),
+                        ? const Color(0xFFF3E3B3)
+                        : const Color(0xFF7A5514)),
                     fontSize: 14,
                   ),
                 ),

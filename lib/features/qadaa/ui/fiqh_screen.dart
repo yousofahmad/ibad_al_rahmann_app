@@ -110,6 +110,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
             return Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               child: GoldCard(
+                glowIntensity: 1.6,
                 borderRadius: BorderRadius.circular(15.r),
                 child: ExpansionTile(
                   leading: CircleAvatar(

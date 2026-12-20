@@ -7,7 +7,6 @@ import 'splash_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -59,7 +58,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => GoldAlertDialog(
+        builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.r),
           ),
@@ -114,7 +113,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     if (status.isPermanentlyDenied && mounted) {
       await showDialog(
         context: context,
-        builder: (ctx) => GoldAlertDialog(
+        builder: (ctx) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.r),
           ),
@@ -406,7 +405,7 @@ class _PermissionCard extends StatelessWidget {
                     color: isGranted
                         ? (isDark ? Colors.green : const Color(0xFF2E7D32))
                         : (isDark
-                              ? const Color(0xFFB8A888)
+                              ? const Color(0xFFF3E3B3)
                               : Colors.grey.shade600),
                   ),
                   textDirection: TextDirection.rtl,

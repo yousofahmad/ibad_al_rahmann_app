@@ -11,7 +11,6 @@ import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'home_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -32,7 +31,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => GoldAlertDialog(
+        builder: (ctx) => AlertDialog(
           title: const Text(
             "إذن الموقع",
             style: TextStyle(
@@ -58,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 "تخطي",
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
                 ),
               ),
             ),

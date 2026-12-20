@@ -191,7 +191,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           .map(
                             (d) => Text(
                               d,
-                              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                              style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514))),
                             ),
                           )
                           .toList(),
@@ -282,7 +282,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         decoration: BoxDecoration(
                           color: const Color(0xFF000000),
                           shape: BoxShape.circle,
-                          border: Border.all(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E))),
+                          border: Border.all(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514))),
                         ),
                       ),
                       SizedBox(width: 8.w),

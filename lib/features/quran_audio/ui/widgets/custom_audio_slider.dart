@@ -63,10 +63,7 @@ class _CustomAudioSliderState extends State<CustomAudioSlider> {
     return Column(
       children: [
         Slider(
-          activeColor: Colors.white,
           min: 0,
-          thumbColor: Colors.white,
-          inactiveColor: const Color(0xff1d8f83),
           max: max,
           value: _isDragging
               ? _dragValue

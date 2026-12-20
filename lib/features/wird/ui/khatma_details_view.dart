@@ -104,6 +104,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               if (daysLate > 0)
                 GoldCard(
                   emphasized: true,
+                  glowColor: Colors.redAccent,
                   margin: const EdgeInsets.only(bottom: 32),
                   borderRadius: BorderRadius.circular(16),
                   padding: const EdgeInsets.symmetric(
@@ -114,7 +115,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     children: [
                       const FaIcon(
                         FontAwesomeIcons.triangleExclamation,
-                        color: MetallicGold.brightGold,
+                        color: Colors.redAccent,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -533,8 +534,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                   fontSize: 14,
                 ),
               ),
@@ -662,7 +663,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           const gold = Color(0xFFE9CE85);
 
-          return GoldAlertDialog(
+          return AlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
@@ -1235,7 +1236,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
               '\n\nتطبيق عِبَادُ الرَّحْمَٰن:\nhttps://play.google.com/store/apps/details?id=app.ibad_al_rahmann';
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
-          return GoldAlertDialog(
+          return AlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(

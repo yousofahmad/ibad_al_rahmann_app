@@ -386,7 +386,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: Text(
           "تأكيد التصفير",
           textAlign: TextAlign.right,
@@ -409,7 +409,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             child: Text(
               "إلغاء",
               style: TextStyle(
-                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -767,7 +767,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.sp,
-                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                          color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
                         ),
                       ),
                     ],

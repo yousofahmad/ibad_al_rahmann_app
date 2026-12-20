@@ -13,7 +13,6 @@ import '../qadaa_input_sanitizer.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -318,8 +317,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 12.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                     ),
                   ),
                 ],
@@ -379,7 +378,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
-            return GoldAlertDialog(
+            return AlertDialog(
               title: Text(
                 "إضافة فوائت",
                 textAlign: TextAlign.right,
@@ -441,8 +440,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         hintStyle: TextStyle(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFB8A888)
-                              : const Color(0xFF6B5B3E)),
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                           fontSize: 14.sp,
                         ),
                         filled: false,
@@ -465,8 +464,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     "إلغاء",
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                     ),
                   ),
                 ),
@@ -761,8 +760,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 10.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
         ],
@@ -896,8 +895,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                           fontSize: 10.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFB8A888)
-                              : const Color(0xFF6B5B3E)),
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                         ),
                       ),
                     ],

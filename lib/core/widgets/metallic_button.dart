@@ -185,7 +185,7 @@ Widget _iconLabelGroup(Widget? icon, Widget label, Color fg) {
   return Row(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
-    children: [icon, const SizedBox(width: 8), text],
+    children: [IconTheme.merge(data: IconThemeData(color: fg, size: 20), child: icon), const SizedBox(width: 8), text],
   );
 }
 

@@ -22,7 +22,6 @@ import '../features/quran/ui/widgets/components/db_mushaf_text.dart';
 import '../features/quran/ui/widgets/components/ayah_marker_widget.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -203,7 +202,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => GoldAlertDialog(
+        builder: (context, setDlgState) => AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
@@ -346,8 +345,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                   ),

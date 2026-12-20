@@ -79,7 +79,9 @@ class QuranAudioDownloadService extends ChangeNotifier {
         }
       }
     }
-    _states[key] = await finalFile.exists()
+    _states[key] =
+        await finalFile.exists() &&
+            await ReciterAudioHelper.isValidMp3File(finalFile)
         ? AudioDownloadState.downloaded
         : AudioDownloadState.notDownloaded;
     notifyListeners();
@@ -154,7 +156,7 @@ class QuranAudioDownloadService extends ChangeNotifier {
             },
           );
       final tempFile = File(downloadedPath);
-      if (!await tempFile.exists() || await tempFile.length() == 0) {
+      if (!await tempFile.exists() || !await ReciterAudioHelper.isValidMp3File(tempFile)) {
         throw StateError('empty_audio_download');
       }
       await tempFile.rename(path);

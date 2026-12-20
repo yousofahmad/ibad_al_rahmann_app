@@ -62,7 +62,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: GoldAlertDialog(
+        child: AlertDialog(
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -93,8 +93,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 'إلغاء',
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
             ),
@@ -183,8 +183,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               suffixText: 'دقيقة',
               suffixStyle: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12,
               ),
               isDense: true,
@@ -543,8 +543,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       fontFamily: AppConsts.cairo,
                       fontSize: 12.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                     ),
                   ),
                 ],
@@ -809,8 +809,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFB8A888)
-                                    : const Color(0xFF6B5B3E)),
+                                    ? const Color(0xFFF3E3B3)
+                                    : const Color(0xFF7A5514)),
                               ),
                             ),
                             Text(
@@ -842,7 +842,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   void _showDeleteDialog(BuildContext context, String khatmaId) {
     showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text(
           "تنبيه",
           style: TextStyle(

@@ -100,8 +100,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
               fontSize: 12.sp,
             ),
           ),
@@ -157,8 +157,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                         fontSize: 12.sp,
                       ),
                     ),

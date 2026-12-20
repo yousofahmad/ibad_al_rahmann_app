@@ -11,7 +11,6 @@ import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 const _gold = Color(0xFFE9CE85);
 
@@ -148,7 +147,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text(
           "تفعيل الإشعارات",
           style: TextStyle(
@@ -173,8 +172,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
               ),
             ),
           ),
@@ -531,8 +530,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFB8A888)
-                        : const Color(0xFF6B5B3E)),
+                        ? const Color(0xFFF3E3B3)
+                        : const Color(0xFF7A5514)),
                   ),
                 ),
                 const Spacer(),
@@ -563,8 +562,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFB8A888)
-                        : const Color(0xFF6B5B3E)),
+                        ? const Color(0xFFF3E3B3)
+                        : const Color(0xFF7A5514)),
                   ),
                 ),
                 const Spacer(),
@@ -598,8 +597,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                         fontFamily: AppConsts.cairo,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                     const Spacer(),
@@ -786,8 +785,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                         fontSize: 12.sp,
                       ),
                     ),
@@ -841,8 +840,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                       fontSize: 12.sp,
                     ),
                   ),
@@ -967,8 +966,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                   ),
@@ -1096,8 +1095,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                   ),
@@ -1246,8 +1245,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
             fontSize: 12.sp,
           ),
         ),
@@ -1288,8 +1287,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1347,8 +1346,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
               ),
             ),
@@ -1492,8 +1491,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
             fontSize: 12.sp,
           ),
         ),
@@ -1567,8 +1566,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
             fontSize: 12.sp,
           ),
         ),
@@ -1652,7 +1651,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     final selected = _duhaMode == mode;
     return RadioListTile<String>(
       contentPadding: EdgeInsets.zero,
-      activeColor: _gold,
       value: mode,
       title: Text(
         title,
@@ -1672,8 +1670,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           fontFamily: AppConsts.cairo,
           fontSize: 11.sp,
           color: (Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFFB8A888)
-              : const Color(0xFF6B5B3E)),
+              ? const Color(0xFFF3E3B3)
+              : const Color(0xFF7A5514)),
         ),
       ),
     );
@@ -1705,8 +1703,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           Text(

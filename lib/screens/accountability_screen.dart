@@ -558,7 +558,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             context: context,
             builder: (ctx) {
               final textColor = isDark ? Colors.white : Colors.black87;
-              return GoldAlertDialog(
+              return AlertDialog(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.r),
                 ),
@@ -718,8 +718,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       icon: Icon(
                         Icons.close,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -740,8 +740,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             fontSize: 13.sp,
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFB8A888)
-                                : const Color(0xFF6B5B3E)),
+                                ? const Color(0xFFF3E3B3)
+                                : const Color(0xFF7A5514)),
                           ),
                           filled: true,
                           fillColor: isDark ? Colors.black54 : Colors.grey[100],
@@ -1224,8 +1224,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
           ),
         ),
         SizedBox(height: 2.h),
@@ -1332,8 +1332,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           fontSize: 13.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFB8A888)
-                              : const Color(0xFF6B5B3E)),
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -1351,7 +1351,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             unselectedWidgetColor: const Color(0xFFE9CE85),
                           ),
                           child: CheckboxListTile(
-                            activeColor: const Color(0xFFE9CE85),
                             checkColor: const Color(0xFF0F1520),
                             contentPadding: EdgeInsets.zero,
                             title: Text(
@@ -1534,7 +1533,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             .withValues(alpha: 0.3),
                   ),
                   CheckboxListTile(
-                    activeColor: const Color(0xFFE9CE85),
                     checkColor: const Color(0xFF0F1520),
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
@@ -1645,8 +1643,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             size: 20.sp,
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFB8A888)
-                                : const Color(0xFF6B5B3E)),
+                                ? const Color(0xFFF3E3B3)
+                                : const Color(0xFF7A5514)),
                           ),
                           tooltip: "إعادة ضبط العداد",
                           onPressed: () => _updateSalawatCount(0),
@@ -1852,8 +1850,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1883,7 +1881,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               unselectedWidgetColor: const Color(0xFFE9CE85),
                             ),
                             child: CheckboxListTile(
-                              activeColor: const Color(0xFFE9CE85),
                               checkColor: const Color(0xFF0F1520),
                               contentPadding: EdgeInsets.zero,
                               title: Text(
@@ -1906,8 +1903,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                         color:
                                             (Theme.of(context).brightness ==
                                                 Brightness.dark
-                                            ? const Color(0xFFB8A888)
-                                            : const Color(0xFF6B5B3E)),
+                                            ? const Color(0xFFF3E3B3)
+                                            : const Color(0xFF7A5514)),
                                       ),
                                     )
                                   : null,

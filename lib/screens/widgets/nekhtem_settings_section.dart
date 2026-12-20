@@ -187,7 +187,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         : 'الحجم التقريبي: ${_formatBytes(estimate.estimatedBytes!)}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => GoldAlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('تحميل القارئ كاملاً'),
         content: Text(
           'سيتم تحميل ${estimate.remaining} سورة متبقية لهذا القارئ.\n'
@@ -456,8 +456,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           SizedBox(height: 10.h),
@@ -629,8 +629,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
         ],
@@ -692,8 +692,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                           fontSize: 12.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFB8A888)
-                              : const Color(0xFF6B5B3E)),
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                         ),
                       ),
                     ],
@@ -831,8 +831,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
           SizedBox(height: 8.h),
@@ -841,8 +841,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
         ],

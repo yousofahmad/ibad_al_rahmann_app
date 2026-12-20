@@ -391,8 +391,11 @@ class _MetadataListTab extends StatelessWidget {
             ? activeTextColor.withValues(alpha: 0.7)
             : onSurface.withValues(alpha: 0.6);
 
-        return ColoredBox(
-          color: bgColor,
+        return MushafCard(
+          paperColor: paperColor,
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          color: isActive ? bgColor : null,
+          borderColor: isActive ? primary : null,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             trailing: CircleAvatar(

@@ -1388,6 +1388,10 @@ class PrayerNotificationService : Service() {
             // illumination (bg_notification_rounded[_light]) show.
             // The small icon stays the coloured gold logo PNG itself.
             .setColor(if (darkMode) Color.BLACK else Color.WHITE)
+            // Restore the outer surround itself, recoloured to the
+            // theme background (not deleted, not gold): colorized
+            // paints the decorated area black in dark / white in light.
+            .setColorized(true)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())

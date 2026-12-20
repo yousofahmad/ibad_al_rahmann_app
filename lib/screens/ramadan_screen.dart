@@ -18,7 +18,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
-const _gold = Color(0xFFE9CE85);
+const _gold = Color(0xFFC9A84C);
 
 class RamadanScreen extends StatefulWidget {
   const RamadanScreen({super.key});
@@ -550,7 +550,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
       child: Column(
         children: [
           RadioListTile<int>(
-            activeColor: _gold,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
               vertical: 4.h,
@@ -568,8 +567,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'حسب الحساب الفلكي',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -587,7 +586,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
           ),
           Divider(color: Colors.grey.withAlpha(30), height: 1.h),
           RadioListTile<int>(
-            activeColor: _gold,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
               vertical: 4.h,
@@ -605,8 +603,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'توقيت شائع في رمضان',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -624,7 +622,6 @@ class _RamadanScreenState extends State<RamadanScreen> {
           ),
           Divider(color: Colors.grey.withAlpha(30), height: 1.h),
           RadioListTile<int>(
-            activeColor: _gold,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
               vertical: 4.h,
@@ -642,8 +639,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'تأخير رمضاني',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -705,8 +702,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
               ),
             ),
@@ -842,8 +839,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
             fontSize: 12.sp,
           ),
         ),
@@ -920,8 +917,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 fontSize: 12.sp,
               ),
             ),
@@ -953,8 +950,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
             fontSize: 12.sp,
           ),
         ),

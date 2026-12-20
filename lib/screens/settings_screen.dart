@@ -193,7 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         String selected = _hijriSystem;
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return GoldAlertDialog(
+            return AlertDialog(
               title: Text(
                 "نظام التاريخ الهجري",
                 textAlign: TextAlign.right,
@@ -238,8 +238,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                     "إلغاء",
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                       fontSize: 14.sp,
                       fontFamily: AppConsts.cairo,
                     ),
@@ -551,8 +551,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.volume_down,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 size: 20.sp,
               ),
               Expanded(
@@ -561,7 +561,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                   min: 0,
                   max: 100,
                   divisions: 10,
-                  activeColor: const Color(0xFFE9CE85),
                   label: "$_customVolume%",
                   onChanged: (val) async {
                     final prefs = CacheHelper.prefs;
@@ -603,8 +602,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                 fontFamily: AppConsts.cairo,
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
               ),
             ),
             SizedBox(height: 8.h),
@@ -766,7 +765,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           onTap: () async {
             showDialog(
               context: context,
-              builder: (ctx) => GoldAlertDialog(
+              builder: (ctx) => AlertDialog(
                 title: const Text(
                   "تسجيل الخروج",
                   style: TextStyle(fontFamily: AppConsts.cairo),
@@ -895,7 +894,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           AppLoadingDialog.hide(context);
           showDialog(
             context: context,
-            builder: (ctx) => GoldAlertDialog(
+            builder: (ctx) => AlertDialog(
               title: const Text(
                 "تشخيص المزامنة",
                 style: TextStyle(fontFamily: AppConsts.cairo),
@@ -1182,8 +1181,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ],
         ),
@@ -1266,7 +1265,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.r),
         ),
@@ -1362,7 +1361,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => GoldAlertDialog(
+      builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20.r),
         ),
@@ -1454,8 +1453,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.arrow_forward_ios,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
                 size: 16.sp,
               ),
           onTap: onTap,
@@ -1781,8 +1780,8 @@ class _ExportSelectionBottomSheetState
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFB8A888)
-                    : const Color(0xFF6B5B3E)),
+                    ? const Color(0xFFF3E3B3)
+                    : const Color(0xFF7A5514)),
               ),
             ),
             SizedBox(height: 10.h),
@@ -1853,7 +1852,6 @@ class _ExportSelectionBottomSheetState
                       ),
                       Checkbox(
                         value: isChecked,
-                        activeColor: goldColor,
                         onChanged: (val) {
                           setState(() {
                             if (val == true) {

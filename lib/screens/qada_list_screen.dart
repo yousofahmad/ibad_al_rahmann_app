@@ -164,7 +164,6 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       scale: 1.2,
                       child: Checkbox(
                         value: _missedDays[day] ?? false,
-                        activeColor: const Color(0xFFE9CE85),
                         fillColor: WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.selected)) {
                             return const Color(0xFFE9CE85);

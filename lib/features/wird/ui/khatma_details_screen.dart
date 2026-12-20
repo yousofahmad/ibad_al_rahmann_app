@@ -18,7 +18,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
   void _showDeleteWarningDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (ctx) => GoldAlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text(
           "تنبيه",
           style: TextStyle(
@@ -89,7 +89,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: GoldAlertDialog(
+        child: AlertDialog(
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -116,7 +116,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('إلغاء', style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)))),
+              child: Text('إلغاء', style: TextStyle(color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)))),
             ),
             MetallicButton(
               onPressed: () {

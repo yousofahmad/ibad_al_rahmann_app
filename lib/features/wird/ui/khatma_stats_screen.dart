@@ -31,7 +31,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: GoldAlertDialog(
+        child: AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -96,8 +96,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
             ),
@@ -141,7 +141,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: GoldAlertDialog(
+        child: AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -165,8 +165,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
             ),
@@ -470,8 +470,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFB8A888)
-                                  : const Color(0xFF6B5B3E)),
+                                  ? const Color(0xFFF3E3B3)
+                                  : const Color(0xFF7A5514)),
                             ),
                           ),
                         ],
@@ -587,8 +587,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFB8A888)
-                                    : const Color(0xFF6B5B3E)),
+                                    ? const Color(0xFFF3E3B3)
+                                    : const Color(0xFF7A5514)),
                               ),
                             ),
                             Text(
@@ -599,8 +599,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFB8A888)
-                                    : const Color(0xFF6B5B3E)),
+                                    ? const Color(0xFFF3E3B3)
+                                    : const Color(0xFF7A5514)),
                               ),
                             ),
                           ],
@@ -635,8 +635,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                         fontFamily: AppConsts.cairo,
                         fontSize: 11.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFB8A888)
-                            : const Color(0xFF6B5B3E)),
+                            ? const Color(0xFFF3E3B3)
+                            : const Color(0xFF7A5514)),
                       ),
                     ),
                 ],
@@ -676,8 +676,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           fontSize: 12.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFB8A888)
-                              : const Color(0xFF6B5B3E)),
+                              ? const Color(0xFFF3E3B3)
+                              : const Color(0xFF7A5514)),
                           height: 1.5,
                         ),
                       ),
@@ -736,8 +736,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFB8A888)
-                                      : const Color(0xFF6B5B3E)),
+                                      ? const Color(0xFFF3E3B3)
+                                      : const Color(0xFF7A5514)),
                                 ),
                                 onPressed: () =>
                                     _showDeleteCompletedDialog(context, item),
@@ -774,8 +774,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFB8A888)
-                                      : const Color(0xFF6B5B3E)),
+                                      ? const Color(0xFFF3E3B3)
+                                      : const Color(0xFF7A5514)),
                                 ),
                               ),
                               Container(
@@ -880,8 +880,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                 ),
               ),
             ],
@@ -911,8 +911,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
           ),
         ),
         SizedBox(height: 2.h),

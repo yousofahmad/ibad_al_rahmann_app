@@ -336,8 +336,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             Icons.image_not_supported_outlined,
             size: 64.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFB8A888)
-                : const Color(0xFF6B5B3E)),
+                ? const Color(0xFFF3E3B3)
+                : const Color(0xFF7A5514)),
           ),
           SizedBox(height: 16.h),
           Text(
@@ -345,8 +345,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             style: TextStyle(
               fontFamily: 'Cairo',
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFB8A888)
-                  : const Color(0xFF6B5B3E)),
+                  ? const Color(0xFFF3E3B3)
+                  : const Color(0xFF7A5514)),
             ),
           ),
         ],

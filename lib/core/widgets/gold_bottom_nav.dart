@@ -103,9 +103,9 @@ class GoldBottomNav extends StatelessWidget {
                         AnimatedPositioned(
                           duration: const Duration(milliseconds: 340),
                           curve: Curves.easeOutCubic,
-                          left: visualIndex * itemWidth + 2,
+                          left: visualIndex * itemWidth + 1,
                           top: 4,
-                          width: itemWidth - 4,
+                          width: itemWidth - 2,
                           height: 56,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
@@ -192,7 +192,7 @@ class GoldBottomNav extends StatelessWidget {
               // scale down to fit the item instead of ellipsizing
               // or letting the pill clip the word.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 1),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -201,7 +201,7 @@ class GoldBottomNav extends StatelessWidget {
                     softWrap: false,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 11.5,
+                      fontSize: 11,
                       fontWeight: selected
                           ? FontWeight.bold
                           : FontWeight.normal,

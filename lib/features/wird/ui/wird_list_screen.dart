@@ -124,8 +124,8 @@ class WirdListScreen extends StatelessWidget {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFB8A888)
-                                        : const Color(0xFF6B5B3E)),
+                                        ? const Color(0xFFF3E3B3)
+                                        : const Color(0xFF7A5514)),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -147,8 +147,8 @@ class WirdListScreen extends StatelessWidget {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFB8A888)
-                                        : const Color(0xFF6B5B3E)),
+                                        ? const Color(0xFFF3E3B3)
+                                        : const Color(0xFF7A5514)),
                                     fontSize: 13,
                                   ),
                                 ),

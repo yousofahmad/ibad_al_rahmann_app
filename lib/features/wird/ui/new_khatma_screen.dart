@@ -375,8 +375,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   hintText: "مثلاً: ختمة رمضان، الختمة الثالثة",
                   hintStyle: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFB8A888)
-                        : const Color(0xFF6B5B3E)),
+                        ? const Color(0xFFF3E3B3)
+                        : const Color(0xFF7A5514)),
                     fontSize: 13,
                   ),
                   enabledBorder: UnderlineInputBorder(
@@ -848,8 +848,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                       color:
                                           (Theme.of(context).brightness ==
                                               Brightness.dark
-                                          ? const Color(0xFFB8A888)
-                                          : const Color(0xFF6B5B3E)),
+                                          ? const Color(0xFFF3E3B3)
+                                          : const Color(0xFF7A5514)),
                                       fontSize: 12,
                                       fontFamily: AppConsts.cairo,
                                     ),
@@ -1024,10 +1024,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 child: Column(
                   children: [
                     // ── 1. بدون تذكير ──
-                    RadioListTile<String>(
-                      title: const Text("بدون تذكير"),
+                    const RadioListTile<String>(
+                      title: Text("بدون تذكير"),
                       value: 'none',
-                      activeColor: goldColor,
                     ),
                     // Sub-selector for division when بدون تذكير
                     if (_reminderType == 'none')
@@ -1112,10 +1111,9 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                       ),
 
                     // ── 2. تذكير يومي ──
-                    RadioListTile<String>(
-                      title: const Text("تذكير يومي للورد"),
+                    const RadioListTile<String>(
+                      title: Text("تذكير يومي للورد"),
                       value: 'daily',
-                      activeColor: goldColor,
                     ),
                     if (_reminderType == 'daily')
                       Padding(
@@ -1181,7 +1179,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   )
                                 : null),
                       value: 'prayer',
-                      activeColor: goldColor,
                       enabled: _canDistributeOverPrayers,
                     ),
                     if (_reminderType == 'prayer') ...[
@@ -1262,7 +1259,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ),
                                 ),
                                 value: true,
-                                activeColor: goldColor,
                               ),
                               RadioListTile<bool>(
                                 dense: true,
@@ -1276,7 +1272,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ),
                                 ),
                                 value: false,
-                                activeColor: goldColor,
                               ),
                             ],
                           ),
@@ -1476,7 +1471,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        return GoldAlertDialog(
+        return AlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1527,8 +1522,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 "إلغاء",
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                   fontFamily: AppConsts.cairo,
                 ),
               ),

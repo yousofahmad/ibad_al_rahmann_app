@@ -1302,12 +1302,52 @@ class ReciterAudioHelper {
     return '$localDir/${surahNumber.toString().padLeft(3, '0')}.mp3';
   }
 
+  /// A downloaded file is only usable when it is a real MP3: a partial
+  /// or HTML error-page download used to count as "downloaded" by
+  /// existence alone and then crashed/closed playback (2026-12-20).
+  static Future<bool> isValidMp3File(File file) async {
+    try {
+      final length = await file.length();
+      if (length < 16384) return false;
+      final raf = await file.open();
+      try {
+        final head = await raf.read(10);
+        if (head.length < 3) return false;
+        if (head[0] == 0x49 && head[1] == 0x44 && head[2] == 0x33) {
+          return true; // ID3 tag
+        }
+        // MPEG audio frame sync with sane header fields.
+        return head[0] == 0xFF &&
+            (head[1] & 0xE0) == 0xE0 &&
+            ((head[1] >> 1) & 0x03) != 0 &&
+            ((head[2] >> 4) & 0x0F) != 0 &&
+            ((head[2] >> 4) & 0x0F) != 0x0F &&
+            ((head[2] >> 2) & 0x03) != 0x03;
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> isSurahDownloaded(
     String folderName,
     int surahNumber,
   ) async {
     final path = await getOfflineSurahPath(folderName, surahNumber);
-    return File(path).exists();
+    final file = File(path);
+    if (!await file.exists()) return false;
+    if (await isValidMp3File(file)) return true;
+    AppLogger.logEvent('QuranAudio', 'downloaded_audio_invalid', {
+      'surah': surahNumber,
+      'bytes': await file.length().catchError((_) => -1),
+      'action': 'deleted_fall_back_to_stream',
+    });
+    try {
+      await file.delete();
+    } catch (_) {}
+    return false;
   }
 
   static Future<void> downloadSurah(
@@ -1363,7 +1403,7 @@ class ReciterAudioHelper {
         );
       }
       final tempFile = File(tempPath);
-      if (!await tempFile.exists() || await tempFile.length() == 0) {
+      if (!await tempFile.exists() || !await isValidMp3File(tempFile)) {
         throw StateError('empty_audio_download');
       }
       await tempFile.rename(filePath);

@@ -276,7 +276,7 @@ class NotificationService {
                 "لا تسألني مرة أخرى",
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFB8A888) : const Color(0xFF6B5B3E)),
+                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
                 ),
               ),
             ),

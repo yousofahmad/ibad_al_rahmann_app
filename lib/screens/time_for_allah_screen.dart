@@ -88,7 +88,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     if (mounted) {
       showDialog(
         context: context,
-        builder: (ctx) => GoldAlertDialog(
+        builder: (ctx) => AlertDialog(
           title: const Text(
             "تقبل الله منك",
             textAlign: TextAlign.center,
@@ -199,8 +199,8 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFB8A888)
-                      : const Color(0xFF6B5B3E)),
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF7A5514)),
                   fontSize: 14.sp,
                 ),
               ),
@@ -209,7 +209,6 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 min: 1,
                 max: 60,
                 divisions: 59,
-                activeColor: primaryColor,
                 label: "$_selectedMinutes دقيقة",
                 onChanged: (val) =>
                     setState(() => _selectedMinutes = val.toInt()),
@@ -226,8 +225,8 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                     hintText: "أدخل الذكر الذي تريد تكراره",
                     hintStyle: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFB8A888)
-                          : const Color(0xFF6B5B3E)),
+                          ? const Color(0xFFF3E3B3)
+                          : const Color(0xFF7A5514)),
                       fontSize: 14.sp,
                     ),
                     filled: false,

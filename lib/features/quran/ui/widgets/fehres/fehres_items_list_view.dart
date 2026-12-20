@@ -9,6 +9,7 @@ import 'package:quran/quran.dart';
 
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
 class FehresItemsListView extends StatelessWidget {
   const FehresItemsListView({super.key, required this.surahs, this.onSurface});
@@ -44,7 +45,10 @@ class FehresItemsListView extends StatelessWidget {
             ? activeTextColor.withValues(alpha: 0.75)
             : defaultOnSurface.withValues(alpha: 0.65);
 
-        return GestureDetector(
+        return MushafCard(
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          color: isActive ? bgColor : null,
+          borderColor: isActive ? primary : null,
           onTap: () {
             context.pop();
             cubit.navigateToVerse(
@@ -52,9 +56,7 @@ class FehresItemsListView extends StatelessWidget {
               verseNumber: 1,
             );
           },
-          child: ColoredBox(
-            color: bgColor,
-            child: Padding(
+          child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Directionality(
                 textDirection: TextDirection.rtl,
@@ -119,7 +121,6 @@ class FehresItemsListView extends StatelessWidget {
                 ),
               ),
             ),
-          ),
         );
       },
     );
