@@ -117,12 +117,17 @@ class GoldCard extends StatelessWidget {
     this.onTap,
     this.borderRadius,
     this.margin,
+    this.emphasized = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final BorderRadius? borderRadius;
   final EdgeInsetsGeometry? margin;
+
+  /// Selected state: thicker luxurious frame + stronger inner glow,
+  /// obviously distinct from unselected cards (Yousef distinction rule).
+  final bool emphasized;
 
   @override
   Widget build(BuildContext context) {
@@ -152,7 +157,12 @@ class GoldCard extends StatelessWidget {
         children: [
           // Stronger top-centre gold glow: the inner light that lifts
           // the card off the pure-black page (brighter per Yousef).
-          Positioned.fill(child: GoldInnerGlow(borderRadius: innerRadius)),
+          Positioned.fill(
+            child: GoldInnerGlow(
+              borderRadius: innerRadius,
+              intensity: emphasized ? 1.8 : 1,
+            ),
+          ),
           // Warm bottom reflection (dark only): the light version's
           // richness comes from light pooling in the surface; dark
           // gets a faint gold reflection rising from the bottom edge
@@ -243,7 +253,9 @@ class GoldCard extends StatelessWidget {
                 ),
               ],
       ),
-      padding: const EdgeInsets.all(GoldCardStyle.frameWidth),
+      padding: EdgeInsets.all(
+        emphasized ? GoldCardStyle.frameWidth + 1.2 : GoldCardStyle.frameWidth,
+      ),
       child: ClipRRect(borderRadius: innerRadius, child: content),
     );
     if (onTap == null) return card;

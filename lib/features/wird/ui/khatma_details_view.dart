@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import '../services/wird_completion_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:flutter/services.dart';
@@ -606,10 +607,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           Container(
             color: Colors.black54,
             child: Center(
-              child: Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
+              child: GoldCard(
+                borderRadius: BorderRadius.circular(20),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 40,

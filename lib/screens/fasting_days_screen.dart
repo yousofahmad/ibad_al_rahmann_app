@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -1288,7 +1289,6 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildFastingCard(FastingDay day, bool isSelected) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = Theme.of(context).primaryColor;
     final dateFormat = DateFormat('EEEE, d MMMM yyyy', 'ar');
 
@@ -1297,19 +1297,10 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     final today = DateTime(now.year, now.month, now.day);
     final isPast = day.date.isBefore(today);
 
-    return Card(
-      elevation: 0,
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 12.h),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15.r),
-        side: BorderSide(
-          color: isSelected ? primary : Colors.grey.withValues(alpha: 0.2),
-          width: isSelected ? 2 : 1,
-        ),
-      ),
-      color: isPast
-          ? (isDark ? Colors.black54 : Colors.grey.shade100)
-          : (isDark ? Colors.black : Colors.white),
+      borderRadius: BorderRadius.circular(15.r),
+      emphasized: isSelected,
       child: InkWell(
         onTap: () {
           setState(() {

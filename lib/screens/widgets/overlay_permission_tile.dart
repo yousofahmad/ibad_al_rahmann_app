@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/services/overlay_permission_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
@@ -72,7 +73,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
   @override
   Widget build(BuildContext context) {
     final granted = _granted == true;
-    return Card(
+    return GoldCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
         leading: Icon(

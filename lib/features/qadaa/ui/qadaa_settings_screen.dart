@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -774,13 +775,8 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 ),
               ),
             SizedBox(height: 24.h),
-            Card(
-              elevation: 0,
-              color: Colors.red.withAlpha(20),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15.r),
-                side: BorderSide(color: Colors.red.withAlpha(50)),
-              ),
+            GoldCard(
+              borderRadius: BorderRadius.circular(15.r),
               child: ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
                 title: Text(
@@ -802,17 +798,8 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   }
 
   Widget _buildCard(bool isDark, {required Widget child}) {
-    return Card(
-      elevation: 0,
-      color: isDark ? Colors.black : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15.r),
-        side: BorderSide(
-          color: isDark
-              ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-              : Colors.black12,
-        ),
-      ),
+    return GoldCard(
+      borderRadius: BorderRadius.circular(15.r),
       child: child,
     );
   }

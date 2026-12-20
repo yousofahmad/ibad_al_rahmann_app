@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:gal/gal.dart';
@@ -179,14 +180,9 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     required String title,
     required Widget child,
   }) {
-    return Card(
+    return GoldCard(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: theme.dividerColor.withValues(alpha: 0.45)),
-      ),
+      borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -267,11 +263,9 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   Widget _buildPreviewFrame(ThemeData theme) {
     final previewVerse = _safePreviewVerse();
-    return Card(
+    return GoldCard(
       margin: EdgeInsets.zero,
-      elevation: 0,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      borderRadius: BorderRadius.circular(20),
       child: AspectRatio(
         aspectRatio: _options.aspectRatio.ratio,
         child: LayoutBuilder(

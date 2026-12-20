@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:ibad_al_rahmann/core/app_colors.dart';
@@ -94,14 +95,9 @@ class NekhtemHelpScreen extends StatelessWidget {
           ),
           SizedBox(height: 12.h),
           ..._faqs.map(
-            (faq) => Card(
+            (faq) => GoldCard(
               margin: EdgeInsets.only(bottom: 10.h),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
-                side: BorderSide(
-                  color: AppColors.primaryGold.withValues(alpha: 0.4),
-                ),
-              ),
+              borderRadius: BorderRadius.circular(16.r),
               child: ExpansionTile(
                 title: Text(
                   faq.question,

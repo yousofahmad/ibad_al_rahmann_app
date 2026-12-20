@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -108,15 +109,8 @@ class _FiqhScreenState extends State<FiqhScreen> {
             final q = _filteredQuestions[index];
             return Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-              child: Card(
-                elevation: 0,
-                color: isDark ? Colors.black : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15.r),
-                  side: BorderSide(
-                    color: isDark ? const Color(0xFFE9CE85).withValues(alpha: 0.3) : Colors.black12,
-                  ),
-                ),
+              child: GoldCard(
+                borderRadius: BorderRadius.circular(15.r),
                 child: ExpansionTile(
                   leading: CircleAvatar(
                     backgroundColor: goldColor.withAlpha(30),
