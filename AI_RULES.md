@@ -352,7 +352,8 @@
 ## 59. Dark Card Richness + Native Surfaces Follow App Light/Dark (Dec 20 2026)
 - Yousef: light cards look rich, dark looked plain; the persistent bar was dark-only and must follow app light/dark.
 - Dark GoldCard: metallic multi-stop frame (Laz2a family), warmer lifted inner gradient to pure-black base, stronger top inner glow (peak composite white contrast 4.83:1), faint warm bottom reflection, stronger outer glow. Page stays pure black; no grey.
-- Native surfaces (persistent bar collapsed+expanded, prayer widgets basic/wide/large, dhikr + tasbih widgets) follow the app theme via `NativeThemeMode`, which reads Dart's persisted `flutter.themeMode` (`darkTheme`/`lightTheme`, absent = system via UI_MODE_NIGHT) at build time; the persistent service's regular rebuild picks up theme changes.
+- Native surfaces (persistent bar collapsed+expanded, prayer widgets basic/wide, dhikr + tasbih widgets) follow the app theme via `NativeThemeMode`, which reads Dart's persisted `flutter.themeMode` (`darkTheme`/`lightTheme`, absent = system via UI_MODE_NIGHT) at build time; the persistent service's regular rebuild picks up theme changes.
+- EXCEPTION (Yousef 2026-12-20, after seeing it cream in light): the LARGE image widget (`PrayerWidgetLargeProvider`, `widget_bg_gold`) is ONE fixed shape — no dark/light variants, dark palette always; only the persistent bar (and small widgets) follow the theme. The cream light version may be added later as a separate widget option, never as a replacement of the image widget.
 - Light native palette: cream surface, dark text #201500 (~16.7:1), deep-gold accent #7A5A00 (~5.9:1), muted #8A6D1F (~4.6:1); bright-gold text on cream is banned (unreadable). Distinction levels unchanged in both modes: CURRENT filled metallic gold + dark text, NEXT glow fill + double frame, rest plain readable.
 
 ## 60. Background-Isolate Native Work Replays Natively (Dec 20 2026)

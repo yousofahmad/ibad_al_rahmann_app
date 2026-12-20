@@ -138,10 +138,12 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         val timeIds = intArrayOf(R.id.tv_large_fajr_time, R.id.tv_large_dhuhr_time, R.id.tv_large_asr_time, R.id.tv_large_maghrib_time, R.id.tv_large_isha_time)
         val ampmIds = intArrayOf(R.id.tv_large_fajr_ampm, R.id.tv_large_dhuhr_ampm, R.id.tv_large_asr_ampm, R.id.tv_large_maghrib_ampm, R.id.tv_large_isha_ampm)
 
-        val darkMode = NativeThemeMode.isDark(context)
-        if (!darkMode) {
-            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_light)
-        }
+        // ONE shape always (Yousef 2026-12-20): the large image
+        // widget (widget_bg_gold) has no dark/light variants — only
+        // the persistent bar (and small widgets) follow the theme.
+        // The light cream version may become a separate widget
+        // option later; it must not replace this one. Dark palette
+        // is therefore fixed here regardless of app theme.
         val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
         for (i in 0..4) {
             views.setTextViewText(nameIds[i], PRAYER_NAMES[i])
@@ -166,16 +168,16 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
                     views.setTextColor(ampmIds[i], dark)
                 }
                 i == activeHighlightIndex -> {
-                    views.setInt(containerIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(darkMode))
-                    views.setTextColor(nameIds[i], NativeThemeMode.nextNameText(darkMode))
-                    views.setTextColor(timeIds[i], NativeThemeMode.nextTimeText(darkMode))
-                    views.setTextColor(ampmIds[i], NativeThemeMode.nextTimeText(darkMode))
+                    views.setInt(containerIds[i], "setBackgroundResource", NativeThemeMode.nextCellDrawable(true))
+                    views.setTextColor(nameIds[i], NativeThemeMode.nextNameText(true))
+                    views.setTextColor(timeIds[i], NativeThemeMode.nextTimeText(true))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.nextTimeText(true))
                 }
                 else -> {
                     views.setInt(containerIds[i], "setBackgroundResource", 0)
-                    views.setTextColor(nameIds[i], NativeThemeMode.nameText(darkMode))
-                    views.setTextColor(timeIds[i], NativeThemeMode.primaryText(darkMode))
-                    views.setTextColor(ampmIds[i], NativeThemeMode.primaryText(darkMode))
+                    views.setTextColor(nameIds[i], NativeThemeMode.nameText(true))
+                    views.setTextColor(timeIds[i], NativeThemeMode.primaryText(true))
+                    views.setTextColor(ampmIds[i], NativeThemeMode.primaryText(true))
                 }
             }
         }

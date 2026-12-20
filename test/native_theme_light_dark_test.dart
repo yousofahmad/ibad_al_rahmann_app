@@ -28,7 +28,6 @@ void main() {
     for (final f in [
       'PrayerWidgetProvider.kt',
       'PrayerWidgetWideProvider.kt',
-      'PrayerWidgetLargeProvider.kt',
       'DhikrWidgetProvider.kt',
       'TasbihWidgetProvider.kt',
     ]) {
@@ -48,5 +47,23 @@ void main() {
         reason: d,
       );
     }
+  });
+
+  test('large image widget is one fixed shape, no dark/light', () {
+    // Yousef 2026-12-20: the large widget with the image is one
+    // shape only; only the persistent bar (and small widgets)
+    // follow light/dark. The cream version may become a separate
+    // option later, never a replacement.
+    final src = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/'
+      'PrayerWidgetLargeProvider.kt',
+    );
+    expect(src, isNot(contains('NativeThemeMode.isDark')));
+    expect(src, isNot(contains('widget_bg_light')));
+    final layout = read('android/app/src/main/res/layout/widget_large_golden.xml');
+    expect(layout, contains('@drawable/widget_bg_gold'));
+    expect(layout, isNot(contains('widget_bg_light')));
+    // ص/م marker defaults to the exact time colour in the layout.
+    expect(layout, isNot(contains('#E0BE6A')));
   });
 }
