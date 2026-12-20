@@ -3,9 +3,12 @@ import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'dart:convert';
+
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -60,9 +63,9 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
           "virtue": value['virtue'] as String? ?? '',
           "meaning": value['meaning'] as String? ?? '',
           "normalizedTitle": ArabicSearchHelper.normalizeArabic(key),
-          "normalizedText": List<String>.from(
-            value['text'],
-          ).map((t) => ArabicSearchHelper.normalizeArabic(t)).toList(),
+          "normalizedText": List<String>.from(value['text'])
+              .map((t) => ArabicSearchHelper.normalizeArabic(t))
+              .toList(),
         });
       });
       _allChapters = temp;
@@ -93,7 +96,9 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
+    // Readable gold: pale on dark, deep gold on light (E9CE85 on
+    // white is 1.54:1, 7A5A00 is 6.38:1).
+    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
     final textColor = isDark ? Colors.white : Colors.black87;
 
     // Filter list based on selection and search
@@ -153,11 +158,27 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
         ],
         flexibleSpace: Container(
           decoration: BoxDecoration(
+            // Metallic Laz2a gradient + inner light (Yousef 2026-12-20
+            // header redesign), dark title text stays readable on it.
             gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFBF953F),
+                Color(0xFFFCF6BA),
+                Color(0xFFB38728),
+                Color(0xFFFBF5B7),
+                Color(0xFFAA771C),
+              ],
+              stops: [0, 0.25, 0.5, 0.75, 1],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
         ),
@@ -191,10 +212,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                         fontSize: 13.sp,
                       ),
                       hintTextDirection: TextDirection.rtl,
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: Color(0xFFE9CE85),
-                      ),
+                      prefixIcon: Icon(Icons.search, color: accent),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.close, size: 18),
@@ -237,7 +255,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                               Icon(
                                 Icons.bookmark_remove_outlined,
                                 size: 60.sp,
-                                color: Colors.grey.withValues(alpha: 0.5),
+                                color: accent.withValues(alpha: 0.7),
                               ),
                               SizedBox(height: 10.h),
                               Text(
@@ -261,19 +279,11 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                               chapter['title'],
                             );
 
-                            return Card(
-                              elevation: 2,
-                              color: cardColor,
+                            return GoldCard(
+                              // Inner glow per title card (Yousef
+                              // 2026-12-20), metallic frame.
                               margin: EdgeInsets.symmetric(vertical: 6.h),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15.r),
-                                side: BorderSide(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.3),
-                                  width: 1.w,
-                                ),
-                              ),
+                              borderRadius: BorderRadius.circular(15.r),
                               child: ListTile(
                                 title: _searchQuery.isNotEmpty
                                     ? Text.rich(
@@ -284,16 +294,14 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                 _searchQuery,
                                                 TextStyle(
                                                   backgroundColor: isDark
-                                                      ? const Color(
-                                                          0xFFC9A84C,
-                                                        ).withValues(
-                                                          alpha: 0.45,
-                                                        )
-                                                      : const Color(
-                                                          0xFFFFE082,
-                                                        ).withValues(
-                                                          alpha: 0.8,
-                                                        ),
+                                                      ? const Color(0xFFC9A84C)
+                                                            .withValues(
+                                                              alpha: 0.45,
+                                                            )
+                                                      : const Color(0xFFFFE082)
+                                                            .withValues(
+                                                              alpha: 0.8,
+                                                            ),
                                                   color: isDark
                                                       ? const Color(0xFFFFF8E1)
                                                       : const Color(0xFF4E342E),
@@ -397,9 +405,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.1),
+                                  backgroundColor: const Color(0xFFE9CE85),
                                   // Raddid #8: print-edition chapter number in
                                   // Arabic numerals; المقدمة is unnumbered.
                                   child: chapter['number'] != null
@@ -407,13 +413,13 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                           (chapter['number'] as int)
                                               .toArabicNums,
                                           style: const TextStyle(
-                                            color: Color(0xFFE9CE85),
+                                            color: Color(0xFF201500),
                                             fontWeight: FontWeight.bold,
                                           ),
                                         )
                                       : const Icon(
                                           Icons.menu_book,
-                                          color: Color(0xFFE9CE85),
+                                          color: Color(0xFF201500),
                                           size: 20,
                                         ),
                                 ),
@@ -425,7 +431,9 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                         : Icons.favorite_border,
                                     color: isFav
                                         ? Colors.red
-                                        : Colors.grey.shade400,
+                                        : (isDark
+                                              ? const Color(0xFFE9CE85)
+                                              : const Color(0xFF7A5A00)),
                                   ),
                                   onPressed: () =>
                                       _toggleFavorite(chapter['title']),
@@ -516,35 +524,29 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   /// numerals. Raddid #4 virtue (الفضل) / meaning (المعنى) are NOT here;
   /// they live in the (i) info sheet, so the detail screen keeps its full
   /// space for the dua text.
-  Widget _buildChapterNumberHeader({required Color cardColor}) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFE9CE85), width: 1.5.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10.r,
-            offset: Offset(0, 5.h),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'الدعاء رقم ${widget.number!.toArabicNums} من حصن المسلم',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 15.sp,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFFE9CE85),
+  Widget _buildChapterNumberHeader() {
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5A00);
+    return GoldCard(
+      borderRadius: BorderRadius.circular(20.r),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'الدعاء رقم ${widget.number!.toArabicNums} من حصن المسلم',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 15.sp,
+                fontWeight: FontWeight.bold,
+                color: accent,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -553,6 +555,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   /// (المعنى) when present. Gold theme only, no new colors (Rule 9).
   void _showInfoSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Readable gold: pale on dark, deep gold on light (E9CE85 on
+    // white is 1.54:1, 7A5A00 is 6.38:1).
+    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
     final bgColor = isDark ? Colors.black : Colors.white;
     final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final hasVirtue = widget.virtue?.isNotEmpty ?? false;
@@ -595,7 +600,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   children: [
                     Icon(
                       Icons.auto_stories_rounded,
-                      color: const Color(0xFFE9CE85),
+                      color: accent,
                       size: 22.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -605,7 +610,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
                         fontSize: 18.sp,
-                        color: const Color(0xFFE9CE85),
+                        color: accent,
                       ),
                     ),
                   ],
@@ -643,10 +648,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   width: double.infinity,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      backgroundColor: const Color(
-                        0xFFE9CE85,
-                      ).withValues(alpha: 0.1),
-                      foregroundColor: const Color(0xFFE9CE85),
+                      backgroundColor: const Color(0xFFE9CE85)
+                          .withValues(alpha: 0.1),
+                      foregroundColor: accent,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15.r),
                       ),
@@ -659,7 +663,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
-                        color: const Color(0xFFE9CE85),
+                        color: accent,
                       ),
                     ),
                   ),
@@ -673,6 +677,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   }
 
   Widget _buildInfoBlock(String label, String text, Color textColor) {
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFE9CE85)
+        : const Color(0xFF7A5A00);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -681,7 +688,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: const Color(0xFFE9CE85),
+            color: accent,
             fontWeight: FontWeight.bold,
             fontSize: 13.sp,
           ),
@@ -704,8 +711,10 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Readable gold: pale on dark, deep gold on light (E9CE85 on
+    // white is 1.54:1, 7A5A00 is 6.38:1).
+    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
     final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
     final footnoteBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
@@ -750,11 +759,27 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
         ],
         flexibleSpace: Container(
           decoration: BoxDecoration(
+            // Metallic Laz2a gradient + inner light (Yousef 2026-12-20
+            // header redesign), dark title text stays readable on it.
             gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFBF953F),
+                Color(0xFFFCF6BA),
+                Color(0xFFB38728),
+                Color(0xFFFBF5B7),
+                Color(0xFFAA771C),
+              ],
+              stops: [0, 0.25, 0.5, 0.75, 1],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
         ),
@@ -767,7 +792,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
         separatorBuilder: (context, index) => SizedBox(height: 15.h),
         itemBuilder: (context, index) {
           if (hasNumberHeader && index == 0) {
-            return _buildChapterNumberHeader(cardColor: cardColor);
+            return _buildChapterNumberHeader();
           }
           final i = hasNumberHeader ? index - 1 : index;
           String currentFootnote = "";
@@ -775,105 +800,92 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             currentFootnote = widget.footnotes[i];
           }
 
-          return Container(
-            padding: EdgeInsets.all(20.w),
-            decoration: BoxDecoration(
-              color: cardColor,
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: const Color(0xFFE9CE85), width: 1.5.w),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10.r,
-                  offset: Offset(0, 5.h),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Text(
-                  widget.texts[i],
-                  textAlign: TextAlign.center,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    // Raddid #3: dua text follows the font chosen in
-                    // settings (Amiri before this setting existed).
-                    fontFamily: AzkarFontHelper.currentFamily(),
-                    fontSize: 20.sp,
-                    height: 1.8,
-                    color: textColor,
-                    fontWeight: FontWeight.w500,
+          return GoldCard(
+            borderRadius: BorderRadius.circular(20.r),
+            child: Padding(
+              padding: EdgeInsets.all(20.w),
+              child: Column(
+                children: [
+                  Text(
+                    widget.texts[i],
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      // Raddid #3: dua text follows the font chosen in
+                      // settings (Amiri before this setting existed).
+                      fontFamily: AzkarFontHelper.currentFamily(),
+                      fontSize: 20.sp,
+                      height: 1.8,
+                      color: textColor,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
 
-                if (currentFootnote.isNotEmpty) ...[
-                  Divider(
-                    color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
-                    height: 30.h,
-                  ),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(
-                      vertical: 10.h,
-                      horizontal: 15.w,
+                  if (currentFootnote.isNotEmpty) ...[
+                    Divider(
+                      color: const Color(0xFFE9CE85).withValues(alpha: 0.3),
+                      height: 30.h,
                     ),
-                    decoration: BoxDecoration(
-                      color: footnoteBgColor,
-                      borderRadius: BorderRadius.circular(10.r),
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                        vertical: 10.h,
+                        horizontal: 15.w,
+                      ),
+                      decoration: BoxDecoration(
+                        color: footnoteBgColor,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Text(
+                        currentFootnote,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          fontSize: 12.sp,
+                          color: footnoteColor,
+                          height: 1.4,
+                        ),
+                      ),
                     ),
-                    child: Text(
-                      currentFootnote,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: AppConsts.expoArabic,
-                        fontSize: 12.sp,
-                        color: footnoteColor,
-                        height: 1.4,
+                  ],
+
+                  SizedBox(height: 15.h),
+                  // Copy Button Only (Removed individual bookmark button)
+                  InkWell(
+                    onTap: () {
+                      Clipboard.setData(ClipboardData(text: widget.texts[i]));
+                      GoldToast.show(context, "تم النسخ");
+                    },
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 15.w,
+                        vertical: 5.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(15.r),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            "نسخ",
+                            style: TextStyle(
+                              fontFamily: AppConsts.expoArabic,
+                              color: accent,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                          SizedBox(width: 5.w),
+                          Icon(Icons.copy, size: 16.sp, color: accent),
+                        ],
                       ),
                     ),
                   ),
                 ],
-
-                SizedBox(height: 15.h),
-                // Copy Button Only (Removed individual bookmark button)
-                InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: widget.texts[i]));
-                    GoldToast.show(context, "تم النسخ");
-                  },
-                  borderRadius: BorderRadius.circular(20.r),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 15.w,
-                      vertical: 5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(15.r),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          "نسخ",
-                          style: TextStyle(
-                            fontFamily: AppConsts.expoArabic,
-                            color: const Color(0xFFE9CE85),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12.sp,
-                          ),
-                        ),
-                        SizedBox(width: 5.w),
-                        Icon(
-                          Icons.copy,
-                          size: 16.sp,
-                          color: const Color(0xFFE9CE85),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           );
         },

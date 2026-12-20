@@ -1,9 +1,12 @@
 import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:convert';
+
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -83,7 +86,9 @@ class _NawawiScreenState extends State<NawawiScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
+    // Readable gold: pale on dark, deep gold on light (E9CE85 on
+    // white is 1.54:1, 7A5A00 is 6.38:1).
+    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
     final textColor = isDark ? Colors.white : Colors.black87;
 
     final baseHadiths = _showFavoritesOnly
@@ -141,11 +146,27 @@ class _NawawiScreenState extends State<NawawiScreen> {
         ],
         flexibleSpace: Container(
           decoration: BoxDecoration(
+            // Metallic Laz2a gradient + inner light (Yousef 2026-12-20
+            // header redesign), dark title text stays readable on it.
             gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFBF953F),
+                Color(0xFFFCF6BA),
+                Color(0xFFB38728),
+                Color(0xFFFBF5B7),
+                Color(0xFFAA771C),
+              ],
+              stops: [0, 0.25, 0.5, 0.75, 1],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
         ),
@@ -173,10 +194,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                         fontSize: 13.sp,
                       ),
                       hintTextDirection: TextDirection.rtl,
-                      prefixIcon: const Icon(
-                        Icons.search,
-                        color: Color(0xFFE9CE85),
-                      ),
+                      prefixIcon: Icon(Icons.search, color: accent),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.close, size: 18),
@@ -219,7 +237,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                               Icon(
                                 Icons.bookmark_remove_outlined,
                                 size: 60.w,
-                                color: Colors.grey.withValues(alpha: 0.5),
+                                color: accent.withValues(alpha: 0.7),
                               ),
                               SizedBox(height: 10.h),
                               Text(
@@ -243,19 +261,11 @@ class _NawawiScreenState extends State<NawawiScreen> {
                               hadith['title'],
                             );
 
-                            return Card(
-                              elevation: 2,
-                              color: cardColor,
+                            return GoldCard(
+                              // Inner glow per title card (Yousef
+                              // 2026-12-20), metallic frame.
                               margin: EdgeInsets.symmetric(vertical: 6.h),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(15.r),
-                                side: BorderSide(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.3),
-                                  width: 1.w,
-                                ),
-                              ),
+                              borderRadius: BorderRadius.circular(15.r),
                               child: ListTile(
                                 title: _searchQuery.isNotEmpty
                                     ? Text.rich(
@@ -266,16 +276,14 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                 _searchQuery,
                                                 TextStyle(
                                                   backgroundColor: isDark
-                                                      ? const Color(
-                                                          0xFFC9A84C,
-                                                        ).withValues(
-                                                          alpha: 0.45,
-                                                        )
-                                                      : const Color(
-                                                          0xFFFFE082,
-                                                        ).withValues(
-                                                          alpha: 0.8,
-                                                        ),
+                                                      ? const Color(0xFFC9A84C)
+                                                            .withValues(
+                                                              alpha: 0.45,
+                                                            )
+                                                      : const Color(0xFFFFE082)
+                                                            .withValues(
+                                                              alpha: 0.8,
+                                                            ),
                                                   color: isDark
                                                       ? const Color(0xFFFFF8E1)
                                                       : const Color(0xFF4E342E),
@@ -365,13 +373,11 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.1),
+                                  backgroundColor: const Color(0xFFE9CE85),
                                   child: Text(
                                     '${_allHadiths.indexOf(hadith) + 1}',
                                     style: const TextStyle(
-                                      color: Color(0xFFE9CE85),
+                                      color: Color(0xFF201500),
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -383,7 +389,9 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                         : Icons.favorite_border,
                                     color: isFav
                                         ? Colors.red
-                                        : Colors.grey.shade400,
+                                        : (isDark
+                                              ? const Color(0xFFE9CE85)
+                                              : const Color(0xFF7A5A00)),
                                   ),
                                   onPressed: () =>
                                       _toggleFavorite(hadith['title']),
@@ -458,8 +466,10 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Readable gold: pale on dark, deep gold on light (E9CE85 on
+    // white is 1.54:1, 7A5A00 is 6.38:1).
+    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
     final descBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
     final descTextColor = isDark ? Colors.grey.shade300 : Colors.grey.shade800;
@@ -491,11 +501,27 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
         ],
         flexibleSpace: Container(
           decoration: BoxDecoration(
+            // Metallic Laz2a gradient + inner light (Yousef 2026-12-20
+            // header redesign), dark title text stays readable on it.
             gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFFBF953F),
+                Color(0xFFFCF6BA),
+                Color(0xFFB38728),
+                Color(0xFFFBF5B7),
+                Color(0xFFAA771C),
+              ],
+              stops: [0, 0.25, 0.5, 0.75, 1],
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
         ),
@@ -505,81 +531,65 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
         child: Column(
           children: [
             // Hadith Text Card
-            Container(
-              padding: EdgeInsets.all(20.w),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(
-                  color: const Color(0xFFE9CE85),
-                  width: 1.5.w,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10.r,
-                    offset: Offset(0, 5.h),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    widget.hadithText,
-                    textAlign: TextAlign.center,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      fontFamily: AppConsts.amiri,
-                      fontSize: 20.sp,
-                      height: 1.8,
-                      color: textColor,
-                      fontWeight: FontWeight.w500,
+            GoldCard(
+              borderRadius: BorderRadius.circular(20.r),
+              child: Padding(
+                padding: EdgeInsets.all(20.w),
+                child: Column(
+                  children: [
+                    Text(
+                      widget.hadithText,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: AppConsts.amiri,
+                        fontSize: 20.sp,
+                        height: 1.8,
+                        color: textColor,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 15.h),
-                  // Copy Button
-                  InkWell(
-                    onTap: () {
-                      Clipboard.setData(
-                        ClipboardData(
-                          text: "${widget.title}\n\n${widget.hadithText}",
+                    SizedBox(height: 15.h),
+                    // Copy Button
+                    InkWell(
+                      onTap: () {
+                        Clipboard.setData(
+                          ClipboardData(
+                            text: "${widget.title}\n\n${widget.hadithText}",
+                          ),
+                        );
+                        GoldToast.show(context, "تم نسخ الحديث");
+                      },
+                      borderRadius: BorderRadius.circular(20.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 15.w,
+                          vertical: 5.h,
                         ),
-                      );
-                      GoldToast.show(context, "تم نسخ الحديث");
-                    },
-                    borderRadius: BorderRadius.circular(20.r),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 15.w,
-                        vertical: 5.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(15.r),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            "نسخ الحديث",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              color: const Color(0xFFE9CE85),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.sp,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE9CE85).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(15.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              "نسخ الحديث",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                color: accent,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.sp,
+                              ),
                             ),
-                          ),
-                          SizedBox(width: 5.w),
-                          Icon(
-                            Icons.copy,
-                            size: 16.w,
-                            color: const Color(0xFFE9CE85),
-                          ),
-                        ],
+                            SizedBox(width: 5.w),
+                            Icon(Icons.copy, size: 16.w, color: accent),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             SizedBox(height: 20.h),
@@ -604,7 +614,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFFE9CE85),
+                        color: accent,
                       ),
                     ),
                     const Divider(color: Color(0xFFE9CE85), thickness: 0.5),
