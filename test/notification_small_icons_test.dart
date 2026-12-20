@@ -6,26 +6,26 @@ void main() {
   group('notification small icons', () {
     const kotlinDir = 'android/app/src/main/kotlin/app/ibad_al_rahmann';
     const drawableDir = 'android/app/src/main/res/drawable';
+    const goldDir = 'android/app/src/main/res/drawable-xxxhdpi';
 
-    test('no notification builder uses the launcher icon as small icon', () {
-      for (final name in [
-        'PrayerNotificationService.kt',
-        'HijriSyncWorker.kt',
-      ]) {
-        final source = File('$kotlinDir/$name').readAsStringSync();
-        expect(
-          source,
-          isNot(contains('setSmallIcon(R.mipmap.launcher_icon)')),
-          reason: '$name must use an ic_stat_* silhouette',
-        );
-      }
+    test('only the persistent bar uses the launcher icon as small icon', () {
+      final hijri =
+          File('$kotlinDir/HijriSyncWorker.kt').readAsStringSync();
+      expect(hijri, isNot(contains('setSmallIcon(R.mipmap.launcher_icon)')),
+          reason: 'Hijri uses its coloured gold ic_stat_hijri image');
+      final service =
+          File('$kotlinDir/PrayerNotificationService.kt').readAsStringSync();
+      expect(
+          '.setSmallIcon(R.mipmap.launcher_icon)'.allMatches(service).length,
+          1,
+          reason: 'launcher PNG only for the persistent bar');
       final backup =
           File('lib/services/backup_service.dart').readAsStringSync();
       expect(backup, contains("'@drawable/ic_stat_drive'"));
       expect(backup, isNot(contains('@mipmap/launcher_icon')));
     });
 
-    test('every ic_stat drawable referenced exists as a vector', () {
+    test('every ic_stat drawable referenced exists as a coloured gold PNG', () {
       final referenced = <String>{};
       for (final path in [
         '$kotlinDir/PrayerNotificationService.kt',
@@ -43,11 +43,15 @@ void main() {
       }
       expect(referenced.length, greaterThanOrEqualTo(20));
       for (final name in referenced) {
-        final file = File('$drawableDir/$name.xml');
-        expect(file.existsSync(), isTrue, reason: '$name.xml missing');
-        final xml = file.readAsStringSync();
-        expect(xml, contains('<vector'), reason: '$name must be a vector');
-        expect(xml, contains('android:width="24dp"'));
+        // Yousef 2026-12-20: coloured gold images for every type,
+        // not alpha silhouettes (Samsung showed those white).
+        final file = File('$goldDir/$name.png');
+        expect(file.existsSync(), isTrue, reason: '$name.png missing');
+        expect(File('$drawableDir/$name.xml').existsSync(), isFalse,
+            reason: '$name silhouette vector must be gone');
+        final bytes = file.readAsBytesSync();
+        expect(bytes.length, greaterThan(1000), reason: '$name is a real image');
+        expect(bytes.sublist(1, 4), [0x50, 0x4E, 0x47], reason: '$name PNG');
       }
     });
 
@@ -55,9 +59,8 @@ void main() {
       final service =
           File('$kotlinDir/PrayerNotificationService.kt').readAsStringSync();
       expect(service, contains('R.drawable.ic_stat_salawat'));
-      final salawat = File('$drawableDir/ic_stat_salawat.xml')
-          .readAsStringSync();
-      expect(salawat, contains('صلى الله عليه وسلم'));
+      expect(File('$goldDir/ic_stat_salawat.png').existsSync(), isTrue,
+          reason: 'salawat gold calligraphy image, never a bell');
     });
 
     test('small icons carry the metallic-gold accent', () {
@@ -125,13 +128,11 @@ void main() {
         service,
         isNot(contains('isPrayerGroup) R.drawable.ic_stat_prayer')),
       );
-      String? logoXml;
+      List<int>? logoBytes;
       for (final name in ['persistent', 'general', 'fcm']) {
-        final xml = File('$drawableDir/ic_stat_$name.xml').readAsStringSync();
-        expect(xml, contains('عباد الرحمن'), reason: '$name is the logo');
-        expect(xml, contains('android:width="24dp"'));
-        logoXml ??= xml;
-        expect(xml, logoXml, reason: '$name shares the logo silhouette');
+        final bytes = File('$goldDir/ic_stat_$name.png').readAsBytesSync();
+        logoBytes ??= bytes;
+        expect(bytes, logoBytes, reason: '$name shares the gold logo image');
       }
     });
 
