@@ -39,10 +39,10 @@ class DailyTrackerService {
     final String key = '$_dailyPrefix${dateStr}_$category';
 
     if (!prefs.containsKey(key)) {
-      await prefs.setBool(key, true);
       if (category == 'morning_azkar' || category == 'evening_azkar') {
         await _updateStreak(prefs, dateStr, category);
       }
+      await prefs.setBool(key, true);
     }
   }
 
@@ -73,14 +73,20 @@ class DailyTrackerService {
     int requiredTotalCount,
   ) async {
     if (requiredTotalCount <= 0) return await getStreak(category);
-    if (currentTotalCount >= (requiredTotalCount * 0.5)) {
+    // Integrity: a restored/corrupt total above the requirement
+    // counts as exactly the requirement, never more.
+    final effectiveCount = currentTotalCount.clamp(0, requiredTotalCount);
+    if (effectiveCount >= (requiredTotalCount * 0.5)) {
       final prefs = CacheHelper.prefs;
       final String dateStr = await _getCycleDate(category);
       final String streakRecordedKey =
           '$_dailyPrefix${dateStr}_${category}_streak_recorded';
       if (!prefs.containsKey(streakRecordedKey)) {
-        await prefs.setBool(streakRecordedKey, true);
+        // Update first, flag after: _updateStreak is idempotent
+        // per day, so a failure mid-way can safely retry instead
+        // of the flag permanently blocking today's streak.
         await _updateStreak(prefs, dateStr, category);
+        await prefs.setBool(streakRecordedKey, true);
       }
     }
     return await getStreak(category);
@@ -102,11 +108,9 @@ class DailyTrackerService {
       return;
     }
 
-    if (lastDate != null) {
-      DateTime last = DateTime.parse(lastDate);
-      DateTime now = DateTime.parse(today);
-
-      int difference = now.difference(last).inDays;
+    final parsedLast = lastDate == null ? null : DateTime.tryParse(lastDate);
+    if (parsedLast != null) {
+      final difference = _dayDifference(parsedLast, DateTime.parse(today));
 
       if (difference == 1) {
         currentStreak++;
@@ -122,6 +126,15 @@ class DailyTrackerService {
     await prefs.setString(lastDateKey, today);
   }
 
+  /// Whole calendar days from [from] to [to], computed in UTC so
+  /// a 23/25-hour DST day never truncates a consecutive day to 0
+  /// (or stretches a gap), which would break/reset the streak.
+  static int _dayDifference(DateTime from, DateTime to) {
+    final a = DateTime.utc(from.year, from.month, from.day);
+    final b = DateTime.utc(to.year, to.month, to.day);
+    return b.difference(a).inDays;
+  }
+
   /// Returns current streak count.
   static Future<int> getStreak(String azkarType) async {
     final prefs = CacheHelper.prefs;
@@ -133,27 +146,26 @@ class DailyTrackerService {
       return 0;
     }
 
-    final DateTime lastDate = DateTime.parse(lastDateStr);
+    final DateTime? lastDate = DateTime.tryParse(lastDateStr);
+    if (lastDate == null) {
+      // Corrupt stored date (e.g. bad restore): reset cleanly
+      // instead of crashing every streak read.
+      await prefs.setInt('streak_$azkarType', 0);
+      await prefs.remove(lastDateKey);
+      return 0;
+    }
     // Use the logical cycle date (e.g., past Maghrib = tomorrow's morning cycle)
     final String currentCycleDateStr = await _getCycleDate(azkarType);
     final DateTime currentCycleDate = DateTime.parse(currentCycleDateStr);
 
-    final DateTime lastDateOnly = DateTime(
-      lastDate.year,
-      lastDate.month,
-      lastDate.day,
-    );
-    final DateTime currentCycleDateOnly = DateTime(
-      currentCycleDate.year,
-      currentCycleDate.month,
-      currentCycleDate.day,
-    );
+    final int difference = _dayDifference(lastDate, currentCycleDate);
 
-    final int difference = currentCycleDateOnly.difference(lastDateOnly).inDays;
-
-    if (difference > 1) {
-      // Streak broken - reset in storage
+    if (difference > 1 || difference < 0) {
+      // Streak broken (or stored date in the future) - reset in
+      // storage, including the last date so the next record
+      // starts cleanly at 1.
       await prefs.setInt('streak_$azkarType', 0);
+      await prefs.remove(lastDateKey);
       return 0;
     }
 

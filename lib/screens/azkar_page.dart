@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -83,7 +84,11 @@ class _AzkarPageState extends State<AzkarPage> {
   double _playbackSpeed = 1.0;
   double _fontSize = 22.0; // حجم الخط الافتراضي
   bool _vibrationEnabled = true;
-  final Color _goldColor = const Color(0xFFD0A871);
+  // New gold (Yousef 2026-12-20): bright metallic gold on dark,
+  // darkened readable gold on light. Layout/format unchanged.
+  Color get _goldColor => Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFE9CE85)
+      : const Color(0xFF7A5A00);
   int _streakCount = 0;
   List<int> _currentCounts = [];
 
@@ -143,11 +148,19 @@ class _AzkarPageState extends State<AzkarPage> {
       if (savedCountsStr != null) {
         try {
           List<dynamic> decoded = json.decode(savedCountsStr);
-          _currentCounts = decoded.map((e) => e as int).toList();
+          _currentCounts = decoded
+              .map((e) => e is num ? e.toInt() : 0)
+              .toList();
         } catch (_) {}
       }
       if (_currentCounts.length != _azkarList.length) {
         _currentCounts = List.filled(_azkarList.length, 0);
+      }
+      // Integrity: restored counts can never exceed each dhikr's
+      // required count (corrupt/backup data must not fake the
+      // 50% streak threshold).
+      for (var i = 0; i < _currentCounts.length; i++) {
+        _currentCounts[i] = _currentCounts[i].clamp(0, _azkarList[i].count);
       }
 
       setState(() {
@@ -301,7 +314,7 @@ class _AzkarPageState extends State<AzkarPage> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final bgColor = isDark ? const Color(0xFF1A1A1A) : Colors.white;
+        final bgColor = isDark ? Colors.black : const Color(0xFFFFF6E3);
         final textColor = isDark ? Colors.white : Colors.black87;
         return Container(
           constraints: BoxConstraints(
@@ -403,10 +416,8 @@ class _AzkarPageState extends State<AzkarPage> {
                 padding: EdgeInsets.fromLTRB(20.w, 5.h, 20.w, 20.h),
                 child: SizedBox(
                   width: double.infinity,
-                  child: TextButton(
+                  child: MetallicOutlinedButton(
                     style: TextButton.styleFrom(
-                      backgroundColor: _goldColor.withValues(alpha: 0.1),
-                      foregroundColor: _goldColor,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15.r),
                       ),
@@ -419,7 +430,6 @@ class _AzkarPageState extends State<AzkarPage> {
                         fontFamily: AppConsts.expoArabic,
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
-                        color: _goldColor,
                       ),
                     ),
                   ),
@@ -607,20 +617,19 @@ class _AzkarPageState extends State<AzkarPage> {
                         if (isCompletedAll) {
                           return Padding(
                             padding: EdgeInsets.only(bottom: 20.h),
-                            child: ElevatedButton.icon(
+                            child: MetallicButton.icon(
                               onPressed: _finishAzkarSession,
-                              icon: const Icon(Icons.home, color: Colors.white),
+                              icon: const Icon(Icons.home, color: MetallicGold.onGold),
                               label: Text(
                                 "العودة للصفحة الرئيسية",
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: MetallicGold.onGold,
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD0A871),
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 30.w,
                                   vertical: 15.h,
@@ -749,12 +758,15 @@ class _AzkarPageState extends State<AzkarPage> {
                             height: 90.w,
                             margin: EdgeInsets.only(bottom: 20.h),
                             decoration: BoxDecoration(
-                              color: _goldColor,
+                              gradient: MetallicGold.gradient(),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white,
+                                color: MetallicGold.border,
                                 width: 3.w,
                               ),
+                              boxShadow: const [
+                                BoxShadow(color: MetallicGold.glow, blurRadius: 12),
+                              ],
                             ),
                             child: Center(
                               child: Text(
@@ -763,16 +775,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 32.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  shadows: [
-                                    Shadow(
-                                      offset: const Offset(1, 1),
-                                      blurRadius: 2.r,
-                                      color: Colors.black.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                    ),
-                                  ],
+                                  color: MetallicGold.onGold,
                                 ),
                               ),
                             ),
@@ -829,7 +832,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                       "الاستماع للذكر",
                                       style: TextStyle(
                                         fontFamily: AppConsts.expoArabic,
-                                        color: Colors.grey,
+                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                         fontSize: 12.sp,
                                       ),
                                     ),
@@ -867,7 +870,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                     trackHeight: 2.h,
                                     thumbColor: _goldColor,
                                     activeTrackColor: _goldColor,
-                                    inactiveTrackColor: Colors.grey.shade700,
+                                    inactiveTrackColor: isDark ? Colors.white24 : Colors.black26,
                                   ),
                                   child: Slider(
                                     min: 0,
@@ -894,7 +897,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                       style: TextStyle(
                                         fontFamily: AppConsts.expoArabic,
                                         fontSize: 12.sp,
-                                        color: Colors.grey,
+                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                       ),
                                     ),
                                     Row(
@@ -902,7 +905,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                         IconButton(
                                           icon: Icon(
                                             Icons.replay_10,
-                                            color: Colors.grey,
+                                            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                             size: 24.sp,
                                           ),
                                           onPressed: () => _seekAudio(-10),
@@ -913,14 +916,15 @@ class _AzkarPageState extends State<AzkarPage> {
                                           child: Container(
                                             padding: EdgeInsets.all(8.w),
                                             decoration: BoxDecoration(
-                                              color: _goldColor,
+                                              gradient: MetallicGold.gradient(),
                                               shape: BoxShape.circle,
+                                              border: Border.all(color: MetallicGold.border),
                                             ),
                                             child: Icon(
                                               _isPlaying
                                                   ? Icons.pause
                                                   : Icons.play_arrow,
-                                              color: Colors.white,
+                                              color: MetallicGold.onGold,
                                               size: 28.sp,
                                             ),
                                           ),
@@ -929,7 +933,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                         IconButton(
                                           icon: Icon(
                                             Icons.forward_10,
-                                            color: Colors.grey,
+                                            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                             size: 24.sp,
                                           ),
                                           onPressed: () => _seekAudio(10),
@@ -941,7 +945,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                       style: TextStyle(
                                         fontFamily: AppConsts.expoArabic,
                                         fontSize: 12.sp,
-                                        color: Colors.grey,
+                                        color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF7A5A00),
                                       ),
                                     ),
                                   ],
@@ -986,7 +990,7 @@ class _AzkarPageState extends State<AzkarPage> {
             fontFamily: AppConsts.expoArabic,
             fontSize: (_fontSize - 6).clamp(13.0, 30.0).sp,
             height: 1.7,
-            color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF5C4300),
           ),
         ),
       ],
@@ -1119,8 +1123,9 @@ class _AzkarPageState extends State<AzkarPage> {
                           vertical: 4.h,
                         ),
                         decoration: BoxDecoration(
-                          color: _goldColor,
+                          gradient: MetallicGold.gradient(),
                           borderRadius: BorderRadius.circular(15.r),
+                          border: Border.all(color: MetallicGold.border),
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -1130,14 +1135,7 @@ class _AzkarPageState extends State<AzkarPage> {
                               fontFamily: AppConsts.expoArabic,
                               fontSize: 16.sp,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              shadows: [
-                                Shadow(
-                                  offset: const Offset(1, 1),
-                                  blurRadius: 2.r,
-                                  color: Colors.black.withValues(alpha: 0.5),
-                                ),
-                              ],
+                              color: MetallicGold.onGold,
                             ),
                           ),
                         ),
