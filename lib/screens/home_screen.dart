@@ -452,67 +452,74 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (context) => page));
       },
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (imagePath != null)
-            imagePath.endsWith('.svg')
-                ? SvgPicture.asset(
-                    imagePath,
-                    width: iconSize,
-                    height: iconSize,
-                    fit: BoxFit.contain,
-                  )
-                : clipImage
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(14.r),
-                    child: Image.asset(
+      // SizedBox.expand: the card content must take the full card
+      // width or the Column shrink-wraps to its widest child and
+      // anchors to the RTL start (right), pushing icons/labels off
+      // centre (Yousef screenshot 2026-12-20).
+      child: SizedBox.expand(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (imagePath != null)
+              imagePath.endsWith('.svg')
+                  ? SvgPicture.asset(
                       imagePath,
                       width: iconSize,
                       height: iconSize,
                       fit: BoxFit.contain,
+                    )
+                  : clipImage
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(14.r),
+                      child: Image.asset(
+                        imagePath,
+                        width: iconSize,
+                        height: iconSize,
+                        fit: BoxFit.contain,
+                      ),
+                    )
+                  : Image.asset(
+                      imagePath,
+                      width: hideTitle ? 100.w : iconSize,
+                      height: hideTitle ? 100.w : iconSize,
+                      fit: BoxFit.contain,
+                    )
+            else
+              Icon(icon, size: 40.w, color: const Color(0xFFE9CE85)),
+            if (!hideTitle) ...[
+              SizedBox(height: 12.h),
+              Transform.translate(
+                offset: Offset(0, textOffset.h),
+                child: ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: (bounds) =>
+                      const LinearGradient(
+                        colors: [
+                          Color(0xFFF7E2A4),
+                          Color(0xFFE9CE85),
+                          Color(0xFFC9A84C),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ).createShader(
+                        Rect.fromLTWH(0, 0, bounds.width, bounds.height + 10.h),
+                      ),
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: const Color(0xFFE9CE85),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16.sp,
+                      fontFamily: 'Cairo',
                     ),
-                  )
-                : Image.asset(
-                    imagePath,
-                    width: hideTitle ? 100.w : iconSize,
-                    height: hideTitle ? 100.w : iconSize,
-                    fit: BoxFit.contain,
-                  )
-          else
-            Icon(icon, size: 40.w, color: const Color(0xFFE9CE85)),
-          if (!hideTitle) ...[
-            SizedBox(height: 12.h),
-            Transform.translate(
-              offset: Offset(0, textOffset.h),
-              child: ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (bounds) =>
-                    const LinearGradient(
-                      colors: [
-                        Color(0xFFF7E2A4),
-                        Color(0xFFE9CE85),
-                        Color(0xFFC9A84C),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ).createShader(
-                      Rect.fromLTWH(0, 0, bounds.width, bounds.height + 10.h),
-                    ),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: const Color(0xFFE9CE85),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16.sp,
-                    fontFamily: 'Cairo',
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

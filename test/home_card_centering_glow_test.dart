@@ -1,0 +1,20 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('home grid content expands full width and centres', () {
+    final s = File('lib/screens/home_screen.dart').readAsStringSync();
+    expect(s, contains('child: SizedBox.expand('));
+    expect(s, contains('crossAxisAlignment: CrossAxisAlignment.center'));
+  });
+  test('GoldCard glow mostly inside, faint outer shadow', () {
+    final s = File('lib/core/design/widgets/gold_card.dart').readAsStringSync();
+    expect(s, contains('alpha: 0.10'));
+    expect(s, isNot(contains('alpha: 0.34')));
+    expect(s, contains('GoldInnerGlow'));
+  });
+  test('More menu buttons use GoldCard like home/settings', () {
+    final s = File('lib/screens/more_screen.dart').readAsStringSync();
+    expect(s, contains('return GoldCard('));
+  });
+}

@@ -1,4 +1,3 @@
-
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -22,6 +21,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -409,107 +409,85 @@ class _MoreScreenState extends State<MoreScreen> {
     String? subtitle,
     Widget? trailing,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = Theme.of(context).colorScheme.surface;
-    final borderColor = isDark
-        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-        : Colors.grey.withAlpha(50);
     final textColor = Theme.of(context).colorScheme.onSurface;
     final double size = imageSize ?? 30.w;
 
-    return Container(
+    // Same GoldCard inner-glow treatment as home/settings
+    // (Yousef 2026-12-20).
+    return GoldCard(
       margin: EdgeInsets.only(bottom: 12.h),
-      constraints: BoxConstraints(
-        minHeight: subtitle == null && trailing == null ? 80.h : 96.h,
-      ),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: borderColor),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: Colors.grey.withAlpha(20),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
-            child: Row(
-              children: [
-                if (imagePath != null)
-                  imagePath.endsWith('.svg')
-                      ? SvgPicture.asset(
-                          imagePath,
-                          width: size,
-                          height: size,
-                          fit: BoxFit.contain,
-                        )
-                      : Image.asset(
-                          imagePath,
-                          width: size,
-                          height: size,
-                          fit: BoxFit.contain,
-                        )
-                else if (icon != null)
-                  Icon(
-                    icon,
-                    color: Theme.of(context).colorScheme.primary,
-                    size: 30.w,
-                  )
-                else if (iconWidget != null)
-                  iconWidget,
-                SizedBox(width: 20.w),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      borderRadius: BorderRadius.circular(16.r),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: subtitle == null && trailing == null ? 80.h : 96.h,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20.w),
+          child: Row(
+            children: [
+              if (imagePath != null)
+                imagePath.endsWith('.svg')
+                    ? SvgPicture.asset(
+                        imagePath,
+                        width: size,
+                        height: size,
+                        fit: BoxFit.contain,
+                      )
+                    : Image.asset(
+                        imagePath,
+                        width: size,
+                        height: size,
+                        fit: BoxFit.contain,
+                      )
+              else if (icon != null)
+                Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.primary,
+                  size: 30.w,
+                )
+              else if (iconWidget != null)
+                iconWidget,
+              SizedBox(width: 20.w),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppConsts.expoArabic,
+                        color: textColor,
+                        fontSize: subtitle == null ? 18.sp : 16.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (subtitle != null)
                       Text(
-                        title,
+                        subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: AppConsts.expoArabic,
-                          color: textColor,
-                          fontSize: subtitle == null ? 18.sp : 16.sp,
-                          fontWeight: FontWeight.bold,
+                          fontFamily: AppConsts.cairo,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 11.sp,
                         ),
                       ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppConsts.cairo,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                            fontSize: 11.sp,
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                if (trailing != null)
-                  trailing
-                else
-                  Icon(
-                    Icons.arrow_forward_ios,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 20.w,
-                  ),
-              ],
-            ),
+              ),
+              if (trailing != null)
+                trailing
+              else
+                Icon(
+                  Icons.arrow_forward_ios,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  size: 20.w,
+                ),
+            ],
           ),
         ),
       ),

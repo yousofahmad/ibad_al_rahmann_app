@@ -223,22 +223,22 @@ class GoldCard extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color: const Color(0xFFE9CE85).withValues(alpha: 0.34),
-                  blurRadius: 20,
+                  color: const Color(0xFFE9CE85).withValues(alpha: 0.10),
+                  blurRadius: 10,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),
                 ),
                 BoxShadow(
-                  color: const Color(0xFFB38728).withValues(alpha: 0.18),
-                  blurRadius: 36,
-                  spreadRadius: 2,
+                  color: const Color(0xFFB38728).withValues(alpha: 0.06),
+                  blurRadius: 18,
+                  spreadRadius: 0,
                   offset: const Offset(0, 6),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFFB38728).withValues(alpha: 0.20),
-                  blurRadius: 12,
+                  color: const Color(0xFFB38728).withValues(alpha: 0.08),
+                  blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
               ],
