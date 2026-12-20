@@ -1296,22 +1296,18 @@ class PrayerNotificationService : Service() {
         expandedView.setOnClickPendingIntent(R.id.root_expanded, pi)
 
         return NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_stat_persistent)
+            // Coloured gold logo as the small icon (Yousef 2026-12-20:
+            // built it, still white). The alpha silhouette +
+            // setColorized(true) recipe was ignored by Samsung One UI
+            // on his device, so the persistent bar goes back to the
+            // exact pre-a5950241 resource that DID show gold there:
+            // the full-colour transparent hollow gold launcher PNG,
+            // which One UI vivid-icon rendering displays in colour in
+            // the collapsed status bar. setColor keeps the shade
+            // header gold. Other notification types keep their
+            // direction-A silhouettes with the gold tint.
+            .setSmallIcon(R.mipmap.launcher_icon)
             .setColor(NOTIFICATION_GOLD)
-            // Gold status-bar glyph (Yousef 2026-12-20: it used to show
-            // gold). Android 12+ derives the small-icon colour from
-            // setColor only for foreground-service notifications, and the
-            // documented recipe pairs it with setColorized(true) +
-            // DecoratedCustomViewStyle. This bar IS the FGS notification
-            // (startForeground 777) and a high-priority ongoing task, the
-            // legitimate colorized case. The custom RemoteViews carry
-            // their own black rounded background, so the colorized
-            // background stays covered in the shade. Before Dec 16 the
-            // small icon was the full-colour launcher PNG, which Samsung
-            // One UI vivid-icon rendering showed in colour; the alpha
-            // silhouette that replaced it needs this path instead.
-            // OEM rendering varies — device verdict is Yousef's build.
-            .setColorized(true)
             .setCustomContentView(collapsedView)
             .setCustomBigContentView(expandedView)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
@@ -1368,11 +1364,10 @@ class PrayerNotificationService : Service() {
         /**
          * Metallic-gold notification accent (Yousef 2026-12-19: the small
          * logo icon gold, not white). setColor tints the small icon and
-         * app name in the notification shade header. The collapsed
-         * status-bar glyph takes this colour only on the persistent
-         * foreground-service notification via setColorized(true)
-         * (Android 12+ documented recipe); general/group notifications
-         * are not FGS, so their glyph stays system-tinted monochrome.
+         * app name in the notification shade header. The persistent bar's collapsed glyph is the
+         * coloured gold launcher PNG itself (setColorized was ignored
+         * by Samsung One UI on device, 2026-12-20); general/group
+         * silhouettes stay system-tinted monochrome in the status bar.
          *
          * Gold audit 2026-12-20 — every builder carries setColor with
          * this value: the FGS promotion placeholder, the main
@@ -1381,11 +1376,9 @@ class PrayerNotificationService : Service() {
          * notification, the Drive-sync Flutter notification
          * (backup_service.dart, literal 0xFFC9A84C) and background FCM
          * (manifest default_notification_color -> @color/notification_gold).
-         * setColorized(true) stays ONLY on the persistent bar: per the
-         * Android docs, coloring is applied only to foreground-service
-         * notifications (or MediaStyle with a session) and paints the
-         * whole notification background with setColor. The persistent
-         * bar's black custom RemoteViews cover that background; the
+         * setColorized(true) was tried on the persistent bar and Samsung
+         * One UI ignored it (white glyph on device), so it was removed
+         * in favour of the coloured launcher PNG small icon; the
          * adhan FGS placeholder/main builder have no custom view, so
          * colorizing them would turn the entire shade card gold (and
          * the placeholder is immediately re-posted non-colorized under
