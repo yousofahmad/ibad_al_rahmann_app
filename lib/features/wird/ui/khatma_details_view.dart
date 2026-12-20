@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1281,7 +1282,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     title: const Text(
                       'إدراج اسم ورابط التطبيق',
                       style: TextStyle(

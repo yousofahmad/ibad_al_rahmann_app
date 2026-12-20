@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
@@ -272,7 +273,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
             const SizedBox(height: 8),
             MushafCard(
               paperColor: widget.paperColor,
-              child: SwitchListTile(
+              child: MetallicSwitchListTile(
                 secondary: Icon(
                   _isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                   color: accent,

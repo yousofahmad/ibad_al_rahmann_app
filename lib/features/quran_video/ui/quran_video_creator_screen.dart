@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -756,7 +757,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             ),
           ],
         ),
-        SwitchListTile.adaptive(
+        MetallicSwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('تظليل الآية أو الكلمة النشطة'),
           value: _options.showHighlight,
@@ -767,7 +768,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   _result = null;
                 }),
         ),
-        SwitchListTile.adaptive(
+        MetallicSwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('خلفية شبه شفافة أسفل النص'),
           value: _options.showTextPanel,

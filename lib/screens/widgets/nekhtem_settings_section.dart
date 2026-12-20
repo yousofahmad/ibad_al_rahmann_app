@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -374,7 +375,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionTitle('آية عند فتح الهاتف', Icons.lock_open_rounded),
-          SwitchListTile(
+          MetallicSwitchListTile(
             tileColor: Colors.transparent,
             title: const Text('إظهار آية عند فتح الهاتف'),
             subtitle: const Text(
@@ -390,7 +391,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             },
           ),
           const OverlayPermissionTile(),
-          SwitchListTile(
+          MetallicSwitchListTile(
             tileColor: Colors.transparent,
             title: const Text('نافذة زمنية'),
             subtitle: Text(

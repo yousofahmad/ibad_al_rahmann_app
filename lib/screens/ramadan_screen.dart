@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -686,7 +687,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
+          MetallicSwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
             title: Text(
               title,
@@ -901,7 +902,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       borderRadius: BorderRadius.circular(14.r),
       child: Column(
         children: [
-          SwitchListTile(
+          MetallicSwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
             title: Text(
               title,

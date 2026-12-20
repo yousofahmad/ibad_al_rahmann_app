@@ -128,7 +128,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 SizedBox(height: 12.h),
                 GoldCard(
                   borderRadius: BorderRadius.circular(14.r),
-                  child: SwitchListTile(
+                  child: MetallicSwitchListTile(
                     contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
                     secondary: Icon(
                       sound ? Icons.volume_up : Icons.notifications_outlined,

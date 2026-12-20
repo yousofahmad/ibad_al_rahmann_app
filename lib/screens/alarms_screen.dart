@@ -1201,7 +1201,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     return GoldCard(
       margin: EdgeInsets.only(bottom: 10.h),
       borderRadius: BorderRadius.circular(14.r),
-      child: SwitchListTile(
+      child: MetallicSwitchListTile(
         secondary: Icon(icon, color: _gold, size: 22.sp),
         title: Text(
           title,
@@ -1243,7 +1243,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       borderRadius: BorderRadius.circular(14.r),
       child: Column(
         children: [
-          SwitchListTile(
+          MetallicSwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
             title: Text(
               title,
@@ -1302,7 +1302,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SwitchListTile(
+          MetallicSwitchListTile(
             secondary: Icon(icon, color: _gold, size: 22.sp),
             title: Text(
               title,

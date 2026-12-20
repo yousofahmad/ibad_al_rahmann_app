@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
@@ -301,7 +302,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return Card(
-      child: SwitchListTile(
+      child: MetallicSwitchListTile(
         title: Text(
           title,
           style: const TextStyle(

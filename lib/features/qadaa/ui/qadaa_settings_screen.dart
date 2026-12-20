@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -504,7 +505,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               isDark,
               child: Column(
                 children: [
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     title: Text(
                       "هل مذهبك يوجب قضاء الصلاة؟",
                       style: TextStyle(
@@ -520,7 +521,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                     },
                   ),
                   const Divider(height: 1),
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     title: Text(
                       "هل لك مال تؤدي عنه الزكاة؟",
                       style: TextStyle(
@@ -562,7 +563,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               isDark,
               child: Column(
                 children: [
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     title: Text(
                       "تذكير يومي بإضافة الصلوات المقضية",
                       style: TextStyle(

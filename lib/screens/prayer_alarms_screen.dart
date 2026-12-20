@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -491,7 +492,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                   ),
                 ),
               ),
-              Switch.adaptive(
+              MetallicSwitch(
                 value: _prayerSilenceEnabled,
                 onChanged: _setPrayerSilenceEnabled,
               ),

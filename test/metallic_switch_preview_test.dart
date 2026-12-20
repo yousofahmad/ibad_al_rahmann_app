@@ -81,11 +81,11 @@ void main() {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     value: true,
                     onChanged: (_) {},
                     title: Text(
-                      'قائمة مفعّلة',
+                      'صف مفعّل',
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,
@@ -93,11 +93,11 @@ void main() {
                       ),
                     ),
                   ),
-                  SwitchListTile(
+                  MetallicSwitchListTile(
                     value: false,
                     onChanged: (_) {},
                     title: Text(
-                      'قائمة مقفولة',
+                      'صف مقفول',
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontWeight: FontWeight.bold,

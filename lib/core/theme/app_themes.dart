@@ -146,21 +146,19 @@ class AppThemes {
     return SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
+            ? (dark ? Colors.black : const Color(0xFFE8DCC0))
             : states.contains(WidgetState.selected)
-            ? MetallicGold.border
-            : (dark ? MetallicGold.warmBlack : const Color(0xFFFFF9EC)),
+            ? const Color(0xFFF0CD7E)
+            : (dark ? Colors.black : const Color(0xFFFFF9EC)),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
+            ? (dark ? const Color(0xFFD9C48F) : const Color(0xFFD9C48F))
             : states.contains(WidgetState.selected)
             ? MetallicGold.onGold
-            : (dark ? MetallicGold.brightGold : const Color(0xFF7A5514)),
+            : const Color(0xFFF0CD7E),
       ),
-      trackOutlineColor: WidgetStatePropertyAll(
-        dark ? MetallicGold.brightGold : MetallicGold.border,
-      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Color(0xFFF0CD7E)),
       trackOutlineWidth: const WidgetStatePropertyAll(1.8),
       thumbIcon: WidgetStateProperty.resolveWith(
         (states) => Icon(
@@ -174,7 +172,7 @@ class AppThemes {
         ),
       ),
       overlayColor: WidgetStatePropertyAll(
-        MetallicGold.border.withValues(alpha: 0.28),
+        MetallicGold.brightGold.withValues(alpha: 0.35),
       ),
       splashRadius: 26,
     );

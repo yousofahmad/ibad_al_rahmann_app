@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
@@ -361,7 +362,7 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
                   setState(() => _afterPrayerDelayMinutes = v),
             ),
             Divider(height: AppSpacing.xl, color: scheme.outlineVariant),
-            SwitchListTile(
+            MetallicSwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'تذكير الرقية صباحًا ومساءً',
