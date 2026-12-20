@@ -535,8 +535,22 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                         bottom: false,
                         child: Stack(
                           children: [
-                            // ── Full-Screen Mushaf Content ──
-                            Positioned.fill(
+                            // ── Mushaf Content ──
+                            // Mini layout (bars shown): the page shrinks
+                            // between the top/bottom bars instead of
+                            // running underneath them (Yousef 2026-12-20).
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeInOut,
+                              top: (_showOverlays && !isAutoScrolling)
+                                  ? MediaQuery.of(context).padding.top +
+                                        60.h
+                                  : 0,
+                              bottom: (_showOverlays && !isAutoScrolling)
+                                  ? 120.h
+                                  : 0,
+                              left: 0,
+                              right: 0,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
                                 onTap: () => _toggleMenu(context),

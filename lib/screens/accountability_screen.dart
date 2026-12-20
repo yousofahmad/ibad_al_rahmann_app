@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
+import 'package:ibad_al_rahmann/features/wird/ui/isolated_wird_screen.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/islamic_day.dart';
 import 'package:ibad_al_rahmann/core/helpers/prayer_day_helper.dart';
@@ -367,33 +368,62 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
     if (itemKey == 'أذكار الصلاة') {
       await DailyTrackerService.setDone('prayer_azkar', value);
     }
-    if (key == 'temp_quran' && itemKey == 'ورد التلاوة') {
-      await DailyTrackerService.setWirdDone('ورد التلاوة', value);
-      if (_dynamicWirds.containsKey('ورد التلاوة')) {
-        setState(() => _dynamicWirds['ورد التلاوة'] = value);
-      }
-    }
 
     // ✅ حفظ فوري للإحصائيات وحساب نسبة الإنجاز فوراً
     await _saveStatsSilent();
   }
 
-  /// Manual toggle for a dynamic khatma wird / Kahf from حاسب نفسك:
-  /// persists to the same done-flags the Mushaf completion writes.
-  Future<void> _toggleDynamicWird(String key, bool value) async {
-    setState(() => _dynamicWirds[key] = value);
-    await DailyTrackerService.setWirdDone(key, value);
-    if (value && _quran.containsKey('ورد التلاوة')) {
-      setState(() => _quran['ورد التلاوة'] = true);
-      await CacheHelper.prefs.setString('temp_quran', json.encode(_quran));
+  /// Wird/Kahf completion is never manual from حاسب نفسك (Yousef
+  /// 2026-12-20): tapping explains and offers their own window, where
+  /// completion is recorded by actually reading.
+  Future<void> _showWirdBlockedPopup() async {
+    final go = await GoldPopup.confirm(
+      context,
+      title: 'الورد بيتم من نافذته',
+      message:
+          'مينفعش تسجل الورد يدوي من هنا. افتح نافذة الورد واقرأه، '
+          'وهيتسجل لوحده لما تخلصه.',
+      confirmLabel: 'افتح الورد',
+      cancelLabel: 'إلغاء',
+      icon: Icons.auto_stories_rounded,
+    );
+    if (!go || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const IsolatedWirdScreen(isWirdMode: true),
+      ),
+    );
+    if (!mounted) return;
+    await _refreshDynamicWirds();
+    if (_dynamicWirds.values.any((done) => done) &&
+        _quran.containsKey('ورد التلاوة')) {
+      _quran['ورد التلاوة'] = true;
     }
     await _saveStatsSilent();
+    if (mounted) setState(() {});
   }
 
-  Future<void> _toggleKahf(bool value) async {
-    setState(() => _isKahfDone = value);
-    await DailyTrackerService.setKahfDone(value);
+  Future<void> _showKahfBlockedPopup() async {
+    final go = await GoldPopup.confirm(
+      context,
+      title: 'الكهف بتتم من نافذتها',
+      message:
+          'مينفعش تسجل سورة الكهف يدوي من هنا. افتح نافذة الكهف '
+          'واقرأها، وهتتسجل لوحدها لما تخلصها.',
+      confirmLabel: 'اقرأ الكهف',
+      cancelLabel: 'إلغاء',
+      icon: Icons.menu_book_rounded,
+    );
+    if (!go || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const IsolatedWirdScreen(isKahfMode: true),
+      ),
+    );
+    if (!mounted) return;
+    _isKahfDone = await DailyTrackerService.isKahfDone();
     await _saveStatsSilent();
+    if (mounted) setState(() {});
   }
 
   // دالة حفظ الإحصائيات (بدون رسالة)
@@ -1321,6 +1351,10 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             ),
                             value: _quran[key] ?? false,
                             onChanged: (val) {
+                              if (key == 'ورد التلاوة') {
+                                _showWirdBlockedPopup();
+                                return;
+                              }
                               _updateStateAndSave(
                                 _quran,
                                 "temp_quran",
@@ -1399,7 +1433,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         ),
                       ),
                       child: InkWell(
-                        onTap: () => _toggleDynamicWird(key, !isDone),
+                        onTap: _showWirdBlockedPopup,
                         borderRadius: BorderRadius.circular(10.r),
                         child: Row(
                           children: [
@@ -1478,7 +1512,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     checkColor: const Color(0xFF0F1520),
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
-                    onChanged: (val) => _toggleKahf(val ?? false),
+                    onChanged: (_) => _showKahfBlockedPopup(),
                     title: Padding(
                       padding: EdgeInsets.only(top: 2.h, bottom: 4.h),
                       child: Text(
