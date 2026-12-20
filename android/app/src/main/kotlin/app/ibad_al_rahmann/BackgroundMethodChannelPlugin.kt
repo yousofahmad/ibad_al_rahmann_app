@@ -257,6 +257,20 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         }
                     }.start()
                 }
+                "rescheduleToday" -> {
+                    // Dart rescheduleWird() calls this after queueing wird
+                    // alarms; it was never implemented, so it threw
+                    // MissingPluginException even in the foreground.
+                    Thread {
+                        try {
+                            NativeAzkarScheduler.scheduleAzkar(context)
+                            PendingNativeWorkFlusher.flush(context, "reschedule_today")
+                        } catch (e: Exception) {
+                            NativeLogger.logFailure(context, "reschedule_today_failed", e)
+                        }
+                    }.start()
+                    result.success("Rescheduled")
+                }
                 "rescheduleNativeAlarms" -> {
                     NativeAzkarScheduler.scheduleAzkar(context)
                     result.success("Rescheduled")

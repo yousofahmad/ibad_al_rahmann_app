@@ -99,6 +99,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
             }
             bootStep("alarms") { rescheduleAllAlarms(context) }
+            bootStep("pending_flush") {
+                PendingNativeWorkFlusher.flush(context, "boot")
+            }
             if (!intent.getBooleanExtra("app_reschedule_only", false)) {
                 bootStep("azkar") { rescheduleAzkar(context) }
             }
@@ -137,6 +140,7 @@ class AlarmReceiver : BroadcastReceiver() {
             )
             try {
                 rescheduleAllAlarms(context)
+                PendingNativeWorkFlusher.flush(context, trigger)
                 rescheduleAzkar(context)
                 refreshFromStoredEpochs(context)
                 WidgetUpdateHelper.scheduleMidnightRefresh(context)
@@ -160,6 +164,7 @@ class AlarmReceiver : BroadcastReceiver() {
             NativeLogger.logEvent(context, "reschedule_triggered", mapOf("trigger" to "time_or_timezone_changed"))
             try {
                 refreshFromStoredEpochs(context)
+                PendingNativeWorkFlusher.flush(context, "time_or_timezone_changed")
                 rescheduleAzkar(context)
                 NativeLogger.logEvent(
                     context, "reschedule_finished",
@@ -219,6 +224,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 NativeLogger.log(context, "Midnight: generateThirtyDayCache failed: ${e.message}")
             }
             refreshFromStoredEpochs(context)
+            PendingNativeWorkFlusher.flush(context, "midnight_refresh")
             WidgetUpdateHelper.scheduleMidnightRefresh(context)
             WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
             // P3-7 (Rule 28): night-before check that Fajr is armed for the

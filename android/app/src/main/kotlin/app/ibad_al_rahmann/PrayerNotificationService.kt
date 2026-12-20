@@ -43,6 +43,13 @@ class PrayerNotificationService : Service() {
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
         override fun run() {
+            // Native replay of any background-isolate batch/rebuild the
+            // missing channel could not deliver (<=15 min latency).
+            Thread {
+                PendingNativeWorkFlusher.flush(
+                    this@PrayerNotificationService, "persistent_service_tick",
+                )
+            }.start()
             enqueueSync()
             refreshHandler.postDelayed(this, 15 * 60 * 1000)
         }

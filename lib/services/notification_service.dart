@@ -81,6 +81,13 @@ class NotificationService {
   /// it instead of silently dropping the alarms.
   static const _pendingBatchKey = 'pending_native_alarm_batch_v1';
 
+  /// Set whenever a native call cannot be delivered (background
+  /// isolate). PendingNativeWorkFlusher.kt reads this flag plus the
+  /// persisted batch and applies both natively — app process start,
+  /// persistent-bar tick, boot, midnight — instead of waiting for the
+  /// next foreground rebuild (2026-12-20 missed Fajr report).
+  static const _nativeRebuildRequestedKey = 'native_rebuild_requested_v1';
+
   /// Invokes a native_notifications method. Returns false — and records an
   /// AppLogger event — when the channel has no native handler, which is the
   /// normal state inside a background isolate. Callers must not treat a
@@ -94,6 +101,13 @@ class NotificationService {
         'method': method,
         'error_type': e.runtimeType.toString(),
       });
+      // Hand the work to the native flusher instead of dropping it:
+      // it re-runs the prayer engine + azkar/wird schedulers and
+      // schedules the persisted batch without needing this channel.
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(_nativeRebuildRequestedKey, true);
+      } catch (_) {}
       return false;
     } catch (e) {
       AppLogger.logEvent('NotificationService', 'native_call_failed', {
@@ -109,6 +123,7 @@ class NotificationService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
+      await prefs.setBool(_nativeRebuildRequestedKey, true);
     } catch (e) {
       AppLogger.logEvent(
         'NotificationService',
@@ -1052,6 +1067,7 @@ class NotificationService {
           try {
             final prefs = await SharedPreferences.getInstance();
             await prefs.remove(_pendingBatchKey);
+            await prefs.remove(_nativeRebuildRequestedKey);
           } catch (_) {}
           AppLogger.logEvent(
             'NotificationService',

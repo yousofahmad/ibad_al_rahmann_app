@@ -16,9 +16,11 @@ class MainApplication : Application() {
     // MainActivity, which only covers the main isolate). Pub plugins are
     // registered by DartPluginRegistrant.ensureInitialized() inside each Dart
     // callback instead. Dart-owned scheduling from background isolates must
-    // therefore treat the channel as unavailable: NotificationService logs the
-    // failure and persists the batch for replay on the next foreground
-    // rebuild instead of dropping it.
+    // therefore treat the channel as unavailable: NotificationService logs
+    // the failure, persists the batch + a rebuild flag, and
+    // PendingNativeWorkFlusher applies both natively (process start,
+    // persistent-bar tick, boot, midnight) instead of waiting for the
+    // next foreground rebuild.
     private var screenUnlockReceiver: ScreenUnlockReceiver? = null
 
     override fun onCreate() {
@@ -52,6 +54,7 @@ class MainApplication : Application() {
         Thread {
             try {
                 PrayerDataPatcher.patchTodayEpochsFrom30d(this)
+                PendingNativeWorkFlusher.flush(this, "app_process_start")
             } catch (e: Exception) { NativeLogger.logFailure(this@MainApplication, "epoch_patch_failed", e) }
         }.start()
 
