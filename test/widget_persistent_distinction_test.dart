@@ -20,7 +20,9 @@ void main() {
   double luminance(int rgb) {
     double channel(int v) {
       final c = v / 255;
-      return c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4);
+      return c <= 0.03928
+          ? c / 12.92
+          : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
     }
 
     return 0.2126 * channel((rgb >> 16) & 0xFF) +
@@ -56,12 +58,26 @@ void main() {
     final bar = read('$kotlinDir/PrayerNotificationService.kt');
     for (final src in [large, wide, main]) {
       expect(src, contains('widget_gold_box_active'));
-      expect(src, contains('widget_gold_box_next'));
+      // NEXT cell goes through NativeThemeMode (dark/light variants).
+      expect(src, contains('NativeThemeMode.nextCellDrawable('));
       expect(src, contains('#201500')); // dark text on filled gold
       expect(src, contains('amPmMarker')); // م/ص from epoch
     }
+    // Large image widget is ONE fixed shape (Yousef 2026-12-20): always
+    // the dark palette, never follows app light/dark. Small widgets and
+    // the persistent bar follow the theme.
+    expect(large, contains('NativeThemeMode.nextCellDrawable(true)'));
+    expect(large, isNot(contains('NativeThemeMode.isDark')));
+    expect(wide, contains('NativeThemeMode.nextCellDrawable(darkMode)'));
+    expect(main, contains('NativeThemeMode.nextCellDrawable(darkMode)'));
+    final theme = read('$kotlinDir/NativeThemeMode.kt');
+    expect(theme, contains('R.drawable.widget_gold_box_next'));
+    expect(theme, contains('R.drawable.widget_gold_box_next_light'));
+    expect(theme, contains('R.drawable.notification_cell_next'));
+    expect(theme, contains('R.drawable.notification_cell_next_light'));
     expect(bar, contains('notification_cell_active'));
-    expect(bar, contains('notification_cell_next'));
+    expect(bar,
+        contains('NativeThemeMode.nextNotificationCellDrawable(darkMode)'));
     expect(bar, contains('active && isCountUp'));
   });
 

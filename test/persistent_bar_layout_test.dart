@@ -160,7 +160,12 @@ void main() {
     final drawable = File(
             'android/app/src/main/res/drawable/notification_cell_active.xml')
         .readAsStringSync();
-    expect(drawable, contains('#E8C766'));
+    // CURRENT cell = FILLED metallic gold gradient (3-level distinction,
+    // Yousef 2026-12-19), dark text on top — not the old flat #E8C766.
+    expect(drawable, contains('#BF953F'));
+    expect(drawable, contains('#FCF6BA'));
+    expect(drawable, contains('#AA771C'));
+    expect(drawable, isNot(contains('#E8C766')));
     expect(drawable, isNot(contains('#FFFFFF')));
   });
 }
