@@ -160,11 +160,11 @@ class _NawawiScreenState extends State<NawawiScreen> {
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
-                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                color: Color(0x59B38728),
                 blurRadius: 12,
-                offset: const Offset(0, 4),
+                offset: Offset(0, 4),
               ),
             ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
@@ -515,11 +515,11 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
-                color: Color(0xFFB38728).withValues(alpha: 0.35),
+                color: Color(0x59B38728),
                 blurRadius: 12,
-                offset: const Offset(0, 4),
+                offset: Offset(0, 4),
               ),
             ],
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
