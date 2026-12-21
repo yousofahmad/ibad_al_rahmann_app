@@ -29,6 +29,8 @@ class TestAudioPlayer extends Fake implements AudioPlayer {
   Stream<PlayerState> get playerStateStream => states.stream;
   @override
   Stream<Duration> get positionStream => positions.stream;
+  @override
+  Stream<PlaybackEvent> get playbackEventStream => const Stream.empty();
 
   void sendState(ProcessingState value, {bool? playing}) {
     processing = value;
@@ -66,6 +68,7 @@ class TestAudioPlayer extends Fake implements AudioPlayer {
       sendState(processing, playing: false);
     }
   }
+
   @override
   Future<void> stop() async => sendState(ProcessingState.idle, playing: false);
   @override
@@ -141,7 +144,8 @@ void main() {
     },
   );
 
-  test('word clip from a paired surah recording uses absolute timings',
+  test(
+    'word clip from a paired surah recording uses absolute timings',
     () async {
       final player = TestAudioPlayer();
       final model = ReciterAudioModel(

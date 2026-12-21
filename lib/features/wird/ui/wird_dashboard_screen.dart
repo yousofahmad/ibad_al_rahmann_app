@@ -416,14 +416,14 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       heroTag: "deleteBtn",
                       onPressed: () =>
                           _showDeleteDialog(context, state.khatmas.first.id),
-                      backgroundColor: MetallicGold.warmBlack,
-                      foregroundColor: MetallicGold.brightGold,
+                      // Old colour restored (Yousef 2026-12-21):
+                      // delete is red again, not gold/black. Deep
+                      // red #C62828 keeps white text at 5.62:1
+                      // (the literal old redAccent was 3.19:1).
+                      backgroundColor: const Color(0xFFC62828),
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(
-                          color: MetallicGold.border,
-                          width: 1.5,
-                        ),
                       ),
                       icon: const FaIcon(
                         FontAwesomeIcons.trashCan,
@@ -449,7 +449,12 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                           ),
                         );
                       },
-                      icon: const Icon(Icons.add),
+                      backgroundColor: const Color(0xFFD0A871),
+                      foregroundColor: const Color(0xFF201500),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      icon: const Icon(Icons.add, color: Color(0xFF201500)),
                       label: const Text(
                         "ختمة جديدة",
                         maxLines: 1,
@@ -457,6 +462,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
+                          color: Color(0xFF201500),
                         ),
                       ),
                     ),
@@ -472,7 +478,12 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.add),
+                  backgroundColor: const Color(0xFFD0A871),
+                  foregroundColor: const Color(0xFF201500),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  icon: const Icon(Icons.add, color: Color(0xFF201500)),
                   label: const Text(
                     "ختمة جديدة",
                     maxLines: 1,
@@ -480,6 +491,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
+                      color: Color(0xFF201500),
                     ),
                   ),
                 );
@@ -569,9 +581,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             ),
           ),
           const SizedBox(height: 30),
-          MetallicButton(
+          ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE9CE85),
+              backgroundColor: const Color(0xFFD0A871),
+              foregroundColor: const Color(0xFF201500),
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
@@ -588,7 +601,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Colors.black,
+                color: Color(0xFF201500),
               ),
             ),
           ),
@@ -663,6 +676,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           padding: const EdgeInsets.only(bottom: 16),
           child: GoldCard(
             emphasized: isLate,
+            glowColor: isLate ? Colors.redAccent : null,
             borderRadius: BorderRadius.circular(15),
             onTap: () {
               Navigator.push(
@@ -850,8 +864,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: MetallicGold.warmBlack,
-              foregroundColor: MetallicGold.brightGold,
+              backgroundColor: const Color(0xFFC62828),
+              foregroundColor: Colors.white,
             ),
             onPressed: () {
               Navigator.pop(ctx);

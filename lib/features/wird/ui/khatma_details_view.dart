@@ -117,37 +117,85 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (daysLate > 0)
-                GoldCard(
-                  emphasized: true,
-                  glowColor: Colors.redAccent,
+                // Late warning like the home reminder card (Yousef
+                // 2026-12-21): red-tinted surface, red border and
+                // red inner glow — not a gold frame — with a
+                // yellow warning triangle edged in red and a red
+                // exclamation. No duplicate ⚠️ emoji in the text.
+                Container(
                   margin: const EdgeInsets.only(bottom: 32),
-                  borderRadius: BorderRadius.circular(16),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  child: Row(
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: isDark ? 0.15 : 0.10),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Colors.red.withValues(alpha: 0.55),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Stack(
                     children: [
-                      FaIcon(
-                        FontAwesomeIcons.triangleExclamation,
-                        color: context.redText,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          daysLate == 1
-                              ? "⚠️ أنت متأخر ورد واحد"
-                              : daysLate == 2
-                              ? "⚠️ أنت متأخر وردين"
-                              : "⚠️ أنت متأخر $daysLate أوراد",
-                          style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: AppConsts.cairo,
-                          ),
+                      Positioned.fill(
+                        child: GoldInnerGlow(
+                          borderRadius: BorderRadius.circular(16),
+                          color: context.redText,
                         ),
+                      ),
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                FaIcon(
+                                  FontAwesomeIcons.triangleExclamation,
+                                  color: context.redText,
+                                  size: 28,
+                                ),
+                                FaIcon(
+                                  FontAwesomeIcons.triangleExclamation,
+                                  color: isDark
+                                      ? const Color(0xFFFFC107)
+                                      : const Color(0xFFFFD54F),
+                                  size: 23,
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: Text(
+                                    '!',
+                                    style: TextStyle(
+                                      color: context.redText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              daysLate == 1
+                                  ? "أنت متأخر ورد واحد"
+                                  : daysLate == 2
+                                  ? "أنت متأخر وردين"
+                                  : "أنت متأخر $daysLate أوراد",
+                              style: TextStyle(
+                                color: context.redText,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: AppConsts.cairo,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1078,26 +1126,34 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     return GoldCard(
       onTap: onTap,
       borderRadius: BorderRadius.circular(15),
-      padding: const EdgeInsets.symmetric(vertical: 20),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
-            size: 30,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).textTheme.bodyLarge?.color,
-              fontWeight: FontWeight.bold,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+      // Full card width (Yousef 2026-12-21): the bare Column shrank
+      // to its widest child and GoldCard's Stack parked it at the
+      // start edge, so icon + text hugged one side instead of
+      // sitting truly centred in the button.
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: (Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0xFFE9CE85)
+                  : const Color(0xFF7A5514)),
+              size: 30,
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

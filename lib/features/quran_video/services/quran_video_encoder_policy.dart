@@ -21,9 +21,10 @@ class QuranVideoEncoderPolicy {
       !cancelled;
 
   /// No statistics progress for this long means the encoder is hung
-  /// (h264_mediacodec on Yousef's phone, 2026-12-18): cancel the attempt
+  /// (h264_mediacodec on Yousef's phone, 2026-12-18 and again
+  /// 2026-12-21, stuck at frame 0 / media 768 ms): cancel the attempt
   /// and fall back instead of waiting out the whole encode timeout.
-  static const Duration hangThreshold = Duration(seconds: 25);
+  static const Duration hangThreshold = Duration(seconds: 12);
 
   static bool isHung({
     required DateTime lastProgressAt,

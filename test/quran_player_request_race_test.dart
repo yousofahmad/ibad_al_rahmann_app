@@ -19,6 +19,8 @@ class _FakePlayer implements AudioPlayer {
   @override
   Stream<Duration> get positionStream => const Stream.empty();
   @override
+  Stream<PlaybackEvent> get playbackEventStream => const Stream.empty();
+  @override
   bool get playing => _playing;
   @override
   ProcessingState get processingState => ProcessingState.ready;
@@ -74,7 +76,7 @@ class _TestCubit extends QuranPlayerCubit {
   _TestCubit(_FakePlayer player, {this.resolve}) : super(audioPlayer: player);
   final Future<String> Function(int)? resolve;
   @override
-  Future<String> getSurahUrl(int surahNum) =>
+  Future<String> getSurahUrl(int surahNum, {bool forceStream = false}) =>
       resolve?.call(surahNum) ??
       Future.value('https://example.invalid/$surahNum.mp3');
 }

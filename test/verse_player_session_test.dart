@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class TestAudioPlayer extends Fake implements AudioPlayer {
   final states = StreamController<PlayerState>.broadcast(sync: true);
   final positions = StreamController<Duration>.broadcast(sync: true);
+  final events = StreamController<PlaybackEvent>.broadcast(sync: true);
   bool active = false;
   ProcessingState processing = ProcessingState.idle;
   Duration currentPosition = Duration.zero;
@@ -34,6 +36,8 @@ class TestAudioPlayer extends Fake implements AudioPlayer {
   Stream<PlayerState> get playerStateStream => states.stream;
   @override
   Stream<Duration> get positionStream => positions.stream;
+  @override
+  Stream<PlaybackEvent> get playbackEventStream => events.stream;
 
   void sendState(ProcessingState value, {bool? playing}) {
     processing = value;
@@ -505,6 +509,74 @@ void main() {
       expect(source.start, const Duration(milliseconds: 1000));
       expect(source.end, const Duration(milliseconds: 3000));
       await cubit.close();
+    },
+  );
+
+  test(
+    'playback error on downloaded file deletes it and retries from stream',
+    () async {
+      final player = TestAudioPlayer();
+      final dir = await Directory.systemTemp.createTemp('verse_offline_');
+      final offlineFile = File('${dir.path}/001.mp3');
+      await offlineFile.writeAsBytes(List<int>.filled(20000, 0));
+      final model = ReciterAudioModel(
+        id: 'paired_offline_error',
+        name: 'paired',
+        style: 'مرتل',
+        folderName: 'paired-offline-error',
+        everyAyahFolder: 'EveryAyah',
+        hasSegments: true,
+        hasWordTimings: true,
+        segmentsFileName: 'segments.json',
+      );
+      final cubit = VersePlayerCubit(
+        audioPlayer: player,
+        surahLoader: (_) async => (
+          <int, SurahAudioItem>{
+            1: SurahAudioItem(
+              surahNumber: 1,
+              audioUrl: 'https://example.test/surah.mp3',
+              durationSec: 0,
+            ),
+          },
+          <String, VerseTiming>{
+            '1:1': VerseTiming(
+              surahNumber: 1,
+              verseNumber: 1,
+              timestampFrom: 1000,
+              timestampTo: 3000,
+              durationMs: 2000,
+              segments: const [],
+            ),
+          },
+        ),
+        offlineSurahPath: (_, _) async => offlineFile.path,
+        autoHideDelay: const Duration(milliseconds: 20),
+      );
+      cubit.selectReciter(model);
+      cubit.setVerse(
+        surahNumber: 1,
+        verseNumber: 1,
+        fontFamily: 'UthmanicHafs',
+        verse: 'بسم الله',
+      );
+      await cubit.initVerse(autoPlay: true);
+      expect(
+        (player.source as ClippingAudioSource).child.uri,
+        Uri.file(offlineFile.path),
+      );
+      // Truncated download failing mid-playback (ExoPlayer error). This
+      // used to be an unhandled async error that closed the app.
+      player.events.addError(StateError('exoplayer_source_error'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await offlineFile.exists(), isFalse);
+      expect(
+        (player.source as ClippingAudioSource).child.uri.toString(),
+        'https://example.test/surah.mp3',
+      );
+      expect(cubit.state.errorMessage, isNull);
+      await cubit.close();
+      await dir.delete(recursive: true);
     },
   );
 

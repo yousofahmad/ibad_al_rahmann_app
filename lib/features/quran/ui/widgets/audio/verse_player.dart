@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
+import 'package:ibad_al_rahmann/core/app_colors.dart';
+import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
@@ -63,23 +65,19 @@ class PortraitVersePlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<VersePlayerCubit>();
-    final primaryColor = Theme.of(context).primaryColor;
     final isPlaying = cubit.player.playing;
+    // New gold shape (2026-12-21): metallic frame + inner glow card
+    // instead of the old flat primary-colour panel. Foreground follows
+    // the card surface so light mode stays readable (dark text on the
+    // cream inner gradient, white/gold on the dark inner gradient).
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : const Color(0xFF2A1D0B);
+    final gold = dark ? QuranColors.mushafGoldOnDark : AppColors.goldOnLight;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 14.w),
       padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 14.w),
-      decoration: BoxDecoration(
-        color: primaryColor,
-        borderRadius: BorderRadius.circular(24.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+      borderRadius: BorderRadius.circular(24.r),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -97,13 +95,13 @@ class PortraitVersePlayer extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
                   decoration: BoxDecoration(
                     color: cubit.autoPlayNext
-                        ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
-                        : Colors.white.withValues(alpha: 0.16),
+                        ? gold.withValues(alpha: 0.25)
+                        : gold.withValues(alpha: dark ? 0.20 : 0.12),
                     borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
                       color: cubit.autoPlayNext
-                          ? QuranColors.mushafGoldOnDark
-                          : Colors.white.withValues(alpha: 0.3),
+                          ? gold
+                          : gold.withValues(alpha: 0.45),
                       width: 1,
                     ),
                   ),
@@ -115,9 +113,7 @@ class PortraitVersePlayer extends StatelessWidget {
                             ? Icons.repeat_rounded
                             : Icons.looks_one_rounded,
                         size: 13.sp,
-                        color: cubit.autoPlayNext
-                            ? QuranColors.mushafGoldOnDark
-                            : Colors.white,
+                        color: cubit.autoPlayNext ? gold : fg,
                       ),
                       SizedBox(width: 3.w),
                       Text(
@@ -126,9 +122,7 @@ class PortraitVersePlayer extends StatelessWidget {
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 10.5.sp,
                           fontWeight: FontWeight.bold,
-                          color: cubit.autoPlayNext
-                              ? QuranColors.mushafGoldOnDark
-                              : Colors.white,
+                          color: cubit.autoPlayNext ? gold : fg,
                         ),
                       ),
                     ],
@@ -149,13 +143,13 @@ class PortraitVersePlayer extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: cubit.isHighlightWordByWord
-                          ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
-                          : Colors.white.withValues(alpha: 0.16),
+                          ? gold.withValues(alpha: 0.25)
+                          : gold.withValues(alpha: dark ? 0.20 : 0.12),
                       borderRadius: BorderRadius.circular(16.r),
                       border: Border.all(
                         color: cubit.isHighlightWordByWord
-                            ? QuranColors.mushafGoldOnDark
-                            : Colors.white.withValues(alpha: 0.3),
+                            ? gold
+                            : gold.withValues(alpha: 0.45),
                         width: 1,
                       ),
                     ),
@@ -167,9 +161,7 @@ class PortraitVersePlayer extends StatelessWidget {
                               ? Icons.spellcheck_rounded
                               : Icons.auto_stories_rounded,
                           size: 13.sp,
-                          color: cubit.isHighlightWordByWord
-                              ? QuranColors.mushafGoldOnDark
-                              : Colors.white,
+                          color: cubit.isHighlightWordByWord ? gold : fg,
                         ),
                         SizedBox(width: 3.w),
                         Text(
@@ -178,9 +170,7 @@ class PortraitVersePlayer extends StatelessWidget {
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 10.5.sp,
                             fontWeight: FontWeight.bold,
-                            color: cubit.isHighlightWordByWord
-                                ? QuranColors.mushafGoldOnDark
-                                : Colors.white,
+                            color: cubit.isHighlightWordByWord ? gold : fg,
                           ),
                         ),
                       ],
@@ -201,7 +191,7 @@ class PortraitVersePlayer extends StatelessWidget {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
+                    color: gold.withValues(alpha: dark ? 0.20 : 0.12),
                     borderRadius: BorderRadius.circular(16.r),
                   ),
                   child: Text(
@@ -210,7 +200,7 @@ class PortraitVersePlayer extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 11.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: gold,
                     ),
                   ),
                 ),
@@ -226,9 +216,7 @@ class PortraitVersePlayer extends StatelessWidget {
                       ? Icons.repeat_one_rounded
                       : Icons.repeat_rounded,
                   size: 18.sp,
-                  color: cubit.isLooping
-                      ? QuranColors.mushafGoldOnDark
-                      : Colors.white.withValues(alpha: 0.7),
+                  color: cubit.isLooping ? gold : fg.withValues(alpha: 0.7),
                 ),
                 tooltip: cubit.isLooping
                     ? 'تكرار الآية مفعل'
@@ -241,11 +229,7 @@ class PortraitVersePlayer extends StatelessWidget {
                 constraints: BoxConstraints.tight(Size(28.w, 28.w)),
                 onPressed: () => cubit.hide(),
                 tooltip: 'إيقاف التلاوة وإغلاق المشغل',
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18.sp,
-                  color: Colors.white,
-                ),
+                icon: Icon(Icons.close_rounded, size: 18.sp, color: fg),
               ),
             ],
           ),
@@ -260,7 +244,7 @@ class PortraitVersePlayer extends StatelessWidget {
                 onPressed: () => cubit.playPreviousVerse(),
                 icon: Icon(
                   Icons.skip_next_rounded,
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: fg.withValues(alpha: 0.9),
                   size: 32.sp,
                 ),
                 tooltip: 'الآية السابقة',
@@ -274,8 +258,8 @@ class PortraitVersePlayer extends StatelessWidget {
                     ? SizedBox(
                         width: 32.w,
                         height: 32.w,
-                        child: const CircularProgressIndicator(
-                          color: Colors.white,
+                        child: CircularProgressIndicator(
+                          color: gold,
                           strokeWidth: 2.5,
                         ),
                       )
@@ -283,7 +267,7 @@ class PortraitVersePlayer extends StatelessWidget {
                         isPlaying
                             ? Icons.pause_circle_filled_rounded
                             : Icons.play_circle_filled_rounded,
-                        color: Colors.white,
+                        color: gold,
                       ),
               ),
               SizedBox(width: 12.w),
@@ -291,7 +275,7 @@ class PortraitVersePlayer extends StatelessWidget {
                 onPressed: () => cubit.playNextVerse(),
                 icon: Icon(
                   Icons.skip_previous_rounded,
-                  color: Colors.white.withValues(alpha: 0.9),
+                  color: fg.withValues(alpha: 0.9),
                   size: 32.sp,
                 ),
                 tooltip: 'الآية التالية',
@@ -316,16 +300,15 @@ class LandscapeVersePlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<VersePlayerCubit>();
-    final primaryColor = Theme.of(context).primaryColor;
     final isPlaying = cubit.player.playing;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : const Color(0xFF2A1D0B);
+    final gold = dark ? QuranColors.mushafGoldOnDark : AppColors.goldOnLight;
 
-    return Container(
+    return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 20.w),
       padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: primaryColor,
-        borderRadius: BorderRadius.circular(24.r),
-      ),
+      borderRadius: BorderRadius.circular(24.r),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -339,13 +322,13 @@ class LandscapeVersePlayer extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: cubit.autoPlayNext
-                    ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
-                    : Colors.white.withValues(alpha: 0.16),
+                    ? gold.withValues(alpha: 0.25)
+                    : gold.withValues(alpha: dark ? 0.20 : 0.12),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
                   color: cubit.autoPlayNext
-                      ? QuranColors.mushafGoldOnDark
-                      : Colors.white.withValues(alpha: 0.3),
+                      ? gold
+                      : gold.withValues(alpha: 0.45),
                 ),
               ),
               child: Row(
@@ -356,9 +339,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                         ? Icons.repeat_rounded
                         : Icons.looks_one_rounded,
                     size: 13.sp,
-                    color: cubit.autoPlayNext
-                        ? QuranColors.mushafGoldOnDark
-                        : Colors.white,
+                    color: cubit.autoPlayNext ? gold : fg,
                   ),
                   SizedBox(width: 3.w),
                   Text(
@@ -367,9 +348,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 10.5.sp,
                       fontWeight: FontWeight.bold,
-                      color: cubit.autoPlayNext
-                          ? QuranColors.mushafGoldOnDark
-                          : Colors.white,
+                      color: cubit.autoPlayNext ? gold : fg,
                     ),
                   ),
                 ],
@@ -386,13 +365,13 @@ class LandscapeVersePlayer extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 4.h),
                 decoration: BoxDecoration(
                   color: cubit.isHighlightWordByWord
-                      ? QuranColors.mushafGoldOnDark.withValues(alpha: 0.25)
-                      : Colors.white.withValues(alpha: 0.16),
+                      ? gold.withValues(alpha: 0.25)
+                      : gold.withValues(alpha: dark ? 0.20 : 0.12),
                   borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: cubit.isHighlightWordByWord
-                        ? QuranColors.mushafGoldOnDark
-                        : Colors.white.withValues(alpha: 0.3),
+                        ? gold
+                        : gold.withValues(alpha: 0.45),
                   ),
                 ),
                 child: Row(
@@ -403,9 +382,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                           ? Icons.spellcheck_rounded
                           : Icons.auto_stories_rounded,
                       size: 13.sp,
-                      color: cubit.isHighlightWordByWord
-                          ? QuranColors.mushafGoldOnDark
-                          : Colors.white,
+                      color: cubit.isHighlightWordByWord ? gold : fg,
                     ),
                     SizedBox(width: 3.w),
                     Text(
@@ -414,9 +391,7 @@ class LandscapeVersePlayer extends StatelessWidget {
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 10.5.sp,
                         fontWeight: FontWeight.bold,
-                        color: cubit.isHighlightWordByWord
-                            ? QuranColors.mushafGoldOnDark
-                            : Colors.white,
+                        color: cubit.isHighlightWordByWord ? gold : fg,
                       ),
                     ),
                   ],
@@ -427,22 +402,18 @@ class LandscapeVersePlayer extends StatelessWidget {
           SizedBox(width: 8.w),
           IconButton(
             onPressed: () => cubit.playPreviousVerse(),
-            icon: Icon(
-              Icons.skip_next_rounded,
-              color: Colors.white,
-              size: 26.sp,
-            ),
+            icon: Icon(Icons.skip_next_rounded, color: fg, size: 26.sp),
           ),
           IconButton(
             padding: EdgeInsets.zero,
             onPressed: () => cubit.handlePlayPause(),
             iconSize: 40.sp,
             icon: isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(
-                      color: Colors.white,
+                      color: gold,
                       strokeWidth: 2,
                     ),
                   )
@@ -450,22 +421,18 @@ class LandscapeVersePlayer extends StatelessWidget {
                     isPlaying
                         ? Icons.pause_circle_filled_rounded
                         : Icons.play_circle_filled_rounded,
-                    color: Colors.white,
+                    color: fg,
                   ),
           ),
           IconButton(
             onPressed: () => cubit.playNextVerse(),
-            icon: Icon(
-              Icons.skip_previous_rounded,
-              color: Colors.white,
-              size: 26.sp,
-            ),
+            icon: Icon(Icons.skip_previous_rounded, color: fg, size: 26.sp),
           ),
           SizedBox(width: 8.w),
           IconButton(
             onPressed: () => cubit.hide(),
             tooltip: 'إيقاف التلاوة وإغلاق المشغل',
-            icon: Icon(Icons.close_rounded, color: Colors.white, size: 20.sp),
+            icon: Icon(Icons.close_rounded, color: fg, size: 20.sp),
           ),
         ],
       ),
@@ -480,6 +447,8 @@ class _VerseTextDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : const Color(0xFF2A1D0B);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: context.screenWidth * 0.85),
       child: Column(
@@ -489,7 +458,7 @@ class _VerseTextDisplay extends StatelessWidget {
             'سورة ${getSurahNameArabic(verse.surahNumber)} • الآية ${verse.verseNumber.toArabicNums}',
             style: AppStyles.style16.copyWith(
               fontSize: 12.sp,
-              color: Colors.white.withValues(alpha: 0.85),
+              color: fg.withValues(alpha: 0.85),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -502,7 +471,7 @@ class _VerseTextDisplay extends StatelessWidget {
               fontFamily: verse.fontFamily,
               fontSize: 15.sp,
               height: 1.3,
-              color: Colors.white,
+              color: fg,
             ),
             textAlign: TextAlign.center,
             textDirection: TextDirection.rtl,

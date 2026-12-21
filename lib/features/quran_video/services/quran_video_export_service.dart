@@ -33,13 +33,10 @@ class QuranVideoExportProgress {
   final String message;
 }
 
-typedef QuranVideoProgressCallback = void Function(
-  QuranVideoExportProgress progress,
-);
-typedef QuranVideoDiagnosticSink = void Function(
-  String event,
-  Map<String, Object?> fields,
-);
+typedef QuranVideoProgressCallback =
+    void Function(QuranVideoExportProgress progress);
+typedef QuranVideoDiagnosticSink =
+    void Function(String event, Map<String, Object?> fields);
 
 class QuranVideoExportResult {
   const QuranVideoExportResult({
@@ -271,8 +268,9 @@ class QuranVideoExportService {
       final fontData = await rootBundle.load(
         'assets/fonts/AmiriQuran-Regular.ttf',
       );
-      await File(p.join(fontDirectory.path, 'AmiriQuran-Regular.ttf'))
-          .writeAsBytes(fontData.buffer.asUint8List(), flush: true);
+      await File(
+        p.join(fontDirectory.path, 'AmiriQuran-Regular.ttf'),
+      ).writeAsBytes(fontData.buffer.asUint8List(), flush: true);
       await FFmpegKitConfig.setFontDirectoryList([fontDirectory.path]);
 
       final documentsDirectory = await getApplicationDocumentsDirectory();
@@ -304,6 +302,16 @@ class QuranVideoExportService {
         final encoder = encoders[index];
         usedEncoder = encoder;
         _setDiagnosticStage('encode_attempt_${index + 1}');
+        // Software fallback at 1080p ran at 0.81x realtime on device
+        // (2026-12-21); stepping the fallback down to 720p (44% of the
+        // pixels, same aspect) roughly doubles its speed so it finishes
+        // well inside the timeout. The hardware attempt keeps the
+        // user-selected resolution.
+        final attemptOptions =
+            encoder == 'mpeg4' &&
+                options.resolution == QuranVideoResolution.fullHd1080
+            ? options.copyWith(resolution: QuranVideoResolution.hd720)
+            : options;
         final arguments = QuranVideoCommandBuilder.build(
           audioKind: track.kind,
           audioInput: track.input,
@@ -315,7 +323,8 @@ class QuranVideoExportService {
           fontDirectory: fontDirectory.path,
           outputPath: outputPath,
           videoEncoder: encoder,
-          options: options,
+          options: attemptOptions,
+          mediaDurationMs: track.durationMs,
         );
         _logDiagnostic('encoding_started', {
           'operation_id': operationId,
@@ -323,6 +332,8 @@ class QuranVideoExportService {
           'attempt': index + 1,
           'timeout_ms': _encoderTimeout(track.durationMs).inMilliseconds,
           'media_duration_ms': track.durationMs,
+          'width': attemptOptions.width,
+          'height': attemptOptions.height,
         });
         late final _EncoderAttempt attempt;
         try {
@@ -565,7 +576,8 @@ class QuranVideoExportService {
     // Progress watchdog: statistics callbacks are the encoder's heartbeat.
     // h264_mediacodec hung on device with no statistics at all while the
     // attempt waited out the full timeout before falling back
-    // (2026-12-18); 25 s without progress cancels into the fallback.
+    // (2026-12-18, again 2026-12-21 at frame 0); 12 s without
+    // progress cancels into the fallback.
     var lastProgressAt = DateTime.now();
     var lastFrame = 0;
     var lastMediaTimeMs = 0;
@@ -638,7 +650,7 @@ class QuranVideoExportService {
     }
     _activeSessionId = session.getSessionId();
     lastProgressAt = DateTime.now();
-    final watchdog = Timer.periodic(const Duration(seconds: 5), (_) {
+    final watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
       if (completion.isCompleted || hangDetected) return;
       if (!QuranVideoEncoderPolicy.isHung(
         lastProgressAt: lastProgressAt,
@@ -792,8 +804,9 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        allTimings = await ReciterAudioHelper.getSegments(reciter)
-            .timeout(const Duration(seconds: 45));
+        allTimings = await ReciterAudioHelper.getSegments(
+          reciter,
+        ).timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'verse_timing',
@@ -867,8 +880,9 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        surahAudio = await ReciterAudioHelper.getSurahs(reciter)
-            .timeout(const Duration(seconds: 45));
+        surahAudio = await ReciterAudioHelper.getSurahs(
+          reciter,
+        ).timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'surah_audio',
@@ -1087,10 +1101,18 @@ class QuranVideoExportService {
       final lastSegmentEnd = timing?.segments.isNotEmpty == true
           ? timing!.segments.last.endMs
           : 0;
-      var durationMs = existingDuration;
-      if (durationMs <= 0 || durationMs < lastSegmentEnd) {
-        durationMs = await _probeDurationMs(destination.path);
-      }
+      // Probe the actual file, always: timing metadata duration was
+      // trusted blindly, and on device (2026-12-21) the encode's media
+      // time ran to 138 s against a reported 50.2 s total — the real
+      // concatenated audio was longer than the metadata claimed, so
+      // the timeout (scaled to the false duration) killed a healthy
+      // encode and subtitle cues would have drifted. The probed file
+      // duration is the ground truth for cue offsets, the output cap
+      // and the timeout.
+      final probedDurationMs = await _probeDurationMs(destination.path);
+      var durationMs = probedDurationMs > 0
+          ? probedDurationMs
+          : existingDuration;
       if (durationMs <= 0) durationMs = lastSegmentEnd;
       if (durationMs <= 0) {
         throw const QuranVideoExportException(

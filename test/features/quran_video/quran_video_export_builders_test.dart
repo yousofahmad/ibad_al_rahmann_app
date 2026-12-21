@@ -94,6 +94,7 @@ void main() {
           outputPath: '/tmp/output.mp4',
           videoEncoder: 'h264_mediacodec',
           options: const QuranVideoExportOptions(),
+          mediaDurationMs: 50200,
         );
 
         expect(args, containsAllInOrder(['-f', 'concat', '-safe', '0']));
@@ -105,6 +106,10 @@ void main() {
         expect(args, isNot(contains('1:a:0')));
         expect(args, isNot(contains('-map 1:a')));
         expect(args.join(' '), contains("ass=filename='/tmp/captions.ass'"));
+        // Hard cap: -shortest never stopped the looped background behind
+        // filter_complex on device (media 138s for a 50.2s recitation).
+        expect(args, containsAllInOrder(['-t', '50.200', '/tmp/output.mp4']));
+        expect(args, isNot(contains('-shortest')));
         expect(args.last, '/tmp/output.mp4');
       },
     );
@@ -125,6 +130,7 @@ void main() {
           aspectRatio: QuranVideoAspectRatio.landscape,
           resolution: QuranVideoResolution.hd720,
         ),
+        mediaDurationMs: 4444,
       );
       final filterGraph = args[args.indexOf('-filter_complex') + 1];
 
@@ -141,7 +147,7 @@ void main() {
     });
 
     test(
-      'software fallback keeps the selected resolution and video bitrate',
+      'software fallback is fast: threaded, no trellis, hard duration cap',
       () {
         final args = QuranVideoCommandBuilder.build(
           audioKind: QuranVideoAudioKind.concatenatedVerses,
@@ -155,8 +161,9 @@ void main() {
           outputPath: '/tmp/output.mp4',
           videoEncoder: 'mpeg4',
           options: const QuranVideoExportOptions(
-            resolution: QuranVideoResolution.fullHd1080,
+            resolution: QuranVideoResolution.hd720,
           ),
+          mediaDurationMs: 50200,
         );
 
         // The shipped ffmpeg-kit _video variant has no libx264 (GPL-only);
@@ -168,7 +175,12 @@ void main() {
         final filterGraph = args[args.indexOf('-filter_complex') + 1];
         expect(filterGraph, contains('flags=bilinear'));
         expect(filterGraph, isNot(contains('lanczos')));
-        expect(args, contains('4400k'));
+        // Export service steps the fallback to 720p; builder honours it.
+        expect(args, contains('2400k'));
+        expect(args, containsAllInOrder(['-threads', '0']));
+        expect(args, containsAllInOrder(['-trellis', '0']));
+        final filterGraph2 = filterGraph;
+        expect(filterGraph2, contains('scale=720:1280'));
         expect(args, containsAllInOrder(['-map', '[v]', '-map', '[a]']));
         expect(args, contains('aac'));
         expect(args, isNot(contains('1:a:0')));

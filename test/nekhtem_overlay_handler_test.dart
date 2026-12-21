@@ -35,6 +35,8 @@ class _FakeOverlayPlayer extends Fake implements AudioPlayer {
   Stream<PlayerState> get playerStateStream => states.stream;
   @override
   Stream<Duration> get positionStream => positions.stream;
+  @override
+  Stream<PlaybackEvent> get playbackEventStream => const Stream.empty();
 
   void _send(ProcessingState value, {bool? playing}) {
     processing = value;
@@ -137,19 +139,16 @@ void main() {
 
     test('reads numeric-string surah/ayah', () {
       expect(
-        NekhtemOverlayHandler.parseMethodArgs({
-          'surah': '2',
-          'ayah': '255',
-        }),
+        NekhtemOverlayHandler.parseMethodArgs({'surah': '2', 'ayah': '255'}),
         (2, 255),
       );
     });
 
     test('falls back to the position string', () {
-      expect(
-        NekhtemOverlayHandler.parseMethodArgs({'position': '114_6'}),
-        (114, 6),
-      );
+      expect(NekhtemOverlayHandler.parseMethodArgs({'position': '114_6'}), (
+        114,
+        6,
+      ));
     });
 
     test('returns null for invalid args', () {
@@ -216,32 +215,34 @@ void main() {
       );
     });
 
-    test('play selects the ayah on the verse player without navigating',
-        () async {
-      final player = _FakeOverlayPlayer();
-      final cubit = VersePlayerCubit(
-        audioPlayer: player,
-        timingLoader: (_) async => const {},
-        surahLoader: (_) async =>
-            (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
-        offlineSurahPath: (_, _) async => null,
-        loadTimeout: const Duration(seconds: 5),
-      );
-      addTearDown(cubit.close);
-      final handled = await NekhtemOverlayHandler.handleMethodCall(
-        const MethodCall('nekhtem_overlay_play', {
-          'surah': 2,
-          'ayah': 255,
-          'position': '2_255',
-        }),
-        player: cubit,
-      );
-      expect(handled, isTrue);
-      expect(cubit.currnetVerse?.surahNumber, 2);
-      expect(cubit.currnetVerse?.verseNumber, 255);
-      // initVerse engaged the player (stop + source load attempted).
-      expect(player.stopCalls, greaterThanOrEqualTo(1));
-    });
+    test(
+      'play selects the ayah on the verse player without navigating',
+      () async {
+        final player = _FakeOverlayPlayer();
+        final cubit = VersePlayerCubit(
+          audioPlayer: player,
+          timingLoader: (_) async => const {},
+          surahLoader: (_) async =>
+              (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
+          offlineSurahPath: (_, _) async => null,
+          loadTimeout: const Duration(seconds: 5),
+        );
+        addTearDown(cubit.close);
+        final handled = await NekhtemOverlayHandler.handleMethodCall(
+          const MethodCall('nekhtem_overlay_play', {
+            'surah': 2,
+            'ayah': 255,
+            'position': '2_255',
+          }),
+          player: cubit,
+        );
+        expect(handled, isTrue);
+        expect(cubit.currnetVerse?.surahNumber, 2);
+        expect(cubit.currnetVerse?.verseNumber, 255);
+        // initVerse engaged the player (stop + source load attempted).
+        expect(player.stopCalls, greaterThanOrEqualTo(1));
+      },
+    );
 
     test('stop stops playback and forwards idle state', () async {
       final forwarded = <Object?>[];
@@ -312,8 +313,9 @@ void main() {
   });
 
   group('handleNavigationPayload', () {
-    Future<({NavigatorState nav, GlobalKey<NavigatorState> key})>
-    pumpApp(WidgetTester tester) async {
+    Future<({NavigatorState nav, GlobalKey<NavigatorState> key})> pumpApp(
+      WidgetTester tester,
+    ) async {
       final key = GlobalKey<NavigatorState>();
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
@@ -332,8 +334,9 @@ void main() {
       return (nav: key.currentState!, key: key);
     }
 
-    testWidgets('nekhtem: persists the position without opening a screen',
-        (tester) async {
+    testWidgets('nekhtem: persists the position without opening a screen', (
+      tester,
+    ) async {
       final (:nav, :key) = await pumpApp(tester);
       expect(
         await NekhtemOverlayHandler.handleNavigationPayload(
@@ -356,38 +359,39 @@ void main() {
     });
 
     testWidgets(
-        'nekhtem_play: plays the ayah without navigating (screen deleted)',
-        (tester) async {
-      final (:nav, :key) = await pumpApp(tester);
-      final player = _FakeOverlayPlayer();
-      final cubit = VersePlayerCubit(
-        audioPlayer: player,
-        timingLoader: (_) async => const {},
-        surahLoader: (_) async =>
-            (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
-        offlineSurahPath: (_, _) async => null,
-        loadTimeout: const Duration(seconds: 5),
-      );
-      addTearDown(cubit.close);
-      expect(
-        await NekhtemOverlayHandler.handleNavigationPayload(
-          'nekhtem_play:2_255',
-          nav,
-          player: cubit,
-        ),
-        isTrue,
-      );
-      await tester.pump();
-      // No navigation: home is still showing, the ayah plays in place.
-      expect(find.text('home'), findsOneWidget);
-      expect(cubit.currnetVerse?.surahNumber, 2);
-      expect(cubit.currnetVerse?.verseNumber, 255);
-      expect(
-        CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
-        '2_255',
-      );
-      expect(tester.takeException(), isNull);
-    });
+      'nekhtem_play: plays the ayah without navigating (screen deleted)',
+      (tester) async {
+        final (:nav, :key) = await pumpApp(tester);
+        final player = _FakeOverlayPlayer();
+        final cubit = VersePlayerCubit(
+          audioPlayer: player,
+          timingLoader: (_) async => const {},
+          surahLoader: (_) async =>
+              (<int, SurahAudioItem>{}, <String, VerseTiming>{}),
+          offlineSurahPath: (_, _) async => null,
+          loadTimeout: const Duration(seconds: 5),
+        );
+        addTearDown(cubit.close);
+        expect(
+          await NekhtemOverlayHandler.handleNavigationPayload(
+            'nekhtem_play:2_255',
+            nav,
+            player: cubit,
+          ),
+          isTrue,
+        );
+        await tester.pump();
+        // No navigation: home is still showing, the ayah plays in place.
+        expect(find.text('home'), findsOneWidget);
+        expect(cubit.currnetVerse?.surahNumber, 2);
+        expect(cubit.currnetVerse?.verseNumber, 255);
+        expect(
+          CacheHelper.prefs.getString(NekhtemStatsService.positionKey),
+          '2_255',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('unrelated payloads are not handled', (tester) async {
       final (:nav, :key) = await pumpApp(tester);

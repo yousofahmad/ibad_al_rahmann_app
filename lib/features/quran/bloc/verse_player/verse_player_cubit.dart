@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/feature_resource_repository.dart';
@@ -43,6 +44,10 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     );
     init();
     verseListener();
+    _playbackEventSubscription = player.playbackEventStream.listen(
+      (_) {},
+      onError: _onPlaybackError,
+    );
   }
 
   final AudioPlayer player;
@@ -106,6 +111,16 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   bool _isChangingVerse = false;
   bool _isSingleWordPlayback = false;
   List<WordSegment> _wordSegments = const [];
+  StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
+
+  /// Downloaded file behind the current source, if any. A truncated
+  /// download passes the MP3 header check yet fails mid-playback in
+  /// ExoPlayer; that error arrives on playbackEventStream, which had
+  /// no listener — an unhandled async error that closed the app
+  /// (downloaded-audio crash, 2026-12-21). Now it is caught, the bad
+  /// file is deleted, and the ayah retries once from the stream.
+  String? _activeOfflinePath;
+  bool _offlineFallbackUsed = false;
 
   bool get isPlaying => player.playing;
   bool get hasAudioSession => _hasAudioSession;
@@ -406,7 +421,10 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _emitPlayback(loading: false, updateWord: true, clearError: true);
   }
 
-  Future<void> initVerse({bool autoPlay = false}) async {
+  Future<void> initVerse({
+    bool autoPlay = false,
+    bool forceStream = false,
+  }) async {
     final verse = currnetVerse;
     if (verse == null || isClosed) return;
     final generation = ++_loadGeneration;
@@ -416,6 +434,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _hasAudioSession = true;
     if (newSession) _initialAutoHidePending = true;
     _sourceReady = false;
+    if (!forceStream) _offlineFallbackUsed = false;
     _wordSegments = const [];
     await positionSubscription?.cancel();
     positionSubscription = null;
@@ -519,7 +538,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       // against, so play the clip from the offline file when it exists
       // instead of re-streaming it.
       String? offlinePath;
-      if (usePairedClip && model != null) {
+      if (usePairedClip && model != null && !forceStream) {
         offlinePath = await _offlineSurahPath(model, verse.surahNumber);
         if (!_isCurrent(generation)) return;
       }
@@ -560,6 +579,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
               ),
             )
           : uriSource;
+      _activeOfflinePath = offlinePath;
       await player.setAudioSource(source, preload: true).timeout(loadTimeout);
       if (!_isCurrent(generation)) return;
       await player.setSpeed(playbackSpeed);
@@ -579,6 +599,23 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     } catch (e) {
       sourceFailureReason = e.runtimeType.toString();
       if (!_isCurrent(generation)) return;
+      if (_activeOfflinePath != null && !_offlineFallbackUsed) {
+        // Downloaded file failed to load at all: delete it and retry
+        // the same ayah from the stream instead of erroring out.
+        _offlineFallbackUsed = true;
+        final badPath = _activeOfflinePath!;
+        _activeOfflinePath = null;
+        try {
+          await File(badPath).delete();
+        } catch (_) {}
+        AppLogger.logEvent('VersePlayer', 'downloaded_audio_deleted', {
+          'action': 'load_failed_retry_from_stream',
+          'error_type': e.runtimeType.toString(),
+          'surah': verse.surahNumber,
+        });
+        await initVerse(autoPlay: autoPlay, forceStream: true);
+        return;
+      }
       AppLogger.logEvent('VersePlayer', 'source_load_failed', {
         'trigger': 'ayah_init',
         'reason': e.runtimeType.toString(),
@@ -663,9 +700,16 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _clipStartMs = clipStartMs;
     _updatePosition(player.position);
     positionSubscription?.cancel();
-    positionSubscription = player.positionStream.listen((position) {
-      if (_isCurrent(generation)) _updatePosition(position);
-    });
+    positionSubscription = player.positionStream.listen(
+      (position) {
+        if (_isCurrent(generation)) _updatePosition(position);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.logEvent('VersePlayer', 'position_stream_error', {
+          'error_type': error.runtimeType.toString(),
+        });
+      },
+    );
   }
 
   void _updatePosition(Duration position) {
@@ -698,6 +742,45 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           );
         }
       }),
+    );
+  }
+
+  void _onPlaybackError(Object error, StackTrace stackTrace) {
+    if (isClosed) return;
+    AppLogger.logEvent('VersePlayer', 'playback_error', {
+      'error_type': error.runtimeType.toString(),
+      'source_kind': _activeOfflinePath != null ? 'downloaded_file' : 'stream',
+      'surah': currnetVerse?.surahNumber,
+      'verse': currnetVerse?.verseNumber,
+    });
+    unawaited(_recoverFromPlaybackError());
+  }
+
+  Future<void> _recoverFromPlaybackError() async {
+    final offlinePath = _activeOfflinePath;
+    _sourceReady = false;
+    try {
+      await player.stop();
+    } catch (_) {}
+    if (isClosed) return;
+    if (offlinePath != null && !_offlineFallbackUsed) {
+      _offlineFallbackUsed = true;
+      _activeOfflinePath = null;
+      try {
+        await File(offlinePath).delete();
+      } catch (_) {}
+      AppLogger.logEvent('VersePlayer', 'downloaded_audio_deleted', {
+        'action': 'retry_from_stream',
+        'surah': currnetVerse?.surahNumber,
+      });
+      if (currnetVerse != null) {
+        await initVerse(autoPlay: true, forceStream: true);
+        return;
+      }
+    }
+    _emitPlayback(
+      loading: false,
+      error: 'تعذر تشغيل التلاوة. اضغط تشغيل للمحاولة مرة أخرى.',
     );
   }
 
@@ -736,7 +819,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       } else {
         _emitPlayback();
       }
-    });
+    }, onError: _onPlaybackError);
   }
 
   Future<void> playNextVerse() async {
@@ -834,6 +917,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _hasAudioSession = true;
     if (newSession) _initialAutoHidePending = true;
     _sourceReady = false;
+    _offlineFallbackUsed = false;
     _wordSegments = const [];
     await positionSubscription?.cancel();
     positionSubscription = null;
@@ -1040,6 +1124,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _initialAutoHidePending = false;
     _sourceReady = false;
     _isSingleWordPlayback = false;
+    _activeOfflinePath = null;
     _wordSegments = const [];
     positionSubscription?.cancel();
     positionSubscription = null;
@@ -1104,6 +1189,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _hideTimer?.cancel();
     await playerStateSubscription?.cancel();
     await positionSubscription?.cancel();
+    await _playbackEventSubscription?.cancel();
     await player.stop();
     await player.dispose();
     return super.close();

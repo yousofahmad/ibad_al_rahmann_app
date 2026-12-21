@@ -61,8 +61,11 @@ import java.util.Calendar
  * Card (Yousef screenshot spec, 2026-12-17 — replaces the 2026-12-11
  * card entirely): pure-black (dark) / cream (light) ornate bright-gold
  * frame with a geometric lattice band along the top edge, logo
- * centred clean on the top edge (no circles/flourishes/pendant,
- * Yousef 2026-12-20), compact spacing,
+ * centred inside a circular gold frame ring around the logo
+ * itself, the ring tangent to (connected with) the semicircular
+ * notch curving under it, empty behind the logo (no other
+ * circles/flourishes/pendant/flying shapes, Yousef 2026-12-20/21),
+ * compact spacing,
  * warm inner lighting like the app GoldCard (inner gradient + top
  * glow, bright not gloomy). Top icon row, physical positions: green
  * ✓ far left, clock («لاحقًا») next, «؟» and play on the right — plain
@@ -700,7 +703,7 @@ object NekhtemOverlay {
 
                 // ── 2. Card (Yousef screenshot spec, 2026-12-17) ─────────────
                 // Ornate bright-gold frame + lattice band on the top edge,
-                // logo centred clean on the frame top edge, inner
+                // logo inside its circular gold ring on the top edge, inner
                 // warm lighting like the app GoldCard. Dark = the
                 // screenshot exactly; light = coherent cream variant.
                 val darkCard = palette.label != "light"
@@ -722,7 +725,7 @@ object NekhtemOverlay {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER_HORIZONTAL
                     layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    setPadding(dpToPx(dm, 20), dpToPx(dm, 38), dpToPx(dm, 20), dpToPx(dm, 12))
+                    setPadding(dpToPx(dm, 16), dpToPx(dm, 34), dpToPx(dm, 16), dpToPx(dm, 8))
                 }
                 readCommitStarted = false
 
@@ -765,7 +768,7 @@ object NekhtemOverlay {
                 // AmiriQuran glyphs sit smaller than the system font at
                 // the same sp, hence the slightly larger sizes.
                 val ayahFont = ayahTypeface(context)
-                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 20)
+                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 16)
                 // Sane base size, then auto-fit: shrink until the
                 // ayah fits its share of the screen (floor 18sp) so
                 // long ayahs never blow up the card. 32sp on device
@@ -777,7 +780,7 @@ object NekhtemOverlay {
                     else -> 19f
                 }
                 while (ayahTextSizeSp > 18f &&
-                    measureTextHeightPx(ayahText, ayahTextSizeSp, 1.45f, contentWidthPx, dm, ayahFont) >
+                    measureTextHeightPx(ayahText, ayahTextSizeSp, 1.25f, contentWidthPx, dm, ayahFont) >
                     dm.heightPixels * 0.34f
                 ) {
                     ayahTextSizeSp -= 1f
@@ -794,12 +797,15 @@ object NekhtemOverlay {
                     // Bundled Quran font: the system default font left
                     // the Uthmani tashkeel detached/floating above the
                     // letters on device. AmiriQuran shapes the marks
-                    // onto their letters; 1.6 spacing + font padding
-                    // keeps tall marks clear of the line above.
+                    // onto their letters; 1.25 spacing + font padding
+                    // keeps tall marks clear of the line above. The
+                    // height measurement below uses the SAME 1.25 —
+                    // measuring at 1.45 left a band of empty space
+                    // under the ayah (Yousef 2026-12-21).
                     typeface = ayahFont
                     includeFontPadding = true
                     setLineSpacing(0f, 1.25f)
-                    setPadding(0, dpToPx(dm, 6), 0, dpToPx(dm, 2))
+                    setPadding(0, dpToPx(dm, 2), 0, 0)
                 }
                 scrollContent.addView(ayahView)
 
@@ -812,8 +818,8 @@ object NekhtemOverlay {
                 tafsirSection.addView(
                     OrnamentDividerView(context, darkCard),
                     LinearLayout.LayoutParams(dpToPx(dm, 220), dpToPx(dm, 18)).apply {
-                        topMargin = dpToPx(dm, 10)
-                        bottomMargin = dpToPx(dm, 6)
+                        topMargin = dpToPx(dm, 6)
+                        bottomMargin = dpToPx(dm, 4)
                     },
                 )
                 tafsirSection.addView(TextView(context).apply {
@@ -829,7 +835,7 @@ object NekhtemOverlay {
                     gravity = Gravity.CENTER
                     setTextColor(ayahColor)
                     setLineSpacing(0f, 1.4f)
-                    setPadding(0, dpToPx(dm, 6), 0, 0)
+                    setPadding(0, dpToPx(dm, 4), 0, 0)
                 })
                 // Tafsir lives in its OWN panel added between the
                 // ayah scroll and the bottom buttons row, so it
@@ -858,11 +864,11 @@ object NekhtemOverlay {
                     )
                 }
                 val ayahHeightPx = measureTextHeightPx(
-                    ayahText, ayahTextSizeSp, 1.45f, contentWidthPx, dm, ayahFont,
-                ) + dpToPx(dm, 8)
+                    ayahText, ayahTextSizeSp, 1.25f, contentWidthPx, dm, ayahFont,
+                ) + dpToPx(dm, 2)
                 val tafsirHeightPx = if (tafsirText.isNotEmpty()) {
-                    dpToPx(dm, 64) + measureTextHeightPx(
-                        tafsirText, 15f, 1.65f, contentWidthPx, dm,
+                    dpToPx(dm, 54) + measureTextHeightPx(
+                        tafsirText, 15f, 1.4f, contentWidthPx, dm,
                     )
                 } else 0
                 fun applyScrollHeight(tafsirVisible: Boolean) {
@@ -939,7 +945,7 @@ object NekhtemOverlay {
                     LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         dpToPx(dm, 48),
-                    ).apply { topMargin = dpToPx(dm, 2) },
+                    ),
                 )
                 card.addView(
                     mainContent,
@@ -949,17 +955,22 @@ object NekhtemOverlay {
                     ),
                 )
 
-                // Logo centred clean on the frame top edge — NO
-                // circles, flourishes or pendant (Yousef 2026-12-20:
-                // drawing 'current' side without the two circles and
-                // the ornament under the logo). The
-                // artwork is the calligraphy ONLY (logo_calligraphy,
-                // cropped tight from the hollow logo, transparent —
-                // no black fill): the full logo drawable carries its
-                // own ring, which doubled the drawn ring and left the
-                // calligraphy tiny/squashed inside a huge empty ring.
-                // 62x26dp matches the artwork aspect (679x279) and
-                // 88x36dp centred on the frame top edge (26dp).
+                // Logo centred inside the circular gold frame ring
+                // drawn around the logo itself (OrnateCardLayout),
+                // the ring tangent to the frame's semicircular
+                // notch curving under it, empty behind it — NO
+                // other circles, flourishes, pendant or flying
+                // shapes (Yousef 2026-12-20/21). The artwork is the
+                // calligraphy ONLY (logo_calligraphy, cropped tight
+                // from the hollow logo, transparent — no black
+                // fill): the full logo drawable carries its own
+                // ring, which would double the drawn ring.
+                // Ring: radius 38dp, centre 40dp from the view top
+                // (frameTop 26dp + notchR 52dp - ringR 38dp), so
+                // its bottom point touches the notch arc. Logo
+                // 68x28dp (artwork aspect 679x279) centred on the
+                // ring centre: topMargin 26dp, corners inside the
+                // ring (sqrt(34^2+14^2)=36.8dp < 38dp).
                 val logoView = ImageView(context).apply {
                     setImageResource(R.drawable.logo_calligraphy)
                     scaleType = ImageView.ScaleType.FIT_CENTER
@@ -967,8 +978,8 @@ object NekhtemOverlay {
                 }
                 card.addView(
                     logoView,
-                    FrameLayout.LayoutParams(dpToPx(dm, 88), dpToPx(dm, 36), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                        topMargin = dpToPx(dm, 8)
+                    FrameLayout.LayoutParams(dpToPx(dm, 68), dpToPx(dm, 28), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                        topMargin = dpToPx(dm, 26)
                     },
                 )
 
@@ -1411,10 +1422,16 @@ object NekhtemOverlay {
 
     /**
      * Ornate frame background (screenshot spec): bright-gold rounded
-     * frame, geometric lattice band along the top edge with a clean
-     * empty gap behind the centred logo (no circles, flourishes or
-     * pendant — Yousef 2026-12-20), warm inner lighting. Frame rect
-     * starts 26dp below the view top; logo centre sits on that edge.
+     * frame, geometric lattice band along the top edge, warm inner
+     * lighting. The top edge curves down in a SEMICIRCLE under the
+     * centred logo, and a circular gold frame ring around the logo
+     * itself sits inside that semicircle, tangent to it at the
+     * bottom point so ring and ornament are connected. The pocket
+     * behind the logo stays EMPTY — no lattice, diamonds, other
+     * circles, flourishes, pendant or flying shapes (Yousef
+     * 2026-12-20/21). Frame rect starts 26dp below the view top.
+     * Fill, glow clip and frame stroke all use the SAME notched
+     * path, so no straight fill edge crosses behind the logo.
      */
     private class OrnateCardLayout(context: Context, private val dark: Boolean) :
         FrameLayout(context) {
@@ -1438,7 +1455,46 @@ object NekhtemOverlay {
             val gold = if (dark) 0xFFE9CE85.toInt() else 0xFFC9A84C.toInt()
             val goldDeep = if (dark) 0xFFD9B96A.toInt() else 0xFFB38728.toInt()
 
-            // Inner fill: warm gradient (bright inner lighting).
+            // Semicircular notch under the centred logo, radius
+            // 52dp, containing the circular logo ring (below).
+            val notchR = 52f * d
+            // Circular gold frame ring around the logo itself:
+            // radius 38dp, centre dropped by (notchR - ringR) below
+            // frameTop so the ring is internally tangent to the
+            // semicircular notch — ring bottom point =
+            // frameTop + notchR, exactly on the notch arc, so the
+            // ring is connected to the ornament, not floating.
+            // Ring top sits 2dp below the view top (26+14-38).
+            // Logo 68x28dp is centred on the ring centre.
+            val logoRingR = 38f * d
+            val logoRingCenterY = frameTop + (notchR - logoRingR)
+            val cx = w / 2f
+            val framePath = Path().apply {
+                moveTo(cx + notchR, frameTop)
+                lineTo(rect.right - radius, frameTop)
+                arcTo(RectF(rect.right - 2 * radius, frameTop, rect.right, frameTop + 2 * radius), -90f, 90f)
+                lineTo(rect.right, rect.bottom - radius)
+                arcTo(RectF(rect.right - 2 * radius, rect.bottom - 2 * radius, rect.right, rect.bottom), 0f, 90f)
+                lineTo(rect.left + radius, rect.bottom)
+                arcTo(RectF(rect.left, rect.bottom - 2 * radius, rect.left + 2 * radius, rect.bottom), 90f, 90f)
+                lineTo(rect.left, frameTop + radius)
+                arcTo(RectF(rect.left, frameTop, rect.left + 2 * radius, frameTop + 2 * radius), 180f, 90f)
+                lineTo(cx - notchR, frameTop)
+                // Semicircle dipping below frameTop, containing the
+                // logo: from (cx-notchR, frameTop) through
+                // (cx, frameTop+notchR) back to the start point.
+                // Android angles run clockwise (y down), so sweeping
+                // 180 -> 90 -> 0 passes through the bottom point.
+                arcTo(
+                    RectF(cx - notchR, frameTop - notchR, cx + notchR, frameTop + notchR),
+                    180f, -180f,
+                )
+                close()
+            }
+
+            // Inner fill: warm gradient (bright inner lighting),
+            // following the notch so the pocket behind the logo is
+            // empty, not filled with a straight top edge.
             val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = LinearGradient(
                     0f, frameTop, 0f, h,
@@ -1447,15 +1503,14 @@ object NekhtemOverlay {
                     null, Shader.TileMode.CLAMP,
                 )
             }
-            canvas.drawRoundRect(rect, radius, radius, fill)
+            canvas.drawPath(framePath, fill)
 
-            // Top-centre inner glow, clipped to the frame.
+            // Top-centre inner glow, clipped to the notched frame.
             canvas.save()
-            val clip = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
-            canvas.clipPath(clip)
+            canvas.clipPath(framePath)
             val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = RadialGradient(
-                    w / 2f, frameTop - 30f * d, w * 0.75f,
+                    cx, frameTop - 30f * d, w * 0.75f,
                     intArrayOf(
                         (gold and 0x00FFFFFF) or 0x57000000,
                         (goldDeep and 0x00FFFFFF) or 0x1F000000,
@@ -1466,33 +1521,26 @@ object NekhtemOverlay {
             }
             canvas.drawRect(rect, glow)
 
-            // Lattice band along the top edge (geometric diamond cross).
+            // Lattice band along the top edge (geometric diamond
+            // cross), stopping either side of the notch — empty
+            // behind the centred logo, no flying shapes.
             val bandH = 15f * d
             val lattice = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 1.1f * d
                 color = (goldDeep and 0x00FFFFFF) or 0xB3000000.toInt()
             }
-            // Empty behind the centred logo (Yousef 2026-12-20):
-            // lattice stops either side of the logo, no ornament
-            // behind or under it.
-            val logoGapHalf = 52f * d
-            canvas.drawLine(rect.left, frameTop + bandH, rect.right, frameTop + bandH, lattice)
-            // Complete ornament under the logo: three small diamonds
-            // centred below it so the band reads finished, not cut.
-            for (dx in listOf(-22f, 0f, 22f)) {
-                val cx = w / 2f + dx * d
-                val cy = frameTop + bandH / 2f
-                val r = 4.5f * d
-                val diamond = Path().apply {
-                    moveTo(cx, cy - r); lineTo(cx + r, cy); lineTo(cx, cy + r); lineTo(cx - r, cy); close()
-                }
-                canvas.drawPath(diamond, lattice)
-            }
+            // Band bottom line ends where it meets the notch arc
+            // (circle intersection bandH below frameTop) instead of
+            // crossing straight behind the logo.
+            val bandLineHalf =
+                Math.sqrt((notchR * notchR - bandH * bandH).toDouble()).toFloat()
+            canvas.drawLine(rect.left, frameTop + bandH, cx - bandLineHalf, frameTop + bandH, lattice)
+            canvas.drawLine(cx + bandLineHalf, frameTop + bandH, rect.right, frameTop + bandH, lattice)
             val step = 15f * d
             var x = rect.left - bandH
             while (x < rect.right + bandH) {
-                if (x + bandH < w / 2f - logoGapHalf || x > w / 2f + logoGapHalf) {
+                if (x + bandH < cx - notchR || x > cx + notchR) {
                     canvas.drawLine(x, frameTop + bandH, x + bandH, frameTop, lattice)
                     canvas.drawLine(x, frameTop, x + bandH, frameTop + bandH, lattice)
                 }
@@ -1500,7 +1548,10 @@ object NekhtemOverlay {
             }
             canvas.restore()
 
-            // Frame stroke with soft outer glow.
+            // Frame stroke with soft outer glow, following the
+            // semicircular notch under the logo.
+            // One circular ring around the logo only; no other
+            // circles, no flourishes, no pendant (2026-12-20/21).
             val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 1.8f * d
@@ -1511,24 +1562,25 @@ object NekhtemOverlay {
                 )
                 setShadowLayer(12f * d, 0f, 0f, (goldDeep and 0x00FFFFFF) or 0x66000000)
             }
-            // Frame stroke with a clean gap at top-centre behind
-            // the logo — no circles, no flourishes, no pendant
-            // (Yousef 2026-12-20: logo centred clean).
-            val gapHalf = 52f * d
-            val framePath = Path().apply {
-                moveTo(w / 2f + gapHalf, frameTop)
-                lineTo(rect.right - radius, frameTop)
-                arcTo(RectF(rect.right - 2 * radius, frameTop, rect.right, frameTop + 2 * radius), -90f, 90f)
-                lineTo(rect.right, rect.bottom - radius)
-                arcTo(RectF(rect.right - 2 * radius, rect.bottom - 2 * radius, rect.right, rect.bottom), 0f, 90f)
-                lineTo(rect.left + radius, rect.bottom)
-                arcTo(RectF(rect.left, rect.bottom - 2 * radius, rect.left + 2 * radius, rect.bottom), 90f, 90f)
-                lineTo(rect.left, frameTop + radius)
-                arcTo(RectF(rect.left, frameTop, rect.left + 2 * radius, frameTop + 2 * radius), 180f, 90f)
-                lineTo(w / 2f - gapHalf, frameTop)
-            }
             canvas.drawPath(framePath, frame)
 
+            // Circular gold frame ring around the logo itself,
+            // tangent to the semicircular notch at its bottom
+            // point (connected to the ornament). Stroke only —
+            // the interior behind the logo stays empty, no fill,
+            // no lattice, no flying shapes.
+            val logoRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.8f * d
+                shader = LinearGradient(
+                    cx - logoRingR, logoRingCenterY - logoRingR,
+                    cx + logoRingR, logoRingCenterY + logoRingR,
+                    intArrayOf(goldLight, gold, goldDeep),
+                    null, Shader.TileMode.CLAMP,
+                )
+                setShadowLayer(6f * d, 0f, 0f, (goldDeep and 0x00FFFFFF) or 0x66000000)
+            }
+            canvas.drawCircle(cx, logoRingCenterY, logoRingR, logoRing)
         }
     }
 

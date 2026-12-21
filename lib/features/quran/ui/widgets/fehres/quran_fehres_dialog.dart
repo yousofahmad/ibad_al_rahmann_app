@@ -328,7 +328,7 @@ class _SurahTab extends StatelessWidget {
               fillColor: QuranColors.paperCard(paperColor),
               hintText: 'ابحث باسم السورة',
               hintStyle: context.bodySmall.copyWith(
-                color: onSurface.withValues(alpha: 0.5),
+                color: onSurface.withValues(alpha: 0.72),
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -341,8 +341,11 @@ class _SurahTab extends StatelessWidget {
         Expanded(
           child: ValueListenableBuilder<List<SearchingSurahModel>>(
             valueListenable: notifier,
-            builder: (context, surahs, _) =>
-                FehresItemsListView(surahs: surahs, onSurface: onSurface),
+            builder: (context, surahs, _) => FehresItemsListView(
+              surahs: surahs,
+              onSurface: onSurface,
+              paperColor: paperColor,
+            ),
           ),
         ),
       ],
@@ -387,9 +390,17 @@ class _MetadataListTab extends StatelessWidget {
         final bool isActive = (index + 1) == activeJuz;
         final Color bgColor = isActive ? primary : Colors.transparent;
         final Color txtColor = isActive ? activeTextColor : onSurface;
+        // Full opacity on the active accent and a measured tone on
+        // the paper card — alpha secondary text fell under 4.5:1.
         final Color subTxtColor = isActive
-            ? activeTextColor.withValues(alpha: 0.7)
-            : onSurface.withValues(alpha: 0.6);
+            ? activeTextColor
+            : QuranColors.adjustedForText(
+                Color.alphaBlend(
+                  onSurface.withValues(alpha: 0.78),
+                  QuranColors.paperCard(paperColor),
+                ),
+                QuranColors.paperCard(paperColor),
+              );
 
         return MushafCard(
           paperColor: paperColor,
@@ -412,7 +423,12 @@ class _MetadataListTab extends StatelessWidget {
                       ? activeTextColor
                       : QuranColors.adjustedForText(
                           primary,
-                          QuranColors.paperSurface(paperColor),
+                          // The avatar's real fill: primary tint
+                          // composited over the paper card.
+                          Color.alphaBlend(
+                            primary.withValues(alpha: 0.14),
+                            QuranColors.paperCard(paperColor),
+                          ),
                         ),
                   fontSize: 13,
                 ),
@@ -607,7 +623,10 @@ class _JuzHeader extends StatelessWidget {
           fontWeight: FontWeight.bold,
           color: QuranColors.juzHeaderText(
             primary,
-            background: QuranColors.paperSurface(paperColor),
+            background: Color.alphaBlend(
+              QuranColors.juzHeaderTint(primary, isLightBg: isLightBg),
+              QuranColors.paperSurface(paperColor),
+            ),
           ),
           fontSize: 14,
         ),
@@ -640,8 +659,14 @@ class _RubCard extends StatelessWidget {
     final cardBg = isActive ? primary : QuranColors.paperCard(paperColor);
     final txtColor = isActive ? activeTextColor : onSurface;
     final subTxtColor = isActive
-        ? activeTextColor.withValues(alpha: 0.8)
-        : onSurface.withAlpha(150);
+        ? activeTextColor
+        : QuranColors.adjustedForText(
+            Color.alphaBlend(
+              onSurface.withValues(alpha: 0.78),
+              QuranColors.paperCard(paperColor),
+            ),
+            QuranColors.paperCard(paperColor),
+          );
 
     // Quarter number within the Hizb (0, 1, 2, 3)
     final quarterInHizb = entry.rubIndex % 4;
@@ -678,7 +703,12 @@ class _RubCard extends StatelessWidget {
             width: 45, // Allocate fixed width to keep text aligned
             child: _RubMarker(
               entry: entry,
-              primary: isActive ? activeTextColor : primary,
+              primary: isActive
+                  ? activeTextColor
+                  : QuranColors.adjustedForText(
+                      primary,
+                      QuranColors.paperCard(paperColor),
+                    ),
               gold: isActive
                   ? QuranColors.mushafGoldOnDark
                   : QuranColors.mushafGold(paperColor),
@@ -1069,8 +1099,14 @@ class _HizbCard extends StatelessWidget {
     final cardBg = isActive ? primary : QuranColors.paperCard(paperColor);
     final txtColor = isActive ? activeTextColor : onSurface;
     final subTxtColor = isActive
-        ? activeTextColor.withValues(alpha: 0.8)
-        : onSurface.withAlpha(150);
+        ? activeTextColor
+        : QuranColors.adjustedForText(
+            Color.alphaBlend(
+              onSurface.withValues(alpha: 0.78),
+              QuranColors.paperCard(paperColor),
+            ),
+            QuranColors.paperCard(paperColor),
+          );
     final hizbInJuz = (entry.hizbIndex % 2) + 1;
     final hizbLabel = hizbInJuz == 1 ? 'الحزب الأول' : 'الحزب الثاني';
 
@@ -1087,7 +1123,12 @@ class _HizbCard extends StatelessWidget {
         children: [
           _HizbMarker(
             hizbNum: entry.hizbIndex + 1,
-            primary: isActive ? activeTextColor : primary,
+            primary: isActive
+                ? activeTextColor
+                : QuranColors.adjustedForText(
+                    primary,
+                    QuranColors.paperCard(paperColor),
+                  ),
             gold: isActive
                 ? QuranColors.mushafGoldOnDark
                 : QuranColors.mushafGold(paperColor),

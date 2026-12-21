@@ -22,6 +22,7 @@ class QuranVideoCommandBuilder {
     required String outputPath,
     required String videoEncoder,
     required QuranVideoExportOptions options,
+    required int mediaDurationMs,
   }) {
     final width = options.width;
     final height = options.height;
@@ -85,6 +86,17 @@ class QuranVideoCommandBuilder {
       '[a]',
       '-c:v',
       videoEncoder,
+      // Software fallback speed: slice threading + no trellis/motion
+      // search extras. At 1080x1920 mpeg4 ran at 0.81x realtime on
+      // device; these keep the fallback inside the timeout budget.
+      if (videoEncoder == 'mpeg4') ...[
+        '-threads',
+        '0',
+        '-trellis',
+        '0',
+        '-mbd',
+        'simple',
+      ],
       '-b:v',
       '${options.videoBitrateKbps}k',
       '-g',
@@ -106,7 +118,14 @@ class QuranVideoCommandBuilder {
       '2',
       '-movflags',
       '+faststart',
-      '-shortest',
+      // Hard output cap at the (probed) recitation length. The looped
+      // image/video input is infinite, so '-shortest' was the only
+      // bound and it follows the audio stream, not the known duration:
+      // on device (2026-12-21) media time reached 138 s against a
+      // reported 50.2 s and the encode could only die on the timeout.
+      // '-t' bounds the output itself, so every encoder finishes.
+      '-t',
+      _seconds(mediaDurationMs),
       outputPath,
     ]);
     return arguments;

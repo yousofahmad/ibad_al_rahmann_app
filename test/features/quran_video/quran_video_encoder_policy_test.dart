@@ -39,41 +39,44 @@ void main() {
       );
     });
 
-    test('hang watchdog fires only after 25s without progress', () {
+    test('hang watchdog fires after 12s without progress', () {
       final start = DateTime(2026, 12, 18, 15);
       expect(
         QuranVideoEncoderPolicy.isHung(
           lastProgressAt: start,
-          now: start.add(const Duration(seconds: 24)),
+          now: start.add(const Duration(seconds: 11)),
         ),
         isFalse,
       );
       expect(
         QuranVideoEncoderPolicy.isHung(
           lastProgressAt: start,
-          now: start.add(const Duration(seconds: 25)),
+          now: start.add(const Duration(seconds: 12)),
         ),
         isTrue,
       );
       expect(
         QuranVideoEncoderPolicy.hangThreshold,
-        const Duration(seconds: 25),
+        const Duration(seconds: 12),
       );
     });
 
-    test('falls back after encoder startup failure unless export was cancelled', () {
-      expect(
-        QuranVideoEncoderPolicy.shouldRetryAfterStartupFailure(
-          cancelled: false,
-        ),
-        isTrue,
-      );
-      expect(
-        QuranVideoEncoderPolicy.shouldRetryAfterStartupFailure(
-          cancelled: true,
-        ),
-        isFalse,
-      );
-    });
+    test(
+      'falls back after encoder startup failure unless export was cancelled',
+      () {
+        expect(
+          QuranVideoEncoderPolicy.shouldRetryAfterStartupFailure(
+            cancelled: false,
+          ),
+          isTrue,
+        );
+        expect(
+          QuranVideoEncoderPolicy.shouldRetryAfterStartupFailure(
+            cancelled: true,
+          ),
+          isFalse,
+        );
+      },
+    );
   });
 }

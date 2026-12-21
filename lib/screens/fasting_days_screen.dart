@@ -13,6 +13,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../core/helpers/share_helper.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
@@ -426,122 +427,132 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   void _showIntentionsDialog() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gold = context.goldText;
+    // Body text paired to the GoldCard inner surface in each mode
+    // (cream on the warm-black inner, deep brown on the cream inner),
+    // never inherited theme text on a plain white/black box.
+    final bodyColor = isDark ? MetallicGold.cream : const Color(0xFF2A1D0B);
 
+    // New gold shape (Yousef 2026-12-21): the unified popup frame —
+    // metallic-gold gradient border, warm inner glow, double-ring
+    // medallion — instead of the old plain white/black Dialog.
     showDialog(
       context: context,
       builder: (ctx) => Dialog(
-        backgroundColor: isDark ? Colors.black : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24.r),
-        ),
-        child: Container(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 24.h),
+        child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.8,
+            maxWidth: 460,
+            maxHeight: MediaQuery.of(context).size.height * 0.84,
           ),
-          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(8.w),
-                    decoration: BoxDecoration(
-                      color: gold.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
+          child: GoldCard(
+            emphasized: true,
+            borderRadius: BorderRadius.circular(24.r),
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const GoldMedallion(icon: Icons.favorite_rounded, size: 52),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Text(
+                        'نوايا صيام التطوع (29 نية)',
+                        style: TextStyle(
+                          fontFamily: AppConsts.expoArabic,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: gold,
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      Icons.favorite_rounded,
-                      color: gold,
-                      size: 24.sp,
+                    IconButton(
+                      icon: Icon(Icons.close_rounded, color: gold),
+                      onPressed: () => Navigator.pop(ctx),
                     ),
+                  ],
+                ),
+                Divider(
+                  height: 24,
+                  thickness: 1,
+                  color: gold.withValues(alpha: 0.45),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: fastingIntentions.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                    itemBuilder: (context, index) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 28.w,
+                            height: 28.w,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: gold.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8.r),
+                              border: Border.all(
+                                color: gold.withValues(alpha: 0.55),
+                              ),
+                            ),
+                            child: Text(
+                              '${index + 1}',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.bold,
+                                color: gold,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: Text(
+                              fastingIntentions[index],
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                                color: bodyColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
+                ),
+                SizedBox(height: 16.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: MetallicButton(
+                    style: ElevatedButton.styleFrom(
+                      foregroundColor: MetallicGold.onGold,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14.r),
+                      ),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
                     child: Text(
-                      'نوايا صيام التطوع (29 نية)',
+                      'إغلاق',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        fontSize: 16.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
-                        color: gold,
+                        color: MetallicGold.onGold,
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(ctx),
-                  ),
-                ],
-              ),
-              const Divider(height: 24),
-              Expanded(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: fastingIntentions.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                  itemBuilder: (context, index) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 28.w,
-                          height: 28.w,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: gold.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                          child: Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.bold,
-                              color: gold,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Text(
-                            fastingIntentions[index],
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
                 ),
-              ),
-              SizedBox(height: 16.h),
-              SizedBox(
-                width: double.infinity,
-                child: MetallicButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: gold,
-                    foregroundColor: MetallicGold.onGold,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    padding: EdgeInsets.symmetric(vertical: 12.h),
-                  ),
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(
-                    'إغلاق',
-                    style: TextStyle(
-                      fontFamily: AppConsts.expoArabic,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1521,7 +1532,12 @@ class FastingShareDesign extends StatelessWidget {
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: 80,
-              vertical: isStoryMode ? 100 : 80,
+              // Table layout (Yousef 2026-12-21 spacing pass): the
+              // header block was eating the story height and leaving
+              // dead bands above/below the table, so the table image
+              // gets tighter outer padding and spends the space on
+              // roomier rows instead.
+              vertical: isTableLayout ? 72 : (isStoryMode ? 100 : 80),
             ),
             child: Column(
               mainAxisAlignment: isStoryMode
@@ -1557,7 +1573,7 @@ class FastingShareDesign extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 25),
+                    SizedBox(height: isTableLayout ? 12 : 25),
                     Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 4),
                       child: Text(
@@ -1585,7 +1601,7 @@ class FastingShareDesign extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: isTableLayout ? 10 : 18),
                     Divider(
                       color: gold,
                       thickness: 2.5,
@@ -1597,7 +1613,10 @@ class FastingShareDesign extends StatelessWidget {
 
                 // Middle Fasting Days Section
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  padding: EdgeInsets.only(
+                    top: isTableLayout ? 36 : 28,
+                    bottom: isTableLayout ? 34 : 28,
+                  ),
                   child: isTableLayout
                       ? _buildMonthlyTable(
                           cardBg: cardBg,
@@ -1830,7 +1849,8 @@ class FastingShareDesign extends StatelessWidget {
   /// Monthly fasting table (Yousef 2026-12-21): Hijri date, weekday,
   /// Gregorian date, fasting type and an empty follow-up checkbox the
   /// recipient can tick on paper/screenshot. White days (13-15 Hijri)
-  /// are highlighted with a filled metallic-gold row + badge.
+  /// are highlighted with a filled metallic-gold row (no duplicate
+  /// badge under an identical title — spacing pass 2026-12-21).
   Widget _buildMonthlyTable({
     required Color cardBg,
     required Color titleColor,
@@ -1838,7 +1858,10 @@ class FastingShareDesign extends StatelessWidget {
     required bool isDarkBg,
   }) {
     final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
-    const headerBg = Color(0xFFC9A84C);
+    // Gregorian date on the alternating tinted row: the shared
+    // black54 fell under 4.5:1 on the light tint, so the table uses
+    // a deep brown there (white70 already clears it on black).
+    final tableDateColor = isDarkBg ? dateColor : const Color(0xFF5D4037);
     final weekdayFormat = DateFormat('EEEE', 'ar');
     final gregorianFormat = DateFormat('d MMMM yyyy', 'ar');
     final days = [...selectedDays]..sort((a, b) => a.date.compareTo(b.date));
@@ -1846,10 +1869,11 @@ class FastingShareDesign extends StatelessWidget {
     Widget cell(
       String text, {
       required Color color,
-      double size = 25,
+      double size = 26,
       FontWeight weight = FontWeight.w700,
+      double verticalPadding = 20,
     }) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: verticalPadding),
       child: Text(
         text,
         textAlign: TextAlign.center,
@@ -1868,13 +1892,13 @@ class FastingShareDesign extends StatelessWidget {
       width: 920,
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: gold, width: 2.5),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: gold, width: 3),
         boxShadow: [
           BoxShadow(
             color: gold.withValues(alpha: 0.30),
-            blurRadius: 28,
-            offset: const Offset(0, 8),
+            blurRadius: 32,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -1882,52 +1906,72 @@ class FastingShareDesign extends StatelessWidget {
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Table(
+          // Every cell vertically centred in its row — the checkbox
+          // and short cells used to hug the top of taller rows.
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
           columnWidths: const {
-            0: FlexColumnWidth(1.25), // Hijri
-            1: FlexColumnWidth(1.15), // weekday
-            2: FlexColumnWidth(1.75), // Gregorian
-            3: FlexColumnWidth(2.0), // type
-            4: FlexColumnWidth(0.85), // follow checkbox
+            0: FlexColumnWidth(1.35), // Hijri
+            1: FlexColumnWidth(1.0), // weekday
+            2: FlexColumnWidth(1.8), // Gregorian
+            3: FlexColumnWidth(1.8), // type
+            4: FlexColumnWidth(0.75), // follow checkbox
           },
           border: TableBorder.symmetric(
             inside: BorderSide(
-              color: gold.withValues(alpha: isDarkBg ? 0.35 : 0.45),
-              width: 1.2,
+              color: gold.withValues(alpha: isDarkBg ? 0.4 : 0.5),
+              width: 1.3,
             ),
           ),
           children: [
             TableRow(
-              decoration: const BoxDecoration(color: headerBg),
+              // Metallic header band; the dark header text clears
+              // 4.5:1 even on the darkest stop (#B38728, 5.58:1).
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerRight,
+                  end: Alignment.centerLeft,
+                  colors: [
+                    Color(0xFFE9CE85),
+                    Color(0xFFC9A84C),
+                    Color(0xFFB38728),
+                  ],
+                ),
+              ),
               children: [
                 cell(
                   'التاريخ الهجري',
                   color: const Color(0xFF0F1520),
                   size: 24,
                   weight: FontWeight.w800,
+                  verticalPadding: 18,
                 ),
                 cell(
                   'اليوم',
                   color: const Color(0xFF0F1520),
                   size: 24,
                   weight: FontWeight.w800,
+                  verticalPadding: 18,
                 ),
                 cell(
                   'التاريخ الميلادي',
                   color: const Color(0xFF0F1520),
                   size: 24,
                   weight: FontWeight.w800,
+                  verticalPadding: 18,
                 ),
                 cell(
                   'نوع الصيام',
                   color: const Color(0xFF0F1520),
                   size: 24,
                   weight: FontWeight.w800,
+                  verticalPadding: 18,
                 ),
                 cell(
                   'تابعت؟',
                   color: const Color(0xFF0F1520),
                   size: 24,
                   weight: FontWeight.w800,
+                  verticalPadding: 18,
                 ),
               ],
             ),
@@ -1940,14 +1984,14 @@ class FastingShareDesign extends StatelessWidget {
                     : titleColor;
                 final rowDate = isWhiteDay
                     ? const Color(0xFF3A2A05)
-                    : dateColor;
+                    : tableDateColor;
                 return TableRow(
                   decoration: BoxDecoration(
                     color: isWhiteDay
                         ? const Color(0xFFE9CE85)
                         : (days.indexOf(day).isEven
                               ? Colors.transparent
-                              : gold.withValues(alpha: isDarkBg ? 0.08 : 0.12)),
+                              : gold.withValues(alpha: isDarkBg ? 0.10 : 0.14)),
                   ),
                   children: [
                     cell(
@@ -1959,65 +2003,29 @@ class FastingShareDesign extends StatelessWidget {
                     cell(
                       gregorianFormat.format(day.date),
                       color: rowDate,
-                      size: 23,
+                      size: 24,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 12,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            day.title,
-                            textAlign: TextAlign.center,
-                            softWrap: true,
-                            style: TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 25,
-                              fontWeight: FontWeight.w800,
-                              color: rowText,
-                              height: 1.35,
+                    // One line, same height as every other row: the
+                    // filled gold row already marks the white days,
+                    // so no second identical badge underneath.
+                    cell(day.title, color: rowText, weight: FontWeight.w800),
+                    TableCell(
+                      verticalAlignment: TableCellVerticalAlignment.middle,
+                      child: Center(
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: isWhiteDay
+                                ? const Color(0xFFFFF9EC)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isWhiteDay
+                                  ? const Color(0xFF0F1520)
+                                  : gold,
+                              width: 3.5,
                             ),
-                          ),
-                          if (isWhiteDay) ...[
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0F1520),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: const Text(
-                                'الأيام البيض',
-                                style: TextStyle(
-                                  fontFamily: 'Cairo',
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFFE9CE85),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    Center(
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: isWhiteDay
-                              ? const Color(0xFFFFF9EC)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(
-                            color: isWhiteDay ? const Color(0xFF0F1520) : gold,
-                            width: 3,
                           ),
                         ),
                       ),

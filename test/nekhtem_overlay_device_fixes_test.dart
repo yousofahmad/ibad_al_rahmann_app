@@ -18,8 +18,7 @@ void main() {
       pubspec = File('pubspec.yaml').readAsStringSync();
     });
 
-    test('(a) logo clean centred, no circles/flourishes/pendant',
-        () {
+    test('(a) circular ring around logo in semicircular notch, empty behind', () {
       // Not the full logo (it carries its own ring -> double ring,
       // tiny calligraphy).
       expect(overlaySource, contains('R.drawable.logo_calligraphy'));
@@ -29,15 +28,66 @@ void main() {
       );
       expect(artwork.existsSync(), isTrue);
       expect(artwork.lengthSync(), greaterThan(0));
-      // Yousef 2026-12-20: no two circles, no flying flourishes,
-      // no ornament under the logo; empty lattice gap behind it.
+      // Yousef 2026-12-20/21: no flying flourishes or shapes; the
+      // frame ornament curves in a SEMICIRCLE under the logo and a
+      // circular gold frame ring around the logo itself sits
+      // inside it, tangent to (connected with) the semicircle,
+      // empty behind the logo.
       expect(overlaySource, isNot(contains('Side flourishes')));
       expect(overlaySource, isNot(contains('Pendant diamond')));
-      expect(overlaySource, contains('no circles, no flourishes, no pendant'));
-      expect(overlaySource, contains('logoGapHalf'));
-      // Logo 88x36 centred on the frame top edge (26dp).
-      expect(overlaySource, contains('dpToPx(dm, 88), dpToPx(dm, 36)'));
-      expect(overlaySource, contains('topMargin = dpToPx(dm, 8)'));
+      expect(
+        overlaySource,
+        contains('One circular ring around the logo only'),
+      );
+      // Ring geometry: radius 38, centre dropped by notchR-ringR
+      // below frameTop, so ring bottom = frameTop+notchR exactly
+      // on the notch arc (tangent/connected, never floating).
+      expect(overlaySource, contains('val logoRingR = 38f * d'));
+      expect(
+        overlaySource,
+        contains('val logoRingCenterY = frameTop + (notchR - logoRingR)'),
+      );
+      expect(
+        overlaySource,
+        contains('canvas.drawCircle(cx, logoRingCenterY, logoRingR, logoRing)'),
+      );
+      // Stroke only: interior behind the logo stays empty (the
+      // ring paint is never a fill).
+      expect(overlaySource, contains('val logoRing = Paint'));
+      expect(
+        overlaySource,
+        contains('Semicircular notch under the centred logo'),
+      );
+      expect(overlaySource, contains('val notchR = 52f * d'));
+      // Arc from (cx-notchR, frameTop) through the bottom point
+      // (cx, frameTop+notchR) back to the start: 180 -> 90 -> 0.
+      expect(overlaySource, contains('180f, -180f'));
+      expect(
+        overlaySource,
+        contains(
+          'RectF(cx - notchR, frameTop - notchR, cx + notchR, frameTop + notchR)',
+        ),
+      );
+      // Fill/glow/stroke share the notched path: no straight fill
+      // edge or band line crosses behind the logo, and the three
+      // flying diamonds that sat behind it are gone.
+      expect(overlaySource, contains('canvas.drawPath(framePath, fill)'));
+      expect(overlaySource, contains('canvas.clipPath(framePath)'));
+      expect(overlaySource, contains('bandLineHalf'));
+      expect(
+        overlaySource,
+        isNot(
+          contains('canvas.drawLine(rect.left, frameTop + bandH, rect.right'),
+        ),
+      );
+      expect(overlaySource, isNot(contains('three small diamonds')));
+      expect(overlaySource, isNot(contains('logoGapHalf')));
+      // Logo 68x28 centred on the ring centre (40dp from the view
+      // top = frameTop 26 + notchR 52 - ringR 38), corners inside
+      // the ring: sqrt(34^2+14^2)=36.8 < 38.
+      expect(overlaySource, contains('dpToPx(dm, 68), dpToPx(dm, 28)'));
+      expect(overlaySource, contains('topMargin = dpToPx(dm, 26)'));
+      expect(overlaySource, isNot(contains('dpToPx(dm, 88), dpToPx(dm, 36)')));
       expect(overlaySource, contains('val frameTop = 26f * d'));
     });
 
@@ -48,8 +98,12 @@ void main() {
       expect(overlaySource, contains('setWillNotDraw(false)'));
       expect(overlaySource, isNot(contains('setMeasuredDimension(0, 0)')));
       // Tafsir panel is added before the bottom buttons row.
-      final tafsirAdd = overlaySource.indexOf('mainContent.addView(tafsirScroll)');
-      final bottomAdd = overlaySource.indexOf('mainContent.addView(\n                    bottomRow,');
+      final tafsirAdd = overlaySource.indexOf(
+        'mainContent.addView(tafsirScroll)',
+      );
+      final bottomAdd = overlaySource.indexOf(
+        'mainContent.addView(\n                    bottomRow,',
+      );
       expect(tafsirAdd, greaterThanOrEqualTo(0));
       expect(bottomAdd, greaterThan(tafsirAdd));
       // Ayah auto-fit: sane base, shrink loop with 18sp floor.
@@ -67,16 +121,8 @@ void main() {
       // The font is declared as a Flutter asset, so it ships in the
       // APK under flutter_assets/ at this exact path.
       expect(pubspec, contains('assets/fonts/AmiriQuran-Regular.ttf'));
-      expect(
-        File('assets/fonts/AmiriQuran-Regular.ttf').existsSync(),
-        isTrue,
-      );
-      expect(
-        overlaySource,
-        contains(
-          'Typeface.createFromAsset(',
-        ),
-      );
+      expect(File('assets/fonts/AmiriQuran-Regular.ttf').existsSync(), isTrue);
+      expect(overlaySource, contains('Typeface.createFromAsset('));
       expect(
         overlaySource,
         contains('"flutter_assets/assets/fonts/AmiriQuran-Regular.ttf"'),
@@ -84,20 +130,25 @@ void main() {
       // Applied to the ayah view and to its height measurement.
       expect(overlaySource, contains('typeface = ayahFont'));
       expect(overlaySource, contains('dm, ayahFont,'));
-      expect(overlaySource, contains('setLineSpacing(0f, 1.45f)'));
+      expect(overlaySource, contains('setLineSpacing(0f, 1.25f)'));
+      // Height measurement uses the SAME 1.25 as the view —
+      // measuring at 1.45 left empty space under the ayah.
+      expect(overlaySource, contains('ayahTextSizeSp, 1.25f, contentWidthPx'));
+      expect(overlaySource, isNot(contains('1.45f, contentWidthPx')));
       // Failure falls back to the system font, never crashes.
       expect(overlaySource, contains('ayahTypefaceLoadFailed'));
       expect(overlaySource, contains('return Typeface.DEFAULT'));
     });
 
-    test('(d) bottom row: share beside label, arrows physical, bidi safe',
-        () {
+    test('(d) bottom row: share beside label, arrows physical, bidi safe', () {
       // LinearLayout row: next (left), weighted centre, prev (right).
       expect(overlaySource, contains('val centreGroup = LinearLayout'));
       expect(
         overlaySource,
-        contains('LinearLayout.LayoutParams(0, '
-            'LinearLayout.LayoutParams.WRAP_CONTENT, 1f)'),
+        contains(
+          'LinearLayout.LayoutParams(0, '
+          'LinearLayout.LayoutParams.WRAP_CONTENT, 1f)',
+        ),
       );
       final nextAdd = overlaySource.indexOf('bottomRow.addView(nextBtn');
       final centreAdd = overlaySource.indexOf('centreGroup,');
@@ -117,7 +168,10 @@ void main() {
       );
       // Label parts isolated + RTL paragraph direction.
       expect(overlaySource, contains(r'\u2067(سورة $surahName'));
-      expect(overlaySource, contains('textDirection = View.TEXT_DIRECTION_RTL'));
+      expect(
+        overlaySource,
+        contains('textDirection = View.TEXT_DIRECTION_RTL'),
+      );
       // Arrow semantics unchanged: right = prev, left = next.
       expect(
         overlaySource,
@@ -127,6 +181,26 @@ void main() {
         overlaySource,
         contains('nextBtn.setOnClickListener { navigate(context, ref, +1) }'),
       );
+    });
+
+    test('(e) compact spacing (Yousef 2026-12-21: still too large)', () {
+      // Card content padding tightened; measured ayah width synced
+      // to the same side padding so wrap/height stay truthful.
+      expect(
+        overlaySource,
+        contains(
+          'setPadding(dpToPx(dm, 16), dpToPx(dm, 34), '
+          'dpToPx(dm, 16), dpToPx(dm, 8))',
+        ),
+      );
+      expect(overlaySource, contains('2 * dpToPx(dm, 16)'));
+      expect(overlaySource, isNot(contains('dpToPx(dm, 38)')));
+      // Ayah padding 6/2 -> 2/0, scroll height adds only that 2.
+      expect(overlaySource, contains('setPadding(0, dpToPx(dm, 2), 0, 0)'));
+      expect(overlaySource, contains(') + dpToPx(dm, 2)'));
+      // Tafsir measure matches its view spacing (1.4, was 1.65).
+      expect(overlaySource, contains('tafsirText, 15f, 1.4f, contentWidthPx'));
+      expect(overlaySource, isNot(contains('1.65f, contentWidthPx')));
     });
   });
 }

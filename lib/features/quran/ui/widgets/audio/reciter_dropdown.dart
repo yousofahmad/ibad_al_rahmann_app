@@ -544,24 +544,25 @@ class ReciterDropdown extends StatelessWidget {
         cubit.currentReciterModel ??
         ReciterAudioHelper.getReciterById(cubit.reciter ?? 'mishari_alafasy');
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : const Color(0xFF2A1D0B);
+    final gold = dark
+        ? QuranColors.mushafGoldOnDark
+        : QuranColors.mushafGoldOnLight;
     return InkWell(
       onTap: () => showReciterSelectionModal(context, cubit),
       borderRadius: BorderRadius.circular(20.r),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: gold.withValues(alpha: dark ? 0.20 : 0.12),
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+          border: Border.all(color: gold.withValues(alpha: 0.45)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.record_voice_over_rounded,
-              color: Colors.white,
-              size: 14.sp,
-            ),
+            Icon(Icons.record_voice_over_rounded, color: fg, size: 14.sp),
             SizedBox(width: 4.w),
             Flexible(
               child: Text(
@@ -572,16 +573,12 @@ class ReciterDropdown extends StatelessWidget {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: fg,
                 ),
               ),
             ),
             SizedBox(width: 2.w),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: Colors.white,
-              size: 15.sp,
-            ),
+            Icon(Icons.keyboard_arrow_down_rounded, color: fg, size: 15.sp),
           ],
         ),
       ),
