@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- الخلفية الأساسية مع تدرج داكن فخم -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
             <gradient
                 android:type="radial"
-                android:gradientRadius="320dp"
+                android:gradientRadius="260dp"
                 android:centerX="0.5"
-                android:centerY="0.5"
-                android:startColor="#0D0C0A"
-                android:centerColor="#14110B"
-                android:endColor="#261E10" />
+                android:centerY="0.45"
+                android:startColor="#0A0908"
+                android:centerColor="#110E0A"
+                android:endColor="#1D170D" />
             <stroke
                 android:width="1.5dp"
                 android:color="#E6C675" />
         </shape>
     </item>
+
+    <!-- طبقة توهج داخلي 1 (قريبة من الإطار) -->
     <item
         android:top="1.5dp"
         android:bottom="1.5dp"
@@ -24,8 +27,22 @@
         <shape android:shape="rectangle">
             <corners android:radius="22.5dp" />
             <stroke
-                android:width="4dp"
-                android:color="#22E6C675" />
+                android:width="2dp"
+                android:color="#33E6C675" />
+        </shape>
+    </item>
+
+    <!-- طبقة توهج داخلي 2 (انتشار ناعم لجوه) -->
+    <item
+        android:top="3.5dp"
+        android:bottom="3.5dp"
+        android:left="3.5dp"
+        android:right="3.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="20.5dp" />
+            <stroke
+                android:width="5dp"
+                android:color="#14E6C675" />
         </shape>
     </item>
 </layer-list>

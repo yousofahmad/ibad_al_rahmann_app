@@ -6,14 +6,16 @@ void main() {
   group('«آية عند فتح الهاتف» overlay source', () {
     late String overlaySource;
     late String layoutSource;
+    late String bgSource;
 
     setUpAll(() {
       overlaySource = File(
         'android/app/src/main/kotlin/app/ibad_al_rahmann/NekhtemOverlay.kt',
       ).readAsStringSync();
-      layoutSource = File(
-        'android/app/src/main/res/layout/nekhtem_overlay.xml',
-      ).readAsStringSync();
+      layoutSource = File('android/app/src/main/res/layout/nekhtem_overlay.xml')
+          .readAsStringSync();
+      bgSource = File('android/app/src/main/res/drawable/bg_overlay_card.xml')
+          .readAsStringSync();
     });
 
     test('old user-facing name is gone from Dart UI source', () {
@@ -38,12 +40,25 @@ void main() {
       // Actual app logo asset, no drawn circle background.
       expect(layoutSource, contains('@drawable/logo_calligraphy"'));
       expect(layoutSource, isNot(contains('nekhtem_logo_bg')));
-      expect(layoutSource, contains('android:layout_width="64dp"'));
+      expect(layoutSource, contains('android:layout_width="60dp"'));
+      expect(layoutSource, contains('android:layout_width="76dp"'));
       expect(layoutSource, contains('@drawable/nekhtem_medallion'));
       expect(layoutSource, contains('@drawable/bg_overlay_card'));
+      // Soft two-layer inner glow, deeper radial background.
+      expect(bgSource, contains('android:gradientRadius="260dp"'));
+      expect(bgSource, contains('android:centerY="0.45"'));
+      expect(bgSource, contains('#0A0908'));
+      expect(bgSource, contains('#110E0A'));
+      expect(bgSource, contains('#1D170D'));
+      expect(bgSource, contains('android:color="#33E6C675"'));
+      expect(bgSource, contains('android:color="#14E6C675"'));
       expect(layoutSource, contains('@drawable/nekhtem_ornament'));
-      // 32dp controls, borderless ripple, done green, rest gold.
+      // 36dp top controls / 32dp nav, fitCenter + 4dp padding, ripple.
+      expect(layoutSource, contains('android:layout_width="36dp"'));
       expect(layoutSource, contains('android:layout_width="32dp"'));
+      expect(layoutSource, contains('android:scaleType="fitCenter"'));
+      expect(layoutSource, contains('android:padding="4dp"'));
+      expect(layoutSource, contains('android:layout_marginLeft="12dp"'));
       expect(
         layoutSource,
         contains('?attr/selectableItemBackgroundBorderless'),
@@ -51,10 +66,11 @@ void main() {
       expect(layoutSource, contains('android:tint="#2ECC71"'));
       expect(layoutSource, isNot(contains('#D4AF37')));
       expect(layoutSource, contains('android:tint="#F0D388"'));
-      // Ayah marginTop 48dp, Uthmanic font.
-      expect(layoutSource, contains('android:layout_marginTop="70dp"'));
+      // Ayah marginTop 74dp, Uthmanic font, 1.35 line spacing.
+      expect(layoutSource, contains('android:layout_marginTop="74dp"'));
+      expect(layoutSource, contains('android:lineSpacingMultiplier="1.35"'));
+      expect(layoutSource, contains('android:layout_marginTop="18dp"'));
       expect(layoutSource, contains('android:textSize="22sp"'));
-      expect(layoutSource, contains('android:layout_width="28dp"'));
       expect(layoutSource, contains('android:textSize="13sp"'));
       expect(layoutSource, contains('android:textSize="12sp"'));
       expect(layoutSource, contains('android:fontFamily="@font/uthmanic"'));
@@ -81,7 +97,9 @@ void main() {
       expect(overlaySource, contains('helpBtn.setOnClickListener'));
       expect(
         overlaySource,
-        contains('tafsirScroll.visibility = if (show) View.VISIBLE else View.GONE'),
+        contains(
+          'tafsirScroll.visibility = if (show) View.VISIBLE else View.GONE',
+        ),
       );
       // No show-tafsir pref gate anymore: Dart always prepares it.
       expect(overlaySource, isNot(contains('KEY_SHOW_TAFSIR')));
