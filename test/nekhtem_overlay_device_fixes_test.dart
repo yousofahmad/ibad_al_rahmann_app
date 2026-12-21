@@ -39,10 +39,10 @@ void main() {
         overlaySource,
         contains('One circular ring around the logo only'),
       );
-      // Ring geometry: radius 38, centre dropped by notchR-ringR
+      // Ring geometry: radius 34, centre dropped by notchR-ringR
       // below frameTop, so ring bottom = frameTop+notchR exactly
       // on the notch arc (tangent/connected, never floating).
-      expect(overlaySource, contains('val logoRingR = 38f * d'));
+      expect(overlaySource, contains('val logoRingR = 34f * d'));
       expect(
         overlaySource,
         contains('val logoRingCenterY = frameTop + (notchR - logoRingR)'),
@@ -58,7 +58,9 @@ void main() {
         overlaySource,
         contains('Semicircular notch under the centred logo'),
       );
-      expect(overlaySource, contains('val notchR = 52f * d'));
+      expect(overlaySource, contains('val notchR = 44f * d'));
+      expect(overlaySource, contains('val step = 7.5f * d'));
+      expect(overlaySource, contains('Inner hairline frame'));
       // Arc from (cx-notchR, frameTop) through the bottom point
       // (cx, frameTop+notchR) back to the start: 180 -> 90 -> 0.
       expect(overlaySource, contains('180f, -180f'));
@@ -82,13 +84,13 @@ void main() {
       );
       expect(overlaySource, isNot(contains('three small diamonds')));
       expect(overlaySource, isNot(contains('logoGapHalf')));
-      // Logo 68x28 centred on the ring centre (40dp from the view
-      // top = frameTop 26 + notchR 52 - ringR 38), corners inside
-      // the ring: sqrt(34^2+14^2)=36.8 < 38.
-      expect(overlaySource, contains('dpToPx(dm, 68), dpToPx(dm, 28)'));
-      expect(overlaySource, contains('topMargin = dpToPx(dm, 26)'));
+      // Logo 60x25 centred on the ring centre (34dp from the view
+      // top = frameTop 24 + notchR 44 - ringR 34), corners inside
+      // the ring: sqrt(30^2+12.5^2)=32.5 < 34.
+      expect(overlaySource, contains('dpToPx(dm, 60), dpToPx(dm, 25)'));
+      expect(overlaySource, contains('topMargin = dpToPx(dm, 22)'));
       expect(overlaySource, isNot(contains('dpToPx(dm, 88), dpToPx(dm, 36)')));
-      expect(overlaySource, contains('val frameTop = 26f * d'));
+      expect(overlaySource, contains('val frameTop = 24f * d'));
       // Yousef 2026-12-21: the ornament itself curves rounded
       // around the logo — lattice through the crescent between
       // the ring and the notch arc, within 2dp of the ring on
@@ -141,10 +143,10 @@ void main() {
       // Applied to the ayah view and to its height measurement.
       expect(overlaySource, contains('typeface = ayahFont'));
       expect(overlaySource, contains('dm, ayahFont,'));
-      expect(overlaySource, contains('setLineSpacing(0f, 1.25f)'));
-      // Height measurement uses the SAME 1.25 as the view —
+      expect(overlaySource, contains('setLineSpacing(0f, 1.2f)'));
+      // Height measurement uses the SAME 1.2 as the view —
       // measuring at 1.45 left empty space under the ayah.
-      expect(overlaySource, contains('ayahTextSizeSp, 1.25f, contentWidthPx'));
+      expect(overlaySource, contains('ayahTextSizeSp, 1.2f, contentWidthPx'));
       expect(overlaySource, isNot(contains('1.45f, contentWidthPx')));
       // Failure falls back to the system font, never crashes.
       expect(overlaySource, contains('ayahTypefaceLoadFailed'));
@@ -200,15 +202,14 @@ void main() {
       expect(
         overlaySource,
         contains(
-          'setPadding(dpToPx(dm, 16), dpToPx(dm, 34), '
-          'dpToPx(dm, 16), dpToPx(dm, 8))',
+          'setPadding(dpToPx(dm, 14), dpToPx(dm, 27), '
+          'dpToPx(dm, 14), dpToPx(dm, 4))',
         ),
       );
-      expect(overlaySource, contains('2 * dpToPx(dm, 16)'));
+      expect(overlaySource, contains('2 * dpToPx(dm, 14)'));
       expect(overlaySource, isNot(contains('dpToPx(dm, 38)')));
-      // Ayah padding 6/2 -> 2/0, scroll height adds only that 2.
-      expect(overlaySource, contains('setPadding(0, dpToPx(dm, 2), 0, 0)'));
-      expect(overlaySource, contains(') + dpToPx(dm, 2)'));
+      // Ayah padding zero, scroll height adds nothing.
+      expect(overlaySource, contains('setPadding(0, 0, 0, 0)'));
       // Tafsir measure matches its view spacing (1.4, was 1.65).
       expect(overlaySource, contains('tafsirText, 15f, 1.4f, contentWidthPx'));
       expect(overlaySource, isNot(contains('1.65f, contentWidthPx')));
