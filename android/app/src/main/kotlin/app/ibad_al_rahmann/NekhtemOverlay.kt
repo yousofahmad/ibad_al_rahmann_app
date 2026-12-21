@@ -693,17 +693,14 @@ object NekhtemOverlay {
                     )
                 }
 
-                // ── 2. Card (native XML spec, Yousef 2026-12-21) ───────
-                // res/layout/nekhtem_overlay.xml exactly: root
-                // FrameLayout clipChildren=false, card marginTop 40dp
-                // radius 24dp 1.5dp gold #D4AF37 on #0A0A0A double
-                // frame, 80dp circular logo half outside top centre,
-                // geometric ornament both sides, 32dp controls with
-                // borderless ripple (left done green #2ECC71 + timer,
-                // right help + play), ayah marginTop 48dp Uthmanic
-                // #FFFDF5, nav left previous + share / centre label
-                // gold / right next, tafsir divider + gold title +
-                // ScrollView capped 120dp.
+                // ── 2. Card (updated spec, Yousef 2026-12-21) ──
+                // bg_overlay_card radial glow, radius 24dp, 1.5dp
+                // #E6C675; medallion 88dp top centre half outside,
+                // inner circle 76dp, 14 petals #B8964A, app logo
+                // 64dp #E6C675; side band 13dp X/diamonds fading
+                // 4dp at corners; controls 32dp done #2ECC71 gold
+                // #F0D388; ayah 22sp/1.2 #F8F4E6; nav 28dp;
+                // tafsir 13/12sp #CCCCCC, scroll capped 120dp.
                 val inflater = android.view.LayoutInflater.from(context)
                 val controlsRoot = inflater.inflate(
                     R.layout.nekhtem_overlay, null,

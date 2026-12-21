@@ -33,14 +33,14 @@ void main() {
       // Root FrameLayout, transparent, clipChildren=false so the
       // 80dp circular logo protrudes half above the card.
       expect(layoutSource, contains('android:clipChildren="false"'));
-      expect(layoutSource, contains('android:layout_marginTop="42dp"'));
-      expect(layoutSource, contains('android:layout_width="84dp"'));
+      expect(layoutSource, contains('android:layout_marginTop="44dp"'));
+      expect(layoutSource, contains('android:layout_width="88dp"'));
       // Actual app logo asset, no drawn circle background.
-      expect(layoutSource, contains('@drawable/logo"'));
+      expect(layoutSource, contains('@drawable/logo_calligraphy"'));
       expect(layoutSource, isNot(contains('nekhtem_logo_bg')));
-      expect(layoutSource, contains('@drawable/nekhtem_pendant'));
+      expect(layoutSource, contains('android:layout_width="64dp"'));
       expect(layoutSource, contains('@drawable/nekhtem_medallion'));
-      expect(layoutSource, contains('@drawable/nekhtem_card_bg'));
+      expect(layoutSource, contains('@drawable/bg_overlay_card'));
       expect(layoutSource, contains('@drawable/nekhtem_ornament'));
       // 32dp controls, borderless ripple, done green, rest gold.
       expect(layoutSource, contains('android:layout_width="32dp"'));
@@ -48,11 +48,11 @@ void main() {
         layoutSource,
         contains('?attr/selectableItemBackgroundBorderless'),
       );
-      expect(layoutSource, contains('android:tint="#E9CE85"'));
+      expect(layoutSource, contains('android:tint="#2ECC71"'));
       expect(layoutSource, isNot(contains('#D4AF37')));
-      expect(layoutSource, isNot(contains('#2ECC71')));
+      expect(layoutSource, contains('android:tint="#F0D388"'));
       // Ayah marginTop 48dp, Uthmanic font.
-      expect(layoutSource, contains('android:layout_marginTop="80dp"'));
+      expect(layoutSource, contains('android:layout_marginTop="70dp"'));
       expect(layoutSource, contains('android:textSize="22sp"'));
       expect(layoutSource, contains('android:layout_width="28dp"'));
       expect(layoutSource, contains('android:textSize="13sp"'));

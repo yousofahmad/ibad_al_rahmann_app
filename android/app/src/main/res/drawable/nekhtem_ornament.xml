@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dense geometric lattice band matching spec image top strip. -->
+<!-- Side band 13dp: X/diamond lattice, 0.8dp borders, 4dp fade at corners. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="144dp" android:height="22dp"
-    android:viewportWidth="144" android:viewportHeight="22">
-    <path android:strokeColor="#E9CE85" android:strokeWidth="1.1" android:pathData="M0,2 L144,2 M0,20 L144,20"/>
-    <path android:strokeColor="#B9974F" android:strokeWidth="0.6" android:pathData="M0,5 L144,5 M0,17 L144,17"/>
-    <path android:strokeColor="#D9B96A" android:strokeWidth="0.8" android:pathData="M0,20 L12,2 M0,2 L12,20 M12,20 L24,2 M12,2 L24,20 M24,20 L36,2 M24,2 L36,20 M36,20 L48,2 M36,2 L48,20 M48,20 L60,2 M48,2 L60,20 M60,20 L72,2 M60,2 L72,20 M72,20 L84,2 M72,2 L84,20 M84,20 L96,2 M84,2 L96,20 M96,20 L108,2 M96,2 L108,20 M108,20 L120,2 M108,2 L120,20 M120,20 L132,2 M120,2 L132,20 M132,20 L144,2 M132,2 L144,20 M144,20 L156,2 M144,2 L156,20"/>
-    <path android:fillColor="#FCF6BA" android:pathData="M6,9.8 a1.2,1.2 0 1,0 0.01,0 M18,9.8 a1.2,1.2 0 1,0 0.01,0 M30,9.8 a1.2,1.2 0 1,0 0.01,0 M42,9.8 a1.2,1.2 0 1,0 0.01,0 M54,9.8 a1.2,1.2 0 1,0 0.01,0 M66,9.8 a1.2,1.2 0 1,0 0.01,0 M78,9.8 a1.2,1.2 0 1,0 0.01,0 M90,9.8 a1.2,1.2 0 1,0 0.01,0 M102,9.8 a1.2,1.2 0 1,0 0.01,0 M114,9.8 a1.2,1.2 0 1,0 0.01,0 M126,9.8 a1.2,1.2 0 1,0 0.01,0 M138,9.8 a1.2,1.2 0 1,0 0.01,0"/>
+    android:width="144dp" android:height="13dp"
+    android:viewportWidth="144" android:viewportHeight="13">
+    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:pathData="M4,1 L140,1 M4,12 L140,12"/>
+    <path android:strokeColor="#B8964A" android:strokeAlpha="0.35" android:strokeWidth="0.8" android:pathData="M0,1 L4,1 M0,12 L4,12 M140,1 L144,1 M140,12 L144,12"/>
+    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:pathData="M4,12 L16,1 M4,1 L16,12 M16,12 L28,1 M16,1 L28,12 M28,12 L40,1 M28,1 L40,12 M40,12 L52,1 M40,1 L52,12 M52,12 L64,1 M52,1 L64,12 M64,12 L76,1 M64,1 L76,12 M76,12 L88,1 M76,1 L88,12 M88,12 L100,1 M88,1 L100,12 M100,12 L112,1 M100,1 L112,12 M112,12 L124,1 M112,1 L124,12 M124,12 L136,1 M124,1 L136,12 M136,12 L148,1 M136,1 L148,12"/>
+    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:fillColor="#0D0C0A" android:pathData="M10,3.5 L12.5,6.5 L10,9.5 L7.5,6.5 Z M22,3.5 L24.5,6.5 L22,9.5 L19.5,6.5 Z M34,3.5 L36.5,6.5 L34,9.5 L31.5,6.5 Z M46,3.5 L48.5,6.5 L46,9.5 L43.5,6.5 Z M58,3.5 L60.5,6.5 L58,9.5 L55.5,6.5 Z M70,3.5 L72.5,6.5 L70,9.5 L67.5,6.5 Z M82,3.5 L84.5,6.5 L82,9.5 L79.5,6.5 Z M94,3.5 L96.5,6.5 L94,9.5 L91.5,6.5 Z M106,3.5 L108.5,6.5 L106,9.5 L103.5,6.5 Z M118,3.5 L120.5,6.5 L118,9.5 L115.5,6.5 Z M130,3.5 L132.5,6.5 L130,9.5 L127.5,6.5 Z"/>
 </vector>
