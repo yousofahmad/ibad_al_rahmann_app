@@ -1,48 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- الخلفية الأساسية مع تدرج داكن فخم -->
+    <!-- 1. الخلفية السوداء العميقة -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <solid android:color="#0A0906" />
+        </shape>
+    </item>
+
+    <!-- 2. التوهج الذهبي الناعم اللي جاي من أعلى الكارت وبيسيح لتحت -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:type="linear"
+                android:angle="270"
+                android:startColor="#45A88234"
+                android:centerColor="#1A6E531E"
+                android:centerY="0.38"
+                android:endColor="#00000000" />
+        </shape>
+    </item>
+
+    <!-- 3. توهج خفيف جداً عند الحواف (Vignette ناعم) مع الإطار الذهبي -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
             <gradient
                 android:type="radial"
-                android:gradientRadius="260dp"
+                android:gradientRadius="280dp"
                 android:centerX="0.5"
-                android:centerY="0.45"
-                android:startColor="#0A0908"
-                android:centerColor="#110E0A"
-                android:endColor="#1D170D" />
+                android:centerY="0.55"
+                android:startColor="#00000000"
+                android:centerColor="#08A88234"
+                android:endColor="#28A88234" />
             <stroke
                 android:width="1.5dp"
                 android:color="#E6C675" />
-        </shape>
-    </item>
-
-    <!-- طبقة توهج داخلي 1 (قريبة من الإطار) -->
-    <item
-        android:top="1.5dp"
-        android:bottom="1.5dp"
-        android:left="1.5dp"
-        android:right="1.5dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="22.5dp" />
-            <stroke
-                android:width="2dp"
-                android:color="#33E6C675" />
-        </shape>
-    </item>
-
-    <!-- طبقة توهج داخلي 2 (انتشار ناعم لجوه) -->
-    <item
-        android:top="3.5dp"
-        android:bottom="3.5dp"
-        android:left="3.5dp"
-        android:right="3.5dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="20.5dp" />
-            <stroke
-                android:width="5dp"
-                android:color="#14E6C675" />
         </shape>
     </item>
 </layer-list>

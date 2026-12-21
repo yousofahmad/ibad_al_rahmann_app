@@ -44,14 +44,23 @@ void main() {
       expect(layoutSource, contains('android:layout_width="76dp"'));
       expect(layoutSource, contains('@drawable/nekhtem_medallion'));
       expect(layoutSource, contains('@drawable/bg_overlay_card'));
-      // Soft two-layer inner glow, deeper radial background.
-      expect(bgSource, contains('android:gradientRadius="260dp"'));
-      expect(bgSource, contains('android:centerY="0.45"'));
-      expect(bgSource, contains('#0A0908'));
-      expect(bgSource, contains('#110E0A'));
-      expect(bgSource, contains('#1D170D'));
-      expect(bgSource, contains('android:color="#33E6C675"'));
-      expect(bgSource, contains('android:color="#14E6C675"'));
+      // Ambient glow: deep black base, soft linear glow melting down
+      // from the top, radial vignette at the edges, no inner stroke
+      // lines that would read as a second hard frame.
+      expect(bgSource, contains('android:color="#0A0906"'));
+      expect(bgSource, contains('android:type="linear"'));
+      expect(bgSource, contains('android:angle="270"'));
+      expect(bgSource, contains('#45A88234'));
+      expect(bgSource, contains('#1A6E531E'));
+      expect(bgSource, contains('android:centerY="0.38"'));
+      expect(bgSource, contains('android:gradientRadius="280dp"'));
+      expect(bgSource, contains('android:centerY="0.55"'));
+      expect(bgSource, contains('#08A88234'));
+      expect(bgSource, contains('#28A88234'));
+      expect(bgSource, isNot(contains('#33E6C675')));
+      expect(bgSource, isNot(contains('#14E6C675')));
+      // Pendant under the logo removed.
+      expect(layoutSource, isNot(contains('nekhtem_pendant')));
       expect(layoutSource, contains('@drawable/nekhtem_ornament'));
       // 36dp top controls / 32dp nav, fitCenter + 4dp padding, ripple.
       expect(layoutSource, contains('android:layout_width="36dp"'));
@@ -66,8 +75,8 @@ void main() {
       expect(layoutSource, contains('android:tint="#2ECC71"'));
       expect(layoutSource, isNot(contains('#D4AF37')));
       expect(layoutSource, contains('android:tint="#F0D388"'));
-      // Ayah marginTop 74dp, Uthmanic font, 1.35 line spacing.
-      expect(layoutSource, contains('android:layout_marginTop="74dp"'));
+      // Ayah marginTop 64dp (pendant removed), Uthmanic, 1.35 spacing.
+      expect(layoutSource, contains('android:layout_marginTop="64dp"'));
       expect(layoutSource, contains('android:lineSpacingMultiplier="1.35"'));
       expect(layoutSource, contains('android:layout_marginTop="18dp"'));
       expect(layoutSource, contains('android:textSize="22sp"'));
