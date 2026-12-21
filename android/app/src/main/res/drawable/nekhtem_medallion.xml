@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small ornate medallion where the lattice band meets the logo circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp" android:height="26dp"
+    android:viewportWidth="26" android:viewportHeight="26">
+    <path android:strokeColor="#E9CE85" android:strokeWidth="1"
+        android:fillColor="#171006"
+        android:pathData="M13,1 L17,6 L23,5 L20,10 L25,13 L20,16 L23,21 L17,20 L13,25 L9,20 L3,21 L6,16 L1,13 L6,10 L3,5 L9,6 Z"/>
+    <path android:strokeColor="#D9B96A" android:strokeWidth="0.7"
+        android:pathData="M13,6 L18,13 L13,20 L8,13 Z"/>
+    <path android:fillColor="#FCF6BA"
+        android:pathData="M13,11 a2,2 0 1,0 0.01,0"/>
+</vector>

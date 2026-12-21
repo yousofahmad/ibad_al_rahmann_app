@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Geometric Islamic ornament strip: repeating diamonds + dots. -->
+<!-- Dense geometric lattice band matching spec image top strip. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="120dp"
-    android:height="16dp"
-    android:viewportWidth="120"
-    android:viewportHeight="16">
-    <path android:strokeColor="#E9CE85" android:strokeWidth="1"
-        android:pathData="M0,8 L116,8" />
-    <path android:fillColor="#E9CE85"
-        android:pathData="M10,2 L16,8 L10,14 L4,8 Z M30,2 L36,8 L30,14 L24,8 Z M50,2 L56,8 L50,14 L44,8 Z M70,2 L76,8 L70,14 L64,8 Z M90,2 L96,8 L90,14 L84,8 Z M110,2 L116,8 L110,14 L104,8 Z" />
-    <path android:fillColor="#FCF6BA"
-        android:pathData="M20,6.5 a1.5,1.5 0 1,0 0.01,0 M40,6.5 a1.5,1.5 0 1,0 0.01,0 M60,6.5 a1.5,1.5 0 1,0 0.01,0 M80,6.5 a1.5,1.5 0 1,0 0.01,0 M100,6.5 a1.5,1.5 0 1,0 0.01,0" />
+    android:width="144dp" android:height="22dp"
+    android:viewportWidth="144" android:viewportHeight="22">
+    <path android:strokeColor="#E9CE85" android:strokeWidth="1.1" android:pathData="M0,2 L144,2 M0,20 L144,20"/>
+    <path android:strokeColor="#B9974F" android:strokeWidth="0.6" android:pathData="M0,5 L144,5 M0,17 L144,17"/>
+    <path android:strokeColor="#D9B96A" android:strokeWidth="0.8" android:pathData="M0,20 L12,2 M0,2 L12,20 M12,20 L24,2 M12,2 L24,20 M24,20 L36,2 M24,2 L36,20 M36,20 L48,2 M36,2 L48,20 M48,20 L60,2 M48,2 L60,20 M60,20 L72,2 M60,2 L72,20 M72,20 L84,2 M72,2 L84,20 M84,20 L96,2 M84,2 L96,20 M96,20 L108,2 M96,2 L108,20 M108,20 L120,2 M108,2 L120,20 M120,20 L132,2 M120,2 L132,20 M132,20 L144,2 M132,2 L144,20 M144,20 L156,2 M144,2 L156,20"/>
+    <path android:fillColor="#FCF6BA" android:pathData="M6,9.8 a1.2,1.2 0 1,0 0.01,0 M18,9.8 a1.2,1.2 0 1,0 0.01,0 M30,9.8 a1.2,1.2 0 1,0 0.01,0 M42,9.8 a1.2,1.2 0 1,0 0.01,0 M54,9.8 a1.2,1.2 0 1,0 0.01,0 M66,9.8 a1.2,1.2 0 1,0 0.01,0 M78,9.8 a1.2,1.2 0 1,0 0.01,0 M90,9.8 a1.2,1.2 0 1,0 0.01,0 M102,9.8 a1.2,1.2 0 1,0 0.01,0 M114,9.8 a1.2,1.2 0 1,0 0.01,0 M126,9.8 a1.2,1.2 0 1,0 0.01,0 M138,9.8 a1.2,1.2 0 1,0 0.01,0"/>
 </vector>

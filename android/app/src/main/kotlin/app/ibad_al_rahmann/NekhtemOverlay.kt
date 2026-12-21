@@ -726,8 +726,8 @@ object NekhtemOverlay {
                 val tafsirTitle = controlsRoot.findViewById<TextView>(R.id.nekhtem_tafsir_title)
                 val tafsirView = controlsRoot.findViewById<TextView>(R.id.nekhtem_tafsir_text)
                 val referenceView = controlsRoot.findViewById<TextView>(R.id.nekhtem_reference)
-                val cardMargin = dpToPx(dm, 16)
-                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 16)
+                val cardMargin = dpToPx(dm, 24)
+                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 18)
                 val ayahFont = ayahTypeface(context)
                 var ayahTextSizeSp = when {
                     ayahText.length <= 180 -> 22f
