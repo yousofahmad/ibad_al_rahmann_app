@@ -43,10 +43,15 @@ void main() {
         layoutSource,
         contains('?attr/selectableItemBackgroundBorderless'),
       );
-      expect(layoutSource, contains('android:tint="#2ECC71"'));
-      expect(layoutSource, contains('android:tint="#D4AF37"'));
+      expect(layoutSource, contains('android:tint="#E9CE85"'));
+      expect(layoutSource, isNot(contains('#D4AF37')));
+      expect(layoutSource, isNot(contains('#2ECC71')));
       // Ayah marginTop 48dp, Uthmanic font.
-      expect(layoutSource, contains('android:layout_marginTop="48dp"'));
+      expect(layoutSource, contains('android:layout_marginTop="64dp"'));
+      expect(layoutSource, contains('android:textSize="22sp"'));
+      expect(layoutSource, contains('android:layout_width="28dp"'));
+      expect(layoutSource, contains('android:textSize="13sp"'));
+      expect(layoutSource, contains('android:textSize="12sp"'));
       expect(layoutSource, contains('android:fontFamily="@font/uthmanic"'));
       // Nav ids + tafsir scroll; Kotlin inflates the XML.
       expect(layoutSource, contains('@+id/nekhtem_btn_prev'));

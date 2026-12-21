@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Unified app gold ring, warm inner glow like the card. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="oval">
-            <solid android:color="#0A0A0A" />
-            <stroke android:width="1.5dp" android:color="#D4AF37" />
+            <gradient android:angle="270" android:startColor="#2A1D0B"
+                android:centerColor="#171006" android:centerY="0.2" android:endColor="#0A0703"
+                android:type="linear" />
+            <stroke android:width="1.5dp" android:color="#E9CE85" />
         </shape>
     </item>
     <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
         <shape android:shape="oval">
             <solid android:color="@android:color/transparent" />
-            <stroke android:width="0.75dp" android:color="#66D4AF37" />
+            <stroke android:width="0.75dp" android:color="#66D9B96A" />
         </shape>
     </item>
 </layer-list>

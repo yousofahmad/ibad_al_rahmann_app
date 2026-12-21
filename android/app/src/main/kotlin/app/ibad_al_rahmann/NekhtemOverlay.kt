@@ -730,9 +730,8 @@ object NekhtemOverlay {
                 val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 16)
                 val ayahFont = ayahTypeface(context)
                 var ayahTextSizeSp = when {
-                    ayahText.length <= 90 -> 27f
-                    ayahText.length <= 180 -> 24f
-                    ayahText.length <= 320 -> 21f
+                    ayahText.length <= 180 -> 22f
+                    ayahText.length <= 320 -> 20f
                     else -> 19f
                 }
                 while (ayahTextSizeSp > 18f &&
@@ -752,8 +751,8 @@ object NekhtemOverlay {
                     ayahText, ayahTextSizeSp, 1.2f, contentWidthPx, dm, ayahFont,
                 )
                 val tafsirHeightPx = if (tafsirText.isNotEmpty()) {
-                    dpToPx(dm, 54) + measureTextHeightPx(
-                        tafsirText, 15f, 1.4f, contentWidthPx, dm,
+                    dpToPx(dm, 48) + measureTextHeightPx(
+                        tafsirText, 12f, 1.4f, contentWidthPx, dm,
                     )
                 } else 0
                 fun applyScrollHeight(tafsirVisible: Boolean) {
