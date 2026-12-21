@@ -30,30 +30,30 @@ void main() {
 
       test('date pinned far left, prayer text far right', () {
         final date = viewBlock(xml, 'tv_hijri_date');
-        expect(date, contains('android:layout_gravity="left|center_vertical"'));
-        expect(date, contains('android:maxWidth="140dp"'));
+        expect(date, contains('android:layout_width="0dp"'));
+        expect(date, contains('android:layout_weight="1"'));
         expect(date, contains('android:gravity="left|center_vertical"'));
 
         final name = viewBlock(xml, 'tv_next_prayer_name');
-        expect(
-          name,
-          contains('android:layout_gravity="right|center_vertical"'),
-        );
-        expect(name, contains('android:maxWidth="150dp"'));
+        expect(name, contains('android:layout_width="0dp"'));
+        expect(name, contains('android:layout_weight="1"'));
         expect(name, contains('android:gravity="right|center_vertical"'));
       });
 
       test('countdown dead-centre with no margins to shift it', () {
         final countdown = viewBlock(xml, 'tv_next_prayer_countdown');
-        // FrameLayout overlay: wrap_content + layout_gravity=center
-        // centres the countdown VIEW itself on the bar's absolute
-        // centre regardless of side-text lengths. (The old
-        // RelativeLayout match_parent + gravity=center Chronometer
-        // rendered shifted right on device, 2026-12-19.)
+        // ONE horizontal row (2026-12-21): countdown BESIDE the text
+        // on the same line, never above it (the FrameLayout overlay
+        // stacked it above on device). Equal-weight side zones keep
+        // the fixed 124dp countdown dead-centre.
         expect(countdown, contains('android:layout_width="124dp"'));
-        expect(countdown, contains('android:layout_gravity="center"'));
+        expect(
+          countdown,
+          contains('android:layout_gravity="center_vertical"'),
+        );
         expect(countdown, contains('android:textAlignment="center"'));
-        expect(xml, contains('<FrameLayout'));
+        expect(xml, contains('android:orientation="horizontal"'));
+        expect(xml, isNot(contains('<FrameLayout')));
         expect(countdown, contains('android:gravity="center"'));
         expect(countdown, isNot(contains('layout_margin')));
         expect(countdown, isNot(contains('padding')));

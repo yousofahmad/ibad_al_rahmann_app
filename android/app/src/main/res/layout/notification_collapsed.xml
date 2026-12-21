@@ -1,33 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Collapsed persistent prayer notification — ONE row on purpose.
-     The two-row version (name + countdown on row 1, Hijri date on row 2)
-     did not fit the collapsed notification's fixed height (~64dp), so the
-     second row — the Hijri date — was clipped away entirely. A collapsed
-     notification simply has no room for a second row.
-     Three fixed zones (Yousef, 2026-12-17): the Hijri date is pinned to
-     the far LEFT, the prayer text is pinned to the far RIGHT, and the
-     countdown is dead-centre between them. The root forces
-     layoutDirection="ltr" and the side views use PHYSICAL rules
-     (layout_gravity left/right) plus explicit gravity, so
-     an RTL locale can never flip the zones and the date text itself sits
-     at the left edge — with start/end rules its box stretched to the
-     countdown and the text hugged the numbers instead of the edge.
-     FrameLayout overlay (2026-12-19): the countdown is a fixed 124dp wide
-     with layout_gravity=center and centred text, so the VIEW itself
-     is centred on the
-     bar's absolute centre whatever the side texts' lengths — the old
-     RelativeLayout match_parent + gravity=center Chronometer rendered
-     shifted right on device. Side views are width-capped
-     (140/150dp) and ellipsize before ever reaching it. Side texts ellipsize first; the
-     fixed width stops RemoteViews measuring the short initial
-     chronometer text and then growing it off-centre (2026-12-20). Sizes (name 16sp / countdown 20sp /
-     date 13sp) fit just right (مظبوط
-     يدوبك) even with the longest date. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Collapsed persistent prayer notification — ONE horizontal row
+     (2026-12-21): Hijri date far LEFT, countdown dead-centre, prayer
+     text far RIGHT, all side by side on the same line — never stacked
+     above the text (the old FrameLayout overlay rendered the countdown
+     above it on device despite empty space beside it). Equal-weight
+     side zones keep the fixed 124dp countdown centred; side texts
+     ellipsize first. layoutDirection="ltr" so RTL never flips zones. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root_collapsed"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="64dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
     android:background="@drawable/bg_notification_rounded"
     android:layoutDirection="ltr"
     android:paddingHorizontal="8dp"
@@ -36,11 +21,10 @@
 
     <TextView
         android:id="@+id/tv_hijri_date"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="left|center_vertical"
-        android:maxWidth="140dp"
-        android:layout_marginRight="8dp"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
         android:gravity="left|center_vertical"
         android:text="١ رمضان ١٤٤٧ هـ"
         android:textColor="#E0BE6A"
@@ -53,7 +37,7 @@
         android:id="@+id/tv_next_prayer_countdown"
         android:layout_width="124dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_gravity="center_vertical"
         android:textAlignment="center"
         android:countDown="true"
         android:textColor="#F7E2A4"
@@ -65,11 +49,10 @@
 
     <TextView
         android:id="@+id/tv_next_prayer_name"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_gravity="right|center_vertical"
-        android:maxWidth="150dp"
-        android:layout_marginLeft="8dp"
+        android:layout_weight="1"
+        android:layout_gravity="center_vertical"
         android:gravity="right|center_vertical"
         android:text="متبقي على الفجر"
         android:textColor="#FFF6E3"
@@ -78,4 +61,4 @@
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end" />
-</FrameLayout>
+</LinearLayout>

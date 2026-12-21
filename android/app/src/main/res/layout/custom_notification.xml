@@ -8,25 +8,27 @@
     android:background="@drawable/bg_notification_rounded"
     android:padding="8dp">
 
-    <!-- Header row: same three fixed zones as the collapsed bar
-         (Yousef, 2026-12-17) — Hijri date pinned far LEFT, prayer text
-         pinned far RIGHT, countdown dead-centre. layoutDirection="ltr"
-         + layout_gravity left/right so RTL never flips the zones; the prayer table
-         below keeps its own RTL direction. -->
-    <FrameLayout
+    <!-- Header row: ONE horizontal row, same as the collapsed bar
+         (2026-12-21) — date | countdown | prayer text side by side on
+         the same line, never stacked above the text. Equal-weight
+         side zones keep the fixed 124dp countdown dead-centre;
+         layoutDirection="ltr" so RTL never flips the zones; the
+         prayer table below keeps its own RTL direction. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="2dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:layoutDirection="ltr"
         android:padding="0dp">
 
         <TextView
             android:id="@+id/tv_hijri_date"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="left|center_vertical"
-            android:maxWidth="140dp"
-                android:layout_marginRight="8dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_vertical"
             android:gravity="left|center_vertical"
             android:text="١ رمضان ١٤٤٧ هـ"
             android:textColor="#E0BE6A"
@@ -39,7 +41,7 @@
             android:id="@+id/tv_next_prayer_countdown"
             android:layout_width="124dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_gravity="center_vertical"
             android:textAlignment="center"
             android:countDown="true"
             android:gravity="center"
@@ -51,11 +53,10 @@
 
         <TextView
             android:id="@+id/tv_next_prayer_name"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="right|center_vertical"
-            android:maxWidth="150dp"
-                android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:layout_gravity="center_vertical"
             android:gravity="right|center_vertical"
             android:text="متبقي على الفجر"
             android:textColor="#FFF6E3"
@@ -64,7 +65,7 @@
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end" />
-    </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
