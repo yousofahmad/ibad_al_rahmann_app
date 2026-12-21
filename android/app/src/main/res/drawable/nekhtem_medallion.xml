@@ -1,11 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Medallion 88dp: inner circle 76dp stroke 1.5dp #E6C675,
-     14 petals 1dp #B8964A outside it, dark glow fill. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="88dp" android:height="88dp"
-    android:viewportWidth="88" android:viewportHeight="88">
-    <path android:fillColor="#0D0C0A" android:pathData="M44,1 a43,43 0 1,0 0.01,0"/>
-    <path android:strokeColor="#B8964A" android:strokeWidth="1" android:fillColor="#14110B" android:pathData="M81.51,37.95 Q88.00,44.00 81.51,50.05 M80.43,54.82 Q83.64,63.09 75.17,65.73 M72.12,69.56 Q71.43,78.40 62.66,77.10 M58.25,79.23 Q53.79,86.90 46.45,81.92 M41.55,81.92 Q34.21,86.90 29.75,79.23 M25.34,77.10 Q16.57,78.40 15.88,69.56 M12.83,65.73 Q4.36,63.09 7.57,54.82 M6.49,50.05 Q0.00,44.00 6.49,37.95 M7.57,33.18 Q4.36,24.91 12.83,22.27 M15.88,18.44 Q16.57,9.60 25.34,10.90 M29.75,8.77 Q34.21,1.10 41.55,6.08 M46.45,6.08 Q53.79,1.10 58.25,8.77 M62.66,10.90 Q71.43,9.60 72.12,18.44 M75.17,22.27 Q83.64,24.91 80.43,33.18"/>
-    <path android:strokeColor="#E6C675" android:strokeWidth="1.5" android:fillColor="#0D0C0A" android:pathData="M44,6 a38,38 0 1,0 0.01,0"/>
-    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:pathData="M44,9.5 a34.5,34.5 0 1,0 0.01,0"/>
+    android:width="88dp"
+    android:height="88dp"
+    android:viewportWidth="88"
+    android:viewportHeight="88">
+
+    <!-- خلفية داكنة مصمتة تخفي خط الكارت والزخرفة ورا اللوجو -->
+    <path
+        android:fillColor="#0A0908"
+        android:pathData="M44,4 A40,40 0 1,0 44,84 A40,40 0 1,0 44,4 Z" />
+
+    <!-- الإطار الخارجي الرفيع -->
+    <path
+        android:pathData="M44,2.5 A41.5,41.5 0 1,0 44,85.5 A41.5,41.5 0 1,0 44,2.5 Z"
+        android:strokeWidth="0.9"
+        android:strokeColor="#80B8964A" />
+
+    <!-- الإطار الذهبي الأساسي -->
+    <path
+        android:pathData="M44,6 A38,38 0 1,0 44,82 A38,38 0 1,0 44,6 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#E6C675" />
+
+    <!-- إطار داخلي رفيع يعطي عمق للوجو -->
+    <path
+        android:pathData="M44,9.5 A34.5,34.5 0 1,0 44,78.5 A34.5,34.5 0 1,0 44,9.5 Z"
+        android:strokeWidth="0.7"
+        android:strokeColor="#66B8964A" />
 </vector>

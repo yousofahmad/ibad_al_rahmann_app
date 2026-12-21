@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Side band 13dp: X/diamond lattice, 0.8dp borders, 4dp fade at corners. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="144dp" android:height="13dp"
-    android:viewportWidth="144" android:viewportHeight="13">
-    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:pathData="M4,1 L140,1 M4,12 L140,12"/>
-    <path android:strokeColor="#B8964A" android:strokeAlpha="0.35" android:strokeWidth="0.8" android:pathData="M0,1 L4,1 M0,12 L4,12 M140,1 L144,1 M140,12 L144,12"/>
-    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:pathData="M4,12 L16,1 M4,1 L16,12 M16,12 L28,1 M16,1 L28,12 M28,12 L40,1 M28,1 L40,12 M40,12 L52,1 M40,1 L52,12 M52,12 L64,1 M52,1 L64,12 M64,12 L76,1 M64,1 L76,12 M76,12 L88,1 M76,1 L88,12 M88,12 L100,1 M88,1 L100,12 M100,12 L112,1 M100,1 L112,12 M112,12 L124,1 M112,1 L124,12 M124,12 L136,1 M124,1 L136,12 M136,12 L148,1 M136,1 L148,12"/>
-    <path android:strokeColor="#B8964A" android:strokeWidth="0.8" android:fillColor="#0D0C0A" android:pathData="M10,3.5 L12.5,6.5 L10,9.5 L7.5,6.5 Z M22,3.5 L24.5,6.5 L22,9.5 L19.5,6.5 Z M34,3.5 L36.5,6.5 L34,9.5 L31.5,6.5 Z M46,3.5 L48.5,6.5 L46,9.5 L43.5,6.5 Z M58,3.5 L60.5,6.5 L58,9.5 L55.5,6.5 Z M70,3.5 L72.5,6.5 L70,9.5 L67.5,6.5 Z M82,3.5 L84.5,6.5 L82,9.5 L79.5,6.5 Z M94,3.5 L96.5,6.5 L94,9.5 L91.5,6.5 Z M106,3.5 L108.5,6.5 L106,9.5 L103.5,6.5 Z M118,3.5 L120.5,6.5 L118,9.5 L115.5,6.5 Z M130,3.5 L132.5,6.5 L130,9.5 L127.5,6.5 Z"/>
+    android:width="120dp"
+    android:height="13dp"
+    android:viewportWidth="120"
+    android:viewportHeight="13">
+
+    <!-- الخط العلوي والسفلي للشريط -->
+    <path
+        android:pathData="M0,1 L120,1 M0,12 L120,12"
+        android:strokeWidth="0.8"
+        android:strokeColor="#B8964A" />
+
+    <!-- نقشة المعينات المتقاطعة (X Lattice) -->
+    <path
+        android:pathData="M0,1 L6,12 L12,1 L18,12 L24,1 L30,12 L36,1 L42,12 L48,1 L54,12 L60,1 L66,12 L72,1 L78,12 L84,1 L90,12 L96,1 L102,12 L108,1 L114,12 L120,1"
+        android:strokeWidth="0.8"
+        android:strokeColor="#99B8964A" />
+
+    <path
+        android:pathData="M0,12 L6,1 L12,12 L18,1 L24,12 L30,1 L36,12 L42,1 L48,12 L54,1 L60,12 L66,1 L72,12 L78,1 L84,12 L90,1 L96,12 L102,1 L108,12 L114,1 L120,12"
+        android:strokeWidth="0.8"
+        android:strokeColor="#99B8964A" />
 </vector>
