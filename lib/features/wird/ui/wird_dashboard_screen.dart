@@ -449,12 +449,16 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                           ),
                         );
                       },
-                      backgroundColor: const Color(0xFFD0A871),
-                      foregroundColor: const Color(0xFF201500),
+                      // Old colour restored (Yousef 2026-12-21):
+                      // new-khatma is red again like delete, not
+                      // flat old gold. Same deep red #C62828,
+                      // white text/icon at 5.62:1 in both modes.
+                      backgroundColor: const Color(0xFFC62828),
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      icon: const Icon(Icons.add, color: Color(0xFF201500)),
+                      icon: const Icon(Icons.add, color: Colors.white),
                       label: const Text(
                         "ختمة جديدة",
                         maxLines: 1,
@@ -462,7 +466,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF201500),
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -478,12 +482,15 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       ),
                     );
                   },
-                  backgroundColor: const Color(0xFFD0A871),
-                  foregroundColor: const Color(0xFF201500),
+                  // Same red as the paired new-khatma button
+                  // above (Yousef 2026-12-21), white on #C62828
+                  // at 5.62:1 in both modes.
+                  backgroundColor: const Color(0xFFC62828),
+                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  icon: const Icon(Icons.add, color: Color(0xFF201500)),
+                  icon: const Icon(Icons.add, color: Colors.white),
                   label: const Text(
                     "ختمة جديدة",
                     maxLines: 1,
@@ -491,7 +498,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF201500),
+                      color: Colors.white,
                     ),
                   ),
                 );
