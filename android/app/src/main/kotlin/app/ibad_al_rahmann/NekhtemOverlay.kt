@@ -1548,6 +1548,33 @@ object NekhtemOverlay {
             }
             canvas.restore()
 
+            // Rounded ornament around the logo (Yousef 2026-12-21):
+            // the lattice does not stop in a straight cut far from
+            // the ring — it curves around the logo through the
+            // crescent between the ring and the semicircular notch
+            // arc, coming within 2dp of the ring on both sides and
+            // underneath. Crosshatch clipped to that crescent only:
+            // inside the ring, behind the logo, stays empty.
+            canvas.save()
+            val crescent = Path().apply {
+                addCircle(cx, frameTop, notchR, Path.Direction.CW)
+            }
+            canvas.clipPath(crescent)
+            val ringClear = Path().apply {
+                addCircle(cx, logoRingCenterY, logoRingR + 2f * d, Path.Direction.CW)
+            }
+            canvas.clipOutPath(ringClear)
+            canvas.clipRect(
+                cx - notchR, frameTop, cx + notchR, frameTop + notchR,
+            )
+            var lx = cx - notchR - bandH
+            while (lx < cx + notchR + bandH) {
+                canvas.drawLine(lx, frameTop + notchR, lx + notchR, frameTop, lattice)
+                canvas.drawLine(lx, frameTop, lx + notchR, frameTop + notchR, lattice)
+                lx += step
+            }
+            canvas.restore()
+
             // Frame stroke with soft outer glow, following the
             // semicircular notch under the logo.
             // One circular ring around the logo only; no other

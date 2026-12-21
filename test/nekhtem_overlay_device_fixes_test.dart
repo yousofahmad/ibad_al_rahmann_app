@@ -89,6 +89,17 @@ void main() {
       expect(overlaySource, contains('topMargin = dpToPx(dm, 26)'));
       expect(overlaySource, isNot(contains('dpToPx(dm, 88), dpToPx(dm, 36)')));
       expect(overlaySource, contains('val frameTop = 26f * d'));
+      // Yousef 2026-12-21: the ornament itself curves rounded
+      // around the logo — lattice through the crescent between
+      // the ring and the notch arc, within 2dp of the ring on
+      // both sides, never inside the ring behind the logo.
+      expect(overlaySource, contains('Rounded ornament around the logo'));
+      expect(overlaySource, contains('canvas.clipPath(crescent)'));
+      expect(
+        overlaySource,
+        contains('addCircle(cx, logoRingCenterY, logoRingR + 2f * d'),
+      );
+      expect(overlaySource, contains('canvas.clipOutPath(ringClear)'));
     });
 
     test('(b) card draws its own frame; tafsir panel above bottom row', () {
