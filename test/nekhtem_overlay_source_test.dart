@@ -5,10 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('«آية عند فتح الهاتف» overlay source', () {
     late String overlaySource;
+    late String layoutSource;
 
     setUpAll(() {
       overlaySource = File(
         'android/app/src/main/kotlin/app/ibad_al_rahmann/NekhtemOverlay.kt',
+      ).readAsStringSync();
+      layoutSource = File(
+        'android/app/src/main/res/layout/nekhtem_overlay.xml',
       ).readAsStringSync();
     });
 
@@ -25,24 +29,32 @@ void main() {
       expect(overlaySource, isNot(contains('نختم')));
     });
 
-    test('layout: clean logo, top icons, bottom arrows', () {
-      // Ornate frame + lattice + medallion drawn as vector paths.
-      expect(overlaySource, contains('OrnateCardLayout'));
-      expect(overlaySource, contains('Lattice band'));
-      expect(overlaySource, contains('logoView'));
-      // Logo clean: no circles/flourishes/pendant (2026-12-20).
-      expect(overlaySource, contains('no circles, no flourishes, no pendant'));
-      expect(overlaySource, isNot(contains('Side flourishes')));
-      // Top row physical positions: check far left, clock next,
-      // help and play on the right.
-      expect(overlaySource, contains('Gravity.LEFT or Gravity.CENTER_VERTICAL'));
-      expect(overlaySource, contains('ic_nekhtem_clock'));
-      expect(overlaySource, contains('ic_nekhtem_help'));
-      expect(overlaySource, contains('ic_nekhtem_play'));
-      // Bottom row: RIGHT arrow = previous, LEFT arrow = next.
-      expect(overlaySource, contains('ic_nekhtem_prev'));
-      expect(overlaySource, contains('ic_nekhtem_next'));
-      expect(overlaySource, contains('ic_nekhtem_share'));
+    test('layout: native XML spec (Yousef external description)', () {
+      // Root FrameLayout, transparent, clipChildren=false so the
+      // 80dp circular logo protrudes half above the card.
+      expect(layoutSource, contains('android:clipChildren="false"'));
+      expect(layoutSource, contains('android:layout_marginTop="40dp"'));
+      expect(layoutSource, contains('android:layout_width="80dp"'));
+      expect(layoutSource, contains('@drawable/nekhtem_card_bg'));
+      expect(layoutSource, contains('@drawable/nekhtem_ornament'));
+      // 32dp controls, borderless ripple, done green, rest gold.
+      expect(layoutSource, contains('android:layout_width="32dp"'));
+      expect(
+        layoutSource,
+        contains('?attr/selectableItemBackgroundBorderless'),
+      );
+      expect(layoutSource, contains('android:tint="#2ECC71"'));
+      expect(layoutSource, contains('android:tint="#D4AF37"'));
+      // Ayah marginTop 48dp, Uthmanic font.
+      expect(layoutSource, contains('android:layout_marginTop="48dp"'));
+      expect(layoutSource, contains('android:fontFamily="@font/uthmanic"'));
+      // Nav ids + tafsir scroll; Kotlin inflates the XML.
+      expect(layoutSource, contains('@+id/nekhtem_btn_prev'));
+      expect(layoutSource, contains('@+id/nekhtem_btn_next'));
+      expect(layoutSource, contains('@+id/nekhtem_btn_share'));
+      expect(layoutSource, contains('@+id/nekhtem_tafsir_scroll'));
+      expect(overlaySource, contains('R.layout.nekhtem_overlay'));
+      expect(overlaySource, contains('dpToPx(dm, 120)'));
       final prevListener = overlaySource.indexOf(
         'prevBtn.setOnClickListener { navigate(context, ref, -1) }',
       );
@@ -51,12 +63,11 @@ void main() {
       );
       expect(prevListener, greaterThanOrEqualTo(0));
       expect(nextListener, greaterThan(prevListener));
-      // Reference label carries surah, ayah and juz.
       expect(overlaySource, contains('جـ \${juzOf(ref)}'));
     });
 
     test('tafsir hidden by default, question mark toggles it', () {
-      expect(overlaySource, contains('visibility = View.GONE'));
+      expect(layoutSource, contains('android:visibility="gone"'));
       expect(overlaySource, contains('helpBtn.setOnClickListener'));
       expect(
         overlaySource,

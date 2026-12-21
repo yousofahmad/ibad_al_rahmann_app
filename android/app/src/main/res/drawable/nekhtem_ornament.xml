@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Geometric Islamic ornament strip: repeating diamonds + dots. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="16dp"
+    android:viewportWidth="120"
+    android:viewportHeight="16">
+    <path android:strokeColor="#D4AF37" android:strokeWidth="1"
+        android:pathData="M0,8 L116,8" />
+    <path android:fillColor="#D4AF37"
+        android:pathData="M10,2 L16,8 L10,14 L4,8 Z M30,2 L36,8 L30,14 L24,8 Z M50,2 L56,8 L50,14 L44,8 Z M70,2 L76,8 L70,14 L64,8 Z M90,2 L96,8 L90,14 L84,8 Z M110,2 L116,8 L110,14 L104,8 Z" />
+    <path android:fillColor="#F3E5AB"
+        android:pathData="M20,6.5 a1.5,1.5 0 1,0 0.01,0 M40,6.5 a1.5,1.5 0 1,0 0.01,0 M60,6.5 a1.5,1.5 0 1,0 0.01,0 M80,6.5 a1.5,1.5 0 1,0 0.01,0 M100,6.5 a1.5,1.5 0 1,0 0.01,0" />
+</vector>

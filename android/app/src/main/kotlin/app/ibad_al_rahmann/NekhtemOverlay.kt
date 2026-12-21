@@ -5,15 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.content.res.ColorStateList
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -701,78 +693,42 @@ object NekhtemOverlay {
                     )
                 }
 
-                // ── 2. Card (Yousef screenshot spec, 2026-12-17) ─────────────
-                // Ornate bright-gold frame + lattice band on the top edge,
-                // logo inside its circular gold ring on the top edge, inner
-                // warm lighting like the app GoldCard. Dark = the
-                // screenshot exactly; light = coherent cream variant.
-                val darkCard = palette.label != "light"
-                val goldBright = if (darkCard) 0xFFE9CE85.toInt() else 0xFFB38728.toInt()
-                val ayahColor = if (darkCard) 0xFFF5E7C8.toInt() else 0xFF3A2A10.toInt()
-                val cardMargin = dpToPx(dm, 16)
-                // The card ITSELF draws the ornate frame in onDraw,
-                // sized to the card's final bounds. The previous
-                // OrnateFrameView child measured 0x0 (so the card
-                // would wrap content), but FrameLayout lays children
-                // out at their MEASURED size — it never stretched
-                // the MATCH_PARENT frame child, so on device the
-                // frame/background/medallion ring never drew at all
-                // and the ayah floated on the wallpaper (2026-12-19).
-                val card = OrnateCardLayout(context, darkCard).apply {
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                }
-                val mainContent = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    setPadding(dpToPx(dm, 14), dpToPx(dm, 27), dpToPx(dm, 14), dpToPx(dm, 4))
-                }
+                // ── 2. Card (native XML spec, Yousef 2026-12-21) ───────
+                // res/layout/nekhtem_overlay.xml exactly: root
+                // FrameLayout clipChildren=false, card marginTop 40dp
+                // radius 24dp 1.5dp gold #D4AF37 on #0A0A0A double
+                // frame, 80dp circular logo half outside top centre,
+                // geometric ornament both sides, 32dp controls with
+                // borderless ripple (left done green #2ECC71 + timer,
+                // right help + play), ayah marginTop 48dp Uthmanic
+                // #FFFDF5, nav left previous + share / centre label
+                // gold / right next, tafsir divider + gold title +
+                // ScrollView capped 120dp.
+                val inflater = android.view.LayoutInflater.from(context)
+                val controlsRoot = inflater.inflate(
+                    R.layout.nekhtem_overlay, null,
+                ) as FrameLayout
                 readCommitStarted = false
-
-                // Top icon row (physical positions, screenshot): green ✓
-                // far left, clock next; «؟» and play on the right. Plain
-                // gold glyphs, 48dp targets, no circles.
-                val buttonsRow = FrameLayout(context).apply {
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                }
-                val readBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_check, "قرأت الآية", 0xFF2ECC40.toInt(), 30,
-                )
-                val laterBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_clock, "لاحقًا", goldBright, 27,
-                )
-                val helpBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_help, "إظهار التفسير", goldBright, 28,
-                )
-                val playBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_play, "تشغيل الآية", goldBright, 28,
-                )
+                val readBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_done)
+                val laterBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_later)
+                val helpBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_help)
+                val playBtn = controlsRoot.findViewById<FrameLayout>(R.id.nekhtem_btn_play)
                 playButtonView = playBtn
-                playIconView = playBtn.getChildAt(0) as? ImageView
-                playSpinnerView = playBtn.getChildAt(1) as? ProgressBar
+                playIconView = controlsRoot.findViewById(R.id.nekhtem_play_icon)
+                playSpinnerView = controlsRoot.findViewById(R.id.nekhtem_play_spinner)
                 playState = "idle"
-                buttonsRow.addView(readBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.LEFT or Gravity.CENTER_VERTICAL))
-                buttonsRow.addView(laterBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.LEFT or Gravity.CENTER_VERTICAL).apply { leftMargin = dpToPx(dm, 52) })
-                buttonsRow.addView(helpBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.RIGHT or Gravity.CENTER_VERTICAL).apply { rightMargin = dpToPx(dm, 52) })
-                buttonsRow.addView(playBtn, FrameLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48), Gravity.RIGHT or Gravity.CENTER_VERTICAL))
-                mainContent.addView(
-                    buttonsRow,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        dpToPx(dm, 48),
-                    ),
-                )
-
-                // Ayah large cream/gold centred; tafsir below it in the
-                // same scroll area but HIDDEN until «؟» is pressed.
-                // AmiriQuran glyphs sit smaller than the system font at
-                // the same sp, hence the slightly larger sizes.
+                val prevBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_prev)
+                val nextBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_next)
+                val shareBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_share)
+                val ayahView = controlsRoot.findViewById<TextView>(R.id.nekhtem_ayah_text)
+                val scrollView = controlsRoot.findViewById<ScrollView>(R.id.nekhtem_ayah_scroll)
+                val tafsirScroll = controlsRoot.findViewById<ScrollView>(R.id.nekhtem_tafsir_scroll)
+                val tafsirTitle = controlsRoot.findViewById<TextView>(R.id.nekhtem_tafsir_title)
+                val tafsirView = controlsRoot.findViewById<TextView>(R.id.nekhtem_tafsir_text)
+                val referenceView = controlsRoot.findViewById<TextView>(R.id.nekhtem_reference)
+                val cardMargin = dpToPx(dm, 16)
+                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 16)
                 val ayahFont = ayahTypeface(context)
-                val contentWidthPx = dm.widthPixels - 2 * cardMargin - 2 * dpToPx(dm, 14)
-                // Sane base size, then auto-fit: shrink until the
-                // ayah fits its share of the screen (floor 18sp) so
-                // long ayahs never blow up the card. 32sp on device
-                // read as huge/full-width (2026-12-19).
                 var ayahTextSizeSp = when {
                     ayahText.length <= 90 -> 27f
                     ayahText.length <= 180 -> 24f
@@ -785,84 +741,13 @@ object NekhtemOverlay {
                 ) {
                     ayahTextSizeSp -= 1f
                 }
-                val scrollContent = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                }
-                val ayahView = TextView(context).apply {
-                    text = ayahText
-                    textSize = ayahTextSizeSp
-                    gravity = Gravity.CENTER
-                    setTextColor(ayahColor)
-                    // Bundled Quran font: the system default font left
-                    // the Uthmani tashkeel detached/floating above the
-                    // letters on device. AmiriQuran shapes the marks
-                    // onto their letters; 1.2 spacing + font padding
-                    // keeps tall marks clear of the line above. The
-                    // height measurement below uses the SAME 1.2 —
-                    // measuring at 1.45 left a band of empty space
-                    // under the ayah (Yousef 2026-12-21).
-                    typeface = ayahFont
-                    includeFontPadding = true
-                    setLineSpacing(0f, 1.2f)
-                    setPadding(0, 0, 0, 0)
-                }
-                scrollContent.addView(ayahView)
-
-                // Tafsir section: ornamental divider, book heading, text.
-                // Its panel is GONE by default — «؟» toggles it.
-                val tafsirSection = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER_HORIZONTAL
-                }
-                tafsirSection.addView(
-                    OrnamentDividerView(context, darkCard),
-                    LinearLayout.LayoutParams(dpToPx(dm, 220), dpToPx(dm, 18)).apply {
-                        topMargin = dpToPx(dm, 6)
-                        bottomMargin = dpToPx(dm, 4)
-                    },
-                )
-                tafsirSection.addView(TextView(context).apply {
-                    text = tafsirBook.ifEmpty { "التفسير" }
-                    textSize = 16f
-                    gravity = Gravity.CENTER
-                    setTextColor(goldBright)
-                    typeface = Typeface.DEFAULT_BOLD
-                })
-                tafsirSection.addView(TextView(context).apply {
-                    text = tafsirText
-                    textSize = 15f
-                    gravity = Gravity.CENTER
-                    setTextColor(ayahColor)
-                    setLineSpacing(0f, 1.4f)
-                    setPadding(0, dpToPx(dm, 4), 0, 0)
-                })
-                // Tafsir lives in its OWN panel added between the
-                // ayah scroll and the bottom buttons row, so it
-                // always opens ABOVE those buttons (2026-12-19:
-                // inside the ayah scroll it read as below them).
-                val tafsirScroll = ScrollView(context).apply {
-                    isVerticalScrollBarEnabled = false
-                    visibility = View.GONE
-                    addView(
-                        tafsirSection,
-                        FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                        ),
-                    )
-                }
-
-                val scrollView = ScrollView(context).apply {
-                    isVerticalScrollBarEnabled = false
-                    addView(
-                        scrollContent,
-                        FrameLayout.LayoutParams(
-                            FrameLayout.LayoutParams.MATCH_PARENT,
-                            FrameLayout.LayoutParams.WRAP_CONTENT,
-                        ),
-                    )
-                }
+                ayahView.text = ayahText
+                ayahView.textSize = ayahTextSizeSp
+                ayahView.typeface = ayahFont
+                tafsirTitle.text = tafsirBook.ifEmpty { "التفسير المختصر" }
+                tafsirView.text = tafsirText
+                referenceView.text = "\u2067(سورة $surahName - آية $ayahNumber)\u2069 " +
+                    "\u2067جـ ${juzOf(ref)}\u2069"
                 val ayahHeightPx = measureTextHeightPx(
                     ayahText, ayahTextSizeSp, 1.2f, contentWidthPx, dm, ayahFont,
                 )
@@ -876,124 +761,21 @@ object NekhtemOverlay {
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         minOf(ayahHeightPx, (dm.heightPixels * 0.40f).toInt()),
                     )
+                    // Spec: tafsir ScrollView max height 120dp.
                     tafsirScroll.layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
-                        minOf(tafsirHeightPx, (dm.heightPixels * 0.30f).toInt()),
+                        minOf(tafsirHeightPx, dpToPx(dm, 120)),
                     )
                 }
                 applyScrollHeight(false)
-                mainContent.addView(scrollView)
-                // Tafsir panel sits above the bottom buttons row.
-                mainContent.addView(tafsirScroll)
-
-                // Bottom row (physical, screenshot): LEFT = next ayah,
-                // centre = share beside the reference label, RIGHT =
-                // previous ayah. Yousef: «الأسهم اظبطها يمين يرجع
-                // شمالي الآية اللي بعدها مش العكس». A horizontal
-                // LinearLayout (not fixed FrameLayout offsets) so the
-                // share icon can never overlap the label, however wide
-                // the surah name is.
-                val bottomRow = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                }
-                val nextBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_next, "الآية التالية", goldBright, 26,
-                )
-                val shareBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_share, "مشاركة الآية", goldBright, 24,
-                )
-                val prevBtn = buildGlyphButton(
-                    context, R.drawable.ic_nekhtem_prev, "الآية السابقة", goldBright, 26,
-                )
-                val referenceView = TextView(context).apply {
-                    // RLI…PDI isolates keep each part's internal RTL
-                    // order, and the RTL paragraph direction keeps the
-                    // parts in Arabic reading order — «(سورة X - آية N)»
-                    // first (right), then «جـ J» — instead of bidi
-                    // reversing them inside the LTR row.
-                    text = "\u2067(سورة $surahName - آية $ayahNumber)\u2069 " +
-                        "\u2067جـ ${juzOf(ref)}\u2069"
-                    textSize = 15f
-                    maxLines = 1
-                    gravity = Gravity.CENTER
-                    textDirection = View.TEXT_DIRECTION_RTL
-                    setTextColor(goldBright)
-                }
-                val centreGroup = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    addView(shareBtn, LinearLayout.LayoutParams(dpToPx(dm, 40), dpToPx(dm, 48)))
-                    addView(
-                        referenceView,
-                        LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                        ),
-                    )
-                }
-                bottomRow.addView(nextBtn, LinearLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48)))
-                bottomRow.addView(
-                    centreGroup,
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-                )
-                bottomRow.addView(prevBtn, LinearLayout.LayoutParams(dpToPx(dm, 48), dpToPx(dm, 48)))
-                mainContent.addView(
-                    bottomRow,
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        dpToPx(dm, 48),
-                    ),
-                )
-                card.addView(
-                    mainContent,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-
-                // Logo centred inside the circular gold frame ring
-                // drawn around the logo itself (OrnateCardLayout),
-                // the ring tangent to the frame's semicircular
-                // notch curving under it, empty behind it — NO
-                // other circles, flourishes, pendant or flying
-                // shapes (Yousef 2026-12-20/21). The artwork is the
-                // calligraphy ONLY (logo_calligraphy, cropped tight
-                // from the hollow logo, transparent — no black
-                // fill): the full logo drawable carries its own
-                // ring, which would double the drawn ring.
-                // Compact reference geometry (2026-12-21 redo):
-                // ring radius 34dp, centre 34dp from the view top
-                // (frameTop 24dp + notchR 44dp - ringR 34dp), so
-                // its bottom point touches the notch arc. Logo
-                // 60x25dp centred on the ring centre: topMargin
-                // 22dp (34-12), corners inside the ring
-                // (sqrt(30^2+12.5^2)=32.5dp < 34dp).
-                val logoView = ImageView(context).apply {
-                    setImageResource(R.drawable.logo_calligraphy)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    contentDescription = "عباد الرحمن"
-                }
-                card.addView(
-                    logoView,
-                    FrameLayout.LayoutParams(dpToPx(dm, 60), dpToPx(dm, 25), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                        topMargin = dpToPx(dm, 22)
-                    },
-                )
 
                 playBtn.setOnClickListener { onPlayPressed(context, ref) }
                 readBtn.setOnClickListener { onReadPressed(context, ref) }
                 laterBtn.setOnClickListener {
-                    // Snooze: dismiss WITHOUT recording or advancing — the
-                    // same ayah shows again next unlock.
                     clearPendingOverlay(context)
                     dismiss(context)
                     NativeLogger.log(context, "$TAG: ${ref.position} snoozed (لاحقًا) — same ayah next unlock")
                 }
-                // RIGHT arrow = previous ayah, LEFT arrow = next ayah.
                 prevBtn.setOnClickListener { navigate(context, ref, -1) }
                 nextBtn.setOnClickListener { navigate(context, ref, +1) }
                 helpBtn.setOnClickListener {
@@ -1057,21 +839,6 @@ object NekhtemOverlay {
                     x = 0
                     y = 0
                 }
-                // Wrap the card in a padded container: the window itself is
-                // full-width so outside taps still pass through, the card
-                // sits centred with margins via the container padding.
-                val controlsRoot = FrameLayout(context).apply {
-                    setBackgroundColor(Color.TRANSPARENT)
-                    setPadding(cardMargin, 0, cardMargin, 0)
-                }
-                controlsRoot.addView(
-                    card,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                    ).apply { gravity = Gravity.CENTER },
-                )
-
                 wm.addView(controlsRoot, ctrlParams)
                 controlsView = controlsRoot
 
@@ -1389,300 +1156,6 @@ object NekhtemOverlay {
      * Plain gold glyph button (screenshot spec): no circle fill, 48dp
      * touch target, centred icon, hidden spinner child for play loading.
      */
-    private fun buildGlyphButton(
-        context: Context,
-        iconRes: Int,
-        description: String,
-        iconTint: Int,
-        iconDp: Int,
-    ): FrameLayout {
-        val dm = context.resources.displayMetrics
-        val iconPx = dpToPx(dm, iconDp)
-        return FrameLayout(context).apply {
-            contentDescription = description
-            isClickable = true
-            isFocusable = true
-            addView(
-                ImageView(context).apply {
-                    setImageResource(iconRes)
-                    setColorFilter(iconTint)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                },
-                FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
-            )
-            addView(
-                ProgressBar(context).apply {
-                    isIndeterminate = true
-                    indeterminateTintList = ColorStateList.valueOf(iconTint)
-                    visibility = View.GONE
-                },
-                FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER),
-            )
-        }
-    }
-
-    /**
-     * Ornate frame background (screenshot spec): bright-gold rounded
-     * frame, geometric lattice band along the top edge, warm inner
-     * lighting. The top edge curves down in a SEMICIRCLE under the
-     * centred logo, and a circular gold frame ring around the logo
-     * itself sits inside that semicircle, tangent to it at the
-     * bottom point so ring and ornament are connected. The pocket
-     * behind the logo stays EMPTY — no lattice, diamonds, other
-     * circles, flourishes, pendant or flying shapes (Yousef
-     * 2026-12-20/21). Frame rect starts 26dp below the view top.
-     * Fill, glow clip and frame stroke all use the SAME notched
-     * path, so no straight fill edge crosses behind the logo.
-     */
-    private class OrnateCardLayout(context: Context, private val dark: Boolean) :
-        FrameLayout(context) {
-        init {
-            setLayerType(LAYER_TYPE_SOFTWARE, null)
-            // FrameLayout skips onDraw by default; the frame is the
-            // card background, drawn behind the content children.
-            setWillNotDraw(false)
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val d = resources.displayMetrics.density
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val frameTop = 24f * d
-            val inset = 3f * d
-            val radius = 20f * d
-            val rect = RectF(inset, frameTop, w - inset, h - inset)
-            val goldLight = if (dark) 0xFFF7E2A4.toInt() else 0xFFE2C97E.toInt()
-            val gold = if (dark) 0xFFE9CE85.toInt() else 0xFFC9A84C.toInt()
-            val goldDeep = if (dark) 0xFFD9B96A.toInt() else 0xFFB38728.toInt()
-
-            // Semicircular notch under the centred logo, radius
-            // 44dp (compact, reference-tight), containing the
-            // circular logo ring (below).
-            val notchR = 44f * d
-            // Circular gold frame ring around the logo itself:
-            // radius 34dp, centre dropped by (notchR - ringR) below
-            // frameTop so the ring is internally tangent to the
-            // semicircular notch — ring bottom point =
-            // frameTop + notchR, exactly on the notch arc, so the
-            // ring is connected to the ornament, not floating.
-            // Ring top sits at the view top (24+10-34=0).
-            // Logo 60x25dp is centred on the ring centre.
-            val logoRingR = 34f * d
-            val logoRingCenterY = frameTop + (notchR - logoRingR)
-            val cx = w / 2f
-            val framePath = Path().apply {
-                moveTo(cx + notchR, frameTop)
-                lineTo(rect.right - radius, frameTop)
-                arcTo(RectF(rect.right - 2 * radius, frameTop, rect.right, frameTop + 2 * radius), -90f, 90f)
-                lineTo(rect.right, rect.bottom - radius)
-                arcTo(RectF(rect.right - 2 * radius, rect.bottom - 2 * radius, rect.right, rect.bottom), 0f, 90f)
-                lineTo(rect.left + radius, rect.bottom)
-                arcTo(RectF(rect.left, rect.bottom - 2 * radius, rect.left + 2 * radius, rect.bottom), 90f, 90f)
-                lineTo(rect.left, frameTop + radius)
-                arcTo(RectF(rect.left, frameTop, rect.left + 2 * radius, frameTop + 2 * radius), 180f, 90f)
-                lineTo(cx - notchR, frameTop)
-                // Semicircle dipping below frameTop, containing the
-                // logo: from (cx-notchR, frameTop) through
-                // (cx, frameTop+notchR) back to the start point.
-                // Android angles run clockwise (y down), so sweeping
-                // 180 -> 90 -> 0 passes through the bottom point.
-                arcTo(
-                    RectF(cx - notchR, frameTop - notchR, cx + notchR, frameTop + notchR),
-                    180f, -180f,
-                )
-                close()
-            }
-
-            // Inner fill: warm gradient (bright inner lighting),
-            // following the notch so the pocket behind the logo is
-            // empty, not filled with a straight top edge.
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    0f, frameTop, 0f, h,
-                    if (dark) intArrayOf(0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF050403.toInt())
-                    else intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFF6E3.toInt()),
-                    null, Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawPath(framePath, fill)
-
-            // Top-centre inner glow, clipped to the notched frame.
-            canvas.save()
-            canvas.clipPath(framePath)
-            val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    cx, frameTop - 30f * d, w * 0.75f,
-                    intArrayOf(
-                        (gold and 0x00FFFFFF) or 0x57000000,
-                        (goldDeep and 0x00FFFFFF) or 0x1F000000,
-                        Color.TRANSPARENT,
-                    ),
-                    floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawRect(rect, glow)
-
-            // Lattice band along the top edge (geometric diamond
-            // cross), stopping either side of the notch — empty
-            // behind the centred logo, no flying shapes.
-            val bandH = 12f * d
-            val lattice = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 0.8f * d
-                color = (goldDeep and 0x00FFFFFF) or 0xB3000000.toInt()
-            }
-            // Band bottom line ends where it meets the notch arc
-            // (circle intersection bandH below frameTop) instead of
-            // crossing straight behind the logo.
-            val bandLineHalf =
-                Math.sqrt((notchR * notchR - bandH * bandH).toDouble()).toFloat()
-            canvas.drawLine(rect.left, frameTop + bandH, cx - bandLineHalf, frameTop + bandH, lattice)
-            canvas.drawLine(cx + bandLineHalf, frameTop + bandH, rect.right, frameTop + bandH, lattice)
-            val step = 7.5f * d
-            var x = rect.left - bandH
-            while (x < rect.right + bandH) {
-                if (x + bandH < cx - notchR || x > cx + notchR) {
-                    canvas.drawLine(x, frameTop + bandH, x + bandH, frameTop, lattice)
-                    canvas.drawLine(x, frameTop, x + bandH, frameTop + bandH, lattice)
-                }
-                x += step
-            }
-            canvas.restore()
-
-            // Rounded ornament around the logo (Yousef 2026-12-21):
-            // the lattice does not stop in a straight cut far from
-            // the ring — it curves around the logo through the
-            // crescent between the ring and the semicircular notch
-            // arc, coming within 2dp of the ring on both sides and
-            // underneath. Crosshatch clipped to that crescent only:
-            // inside the ring, behind the logo, stays empty.
-            canvas.save()
-            val crescent = Path().apply {
-                addCircle(cx, frameTop, notchR, Path.Direction.CW)
-            }
-            canvas.clipPath(crescent)
-            val ringClear = Path().apply {
-                addCircle(cx, logoRingCenterY, logoRingR + 2f * d, Path.Direction.CW)
-            }
-            canvas.clipOutPath(ringClear)
-            canvas.clipRect(
-                cx - notchR, frameTop, cx + notchR, frameTop + notchR,
-            )
-            var lx = cx - notchR - bandH
-            while (lx < cx + notchR + bandH) {
-                canvas.drawLine(lx, frameTop + notchR, lx + notchR, frameTop, lattice)
-                canvas.drawLine(lx, frameTop, lx + notchR, frameTop + notchR, lattice)
-                lx += step
-            }
-            canvas.restore()
-
-            // Fine detail (reference, not skimped): small gold
-            // dots riding the notch arc either side of the ring,
-            // and corner diamonds where the lattice band meets
-            // the frame corners.
-            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold }
-            for (deg in intArrayOf(18, 38, 58, 122, 142, 162)) {
-                val rad = Math.toRadians(deg.toDouble())
-                canvas.drawCircle(
-                    cx + (notchR - 5f * d) * Math.cos(rad).toFloat(),
-                    frameTop + (notchR - 5f * d) * Math.sin(rad).toFloat(),
-                    1.5f * d, dotPaint,
-                )
-            }
-            for (cornerX in floatArrayOf(rect.left + 10f * d, rect.right - 10f * d)) {
-                val diamond = Path().apply {
-                    moveTo(cornerX, frameTop + 1.5f * d)
-                    lineTo(cornerX + 4.5f * d, frameTop + 6f * d)
-                    lineTo(cornerX, frameTop + 10.5f * d)
-                    lineTo(cornerX - 4.5f * d, frameTop + 6f * d)
-                    close()
-                }
-                canvas.drawPath(diamond, lattice)
-            }
-
-            // Frame stroke with soft outer glow, following the
-            // semicircular notch under the logo.
-            // One circular ring around the logo only; no other
-            // circles, no flourishes, no pendant (2026-12-20/21).
-            val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 1.8f * d
-                shader = LinearGradient(
-                    0f, frameTop, w, h,
-                    intArrayOf(goldLight, gold, goldDeep),
-                    null, Shader.TileMode.CLAMP,
-                )
-                setShadowLayer(12f * d, 0f, 0f, (goldDeep and 0x00FFFFFF) or 0x66000000)
-            }
-            canvas.drawPath(framePath, frame)
-
-            // Inner hairline frame, 4dp inside the outer frame,
-            // following the same notched path scaled about the
-            // card centre — the fine double-frame detail of the
-            // reference, not a plain single border.
-            canvas.save()
-            val hairScaleX = (w - 8f * d) / w
-            val hairScaleY = (h - frameTop - 8f * d) / (h - frameTop)
-            canvas.translate(cx, frameTop)
-            canvas.scale(hairScaleX, hairScaleY)
-            canvas.translate(-cx, -frameTop)
-            val hairline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 0.8f * d
-                color = (goldDeep and 0x00FFFFFF) or 0x8C000000.toInt()
-            }
-            canvas.drawPath(framePath, hairline)
-            canvas.restore()
-
-            // Circular gold frame ring around the logo itself,
-            // tangent to the semicircular notch at its bottom
-            // point (connected to the ornament). Stroke only —
-            // the interior behind the logo stays empty, no fill,
-            // no lattice, no flying shapes.
-            val logoRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 1.8f * d
-                shader = LinearGradient(
-                    cx - logoRingR, logoRingCenterY - logoRingR,
-                    cx + logoRingR, logoRingCenterY + logoRingR,
-                    intArrayOf(goldLight, gold, goldDeep),
-                    null, Shader.TileMode.CLAMP,
-                )
-                setShadowLayer(6f * d, 0f, 0f, (goldDeep and 0x00FFFFFF) or 0x66000000)
-            }
-            canvas.drawCircle(cx, logoRingCenterY, logoRingR, logoRing)
-        }
-    }
-
-    /** Ornamental divider above the tafsir heading (line—diamond—line). */
-    private class OrnamentDividerView(context: Context, private val dark: Boolean) : View(context) {
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val d = resources.displayMetrics.density
-            val w = width.toFloat()
-            val cy = height / 2f
-            val gold = if (dark) 0xFFD9B96A.toInt() else 0xFFB38728.toInt()
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 1.1f * d
-                color = (gold and 0x00FFFFFF) or 0xB3000000.toInt()
-            }
-            canvas.drawLine(0f, cy, w / 2f - 26f * d, cy, paint)
-            canvas.drawLine(w / 2f + 26f * d, cy, w, cy, paint)
-            val diamond = Path().apply {
-                moveTo(w / 2f, cy - 7f * d)
-                lineTo(w / 2f + 10f * d, cy)
-                lineTo(w / 2f, cy + 7f * d)
-                lineTo(w / 2f - 10f * d, cy)
-                close()
-            }
-            canvas.drawPath(diamond, paint)
-            canvas.drawCircle(w / 2f, cy, 2f * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold })
-            canvas.drawCircle(w / 2f - 20f * d, cy, 1.6f * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold })
-            canvas.drawCircle(w / 2f + 20f * d, cy, 1.6f * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = gold })
-        }
-    }
     /**
      * AmiriQuran typeface for the ayah, loaded from the Flutter asset
      * bundled in the APK (pubspec declares
