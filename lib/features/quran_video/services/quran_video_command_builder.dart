@@ -3,12 +3,14 @@ import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.
 class QuranVideoCommandBuilder {
   const QuranVideoCommandBuilder._();
 
-  /// Ayah frames are static between verse changes, so 12 fps carries the
-  /// same picture as 30 fps at 40% of the frames. On Yousef's phone the
-  /// 30 fps 1080x1920 encode starved h264_mediacodec and then mpeg4 into
-  /// the 171 s timeout for a 50 s video (2026-12-18 device report);
-  /// bitrate/resolution are unchanged, so quality is preserved.
-  static const int frameRate = 12;
+  /// Ayah frames are static between verse changes (word highlight moves
+  /// at most a few times a second), so 8 fps carries the same picture
+  /// as 30 fps at 27% of the frames. Measured 2026-12-21 with the
+  /// shipped mpeg4 fallback on a 50 s 1080x1920 static-background
+  /// encode: 12 fps + faststart took 22.4 s / 2.50 MB, 8 fps single
+  /// pass took 15.5 s / 1.80 MB (~31% faster, ~28% smaller); the 720p
+  /// fallback went 20.4 s -> 14.1 s. Resolution/bitrate unchanged.
+  static const int frameRate = 8;
 
   static List<String> build({
     required QuranVideoAudioKind audioKind,
@@ -69,9 +71,12 @@ class QuranVideoCommandBuilder {
     // on mid-range phones to starve h264_mediacodec into a timeout
     // (2026-12-17 device report). The background is static or looped under
     // subtitles, so the visual difference is negligible.
+    // fps first: a 30 fps background video is thinned before the CPU
+    // scale/crop/subtitle work, so those filters only run on kept
+    // frames instead of every source frame.
     final videoFilter =
-        '[1:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
-        'crop=$width:$height,setsar=1,fps=$frameRate,$subtitleFilter[v]';
+        '[1:v:0]fps=$frameRate,scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
+        'crop=$width:$height,setsar=1,$subtitleFilter[v]';
     final audioFilter = audioKind == QuranVideoAudioKind.concatenatedVerses
         ? '[0:a:0]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]'
         : '[0:a:0]atrim=start=${_seconds(audioClipStartMs)}:end=${_seconds(audioClipEndMs)},'
@@ -96,11 +101,15 @@ class QuranVideoCommandBuilder {
         '0',
         '-mbd',
         'simple',
+        // No B-frames: cheaper motion search on static frames.
+        '-bf',
+        '0',
       ],
       '-b:v',
       '${options.videoBitrateKbps}k',
       '-g',
-      '${frameRate * 2}',
+      // 4 s GOP: static frames need few keyframes.
+      '${frameRate * 4}',
       '-pix_fmt',
       'yuv420p',
       '-r',
@@ -116,8 +125,9 @@ class QuranVideoCommandBuilder {
       '48000',
       '-ac',
       '2',
-      '-movflags',
-      '+faststart',
+      // No +faststart: it rewrites the whole file in a second pass
+      // after encoding; the export is a local file for sharing, so
+      // moov position does not matter and single pass finishes sooner.
       // Hard output cap at the (probed) recitation length. The looped
       // image/video input is infinite, so '-shortest' was the only
       // bound and it follows the audio stream, not the known duration:
