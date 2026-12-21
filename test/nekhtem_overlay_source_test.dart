@@ -87,6 +87,19 @@ void main() {
       expect(layoutSource, contains('@+id/nekhtem_btn_prev'));
       expect(layoutSource, contains('@+id/nekhtem_btn_next'));
       expect(layoutSource, contains('@+id/nekhtem_btn_share'));
+      // Arrows reversed vs the old preview: LEFT button is the next
+      // ayah (left-pointing icon), RIGHT button is the previous ayah
+      // (right-pointing icon); share sits beside next on the left.
+      final nextBtnAt = layoutSource.indexOf('@+id/nekhtem_btn_next');
+      final shareBtnAt = layoutSource.indexOf('@+id/nekhtem_btn_share');
+      final prevBtnAt = layoutSource.indexOf('@+id/nekhtem_btn_prev');
+      expect(nextBtnAt, greaterThanOrEqualTo(0));
+      expect(shareBtnAt, greaterThan(nextBtnAt));
+      expect(prevBtnAt, greaterThan(shareBtnAt));
+      expect(
+        layoutSource.indexOf('@drawable/ic_nekhtem_next'),
+        lessThan(layoutSource.indexOf('@drawable/ic_nekhtem_prev')),
+      );
       expect(layoutSource, contains('@+id/nekhtem_tafsir_scroll'));
       expect(overlaySource, contains('R.layout.nekhtem_overlay'));
       expect(overlaySource, contains('dpToPx(dm, 120)'));

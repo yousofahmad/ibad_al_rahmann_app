@@ -170,14 +170,14 @@
                 android:orientation="horizontal">
 
                 <ImageButton
-                    android:id="@+id/nekhtem_btn_prev"
+                    android:id="@+id/nekhtem_btn_next"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="الآية السابقة"
+                    android:contentDescription="الآية التالية"
                     android:padding="4dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_prev"
+                    android:src="@drawable/ic_nekhtem_next"
                     android:tint="#F0D388" />
 
                 <ImageButton
@@ -206,14 +206,14 @@
                     android:textSize="13sp" />
 
                 <ImageButton
-                    android:id="@+id/nekhtem_btn_next"
+                    android:id="@+id/nekhtem_btn_prev"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="الآية التالية"
+                    android:contentDescription="الآية السابقة"
                     android:padding="4dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_next"
+                    android:src="@drawable/ic_nekhtem_prev"
                     android:tint="#F0D388" />
             </LinearLayout>
 
