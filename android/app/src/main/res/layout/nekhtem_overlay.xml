@@ -19,14 +19,20 @@
         android:clipChildren="false"
         android:clipToPadding="false">
 
-        <!-- الشريط الهندسي العلوي محاذي لداخل الإطار -->
+        <!-- الشريط الهندسي العلوي ممتد لآخر الطرفين ومقصوص على منحنى الكارت -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/nekhtem_band_clip"
+            android:clipToOutline="true">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="13dp"
             android:layout_gravity="top"
-            android:layout_marginLeft="22dp"
+            android:layout_marginLeft="0dp"
             android:layout_marginTop="1.5dp"
-            android:layout_marginRight="22dp"
+            android:layout_marginRight="0dp"
             android:layoutDirection="ltr"
             android:orientation="horizontal">
 
@@ -50,6 +56,7 @@
                 android:scaleType="fitXY"
                 android:src="@drawable/nekhtem_ornament" />
         </LinearLayout>
+        </FrameLayout>
 
         <!-- أزرار التحكم العلوية -->
         <FrameLayout
@@ -153,7 +160,7 @@
                     android:fontFamily="@font/uthmanic"
                     android:gravity="center"
                     android:includeFontPadding="true"
-                    android:lineSpacingMultiplier="1.35"
+                    android:lineSpacingMultiplier="0.8"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
                     android:textColor="#F8F4E6"

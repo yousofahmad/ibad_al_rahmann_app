@@ -33,6 +33,22 @@ void main() {
       }
     });
 
+    test('gold large images are transparent, no black background', () {
+      // Yousef 2026-12-22: shurouq/duha backgrounds were black, not
+      // transparent; every gold sibling measured the same and was
+      // fixed (ruqyah already was). A WebP with an alpha channel
+      // carries an ALPH chunk; opaque black-background files do not.
+      for (final name in [...newImages, 'ic_azkar_after_prayer']) {
+        final bytes = File('$drawableDir/$name.webp').readAsBytesSync();
+        expect(String.fromCharCodes(bytes), contains('ALPH'),
+            reason: '$name.webp has no alpha channel');
+      }
+      final art =
+          File('assets/images/gold_notif_audio.webp').readAsBytesSync();
+      expect(String.fromCharCodes(art), contains('ALPH'),
+          reason: 'gold_notif_audio.webp has no alpha channel');
+    });
+
     test('alarm mapping wires each type to its image, logo fallback kept',
         () {
       final service =

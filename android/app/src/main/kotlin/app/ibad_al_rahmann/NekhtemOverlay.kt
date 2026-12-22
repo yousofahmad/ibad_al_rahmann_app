@@ -699,7 +699,7 @@ object NekhtemOverlay {
                 // inner circle 76dp, 14 petals #B8964A, app logo
                 // 64dp #E6C675; side band 13dp X/diamonds fading
                 // 4dp at corners; controls 32dp done #2ECC71 gold
-                // #F0D388; ayah 22sp/1.2 #F8F4E6; nav 28dp;
+                // #F0D388; ayah 22sp/0.8 #F8F4E6; nav 28dp;
                 // tafsir 13/12sp #CCCCCC, scroll capped 120dp.
                 val inflater = android.view.LayoutInflater.from(context)
                 val controlsRoot = inflater.inflate(
@@ -732,7 +732,7 @@ object NekhtemOverlay {
                     else -> 19f
                 }
                 while (ayahTextSizeSp > 18f &&
-                    measureTextHeightPx(ayahText, ayahTextSizeSp, 1.2f, contentWidthPx, dm, ayahFont) >
+                    measureTextHeightPx(ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont) >
                     dm.heightPixels * 0.34f
                 ) {
                     ayahTextSizeSp -= 1f
@@ -745,7 +745,7 @@ object NekhtemOverlay {
                 referenceView.text = "\u2067(سورة $surahName - آية $ayahNumber)\u2069 " +
                     "\u2067جـ ${juzOf(ref)}\u2069"
                 val ayahHeightPx = measureTextHeightPx(
-                    ayahText, ayahTextSizeSp, 1.2f, contentWidthPx, dm, ayahFont,
+                    ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont,
                 )
                 val tafsirHeightPx = if (tafsirText.isNotEmpty()) {
                     dpToPx(dm, 48) + measureTextHeightPx(
