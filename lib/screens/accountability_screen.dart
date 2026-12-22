@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,6 +17,7 @@ import 'package:ibad_al_rahmann/core/helpers/prayer_focus_helpers.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+
 import 'stats_screen.dart';
 import '../services/daily_tracker_service.dart';
 
@@ -81,6 +85,9 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
   final Map<String, bool> _azkar = {};
   final Map<String, bool> _goodDeeds = {};
   final Map<String, bool> _dynamicWirds = {};
+  // صلاتي status per obligatory prayer ('ontime'/'late'), for the
+  // checkmark colour meaning: green في وقتها, orange متأخراً.
+  final Map<String, String> _prayerStatuses = {};
 
   bool _isLoading = true;
   bool _isKahfDone = false;
@@ -184,6 +191,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       try {
         final Map<String, dynamic> focusMap = json.decode(focusLogRaw);
         AccountabilityPrayerStatus.applyFocusLog(_prayers, focusMap);
+        _prayerStatuses.clear();
+        focusMap.forEach((name, entry) {
+          if (entry is Map && entry['status'] is String) {
+            _prayerStatuses[name] = entry['status'] as String;
+          }
+        });
         await prefs.setString('temp_prayers', json.encode(_prayers));
       } catch (_) {}
     }
@@ -320,8 +333,33 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
       return;
     }
 
+    // Yousef 2026-12-22: recording an obligatory prayer here asks
+    // في وقتها ولا متأخراً (he may be recording it late) and the
+    // choice is what صلاتي saves. Dismissing records nothing.
+    String? chosenStatus;
+    if (value &&
+        key == 'temp_prayers' &&
+        AccountabilityPrayerStatus.isObligatoryPrayer(itemKey)) {
+      final onTime = await GoldPopup.show<bool>(
+        context,
+        title: 'سجلت $itemKey؟',
+        message: 'صليتها في وقتها ولا متأخر؟',
+        variant: GoldPopupVariant.confirm,
+        icon: Icons.mosque_rounded,
+        primaryLabel: 'في وقتها',
+        secondaryLabel: 'متأخراً',
+      );
+      if (onTime == null || !mounted) return;
+      chosenStatus = onTime ? 'ontime' : 'late';
+    }
+
     setState(() {
       map[itemKey] = value;
+      if (chosenStatus != null) {
+        _prayerStatuses[itemKey] = chosenStatus;
+      } else if (!value) {
+        _prayerStatuses.remove(itemKey);
+      }
     });
 
     final prefs = CacheHelper.prefs;
@@ -339,15 +377,20 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
         } catch (_) {}
       }
       if (value) {
-        // P2-2: only the five obligatory prayers go into the focus log,
-        // with the status derived from the tick time (within the grace
-        // after the adhan → 'ontime', later → 'late'). الضحى/القيام/السنن
-        // stay in temp_prayers only — readers only look at the 5 prayers.
+        // Only the five obligatory prayers go into the focus log, with
+        // the status Yousef chose in the popup (في وقتها/متأخراً).
+        // الضحى/القيام/السنن stay in temp_prayers only — readers only
+        // look at the 5 prayers.
         if (AccountabilityPrayerStatus.isObligatoryPrayer(itemKey)) {
           final prayerTime = PrayerDayHelper.scheduledTimeOf(itemKey);
-          final status = prayerTime == null
-              ? 'ontime'
-              : AccountabilityPrayerStatus.deriveTickStatus(prayerTime);
+          final status =
+              chosenStatus ??
+              (prayerTime == null
+                  ? 'ontime'
+                  : AccountabilityPrayerStatus.deriveTickStatus(
+                      prayerTime,
+                      windowEnd: PrayerDayHelper.windowEndOf(itemKey),
+                    ));
           focusMap[itemKey] = {
             'status': status,
             'ts': DateTime.now().millisecondsSinceEpoch,
@@ -1329,7 +1372,14 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             context,
                           ).copyWith(unselectedWidgetColor: context.goldText),
                           child: CheckboxListTile(
-                            checkColor: const Color(0xFF0F1520),
+                            activeColor:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFFE9CE85)
+                                : const Color(0xFF7A5514),
+                            checkColor:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF0F1520)
+                                : const Color(0xFFFFF6E3),
                             contentPadding: EdgeInsets.zero,
                             title: Text(
                               key,
@@ -1379,9 +1429,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         Container(
                           padding: EdgeInsets.all(6.w),
                           decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFE9CE85,
-                            ).withValues(alpha: 0.15),
+                            color: const Color(0xFFE9CE85)
+                                .withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -1473,9 +1522,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                 vertical: 3.h,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFE9CE85,
-                                ).withValues(alpha: 0.15),
+                                color: const Color(0xFFE9CE85)
+                                    .withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
@@ -1509,7 +1557,12 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             .withValues(alpha: 0.3),
                   ),
                   CheckboxListTile(
-                    checkColor: const Color(0xFF0F1520),
+                    activeColor: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE9CE85)
+                        : const Color(0xFF7A5514),
+                    checkColor: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF0F1520)
+                        : const Color(0xFFFFF6E3),
                     contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                     value: _isKahfDone,
                     onChanged: (_) => _showKahfBlockedPopup(),
@@ -1857,7 +1910,32 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               context,
                             ).copyWith(unselectedWidgetColor: context.goldText),
                             child: CheckboxListTile(
-                              checkColor: const Color(0xFF0F1520),
+                              // Unified meaning colours, never the
+                              // default colour (Yousef 2026-12-22):
+                              // obligatory prayer = green في وقتها /
+                              // orange متأخراً, everything else gold.
+                              activeColor:
+                                  storageKey == 'temp_prayers' &&
+                                      AccountabilityPrayerStatus.isObligatoryPrayer(
+                                        key,
+                                      )
+                                  ? (_prayerStatuses[key] == 'late'
+                                        ? const Color(0xFFD84315)
+                                        : const Color(0xFF2E7D32))
+                                  : (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFE9CE85)
+                                        : const Color(0xFF7A5514)),
+                              checkColor:
+                                  storageKey == 'temp_prayers' &&
+                                      AccountabilityPrayerStatus.isObligatoryPrayer(
+                                        key,
+                                      )
+                                  ? Colors.white
+                                  : (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFF0F1520)
+                                        : const Color(0xFFFFF6E3)),
                               contentPadding: EdgeInsets.zero,
                               title: Text(
                                 key == 'أذكار الصلاة'

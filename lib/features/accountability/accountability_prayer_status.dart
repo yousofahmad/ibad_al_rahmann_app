@@ -20,20 +20,33 @@ class AccountabilityPrayerStatus {
     return obligatoryPrayers.contains(prayerName) || prayerName == 'الجمعة';
   }
 
-  /// Grace after the adhan within which ticking a prayer still counts as
-  /// "في وقتها". Ticking later than this counts as "متأخراً" (P2-2).
-  /// Judgment call — no grace exists anywhere else in the app ('late' is
-  /// otherwise always the user's own choice in صلاتي / the overlay) — so
-  /// this is one named constant Yousef can tune.
+  /// Minimum grace after the adhan within which ticking a prayer counts as
+  /// "في وقتها" even if its window somehow ends sooner. The real deadline
+  /// is the end of the prayer's own time window (see [deriveTickStatus]).
   static const lateGrace = Duration(minutes: 30);
 
-  /// Derives 'ontime'/'late' from the tick moment vs the prayer's scheduled
-  /// time: ticking within [lateGrace] after the adhan is on time, later is
-  /// late. [prayerTime] is the scheduled time of the prayer in the active
-  /// cycle day (see `PrayerDayHelper.scheduledTimeOf`).
-  static String deriveTickStatus(DateTime prayerTime, {DateTime? now}) {
+  /// Derives 'ontime'/'late' from the tick moment: ticking while the
+  /// prayer's own time is still running — up to [windowEnd], the start of
+  /// the next prayer (sunrise for Fajr, next Fajr for Isha; see
+  /// `PrayerDayHelper.windowEndOf`) — is on time, ticking after it is
+  /// late. [lateGrace] after the adhan is kept as a floor so a short
+  /// window never makes an early tick late. Without a [windowEnd] (no
+  /// prayer times) the old adhan + [lateGrace] rule applies.
+  ///
+  /// Yousef 2026-12-22: recording a prayer in حاسب نفسك while its time
+  /// was still running registered as متأخراً in صلاتي because the old
+  /// rule was adhan + 30 minutes only.
+  static String deriveTickStatus(
+    DateTime prayerTime, {
+    DateTime? now,
+    DateTime? windowEnd,
+  }) {
     final current = now ?? DateTime.now();
-    return current.isAfter(prayerTime.add(lateGrace)) ? 'late' : 'ontime';
+    var deadline = prayerTime.add(lateGrace);
+    if (windowEnd != null && windowEnd.isAfter(deadline)) {
+      deadline = windowEnd;
+    }
+    return current.isAfter(deadline) ? 'late' : 'ontime';
   }
 
   /// Treats the focus log as the source of truth for obligatory prayers.
@@ -106,11 +119,7 @@ class AccountabilityPrayerStatus {
     return (now ?? DateTime.now()).isBefore(due);
   }
 
-  static bool isPast(
-    String prayerName,
-    PrayerTimes? times, {
-    DateTime? now,
-  }) {
+  static bool isPast(String prayerName, PrayerTimes? times, {DateTime? now}) {
     if (times == null) return true;
 
     final currentTime = now ?? DateTime.now();

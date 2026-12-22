@@ -50,9 +50,8 @@ class PrayerDayHelper {
     DateTime fajr,
   ) {
     if (prayerName == 'العشاء' && now.isBefore(fajr)) {
-      return DateFormat(
-        'yyyy-MM-dd',
-      ).format(now.subtract(const Duration(days: 1)));
+      return DateFormat('yyyy-MM-dd')
+          .format(now.subtract(const Duration(days: 1)));
     }
     return activeDayKeyFor(now, fajr);
   }
@@ -135,6 +134,46 @@ class PrayerDayHelper {
   static DateTime? scheduledTimeOf(String prayerName, {DateTime? now}) {
     final current = now ?? DateTime.now();
     return scheduledTimeOfFor(
+      prayerName,
+      current,
+      PrayerService().getPrayerTimesForDate,
+    );
+  }
+
+  /// Pure core: the moment [prayerName]'s own time window ends in the
+  /// active cycle — the start of the next prayer (Fajr ends at sunrise,
+  /// Isha at the next cycle day's Fajr). Null for non-obligatory names
+  /// or when the needed day's times are unavailable.
+  @visibleForTesting
+  static DateTime? windowEndOfFor(
+    String prayerName,
+    DateTime now,
+    PrayerTimes? Function(DateTime day) timesForDay,
+  ) {
+    final cycleTimes = activeCycleTimesFor(now, timesForDay);
+    if (cycleTimes == null) return null;
+    return switch (prayerName) {
+      'الفجر' => cycleTimes.sunrise,
+      'الظهر' || 'الجمعة' => cycleTimes.asr,
+      'العصر' => cycleTimes.maghrib,
+      'المغرب' => cycleTimes.isha,
+      'العشاء' => timesForDay(
+        DateTime(
+          cycleTimes.fajr.year,
+          cycleTimes.fajr.month,
+          cycleTimes.fajr.day + 1,
+        ),
+      )?.fajr,
+      _ => null,
+    };
+  }
+
+  /// The end of [prayerName]'s time window in the active prayer cycle
+  /// (see [windowEndOfFor]). Before Fajr, Isha's window ends at today's
+  /// Fajr, since the active cycle is still last night.
+  static DateTime? windowEndOf(String prayerName, {DateTime? now}) {
+    final current = now ?? DateTime.now();
+    return windowEndOfFor(
       prayerName,
       current,
       PrayerService().getPrayerTimesForDate,
