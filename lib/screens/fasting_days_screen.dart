@@ -12,7 +12,9 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:hijri/hijri_calendar.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
+
 import '../core/helpers/share_helper.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
@@ -298,7 +300,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                     ),
                   ),
@@ -725,8 +727,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   SizedBox(height: 10.h),
                   _buildChoiceCard(
                     title: 'جدول الصيام الشهري',
-                    subtitle:
-                        'هجري ويوم وميلادي ونوع وخانة متابعة، والأيام البيض مميزة',
+                    subtitle: 'هجري ويوم وميلادي ونوع وخانة متابعة، والأيام البيض مميزة',
                     icon: Icons.table_chart_rounded,
                     isSelected: _isTableShareLayout,
                     isDark: isDark,
@@ -1072,6 +1073,9 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
   }
 
   Widget _buildTopControlBar(bool isDark) {
+    // Yousef 2026-12-23: «نوايا الصيام» + its neighbour were tiny
+    // (11sp + scale-down) — enlarged to 14sp/20sp icons, taller
+    // tap targets; FittedBox remains only as overflow safety.
     final gold = context.goldText;
     final allSelected =
         _fastingDays.isNotEmpty &&
@@ -1080,7 +1084,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     return GoldCard(
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
       borderRadius: BorderRadius.circular(16.r),
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
       child: Row(
         children: [
           // Select all / Deselect all
@@ -1106,7 +1110,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                               ? Icons.indeterminate_check_box_rounded
                               : Icons.check_box_outline_blank_rounded),
                     color: gold,
-                    size: 20.sp,
+                    size: 24.sp,
                   ),
                   SizedBox(width: 6.w),
                   Text(
@@ -1117,7 +1121,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                               : 'تحديد (${_selectedForShare.length})'),
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 12.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
                       color: gold,
                     ),
@@ -1135,10 +1139,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                 onTap: _showIntentionsDialog,
                 borderRadius: BorderRadius.circular(8.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 6.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
                   decoration: BoxDecoration(
                     color: gold.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10.r),
@@ -1147,7 +1148,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                     children: [
                       Icon(
                         Icons.favorite_outline_rounded,
-                        size: 15.sp,
+                        size: 20.sp,
                         color: gold,
                       ),
                       SizedBox(width: 4.w),
@@ -1155,7 +1156,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                         'نوايا الصيام',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: 11.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
                           color: gold,
                         ),
@@ -1175,10 +1176,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                 onTap: _showCustomizationSheet,
                 borderRadius: BorderRadius.circular(8.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 6.h,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 9.h),
                   decoration: BoxDecoration(
                     color: gold.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10.r),
@@ -1186,13 +1184,13 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.tune_rounded, size: 15.sp, color: gold),
+                      Icon(Icons.tune_rounded, size: 20.sp, color: gold),
                       SizedBox(width: 4.w),
                       Text(
                         'تخصيص التصميم 🎨',
                         style: TextStyle(
                           fontFamily: 'Cairo',
-                          fontSize: 11.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.bold,
                           color: gold,
                         ),
@@ -1400,7 +1398,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                       ),
                     ],
@@ -1479,7 +1477,7 @@ class FastingShareDesign extends StatelessWidget {
   Widget build(BuildContext context) {
     const double width = 1080;
     final isDarkBg = backgroundColor.computeLuminance() < 0.5;
-    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
     final textColor = isDarkBg
         ? Colors.white.withValues(alpha: 0.95)
@@ -1857,7 +1855,7 @@ class FastingShareDesign extends StatelessWidget {
     required Color dateColor,
     required bool isDarkBg,
   }) {
-    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF856404);
     // Gregorian date on the alternating tinted row: the shared
     // black54 fell under 4.5:1 on the light tint, so the table uses
     // a deep brown there (white70 already clears it on black).
@@ -2047,7 +2045,7 @@ class FastingShareDesign extends StatelessWidget {
     required Color dateColor,
     required bool isDarkBg,
   }) {
-    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDarkBg ? const Color(0xFFE9CE85) : const Color(0xFF856404);
     final dateFormat = DateFormat('EEEE, d MMMM yyyy', 'ar');
 
     return Container(

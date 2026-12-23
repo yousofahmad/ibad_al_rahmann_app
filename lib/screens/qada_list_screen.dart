@@ -69,7 +69,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
           ),
@@ -106,7 +106,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                         fontFamily: AppConsts.expoArabic,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                         fontSize: 14.sp,
                       ),
                     ),

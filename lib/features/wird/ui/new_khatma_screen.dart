@@ -294,7 +294,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     final textColor = isDark ? Colors.white : Colors.black87;
     final goldColor = Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
 
     // Auto-disable prayer distribution if not enough pages
     if (_isPerPrayer && !_canDistributeOverPrayers) {
@@ -349,7 +349,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   hintStyle: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     fontSize: 13,
                   ),
                   enabledBorder: UnderlineInputBorder(
@@ -389,7 +389,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ? MetallicGold.onGold
                                   : (isDark
                                         ? MetallicGold.cream
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -420,7 +420,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ? MetallicGold.onGold
                                   : (isDark
                                         ? MetallicGold.cream
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -828,7 +828,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                           (Theme.of(context).brightness ==
                                               Brightness.dark
                                           ? const Color(0xFFF3E3B3)
-                                          : const Color(0xFF7A5514)),
+                                          : const Color(0xFF856404)),
                                       fontSize: 12,
                                       fontFamily: AppConsts.cairo,
                                     ),
@@ -1496,7 +1496,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                   fontFamily: AppConsts.cairo,
                 ),
               ),
@@ -1538,7 +1538,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
   }) {
     final goldColor = Theme.of(context).brightness == Brightness.dark
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
     return GoldCard(
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.all(20),

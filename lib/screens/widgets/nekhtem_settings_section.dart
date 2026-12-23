@@ -375,10 +375,10 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sectionTitle('آية عند فتح الهاتف', Icons.lock_open_rounded),
+          _sectionTitle('آية عند فتح القفل', Icons.lock_open_rounded),
           MetallicSwitchListTile(
             tileColor: Colors.transparent,
-            title: const Text('إظهار آية عند فتح الهاتف'),
+            title: const Text('إظهار آية عند فتح القفل'),
             subtitle: const Text(
               'مستطيل في منتصف الشاشة فيه آية من وردك — لا يوقظ الشاشة '
               'أبداً، واللمس خارجه يعدي للتطبيقات اللي تحته. '
@@ -438,7 +438,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               MaterialPageRoute(builder: (_) => const NekhtemHelpScreen()),
             ),
             icon: const Icon(Icons.help_outline_rounded),
-            label: const Text('مساعدة وأسئلة شائعة عن آية عند فتح الهاتف'),
+            label: const Text('مساعدة وأسئلة شائعة عن آية عند فتح القفل'),
           ),
         ],
       ),
@@ -453,13 +453,13 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         children: [
           _sectionTitle('موضع الآية الحالية', Icons.menu_book_rounded),
           Text(
-            'الآية اللي هتظهر لك عند فتح الهاتف: سورة '
+            'الآية اللي هتظهر لك عند فتح القفل: سورة '
             '${quran.getSurahNameArabic(_surah)} — الآية $_ayah',
             style: TextStyle(
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           SizedBox(height: 10.h),
@@ -634,7 +634,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
         ],
@@ -694,7 +694,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                       ),
                     ],
@@ -833,7 +833,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           SizedBox(height: 8.h),
@@ -843,7 +843,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
         ],

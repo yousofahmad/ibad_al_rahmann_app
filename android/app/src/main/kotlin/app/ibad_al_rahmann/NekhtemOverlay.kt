@@ -29,7 +29,7 @@ import org.json.JSONArray
 import java.util.Calendar
 
 /**
- * NekhtemOverlay — «آية عند فتح الهاتف» Native Kotlin Overlay.
+ * NekhtemOverlay — «آية عند فتح القفل» Native Kotlin Overlay.
  *
  * Redesign approved by Yousef 2026-12-11 (decisions 2026-12-10 + the
  * safety package). The «الحفظ والتسميع» screen is DELETED: the feature
@@ -563,7 +563,10 @@ object NekhtemOverlay {
                 watchdogCheck(context, 0)
                 return
             }
-            if (isShowing()) return
+            if (isShowing()) {
+                NativeLogger.log(context, "$TAG event=show_skipped reason=already_showing")
+                return
+            }
             if (!isWithinTimeWindow(context)) {
                 NativeLogger.log(context, "$TAG event=show_skipped reason=outside_time_window")
                 return

@@ -1,6 +1,9 @@
 package app.ibad_al_rahmann
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import org.json.JSONArray
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,6 +34,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 object PendingNativeWorkFlusher {
     const val PENDING_BATCH_KEY = "flutter.pending_native_alarm_batch_v1"
     const val REBUILD_REQUESTED_KEY = "flutter.native_rebuild_requested_v1"
+    const val PENDING_CANCEL_IDS_KEY = "flutter.pending_cancel_alarm_ids_v1"
+    // Bumped by Dart on every undeliverable native call. SharedPreferences
+    // listeners only fire on value CHANGE: the rebuild flag stayed true
+    // and the batch JSON identical across rebuilds, so the watcher never
+    // fired on 2026-12-23 and the batch sat unflushed all day. The nonce
+    // always changes, so the watcher always runs.
+    const val NATIVE_WORK_NONCE_KEY = "flutter.native_work_nonce_v1"
 
     private val flushing = AtomicBoolean(false)
 
@@ -39,7 +49,8 @@ object PendingNativeWorkFlusher {
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
         return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
-            !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty()
+            !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
+            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
     }
 
     /** Returns true when pending work was found and applied. */
@@ -50,6 +61,52 @@ object PendingNativeWorkFlusher {
             val flutterPrefs = context.getSharedPreferences(
                 "FlutterSharedPreferences", Context.MODE_PRIVATE,
             )
+            // Cancels FIRST, batch second: an id cancelled and re-armed
+            // in the same rebuild (salawat 950) must end up armed.
+            var cancelled = 0
+            val rawCancels = flutterPrefs.getString(PENDING_CANCEL_IDS_KEY, null)
+            if (!rawCancels.isNullOrEmpty()) {
+                try {
+                    val ids = JSONArray(rawCancels)
+                    val alarmManager = context.getSystemService(
+                        Context.ALARM_SERVICE,
+                    ) as AlarmManager
+                    val editor = context.getSharedPreferences(
+                        "AzkarNativePrefs", Context.MODE_PRIVATE,
+                    ).edit()
+                    for (i in 0 until ids.length()) {
+                        val id = ids.optInt(i, -1)
+                        if (id < 0) continue
+                        val intent = Intent(context, AlarmReceiver::class.java)
+                        val pendingIntent = PendingIntent.getBroadcast(
+                            context, id, intent,
+                            PendingIntent.FLAG_IMMUTABLE or
+                                PendingIntent.FLAG_UPDATE_CURRENT,
+                        )
+                        alarmManager.cancel(pendingIntent)
+                        editor.putBoolean("alarm_${id}_active", false)
+                        try {
+                            val legacyIntent = Intent().setClassName(
+                                context,
+                                "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver",
+                            )
+                            val legacyPi = PendingIntent.getBroadcast(
+                                context, id, legacyIntent,
+                                PendingIntent.FLAG_IMMUTABLE or
+                                    PendingIntent.FLAG_UPDATE_CURRENT,
+                            )
+                            alarmManager.cancel(legacyPi)
+                        } catch (e: Exception) {}
+                        cancelled++
+                    }
+                    editor.apply()
+                } catch (e: Exception) {
+                    NativeLogger.logFailure(
+                        context, "pending_cancel_apply_failed", e,
+                        mapOf("trigger" to trigger),
+                    )
+                }
+            }
             val rawBatch = flutterPrefs.getString(PENDING_BATCH_KEY, null)
             var scheduled = 0
             var dropped = 0
@@ -96,10 +153,18 @@ object PendingNativeWorkFlusher {
             // Clear BEFORE the engine rebuild: scheduleToday/scheduleAzkar
             // replace by ID, and a crash mid-rebuild must not replay a
             // stale batch over fresher foreground scheduling.
-            flutterPrefs.edit()
-                .remove(PENDING_BATCH_KEY)
-                .remove(REBUILD_REQUESTED_KEY)
-                .commit()
+            // Compare-and-remove: Dart may persist a NEWER batch/cancel
+            // set while this flush runs; deleting it unread would lose
+            // alarms. Only clear values identical to what we applied —
+            // a newer value stays, and its nonce bump re-triggers us.
+            val clearEditor = flutterPrefs.edit()
+            if (flutterPrefs.getString(PENDING_BATCH_KEY, null) == rawBatch) {
+                clearEditor.remove(PENDING_BATCH_KEY)
+            }
+            if (flutterPrefs.getString(PENDING_CANCEL_IDS_KEY, null) == rawCancels) {
+                clearEditor.remove(PENDING_CANCEL_IDS_KEY)
+            }
+            clearEditor.remove(REBUILD_REQUESTED_KEY).commit()
 
             try {
                 NativePrayerManager.generateThirtyDayCache(context)
@@ -119,6 +184,7 @@ object PendingNativeWorkFlusher {
                 mapOf(
                     "trigger" to trigger,
                     "alarm_count" to scheduled,
+                    "cancelled_count" to cancelled,
                     "dropped" to dropped,
                     "missingAdhanAlarms" to NativePrayerScheduler
                         .verifyAdhanAlarms(context, applyFiredGrace = true).toString(),

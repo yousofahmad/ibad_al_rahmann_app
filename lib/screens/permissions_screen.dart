@@ -70,7 +70,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               fontWeight: FontWeight.bold,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
               fontSize: 18.sp,
             ),
             textDirection: TextDirection.rtl,
@@ -96,7 +96,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -159,7 +159,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                   fontWeight: FontWeight.bold,
                   fontSize: 14.sp,
                 ),
@@ -207,7 +207,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   color:
                       (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514))
+                              : const Color(0xFF856404))
                           .withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),

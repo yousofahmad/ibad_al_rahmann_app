@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:adhan/adhan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'dart:convert';
+
 import 'package:ibad_al_rahmann/features/wird/data/khatma_model.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:path_provider/path_provider.dart';
+
 import 'dart:io';
+
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/home_navigation_reset.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_overlay_handler.dart';
@@ -89,6 +93,76 @@ class NotificationService {
   /// next foreground rebuild (2026-12-20 missed Fajr report).
   static const _nativeRebuildRequestedKey = 'native_rebuild_requested_v1';
 
+  /// Alarm ids a background isolate could not cancel (no channel).
+  /// PendingNativeWorkFlusher cancels them natively BEFORE scheduling
+  /// the persisted batch, so a re-armed id in the batch still wins.
+  /// Stored as a deduped JSON list: repeated rebuilds union into the
+  /// same set instead of re-failing the same 501-id salawat cancel
+  /// every time (log 2026-12-23, salawat_cancel_failed alarm_count=501
+  /// on every background rebuild).
+  static const _pendingCancelIdsKey = 'pending_cancel_alarm_ids_v1';
+
+  /// Monotonic nonce bumped on EVERY undeliverable native call / batch
+  /// persist. Root cause of the unflushed batch (2026-12-23): Android
+  /// SharedPreferences only notifies listeners when a value CHANGES —
+  /// the rebuild flag was already true and the batch JSON identical
+  /// across rebuilds, so MainApplication's watcher never fired and
+  /// PendingNativeWorkFlusher never ran. A nonce always changes.
+  static const _nativeWorkNonceKey = 'native_work_nonce_v1';
+  static int _nonceCounter = 0;
+
+  static Future<void> _bumpNativeWorkNonce(SharedPreferences prefs) async {
+    _nonceCounter++;
+    await prefs.setInt(
+      _nativeWorkNonceKey,
+      DateTime.now().microsecondsSinceEpoch + _nonceCounter,
+    );
+  }
+
+  static Future<void> _persistPendingCancels(List<int> ids) async {
+    if (ids.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existing = <int>{};
+      final raw = prefs.getString(_pendingCancelIdsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          existing.addAll(decoded.whereType<num>().map((e) => e.toInt()));
+        }
+      }
+      existing.addAll(ids);
+      await prefs.setString(
+        _pendingCancelIdsKey,
+        jsonEncode(existing.toList()..sort()),
+      );
+      await prefs.setBool(_nativeRebuildRequestedKey, true);
+      await _bumpNativeWorkNonce(prefs);
+    } catch (_) {}
+  }
+
+  static Future<void> _clearPendingCancels(List<int> ids) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_pendingCancelIdsKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return;
+      final remaining =
+          decoded
+              .whereType<num>()
+              .map((e) => e.toInt())
+              .where((id) => !ids.contains(id))
+              .toList()
+            ..sort();
+      if (remaining.isEmpty) {
+        await prefs.remove(_pendingCancelIdsKey);
+      } else {
+        await prefs.setString(_pendingCancelIdsKey, jsonEncode(remaining));
+      }
+    } catch (_) {}
+  }
+
   /// Invokes a native_notifications method. Returns false — and records an
   /// AppLogger event — when the channel has no native handler, which is the
   /// normal state inside a background isolate. Callers must not treat a
@@ -104,21 +178,42 @@ class NotificationService {
     // cancelAlarms is called in loops; once it is known unavailable in
     // this isolate, further calls are no-ops. Other methods still try
     // (a foreground handler may appear later) but log only once each.
-    if (method == 'cancelAlarms' &&
-        _nativeUnavailableLogged.contains(method)) {
+    if (method == 'cancelAlarms' && _nativeUnavailableLogged.contains(method)) {
+      // Channel known-absent in this isolate: don't call it, but the
+      // cancel must still happen — persist for the native flusher.
+      if (arguments is Map) {
+        final ids = arguments['ids'];
+        if (ids is List) {
+          await _persistPendingCancels(
+            ids.whereType<num>().map((e) => e.toInt()).toList(),
+          );
+        }
+      }
       return false;
     }
     try {
       await _platform.invokeMethod(method, arguments);
       _nativeUnavailableLogged.clear();
+      if (method == 'cancelAlarms' && arguments is Map) {
+        final ids = arguments['ids'];
+        if (ids is List) {
+          await _clearPendingCancels(
+            ids.whereType<num>().map((e) => e.toInt()).toList(),
+          );
+        }
+      }
       return true;
     } on MissingPluginException catch (e) {
       if (_nativeUnavailableLogged.add(method)) {
-        AppLogger.logEvent('NotificationService', 'native_channel_unavailable', {
-          'method': method,
-          'error_type': e.runtimeType.toString(),
-          'further_calls_suppressed': true,
-        });
+        AppLogger.logEvent(
+          'NotificationService',
+          'native_channel_unavailable',
+          {
+            'method': method,
+            'error_type': e.runtimeType.toString(),
+            'further_calls_suppressed': true,
+          },
+        );
       }
       // Hand the work to the native flusher instead of dropping it:
       // it re-runs the prayer engine + azkar/wird schedulers and
@@ -127,7 +222,16 @@ class NotificationService {
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool(_nativeRebuildRequestedKey, true);
+        await _bumpNativeWorkNonce(prefs);
       } catch (_) {}
+      if (method == 'cancelAlarms' && arguments is Map) {
+        final ids = arguments['ids'];
+        if (ids is List) {
+          await _persistPendingCancels(
+            ids.whereType<num>().map((e) => e.toInt()).toList(),
+          );
+        }
+      }
       return false;
     } catch (e) {
       AppLogger.logEvent('NotificationService', 'native_call_failed', {
@@ -144,6 +248,7 @@ class NotificationService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
       await prefs.setBool(_nativeRebuildRequestedKey, true);
+      await _bumpNativeWorkNonce(prefs);
     } catch (e) {
       AppLogger.logEvent(
         'NotificationService',
@@ -276,7 +381,9 @@ class NotificationService {
                 "لا تسألني مرة أخرى",
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
-                  color: (Theme.of(context).brightness == Brightness.dark ? const Color(0xFFF3E3B3) : const Color(0xFF7A5514)),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFF3E3B3)
+                      : const Color(0xFF856404)),
                 ),
               ),
             ),
@@ -838,8 +945,7 @@ class NotificationService {
         if (!(prefs.getBool('qadaa_daily_prayer_reminder') ?? false)) {
           await _cancelSeasonalChain(2700 + i);
         }
-        if (!(prefs.getBool('qadaa_has_zakat') ?? false) ||
-            zakatDate == null) {
+        if (!(prefs.getBool('qadaa_has_zakat') ?? false) || zakatDate == null) {
           await _cancelSeasonalChain(2800 + i);
         }
 
@@ -1530,7 +1636,11 @@ class NotificationService {
       await _cancelSeasonalChain(9000);
       return;
     }
-    final lastDay = DateTime(now.year, now.month, now.day + endDay - hijri.hDay);
+    final lastDay = DateTime(
+      now.year,
+      now.month,
+      now.day + endDay - hijri.hDay,
+    );
     final lastTimes = await PrayerService.getPrayerTimesForDateStatic(lastDay);
     if (lastTimes == null || !lastTimes.maghrib.isAfter(now)) {
       await _cancelSeasonalChain(9000);
@@ -1658,6 +1768,17 @@ class NotificationService {
       });
       return;
     }
+    // Disabled and already disarmed with no fingerprint: the chain was
+    // cancelled on the transition (or the ids are already persisted for
+    // the native flusher). Re-cancelling 501 ids on every background
+    // rebuild only flooded the log with salawat_cancel_failed
+    // (2026-12-23) and never applied without a channel.
+    if ((intervalMinutes <= 0 || days.isEmpty) &&
+        prefs.getString('salawat_chain_fingerprint') == null &&
+        !(prefs.getBool('salawat_chain_armed') ?? false) &&
+        (prefs.getBool('salawat_legacy_cancel_done_v1') ?? false)) {
+      return;
+    }
 
     final List<int> cancelIds = [950, ...List.generate(500, (i) => 8000 + i)];
     // A failed cancel must not abort the rebuild (background isolates have
@@ -1674,6 +1795,9 @@ class NotificationService {
     if (intervalMinutes <= 0 || days.isEmpty) {
       await prefs.remove('salawat_chain_fingerprint');
       await prefs.setBool('salawat_chain_armed', false);
+      // Cancel applied now, or ids persisted for the native flusher —
+      // either way it must not repeat on every rebuild.
+      await prefs.setBool('salawat_legacy_cancel_done_v1', true);
       return;
     }
 

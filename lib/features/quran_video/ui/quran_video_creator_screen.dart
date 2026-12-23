@@ -60,6 +60,8 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
   QuranVideoExportResult? _result;
   bool _isExporting = false;
   bool _isSaving = false;
+  String? _livePreviewPath;
+  bool _isRenderingLivePreview = false;
 
   void _onReciterCatalogChanged() {
     if (!mounted) return;
@@ -255,6 +257,19 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
               onPressed: _canExpandPreview ? _showExpandedPreview : null,
               icon: const Icon(Icons.fullscreen_rounded, size: 19),
               label: const Text('تكبير المعاينة'),
+            ),
+            TextButton.icon(
+              onPressed: _canExpandPreview && !_isRenderingLivePreview
+                  ? _showLivePreview
+                  : null,
+              icon: _isRenderingLivePreview
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.photo_camera_outlined, size: 19),
+              label: const Text('معاينة حية'),
             ),
           ],
         ),
@@ -923,6 +938,25 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_isExporting && _livePreviewPath != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.file(
+                  File(_livePreviewPath!),
+                  height: 170,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stack) =>
+                      const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'معاينة حية: إطار فعلي من الفيديو الجاري إنشاؤه بنفس حجم النص وموضعه وترتيبه.',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+            ],
             if (_progress != null && _isExporting) ...[
               LinearProgressIndicator(value: _progress!.fraction),
               const SizedBox(height: 7),
@@ -1035,11 +1069,18 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         );
         return;
       }
+      // Work on an app-cache copy behind .nomedia: using the picked
+      // path directly made the background image reappear in the
+      // gallery on every pick/export cycle.
+      final cachedPath = await _backgroundPreviewService.cachePickedBackground(
+        path,
+      );
       if (!mounted) return;
       final selectedType = _backgroundType;
       final previewRequest = ++_backgroundPreviewRequest;
       setState(() {
-        _backgroundPath = path;
+        _backgroundPath = cachedPath;
+        _livePreviewPath = null;
         _videoPreviewPath = null;
         _isPreparingBackgroundPreview =
             selectedType == QuranVideoBackgroundType.video;
@@ -1048,7 +1089,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       if (selectedType == QuranVideoBackgroundType.video) {
         try {
           final thumbnailPath = await _backgroundPreviewService
-              .createVideoThumbnail(path);
+              .createVideoThumbnail(cachedPath);
           if (!mounted || previewRequest != _backgroundPreviewRequest) return;
           setState(() {
             _videoPreviewPath = thumbnailPath;
@@ -1070,6 +1111,68 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       _showMessage(
         'لم أتمكن من فتح ملف الخلفية. حاول اختيار صورة أو فيديو آخر.',
       );
+    }
+  }
+
+  /// Renders one frame through the real export pipeline (background
+  /// scale/crop + caption image at the export size/position) and shows
+  /// it full-size, so size, word order and placement can be verified
+  /// before committing to a full encode.
+  Future<void> _showLivePreview() async {
+    final verse = _safePreviewVerse();
+    if (_backgroundPath == null || verse == null) return;
+    setState(() => _isRenderingLivePreview = true);
+    try {
+      final framePath = await _exportService.renderPreviewFrame(
+        backgroundPath: _backgroundPath!,
+        backgroundType: _backgroundType,
+        verseText: verse,
+        options: _options,
+      );
+      if (!mounted) return;
+      setState(() => _livePreviewPath = framePath);
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Dialog(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'معاينة حية من التصدير الفعلي',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'إغلاق المعاينة',
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: Image.file(File(framePath), fit: BoxFit.contain),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'الآية $_fromVerse كما ستظهر في الفيديو: نفس حجم النص وموضعه وترتيب كلماته.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      _showMessage('تعذر تجهيز المعاينة الحية. جرّب خلفية أخرى.');
+    } finally {
+      if (mounted) setState(() => _isRenderingLivePreview = false);
     }
   }
 
@@ -1103,6 +1206,20 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       );
       _result = null;
     });
+    // Actual export-pipeline frame shown while rendering; a preview
+    // failure must never block the export itself.
+    try {
+      final verse = _safePreviewVerse();
+      if (verse != null) {
+        final framePath = await _exportService.renderPreviewFrame(
+          backgroundPath: _backgroundPath!,
+          backgroundType: _backgroundType,
+          verseText: verse,
+          options: _options,
+        );
+        if (mounted) setState(() => _livePreviewPath = framePath);
+      }
+    } catch (_) {}
     try {
       final result = await _exportService.export(
         reciter: _reciter,

@@ -3,17 +3,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_kit.dart';
-import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_kit_config.dart';
 import 'package:ffmpeg_kit_flutter_new_video/ffmpeg_session.dart';
 import 'package:ffmpeg_kit_flutter_new_video/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter_new_video/log.dart';
 import 'package:ffmpeg_kit_flutter_new_video/return_code.dart';
 import 'package:ffmpeg_kit_flutter_new_video/statistics.dart';
-import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
-import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_ass_builder.dart';
+import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_caption_overlay.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_audio_cache.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_command_builder.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_encoder_policy.dart';
@@ -202,6 +200,10 @@ class QuranVideoExportService {
         'background_type': backgroundType.name,
         'width': options.width,
         'height': options.height,
+        'font_size': options.fontSize,
+        'position': options.position,
+        'show_text_panel': options.showTextPanel,
+        'show_highlight': options.showHighlight,
       });
       _validateRequest(surahNumber, fromVerse, toVerse, backgroundPath);
       _setDiagnosticStage('prepare_audio_track');
@@ -255,29 +257,20 @@ class QuranVideoExportService {
           'لم أجد توقيتًا صالحًا لعرض الآيات لهذا القارئ. جرّب قارئًا آخر أو غيّر طريقة العرض إلى آية بآية.',
         );
       }
-      final subtitleFile = File(p.join(workDirectory.path, 'captions.ass'));
-      await subtitleFile.writeAsString(
-        QuranVideoAssBuilder.build(cues: cues, options: options),
-        encoding: utf8,
-        flush: true,
-      );
-
-      _setDiagnosticStage('prepare_font');
-      final fontDirectory = Directory(p.join(workDirectory.path, 'fonts'));
-      await fontDirectory.create(recursive: true);
-      final fontData = await rootBundle.load(
-        'assets/fonts/AmiriQuran-Regular.ttf',
-      );
-      await File(
-        p.join(fontDirectory.path, 'AmiriQuran-Regular.ttf'),
-      ).writeAsBytes(fontData.buffer.asUint8List(), flush: true);
-      await FFmpegKitConfig.setFontDirectoryList([fontDirectory.path]);
+      // Caption images are rendered per encode attempt below, at that
+      // attempt's resolution, so the 720p software fallback gets text
+      // sized for 720p instead of a downscaled 1080p caption.
 
       final documentsDirectory = await getApplicationDocumentsDirectory();
       final outputDirectory = Directory(
         p.join(documentsDirectory.path, 'quran_videos'),
       );
       await outputDirectory.create(recursive: true);
+      // Keep exported videos out of the gallery until the user saves
+      // one explicitly; without this the media scanner indexes every
+      // export (and its thumbnail) as a new gallery item.
+      final noMedia = File(p.join(outputDirectory.path, '.nomedia'));
+      if (!await noMedia.exists()) await noMedia.writeAsString('');
       outputPath = p.join(
         outputDirectory.path,
         'quran_${surahNumber}_$fromVerse-$toVerse-${DateTime.now().millisecondsSinceEpoch}.mp4',
@@ -298,6 +291,7 @@ class QuranVideoExportService {
       final encoders = <String>[_videoEncoderForCurrentPlatform(), 'mpeg4'];
       _EncoderAttempt? successfulAttempt;
       var usedEncoder = encoders.first;
+      var usedOptions = options;
       for (var index = 0; index < encoders.length; index++) {
         final encoder = encoders[index];
         usedEncoder = encoder;
@@ -312,6 +306,28 @@ class QuranVideoExportService {
                 options.resolution == QuranVideoResolution.fullHd1080
             ? options.copyWith(resolution: QuranVideoResolution.hd720)
             : options;
+        usedOptions = attemptOptions;
+        _setDiagnosticStage('render_captions_attempt_${index + 1}');
+        final captionOverlay = await QuranVideoCaptionOverlayRenderer.render(
+          cues: cues,
+          options: attemptOptions,
+          outputDirectory: Directory(
+            p.join(workDirectory.path, 'captions_${index + 1}'),
+          ),
+        );
+        _logDiagnostic('captions_rendered', {
+          'operation_id': operationId,
+          'attempt': index + 1,
+          'caption_count': captionOverlay.captionCount,
+          'canvas_width': captionOverlay.canvasWidth,
+          'canvas_height': captionOverlay.canvasHeight,
+          'caption_x': captionOverlay.x,
+          'caption_y': captionOverlay.y,
+          'font_size_px': QuranVideoCaptionOverlayRenderer.fontSizePxFor(
+            attemptOptions,
+          ).round(),
+        });
+        _setDiagnosticStage('encode_attempt_${index + 1}');
         final arguments = QuranVideoCommandBuilder.build(
           audioKind: track.kind,
           audioInput: track.input,
@@ -319,8 +335,9 @@ class QuranVideoExportService {
           audioClipEndMs: track.clipEndMs,
           backgroundType: backgroundType,
           backgroundPath: backgroundPath,
-          subtitlePath: subtitleFile.path,
-          fontDirectory: fontDirectory.path,
+          captionConcatPath: captionOverlay.concatPath,
+          captionX: captionOverlay.x,
+          captionY: captionOverlay.y,
           outputPath: outputPath,
           videoEncoder: encoder,
           options: attemptOptions,
@@ -442,8 +459,12 @@ class QuranVideoExportService {
         'audio_kind': audioKind,
         'media_duration_ms': track.durationMs,
         'file_size_bytes': fileSizeBytes,
-        'width': options.width,
-        'height': options.height,
+        // Actual encoded size: the software fallback steps down to
+        // 720p, and logging the requested 1080p hid that (2026-12-23
+        // report: finished width=1080 for a 720x1280 file).
+        'width': usedOptions.width,
+        'height': usedOptions.height,
+        'encoder': usedEncoder,
         'finished_at': DateTime.now().toIso8601String(),
         'elapsed_ms': stopwatch.elapsedMilliseconds,
       });
@@ -544,6 +565,79 @@ class QuranVideoExportService {
       _activeDiagnosticStage = 'idle';
       _diagnosticStageStartedAt = null;
     }
+  }
+
+  /// Renders one frame exactly as the export will produce it — same
+  /// background scale/crop, same caption image, same position — so the
+  /// user can verify size/order/placement before (and while) the full
+  /// encode runs. No audio is downloaded for this. Returns the PNG
+  /// path inside the app cache (with a .nomedia marker, so preview
+  /// frames never appear in the gallery).
+  Future<String> renderPreviewFrame({
+    required String backgroundPath,
+    required QuranVideoBackgroundType backgroundType,
+    required String verseText,
+    required QuranVideoExportOptions options,
+  }) async {
+    final temporaryDirectory = await getTemporaryDirectory();
+    final previewDirectory = Directory(
+      p.join(temporaryDirectory.path, 'quran_video_live_preview'),
+    );
+    await previewDirectory.create(recursive: true);
+    final noMedia = File(p.join(previewDirectory.path, '.nomedia'));
+    if (!await noMedia.exists()) await noMedia.writeAsString('');
+
+    final words = verseText
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList(growable: false);
+    final overlay = await QuranVideoCaptionOverlayRenderer.render(
+      cues: [
+        QuranVideoSubtitleCue(
+          startMs: 0,
+          endMs: 1000,
+          words: words,
+          highlightedWordIndex:
+              options.displayMode == QuranVideoDisplayMode.ayahByAyah
+              ? null
+              : 1,
+        ),
+      ],
+      options: options,
+      outputDirectory: Directory(p.join(previewDirectory.path, 'captions')),
+    );
+    final outputPath = p.join(
+      previewDirectory.path,
+      'frame_${DateTime.now().microsecondsSinceEpoch}.png',
+    );
+    final session = await FFmpegKit.executeWithArguments(
+      QuranVideoCommandBuilder.buildPreviewFrame(
+        backgroundType: backgroundType,
+        backgroundPath: backgroundPath,
+        captionConcatPath: overlay.concatPath,
+        captionX: overlay.x,
+        captionY: overlay.y,
+        outputPath: outputPath,
+        options: options,
+      ),
+    );
+    final returnCode = await session.getReturnCode();
+    if (!ReturnCode.isSuccess(returnCode) || !await File(outputPath).exists()) {
+      _logDiagnostic('live_preview_failed', {
+        'return_code': returnCode?.getValue(),
+        'background_type': backgroundType.name,
+      });
+      throw const QuranVideoExportException(
+        'تعذر تجهيز المعاينة الحية. جرّب خلفية أخرى.',
+      );
+    }
+    _logDiagnostic('live_preview_rendered', {
+      'width': options.width,
+      'height': options.height,
+      'font_size': options.fontSize,
+      'position': options.position,
+    });
+    return outputPath;
   }
 
   Future<void> cancel() async {

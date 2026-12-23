@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:ibad_al_rahmann/screens/settings_screen.dart';
@@ -79,10 +80,10 @@ void main() {
     // Spread-out controls are NOT inline on the main list anymore.
     expect(find.text('تحقق من النسخة'), findsNothing);
     expect(find.text('المزامنة التلقائية يومياً'), findsNothing);
-    expect(find.text('إظهار آية عند فتح الهاتف'), findsNothing);
+    expect(find.text('إظهار آية عند فتح القفل'), findsNothing);
     // Removed from Settings entirely (2026-12-16) — lives in الورد only.
     expect(find.textContaining('نختم'), findsNothing);
-    expect(find.text('آية عند فتح الهاتف'), findsNothing);
+    expect(find.text('آية عند فتح القفل'), findsNothing);
     // دليل المميزات moved out of Settings (first item in المزيد).
     expect(find.text('دليل مميزات التطبيق'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -127,7 +128,7 @@ void main() {
       matching: find.byType(ListTile),
     );
     await tester.tap(
-      find.descendant(of: flipTile, matching: find.byType(Switch)),
+      find.descendant(of: flipTile, matching: find.byType(MetallicSwitch)),
     );
     await tester.pumpAndSettle();
     expect(CacheHelper.prefs.getBool('flip_to_mute'), isTrue);

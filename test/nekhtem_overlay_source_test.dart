@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('«آية عند فتح الهاتف» overlay source', () {
+  group('«آية عند فتح القفل» overlay source', () {
     late String overlaySource;
     late String layoutSource;
     late String bgSource;

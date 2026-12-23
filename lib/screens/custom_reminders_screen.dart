@@ -145,7 +145,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                         fontSize: 12,
                       ),
                     ),
@@ -165,7 +165,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
               ),
             ),
@@ -257,7 +257,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
             ),
           ),
@@ -323,7 +323,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                       fontSize: 11,
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                     ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
@@ -369,7 +369,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               fontFamily: AppConsts.cairo,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
@@ -426,7 +426,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.center,
@@ -496,7 +496,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontSize: 12,
           ),
           textDirection: TextDirection.rtl,
@@ -519,7 +519,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 Icons.more_vert,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
               onSelected: (value) {
                 if (value == 'edit') {

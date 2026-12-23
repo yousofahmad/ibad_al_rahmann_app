@@ -153,7 +153,7 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
         expect(
-          QuranColors.contrastRatio(const Color(0xFF7A5514), bg),
+          QuranColors.contrastRatio(const Color(0xFF856404), bg),
           greaterThanOrEqualTo(4.5),
         );
       }
@@ -205,7 +205,7 @@ void main() {
       );
       // Light Gregorian date on the alternating gold tint.
       final tinted = Color.alphaBlend(
-        const Color(0xFF7A5514).withValues(alpha: 0.14),
+        const Color(0xFF856404).withValues(alpha: 0.14),
         Colors.white,
       );
       expect(
@@ -268,20 +268,22 @@ void main() {
       expect(nav, contains('textAlign: TextAlign.center'));
     });
 
-    test('delete red, new khatma old colour, both readable', () {
+    test('delete metallic red, new khatma metallic gold, both readable', () {
       final source = _read('lib/features/wird/ui/wird_dashboard_screen.dart');
-      expect(source, contains('backgroundColor: const Color(0xFFC62828)'));
-      expect(source, contains('backgroundColor: const Color(0xFFD0A871)'));
-      // The gold/black delete button is gone.
+      // Yousef 2026-12-23: delete is metallic too — red meaning kept
+      // via MetallicButtonVariant.red, not flat red, not gold/black.
       final deleteFab = _segment(
         source,
-        'heroTag: "deleteBtn"',
-        'heroTag: "addBtn"',
+        'MetallicButtonVariant.red',
+        'New-khatma is metallic gold',
       );
       expect(deleteFab, isNot(contains('warmBlack')));
       expect(deleteFab, isNot(contains('brightGold')));
       expect(
-        QuranColors.contrastRatio(Colors.white, const Color(0xFFC62828)),
+        QuranColors.contrastRatio(
+          const Color(0xFF200404),
+          const Color(0xFFE53935), // worst MetallicRed stop
+        ),
         greaterThanOrEqualTo(4.5),
       );
       expect(

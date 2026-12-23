@@ -348,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
               fontSize: 11.sp,
               fontFamily: AppConsts.cairo,
             ),
@@ -367,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       color:
                           (Theme.of(context).brightness == Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514))
+                                  : const Color(0xFF856404))
                               .withValues(alpha: 0.1),
                       blurRadius: 20.r,
                       spreadRadius: 5.r,
@@ -382,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   percent: _progressValue,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
               ),
               Padding(
@@ -427,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                           fontSize: 28.sp,
                           fontWeight: FontWeight.bold,
                           fontFamily: AppConsts.expoArabic,
@@ -503,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 size: 40.w,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFE9CE85)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
             if (!hideTitle) ...[
               SizedBox(height: 12.h),
@@ -521,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ]
                             : const [
                                 Color(0xFF8A6414),
-                                Color(0xFF7A5514),
+                                Color(0xFF856404),
                                 Color(0xFF6B4A10),
                               ],
                         begin: Alignment.topCenter,
@@ -535,7 +535,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
                       fontFamily: 'Cairo',
@@ -998,7 +998,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   // «الحفظ والتسميع» tile removed 2026-12-11: Nekhtem is
                   // the ayah overlay only; its settings/stats/downloads
-                  // live in the الورد اليومي tab («آية عند فتح الهاتف»).
+                  // live in the الورد اليومي tab («آية عند فتح القفل»).
                 ],
               ),
             ),

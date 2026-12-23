@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Build
 import android.os.IBinder
@@ -30,6 +31,7 @@ class PrayerNotificationService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private lateinit var audioVolumeManager: AudioVolumeManager
     private var flipToMuteManager: FlipToMuteManager? = null
+    private var screenUnlockReceiver: ScreenUnlockReceiver? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: Any? = null
     private val syncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -60,6 +62,32 @@ class PrayerNotificationService : Service() {
         super.onCreate()
         audioVolumeManager = AudioVolumeManager(this)
         flipToMuteManager = FlipToMuteManager(this)
+        // «آية عند فتح القفل» + unlock salawat trigger (Yousef
+        // 2026-12-23, not working, zero unlock lines in his log):
+        // USER_PRESENT/SCREEN_ON cannot be received from the
+        // manifest since Android 8, and MainApplication's dynamic
+        // registration dies when Samsung kills the cached process.
+        // This foreground service is what keeps the process (and
+        // therefore a dynamic receiver) alive — MainActivity's
+        // comment already said the receiver is "managed dynamically
+        // inside PrayerNotificationService", but it never was.
+        // ScreenUnlockReceiver dedupes the double registration.
+        try {
+            val receiver = ScreenUnlockReceiver()
+            screenUnlockReceiver = receiver
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                registerReceiver(receiver, filter)
+            }
+            NativeLogger.log(this, "UnlockAyah event=receiver_registered source=persistent_service")
+        } catch (e: Exception) {
+            NativeLogger.log(this, "UnlockAyah event=receiver_register_failed source=persistent_service error=${e.javaClass.simpleName}: ${e.message}")
+        }
     }
 
 
@@ -1440,6 +1468,11 @@ class PrayerNotificationService : Service() {
         )
         audioVolumeManager.restoreState() // Safety guarantee
         refreshHandler.removeCallbacks(refreshRunnable)
+        screenUnlockReceiver?.let {
+            try { unregisterReceiver(it) } catch (_: Exception) {}
+            screenUnlockReceiver = null
+            NativeLogger.log(this, "UnlockAyah event=receiver_unregistered source=persistent_service")
+        }
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null

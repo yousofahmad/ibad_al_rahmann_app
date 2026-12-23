@@ -145,7 +145,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
         ? Colors.white.withValues(alpha: 0.03)
         : Colors.grey.withValues(alpha: 0.05);
 
-    final textGold = isDark ? activeColor : const Color(0xFF7A5514);
+    final textGold = isDark ? activeColor : const Color(0xFF856404);
     return GoldCard(
       margin: EdgeInsets.only(bottom: 16.h),
       borderRadius: BorderRadius.circular(20.r),
@@ -206,7 +206,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -232,7 +232,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                             ),
                             SizedBox(width: 6.w),
                             Text(

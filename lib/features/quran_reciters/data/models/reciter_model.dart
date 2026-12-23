@@ -1311,24 +1311,167 @@ class ReciterAudioHelper {
       if (length < 16384) return false;
       final raf = await file.open();
       try {
+        // Skip an ID3v2 tag if present. The tag alone used to count as
+        // "valid", so a truncated download with an intact tag passed,
+        // then failed mid-playback in ExoPlayer (2026-12-23 audio
+        // Mushaf restarts). Require real MPEG frames at the start, the
+        // middle and the end of the file instead: a partial download
+        // has no valid frame ending at EOF, and an HTML/error page has
+        // no frames anywhere.
+        var audioStart = 0;
         final head = await raf.read(10);
-        if (head.length < 3) return false;
-        if (head[0] == 0x49 && head[1] == 0x44 && head[2] == 0x33) {
-          return true; // ID3 tag
+        if (head.length == 10 &&
+            head[0] == 0x49 &&
+            head[1] == 0x44 &&
+            head[2] == 0x33) {
+          final tagSize =
+              ((head[6] & 0x7F) << 21) |
+              ((head[7] & 0x7F) << 14) |
+              ((head[8] & 0x7F) << 7) |
+              (head[9] & 0x7F);
+          audioStart = 10 + tagSize;
+          if (audioStart >= length) return false;
         }
-        // MPEG audio frame sync with sane header fields.
-        return head[0] == 0xFF &&
-            (head[1] & 0xE0) == 0xE0 &&
-            ((head[1] >> 1) & 0x03) != 0 &&
-            ((head[2] >> 4) & 0x0F) != 0 &&
-            ((head[2] >> 4) & 0x0F) != 0x0F &&
-            ((head[2] >> 2) & 0x03) != 0x03;
+        if (!await _hasFrameRun(raf, audioStart, length, frames: 8)) {
+          return false;
+        }
+        final middle = audioStart + (length - audioStart) ~/ 2;
+        if (!await _hasFrameRun(raf, middle, length, frames: 4)) {
+          return false;
+        }
+        return await _endsWithFrame(raf, audioStart, length);
       } finally {
         await raf.close();
       }
     } catch (_) {
       return false;
     }
+  }
+
+  /// MPEG audio frame length in bytes for a 4-byte header, or null
+  /// when the header is not a sane Layer III frame.
+  static int? _mp3FrameLength(List<int> h) {
+    if (h.length < 4 || h[0] != 0xFF || (h[1] & 0xE0) != 0xE0) return null;
+    final versionBits = (h[1] >> 3) & 0x03; // 3=MPEG1, 2=MPEG2, 0=MPEG2.5
+    final layerBits = (h[1] >> 1) & 0x03; // 1=Layer III
+    if (versionBits == 1 || layerBits != 1) return null;
+    final bitrateIndex = (h[2] >> 4) & 0x0F;
+    final sampleRateIndex = (h[2] >> 2) & 0x03;
+    if (bitrateIndex == 0 || bitrateIndex == 0x0F || sampleRateIndex == 3) {
+      return null;
+    }
+    const mpeg1Bitrates = [
+      32,
+      40,
+      48,
+      56,
+      64,
+      80,
+      96,
+      112,
+      128,
+      160,
+      192,
+      224,
+      256,
+      320,
+    ];
+    const mpeg2Bitrates = [
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      80,
+      96,
+      112,
+      128,
+      144,
+      160,
+    ];
+    final bitrateKbps = versionBits == 3
+        ? mpeg1Bitrates[bitrateIndex - 1]
+        : mpeg2Bitrates[bitrateIndex - 1];
+    final sampleRate = switch ((versionBits, sampleRateIndex)) {
+      (3, 0) => 44100,
+      (3, 1) => 48000,
+      (3, 2) => 32000,
+      (2, 0) => 22050,
+      (2, 1) => 24000,
+      (2, 2) => 16000,
+      (0, 0) => 11025,
+      (0, 1) => 12000,
+      _ => 8000,
+    };
+    final padding = (h[2] >> 1) & 0x01;
+    final coefficient = versionBits == 3 ? 144 : 72;
+    return coefficient * bitrateKbps * 1000 ~/ sampleRate + padding;
+  }
+
+  /// Finds a frame sync at or after [from] (searching a bounded
+  /// window, since a mid-file offset lands inside a frame) and walks
+  /// [frames] consecutive frames by their declared lengths.
+  static Future<bool> _hasFrameRun(
+    RandomAccessFile raf,
+    int from,
+    int length, {
+    required int frames,
+  }) async {
+    const searchWindow = 8192;
+    final windowEnd = from + searchWindow > length
+        ? length
+        : from + searchWindow;
+    if (windowEnd - from < 4) return false;
+    await raf.setPosition(from);
+    final window = await raf.read(windowEnd - from);
+    for (var i = 0; i + 4 <= window.length; i++) {
+      final frameLength = _mp3FrameLength(window.sublist(i, i + 4));
+      if (frameLength == null || frameLength < 24) continue;
+      var position = from + i;
+      var walked = 0;
+      while (walked < frames) {
+        if (position + 4 > length) break;
+        await raf.setPosition(position);
+        final header = await raf.read(4);
+        final len = _mp3FrameLength(header);
+        if (len == null || position + len > length) break;
+        position += len;
+        walked++;
+      }
+      if (walked >= frames) return true;
+    }
+    return false;
+  }
+
+  /// A complete download ends on a frame boundary (allowing a 128-byte
+  /// ID3v1 tag after the audio). A truncated file's last frame runs
+  /// past EOF, which is exactly what made ExoPlayer fail mid-playback.
+  static Future<bool> _endsWithFrame(
+    RandomAccessFile raf,
+    int audioStart,
+    int length,
+  ) async {
+    for (final tailTag in const [0, 128]) {
+      final audioEnd = length - tailTag;
+      if (audioEnd <= audioStart) continue;
+      // The last frame starts at most one max-size frame before EOF.
+      const maxFrame = 4096;
+      final searchFrom = audioEnd - maxFrame > audioStart
+          ? audioEnd - maxFrame
+          : audioStart;
+      await raf.setPosition(searchFrom);
+      final window = await raf.read(audioEnd - searchFrom);
+      for (var i = 0; i + 4 <= window.length; i++) {
+        final frameLength = _mp3FrameLength(window.sublist(i, i + 4));
+        if (frameLength != null && searchFrom + i + frameLength == audioEnd) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   static Future<bool> isSurahDownloaded(

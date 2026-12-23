@@ -21,20 +21,28 @@ void main() {
     expect(src, contains('verifyAdhanAlarms'));
   });
 
-  test('flusher runs without Dart: process, service tick, boot, midnight',
-      () {
-    expect(read('$kt/MainApplication.kt'),
-        contains('PendingNativeWorkFlusher.flush(this, "app_process_start")'));
-    expect(read('$kt/PrayerNotificationService.kt'),
-        contains('"persistent_service_tick"'));
+  test('flusher runs without Dart: process, service tick, boot, midnight', () {
+    expect(
+      read('$kt/MainApplication.kt'),
+      contains('PendingNativeWorkFlusher.flush(this, "app_process_start")'),
+    );
+    expect(
+      read('$kt/PrayerNotificationService.kt'),
+      contains('"persistent_service_tick"'),
+    );
     final receiver = read('$kt/AlarmReceiver.kt');
-    expect(receiver, contains('PendingNativeWorkFlusher.flush(context, "boot")'));
+    expect(
+      receiver,
+      contains('PendingNativeWorkFlusher.flush(context, "boot")'),
+    );
     expect(receiver, contains('"midnight_refresh"'));
   });
 
   test('rescheduleToday is implemented natively', () {
-    expect(read('$kt/BackgroundMethodChannelPlugin.kt'),
-        contains('"rescheduleToday" ->'));
+    expect(
+      read('$kt/BackgroundMethodChannelPlugin.kt'),
+      contains('"rescheduleToday" ->'),
+    );
   });
 
   test('Dart flags rebuild request when channel unavailable', () {
@@ -42,5 +50,24 @@ void main() {
     expect(src, contains("native_rebuild_requested_v1"));
     expect(src, contains('setBool(_nativeRebuildRequestedKey, true)'));
     expect(src, contains('remove(_nativeRebuildRequestedKey)'));
+  });
+
+  test('nonce + pending cancels make the watcher fire and apply', () {
+    // 2026-12-23: flag already true + identical batch JSON meant the
+    // SharedPreferences listener never fired; salawat 501-id cancel
+    // failed on every rebuild and was never applied.
+    final dart = read('lib/services/notification_service.dart');
+    expect(dart, contains('native_work_nonce_v1'));
+    expect(dart, contains('_bumpNativeWorkNonce'));
+    expect(dart, contains('pending_cancel_alarm_ids_v1'));
+    expect(dart, contains('_persistPendingCancels'));
+    expect(dart, contains('salawat_legacy_cancel_done_v1'));
+    final flusher = read('$kt/PendingNativeWorkFlusher.kt');
+    expect(flusher, contains('flutter.pending_cancel_alarm_ids_v1'));
+    expect(flusher, contains('flutter.native_work_nonce_v1'));
+    expect(flusher, contains('cancelled_count'));
+    final app = read('$kt/MainApplication.kt');
+    expect(app, contains('NATIVE_WORK_NONCE_KEY'));
+    expect(app, contains('pending_work_poll'));
   });
 }

@@ -287,7 +287,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ),

@@ -248,10 +248,13 @@ Future<void> _showAutoSyncResult(
   // PlatformException(invalid_large_icon) — that silently killed this
   // notification from Dec 17 (gold large icon) while sync itself worked
   // (log 2026-12-20 19:22: sync success, drive_sync_result_failed).
-  Future<void> show({required bool withLargeIcon}) async {
+  Future<void> show({
+    required bool withLargeIcon,
+    String smallIcon = 'ic_stat_drive',
+  }) async {
     final plugin = FlutterLocalNotificationsPlugin();
-    const initializationSettings = InitializationSettings(
-      android: AndroidInitializationSettings('ic_stat_drive'),
+    final initializationSettings = InitializationSettings(
+      android: AndroidInitializationSettings(smallIcon),
     );
     await plugin.initialize(settings: initializationSettings);
     final androidPlugin = plugin
@@ -276,7 +279,7 @@ Future<void> _showAutoSyncResult(
         android: AndroidNotificationDetails(
           'auto_sync_drive_v1',
           'مزامنة Google Drive',
-          icon: 'ic_stat_drive',
+          icon: smallIcon,
           color: const Color(0xFFC9A84C),
           largeIcon: withLargeIcon
               ? const DrawableResourceAndroidBitmap('ic_drive')
@@ -294,15 +297,18 @@ Future<void> _showAutoSyncResult(
     try {
       await show(withLargeIcon: true);
     } on PlatformException catch (e) {
-      // A bad/missing drawable must never lose the sync result itself:
-      // log the plugin code (the old log hid it) and repost without the
-      // large icon.
+      // A bad/missing drawable must never lose the sync result itself.
+      // invalid_icon = the SMALL icon (ic_stat_drive was stripped by
+      // the release resource shrinker — it is only named from Dart;
+      // see res/raw/keep.xml), invalid_large_icon = ic_drive. Repost
+      // with ic_stat_general (referenced from Kotlin R, so it always
+      // survives shrinking) and no large icon.
       AppLogger.logEvent('NotificationFired', 'drive_sync_result_retry', {
         'type': 'drive_sync_result',
         'reason': 'platform_${e.code}',
       });
       usedFallback = true;
-      await show(withLargeIcon: false);
+      await show(withLargeIcon: false, smallIcon: 'ic_stat_general');
     }
     AppLogger.logEvent('NotificationFired', 'drive_sync_result', {
       'type': 'drive_sync_result',

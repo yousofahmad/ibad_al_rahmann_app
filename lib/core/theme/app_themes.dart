@@ -224,8 +224,8 @@ class AppThemes {
         (states) => states.contains(WidgetState.disabled)
             ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
             : states.contains(WidgetState.selected)
-            ? (dark ? MetallicGold.brightGold : const Color(0xFF7A5514))
-            : (dark ? MetallicGold.cream : const Color(0xFF7A5514)),
+            ? (dark ? MetallicGold.brightGold : const Color(0xFF856404))
+            : (dark ? MetallicGold.cream : const Color(0xFF856404)),
       ),
     );
   }
@@ -236,7 +236,7 @@ class AppThemes {
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
-              : (dark ? MetallicGold.brightGold : const Color(0xFF7A5514)),
+              : (dark ? MetallicGold.brightGold : const Color(0xFF856404)),
         ),
       ),
     );
@@ -292,7 +292,7 @@ class AppThemes {
   static DatePickerThemeData _goldDatePickerTheme(bool dark) {
     final frame = dark ? MetallicGold.brightGold : MetallicGold.border;
     final text = dark ? MetallicGold.cream : const Color(0xFF201500);
-    final muted = dark ? const Color(0xFFD8C9A3) : const Color(0xFF7A5514);
+    final muted = dark ? const Color(0xFFD8C9A3) : const Color(0xFF856404);
     return DatePickerThemeData(
       backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
       elevation: 18,
@@ -608,7 +608,7 @@ class AppThemes {
         color: Color(0xFF4A3608),
         fontWeight: FontWeight.w700,
       ),
-      actionTextColor: Color(0xFF7A5514),
+      actionTextColor: Color(0xFF856404),
       behavior: SnackBarBehavior.floating,
       elevation: 6,
       shape: RoundedRectangleBorder(

@@ -217,7 +217,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -240,7 +240,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     icon: const Icon(Icons.add_circle_outline),
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     iconSize: 32,
                   ),
                   const SizedBox(width: 16),
@@ -282,7 +282,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     icon: const Icon(Icons.remove_circle_outline),
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     iconSize: 32,
                   ),
                 ],

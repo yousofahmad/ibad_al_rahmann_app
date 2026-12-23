@@ -248,7 +248,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                         FontAwesomeIcons.circleCheck,
                         color: isDark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514),
+                            : const Color(0xFF856404),
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -258,7 +258,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           style: TextStyle(
                             color: isDark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514),
+                                : const Color(0xFF856404),
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -589,7 +589,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                   fontSize: 14,
                 ),
               ),
@@ -609,7 +609,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       color:
                           (Theme.of(context).brightness == Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514))
+                                  : const Color(0xFF856404))
                               .withValues(alpha: 0.8),
                       fontSize: 12.5,
                       fontFamily: AppConsts.cairo,
@@ -1100,7 +1100,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
         Text(
           title,
           style: TextStyle(
-            color: isDark ? MetallicGold.brightGold : const Color(0xFF7A5514),
+            color: isDark ? MetallicGold.brightGold : const Color(0xFF856404),
             fontSize: 14,
           ),
         ),
@@ -1140,7 +1140,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
               icon,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
               size: 30,
             ),
             const SizedBox(height: 10),

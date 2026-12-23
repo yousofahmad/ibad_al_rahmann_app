@@ -14,6 +14,46 @@ class QuranVideoBackgroundPreviewService {
   static const Duration _startupTimeout = Duration(seconds: 15);
   static const Duration _completionTimeout = Duration(seconds: 45);
 
+  /// Copies a picked background into the app cache and returns the
+  /// cached path. The picker hands back a path the media scanner can
+  /// see, so every pick/export cycle surfaced the same background
+  /// image in the gallery again (2026-12-23 report). The cache copy
+  /// lives behind a .nomedia marker, is named by content size +
+  /// modification time, and picking the same file again reuses the
+  /// existing copy instead of duplicating it.
+  Future<String> cachePickedBackground(String sourcePath) async {
+    final source = File(sourcePath);
+    final stat = await source.stat();
+    final temporaryDirectory = await getTemporaryDirectory();
+    final cacheDirectory = Directory(
+      p.join(temporaryDirectory.path, 'quran_video_backgrounds'),
+    );
+    await cacheDirectory.create(recursive: true);
+    await _ensureNoMedia(cacheDirectory);
+    final extension = p.extension(sourcePath).toLowerCase();
+    final cached = File(
+      p.join(
+        cacheDirectory.path,
+        'background_${stat.size}_${stat.modified.microsecondsSinceEpoch}'
+        '${extension.isEmpty ? '.bin' : extension}',
+      ),
+    );
+    if (await cached.exists() && await cached.length() == stat.size) {
+      AppLogger.logEvent('QuranVideo', 'background_cache_hit', {
+        'bytes': stat.size,
+      });
+      return cached.path;
+    }
+    await source.copy(cached.path);
+    AppLogger.logEvent('QuranVideo', 'background_cached', {'bytes': stat.size});
+    return cached.path;
+  }
+
+  static Future<void> _ensureNoMedia(Directory directory) async {
+    final marker = File(p.join(directory.path, '.nomedia'));
+    if (!await marker.exists()) await marker.writeAsString('');
+  }
+
   Future<String> createVideoThumbnail(String videoPath) async {
     final stopwatch = Stopwatch()..start();
     final operationId = DateTime.now().microsecondsSinceEpoch.toString();
@@ -32,6 +72,7 @@ class QuranVideoBackgroundPreviewService {
       p.join(temporaryDirectory.path, 'quran_video_previews'),
     );
     await previewDirectory.create(recursive: true);
+    await _ensureNoMedia(previewDirectory);
     final stat = await videoFile.stat();
     final cacheKey =
         '${videoPath.hashCode.abs()}_${stat.size}_${stat.modified.microsecondsSinceEpoch}';

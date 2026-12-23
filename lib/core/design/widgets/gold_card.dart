@@ -266,7 +266,7 @@ class GoldCard extends StatelessWidget {
                   color:
                       (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514))
+                              : const Color(0xFF856404))
                           .withValues(alpha: 0.10),
                   blurRadius: 10,
                   spreadRadius: 0.5,

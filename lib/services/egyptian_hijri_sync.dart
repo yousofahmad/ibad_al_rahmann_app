@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'egyptian_hijri_calendar.dart';
 import 'egyptian_hijri_sources.dart';
+
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 /// Dar Al-Ifta issues the crescent sighting, so for the Egyptian system a
@@ -45,6 +46,12 @@ class EgyptianHijriSync {
   static const stateKey = egyptianHijriStateKey;
   // An observation gap, not a claim about either site's update schedule.
   static const minConfirmationInterval = Duration(hours: 1);
+  // Dar Al-Ifta is fetched EVERY civil day (not only near day 29): a
+  // missing/conflicting value retries after 15 minutes (a night timeout
+  // must not suppress Dar for the whole morning), and a value verified
+  // more than 6 hours ago is re-verified the same day.
+  static const darRetryBackoff = Duration(minutes: 15);
+  static const darReverifyInterval = Duration(hours: 6);
   static final instance = EgyptianHijriSync();
   final EgyptianHijriSources sources;
   final Future<SharedPreferences> Function() _prefsFactory;
@@ -112,10 +119,7 @@ class EgyptianHijriSync {
     }
   }
 
-  static bool _hasCompleteYear(
-    Map<String, EgyptianHijriDate> data,
-    int year,
-  ) {
+  static bool _hasCompleteYear(Map<String, EgyptianHijriDate> data, int year) {
     try {
       final yearPrefix = '$year-';
       final yearData = Map<String, EgyptianHijriDate>.fromEntries(
@@ -336,8 +340,11 @@ class EgyptianHijriSync {
         return 'جدول المساحة محفوظ؛ لم تكتمل مراجعة المصدر الآخر لهذا اليوم.';
       }
 
-      // Fresh Dar override for today, filled in after the fetches below.
-      var darOverrides = <String, EgyptianHijriDate>{};
+      // Dar wins whenever a value for today exists — even when it equals
+      // the Survey row (selectedSource must say dar_alifta, not survey;
+      // log 2026-12-23: darAvailable=true yet selectedSource=survey).
+      // Survey is fallback only when no Dar value exists for today.
+      var darOverrides = <String, EgyptianHijriDate>{if (dar != null) key: dar};
       void publish() => calendar.replaceSnapshot(
         survey,
         pending: pending(),
@@ -365,10 +372,17 @@ class EgyptianHijriSync {
       }
 
       publish(); // Restore the user's decision / due review before any network wait.
+      final darVerifiedAt = DateTime.tryParse(
+        state['lastDarVerifiedAt']?.toString() ?? '',
+      );
+      final darStale =
+          dar == null ||
+          conflict ||
+          darVerifiedAt == null ||
+          now.difference(darVerifiedAt.toUtc()) >= darReverifyInterval;
       if (force ||
           nightUpdate ||
-          (dar == null || conflict) &&
-              _due(state['darAttempt'], now, const Duration(hours: 1))) {
+          darStale && _due(state['darAttempt'], now, darRetryBackoff)) {
         attempted = true;
         state['darAttempt'] = stamp;
         final sourceStartedAt = _clock().toUtc();
@@ -377,7 +391,15 @@ class EgyptianHijriSync {
           'source': 'dar_alifta',
           'trigger': trigger,
           'civilDate': key,
-          'reason': force ? 'manual_force' : 'missing_or_conflicting_value',
+          'reason': force
+              ? 'manual_force'
+              : nightUpdate
+              ? 'night_update_daily'
+              : dar == null
+              ? 'missing_today_value'
+              : conflict
+              ? 'sources_disagree'
+              : 'daily_reverify_stale',
           'startedAt': sourceStartedAt.toIso8601String(),
         });
         try {
@@ -416,7 +438,7 @@ class EgyptianHijriSync {
             'reason': 'exception_${error.runtimeType}',
             'retryAfter': _clock()
                 .toUtc()
-                .add(const Duration(hours: 1))
+                .add(darRetryBackoff)
                 .toIso8601String(),
             'finishedAt': _clock().toUtc().toIso8601String(),
             'durationMs': sourceStopwatch.elapsedMilliseconds,
@@ -570,8 +592,7 @@ class EgyptianHijriSync {
       // and the manual-confirmation recheck), but it no longer prompts.
       // The Survey table itself is never rewritten; the override lives in
       // the calendar snapshot and is re-derived on every sync.
-      final darOverride =
-          dar != null && survey[key] != null && survey[key] != dar;
+      final darOverride = dar != null;
       if (darOverride) darOverrides = {key: dar};
       canPrompt =
           freshDar && freshSurvey ||
@@ -608,12 +629,10 @@ class EgyptianHijriSync {
         'reason': completionReason,
         'selectedSource': calendar.userConfirmation?.lookup(today) != null
             ? 'user_confirmation'
-            : darOverride
+            : dar != null
             ? 'dar_alifta'
             : survey[key] != null
             ? 'survey_authority_annual_calendar'
-            : dar != null
-            ? 'dar_alifta_daily_comparison_only'
             : 'unavailable',
         if (effectiveDate != null) 'selectedDate': effectiveDate.toJson(),
         'attemptedSources': attempted,
@@ -661,9 +680,7 @@ class EgyptianHijriSync {
   /// runs when the year is actually incomplete. The fetched Dar value for
   /// the new day decides day 30 vs the new month (no 30-day assumption —
   /// see the bridge rules in PrayerService.getNotificationHijriForDate).
-  Future<NightUpdateOutcome> runNightUpdate({
-    required String trigger,
-  }) async {
+  Future<NightUpdateOutcome> runNightUpdate({required String trigger}) async {
     final today = cairoToday(_clock());
     final key = EgyptianHijriCalendar.civilKey(today);
     AppLogger.logEvent('EgyptianHijriSync', 'night_update_started', {

@@ -130,7 +130,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                         color:
                             (Theme.of(context).brightness == Brightness.dark
                                     ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF7A5514))
+                                    : const Color(0xFF856404))
                                 .withValues(alpha: 0.3),
                       ),
 
@@ -151,7 +151,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                                 fontFamily: AppConsts.expoArabic,
                                 color: isDark
                                     ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF7A5514),
+                                    : const Color(0xFF856404),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -162,7 +162,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                               size: 18.w,
                             ),
                           ],

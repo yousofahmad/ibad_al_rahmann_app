@@ -22,7 +22,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.log(
           "QuranAudio",
-          "event=position_stream_error error_type=${error.runtimeType}",
+          "event=position_stream_error error_type=${error.runtimeType} reason=$error",
         );
       },
     );
@@ -58,14 +58,36 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   Future<void> _playbackQueue = Future<void>.value();
   bool _isLoadingSource = false;
 
+  /// Runs a player operation so a platform-channel failure (disposed
+  /// player, foreground-service start refused, ExoPlayer error) is
+  /// logged with its reason instead of escaping as an unhandled async
+  /// error that closes the app. Every play/pause/seek/stop/speed/loop
+  /// call in this cubit goes through here or an equivalent try/catch.
+  Future<bool> _guarded(String action, Future<void> Function() run) async {
+    try {
+      await run();
+      return true;
+    } catch (error) {
+      AppLogger.log(
+        "QuranAudio",
+        "event=playback_guard_failed action=$action "
+            "error_type=${error.runtimeType} reason=$error "
+            "surah=$selectedSurah",
+      );
+      AppLogger.flushNow();
+      return false;
+    }
+  }
+
   void _onPlaybackError(Object error, StackTrace stackTrace) {
     if (isClosed) return;
     AppLogger.log(
       "QuranAudio",
-      "event=playback_error error_type=${error.runtimeType} "
+      "event=playback_error error_type=${error.runtimeType} reason=$error "
           "source_kind=${_activeOfflinePath != null ? 'downloaded_file' : 'stream'} "
           "surah=$selectedSurah",
     );
+    AppLogger.flushNow();
     unawaited(_recoverFromPlaybackError());
   }
 
@@ -90,11 +112,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       final requestId = ++_playbackRequestId;
       final success = await _loadSurah(surah, requestId, forceStream: true);
       if (success && !isClosed) {
-        unawaited(
-          player.play().catchError((Object error) {
-            AppLogger.log("QuranAudio", "play error for surah $surah: $error");
-          }),
-        );
+        unawaited(_guarded('play_after_recovery', player.play));
       }
       return;
     }
@@ -222,8 +240,20 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   Future<bool> init(int surahNum, {int? requestId}) {
     if (requestId != null) return _loadSurah(surahNum, requestId);
     final id = ++_playbackRequestId;
-    final operation = _playbackQueue.then((_) => _loadSurah(surahNum, id));
-    _playbackQueue = operation.then<void>((_) {}).catchError((_) {});
+    final operation = _playbackQueue.then((_) async {
+      try {
+        return await _loadSurah(surahNum, id);
+      } catch (error) {
+        AppLogger.log(
+          "QuranAudio",
+          "event=load_failed surah=$surahNum "
+              "error_type=${error.runtimeType} reason=$error",
+        );
+        AppLogger.flushNow();
+        return false;
+      }
+    });
+    _playbackQueue = operation.then<void>((_) {});
     return operation;
   }
 
@@ -302,7 +332,11 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       emit(QuranBottomSheetShowed());
       return true;
     } catch (e) {
-      AppLogger.log("QuranAudio", "init error for surah $surahNum: $e");
+      AppLogger.log(
+        "QuranAudio",
+        "event=load_failed surah=$surahNum error_type=${e.runtimeType} reason=$e",
+      );
+      AppLogger.flushNow();
       if (_activeOfflinePath != null &&
           !_offlineFallbackUsed &&
           !isClosed &&
@@ -405,7 +439,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
 
   void setSpeed(double speed) {
     currentSpeed = speed;
-    unawaited(player.setSpeed(speed).catchError((Object _) {}));
+    unawaited(_guarded('set_speed', () => player.setSpeed(speed)));
     AppLogger.log("QuranAudio", "setSpeed: $speed");
     emit(QuranBottomSheetShowed());
   }
@@ -413,39 +447,46 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   void toggleLoop() {
     isLooping = !isLooping;
     unawaited(
-      player
-          .setLoopMode(isLooping ? LoopMode.one : LoopMode.off)
-          .catchError((Object _) {}),
+      _guarded(
+        'set_loop_mode',
+        () => player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off),
+      ),
     );
     AppLogger.log("QuranAudio", "toggleLoop: $isLooping");
     emit(QuranBottomSheetShowed());
   }
 
-  void handlePlayPause() async {
-    if (player.playing) {
-      AppLogger.log("QuranAudio", "Paused surah $selectedSurah");
-      unawaited(player.pause().catchError((Object _) {}));
-    } else {
-      AppLogger.log("QuranAudio", "Resumed surah $selectedSurah");
-      if (player.processingState == ProcessingState.completed) {
-        await player.seek(Duration.zero);
-      }
-      unawaited(
-        player.play().catchError((Object error) {
+  void handlePlayPause() {
+    unawaited(
+      _guarded('play_pause', () async {
+        if (player.playing) {
+          AppLogger.log("QuranAudio", "Paused surah $selectedSurah");
+          await player.pause();
+        } else {
           AppLogger.log(
             "QuranAudio",
-            "event=play_error error_type=${error.runtimeType} surah=$selectedSurah",
+            "event=play_started trigger=resume surah=$selectedSurah "
+                "source_kind=${_activeOfflinePath != null ? 'downloaded_file' : 'stream'}",
           );
-        }),
-      );
-    }
-    if (!isClosed) emit(QuranBottomSheetShowed());
+          AppLogger.flushNow();
+          if (player.processingState == ProcessingState.completed) {
+            await player.seek(Duration.zero);
+          }
+          await player.play();
+        }
+        if (!isClosed) emit(QuranBottomSheetShowed());
+      }),
+    );
   }
 
   Future<void> playSurah(int surah) {
     final requestId = ++_playbackRequestId;
-    final operation = _playbackQueue.then((_) => _playSurah(surah, requestId));
-    _playbackQueue = operation.catchError((_) {});
+    // Callers fire-and-forget this future; it must complete normally
+    // even when the platform player throws, or the error is unhandled.
+    final operation = _playbackQueue.then(
+      (_) => _guarded('play_surah', () => _playSurah(surah, requestId)),
+    );
+    _playbackQueue = operation;
     return operation;
   }
 
@@ -476,11 +517,13 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       return;
     }
 
-    unawaited(
-      player.play().catchError((error) {
-        AppLogger.log("QuranAudio", "play error for surah $surah: $error");
-      }),
+    AppLogger.log(
+      "QuranAudio",
+      "event=play_started trigger=play_surah surah=$surah "
+          "source_kind=${_activeOfflinePath != null ? 'downloaded_file' : 'stream'}",
     );
+    AppLogger.flushNow();
+    unawaited(_guarded('play', player.play));
   }
 
   void seekToVerse(int verseNumber) {
@@ -492,7 +535,12 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
           "QuranAudio",
           "seekToVerse: $key -> ${timing.timestampFrom}ms",
         );
-        player.seek(Duration(milliseconds: timing.timestampFrom));
+        unawaited(
+          _guarded(
+            'seek_to_verse',
+            () => player.seek(Duration(milliseconds: timing.timestampFrom)),
+          ),
+        );
       } else {
         AppLogger.log("QuranAudio", "seekToVerse: no timing found for $key");
       }
@@ -504,14 +552,16 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     reciter = newReciter;
     currentReciterName = newReciter.name;
     if (selectedSurah != null) {
-      final wasPlaying = player.playing;
-      if (wasPlaying) {
-        await player.stop();
-      }
-      final success = await init(selectedSurah!);
-      if (success && wasPlaying) {
-        await player.play();
-      }
+      await _guarded('change_reciter', () async {
+        final wasPlaying = player.playing;
+        if (wasPlaying) {
+          await player.stop();
+        }
+        final success = await init(selectedSurah!);
+        if (success && wasPlaying) {
+          await player.play();
+        }
+      });
     }
   }
 
@@ -522,8 +572,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     _playerStateSubscription?.cancel();
     _positionSubscription?.cancel();
     _playbackEventSubscription?.cancel();
-    await player.stop();
-    await player.dispose();
+    await _guarded('close_stop', player.stop);
+    await _guarded('close_dispose', player.dispose);
     return super.close();
   }
 }

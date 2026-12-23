@@ -32,7 +32,7 @@ abstract final class MetallicGold {
   /// darkened gold for contrast on the cream fill.
   static const Color cream = Color(0xFFFFF6E3);
   static const Color frameTextDark = cream;
-  static const Color frameTextLight = Color(0xFF7A5514);
+  static const Color frameTextLight = Color(0xFF856404);
 
   /// Bright gold for outlines / selected-state accents on black
   /// (the frame gradient's light stop family, never flat tan).
@@ -60,6 +60,32 @@ abstract final class MetallicGold {
   );
 }
 
+/// Metallic RED recipe (Yousef 2026-12-23): the wird delete
+/// button keeps its red meaning but in the same polished-metal
+/// finish as the gold button beside it — sheen stops between red
+/// stops, dark text (worst stop #E53935 = 4.6:1 on #200404).
+abstract final class MetallicRed {
+  static const List<Color> stops = [
+    Color(0xFFE53935),
+    Color(0xFFF6C9C6),
+    Color(0xFFEF5350),
+    Color(0xFFFCE4E4),
+    Color(0xFFE53935),
+  ];
+  static const Color border = Color(0xFFC62828);
+  static const Color onRed = Color(0xFF200404);
+  static const Color glow = Color(0x80C62828);
+  static LinearGradient gradient({bool pressed = false}) {
+    return LinearGradient(
+      colors: stops,
+      begin: pressed ? const Alignment(-0.6, -1) : Alignment.topLeft,
+      end: pressed ? const Alignment(1, 0.6) : Alignment.bottomRight,
+    );
+  }
+}
+
+enum MetallicButtonVariant { gold, red }
+
 /// Primary button: Laz2a metallic gold gradient fill, dark bold
 /// text, 1px gold frame, inset top highlight, soft shadow; pressed
 /// shifts the gradient, darkens slightly and glows gold; disabled
@@ -80,6 +106,7 @@ class MetallicButton extends StatefulWidget {
     this.onLongPress,
     this.focusNode,
     this.autofocus = false,
+    this.variant = MetallicButtonVariant.gold,
   }) : icon = null;
 
   const MetallicButton.icon({
@@ -91,6 +118,7 @@ class MetallicButton extends StatefulWidget {
     this.onLongPress,
     this.focusNode,
     this.autofocus = false,
+    this.variant = MetallicButtonVariant.gold,
   }) : child = label;
 
   final VoidCallback? onPressed;
@@ -100,6 +128,7 @@ class MetallicButton extends StatefulWidget {
   final ButtonStyle? style;
   final FocusNode? focusNode;
   final bool autofocus;
+  final MetallicButtonVariant variant;
 
   @override
   State<MetallicButton> createState() => _MetallicButtonState();
@@ -185,7 +214,14 @@ Widget _iconLabelGroup(Widget? icon, Widget label, Color fg) {
   return Row(
     mainAxisSize: MainAxisSize.min,
     mainAxisAlignment: MainAxisAlignment.center,
-    children: [IconTheme.merge(data: IconThemeData(color: fg, size: 20), child: icon), const SizedBox(width: 8), text],
+    children: [
+      IconTheme.merge(
+        data: IconThemeData(color: fg, size: 20),
+        child: icon,
+      ),
+      const SizedBox(width: 8),
+      text,
+    ],
   );
 }
 
@@ -214,33 +250,39 @@ class _MetallicButtonState extends State<MetallicButton> {
         ? shape.borderRadius
         : BorderRadius.circular(16);
     final dark = theme.brightness == Brightness.dark;
+    final isRed = widget.variant == MetallicButtonVariant.red;
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =
         (styleText ?? theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
           color: enabled
-              ? MetallicGold.onGold
+              ? (isRed ? MetallicRed.onRed : MetallicGold.onGold)
               : (dark ? const Color(0xFFD8C9A3) : const Color(0xFF5C4A22)),
           fontWeight: styleText?.fontWeight ?? FontWeight.w800,
         );
     final elevation = style?.elevation?.resolve(states) ?? 2;
 
     final decoration = BoxDecoration(
-      gradient: enabled ? MetallicGold.gradient(pressed: _pressed) : null,
+      gradient: enabled
+          ? (isRed
+                ? MetallicRed.gradient(pressed: _pressed)
+                : MetallicGold.gradient(pressed: _pressed))
+          : null,
       color: enabled
           ? null
           : (dark ? const Color(0xFF3A352C) : const Color(0xFFE3DED2)),
       borderRadius: radius,
       border: Border.all(
         color: enabled
-            ? MetallicGold.border
+            ? (isRed ? MetallicRed.border : MetallicGold.border)
             : MetallicGold.border.withValues(alpha: 0.35),
       ),
       boxShadow: enabled && elevation > 0
           ? [
               BoxShadow(
                 color: _pressed
-                    ? MetallicGold.glow
-                    : MetallicGold.border.withValues(alpha: 0.30),
+                    ? (isRed ? MetallicRed.glow : MetallicGold.glow)
+                    : (isRed ? MetallicRed.border : MetallicGold.border)
+                          .withValues(alpha: 0.30),
                 blurRadius: _pressed ? 18 : 10,
                 offset: const Offset(0, 3),
               ),
@@ -269,7 +311,7 @@ class _MetallicButtonState extends State<MetallicButton> {
         child: PressAnimation(
           enabled: enabled,
           borderRadius: radius.resolve(Directionality.of(context)),
-          glowColor: MetallicGold.border,
+          glowColor: isRed ? MetallicRed.border : MetallicGold.border,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             decoration: decoration,
@@ -402,7 +444,9 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
         ? shape.borderRadius
         : BorderRadius.circular(16);
     final fg = !enabled
-        ? dark ? const Color(0xFFD8C9A3) : const Color(0xFF5C4A22)
+        ? dark
+              ? const Color(0xFFD8C9A3)
+              : const Color(0xFF5C4A22)
         : (dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight);
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =

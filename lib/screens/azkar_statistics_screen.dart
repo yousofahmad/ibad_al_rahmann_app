@@ -107,7 +107,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                             ),
                           ),
                         ],
@@ -286,7 +286,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),

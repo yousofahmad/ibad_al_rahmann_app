@@ -378,7 +378,7 @@ class _MoreScreenState extends State<MoreScreen> {
               fontWeight: FontWeight.bold,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           SizedBox(height: 5.h),
@@ -624,7 +624,7 @@ class _MoreScreenState extends State<MoreScreen> {
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
                                       ? const Color(0xFFF3E3B3)
-                                      : const Color(0xFF7A5514)),
+                                      : const Color(0xFF856404)),
                                 ),
                               ),
                             ],
@@ -645,7 +645,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   fontSize: 11.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
                 textDirection: TextDirection.rtl,
               ),
@@ -681,7 +681,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFE9CE85)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -741,7 +741,7 @@ class _GatheredScreen extends StatelessWidget {
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1082,7 +1082,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   fontSize: 12.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1161,7 +1161,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
               fontFamily: AppConsts.cairo,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           SizedBox(height: 4.h),
@@ -1202,7 +1202,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   color:
                       (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514))
+                              : const Color(0xFF856404))
                           .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(20.r),
@@ -1304,7 +1304,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
                                     ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF7A5514)),
+                                    : const Color(0xFF856404)),
                               ),
                               border: InputBorder.none,
                             ),
@@ -1421,7 +1421,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
                                     ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF7A5514)),
+                                    : const Color(0xFF856404)),
                                 size: 20,
                               ),
                               Expanded(
@@ -1451,7 +1451,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                                     fontWeight: FontWeight.bold,
                                   ),
                                   textAlign: TextAlign.right,
@@ -1468,7 +1468,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                             ),
                           ),
                         ],
@@ -1504,7 +1504,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ),

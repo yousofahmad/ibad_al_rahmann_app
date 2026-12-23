@@ -34,13 +34,16 @@ class DarIftaSnapshot {
 
 class EgyptianHijriSources {
   final http.Client client;
-  EgyptianHijriSources({http.Client? client})
-    : client = client ?? http.Client();
+  final Duration darRetryDelay;
+  EgyptianHijriSources({
+    http.Client? client,
+    this.darRetryDelay = const Duration(milliseconds: 1500),
+  }) : client = client ?? http.Client();
   static const _browserHeaders = <String, String>{
     'Cache-Control': 'no-cache',
-    'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Accept':
+        'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
   };
   static bool _zonesReady = false;
   static const darIftaApiUrl =
@@ -51,12 +54,16 @@ class EgyptianHijriSources {
       'https://www.dar-alifta.org/ar/services/details/12/التاريخ-الهجري';
   static const surveyUrl = 'https://www.esa.gov.eg/monthlymwaket.aspx';
 
-  Future<http.Response> _get(String url, {required String source}) =>
-      _request(
-        () => client.get(Uri.parse(url), headers: _browserHeaders),
-        source: source,
-        method: 'GET',
-      );
+  Future<http.Response> _get(
+    String url, {
+    required String source,
+    Duration timeout = const Duration(seconds: 15),
+  }) => _request(
+    () => client.get(Uri.parse(url), headers: _browserHeaders),
+    source: source,
+    method: 'GET',
+    timeout: timeout,
+  );
 
   Future<http.Response> _post(
     String url,
@@ -82,6 +89,7 @@ class EgyptianHijriSources {
     Future<http.Response> Function() send, {
     required String source,
     required String method,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     final startedAt = DateTime.now().toUtc();
     final stopwatch = Stopwatch()..start();
@@ -89,10 +97,10 @@ class EgyptianHijriSources {
       'source': source,
       'method': method,
       'startedAt': startedAt.toIso8601String(),
-      'timeoutSeconds': 15,
+      'timeoutSeconds': timeout.inSeconds,
     });
     try {
-      final response = await send().timeout(const Duration(seconds: 15));
+      final response = await send().timeout(timeout);
       AppLogger.logEvent('EgyptianHijriSources', 'network_attempt_finished', {
         'source': source,
         'method': method,
@@ -115,6 +123,7 @@ class EgyptianHijriSources {
       rethrow;
     }
   }
+
   static void _check(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('Official source HTTP ${response.statusCode}');
@@ -300,8 +309,7 @@ class EgyptianHijriSources {
       final decoded = jsonDecode(body);
       if (decoded is! String) return null;
       final text = _clean(decoded);
-      final match = RegExp(r'^(\d{1,2})\s+(.+?)\s+(\d{3,4})$')
-          .firstMatch(text);
+      final match = RegExp(r'^(\d{1,2})\s+(.+?)\s+(\d{3,4})$').firstMatch(text);
       if (match == null) return null;
       final day = int.parse(match.group(1)!);
       final month = _hijriMonths[match.group(2)!];
@@ -346,9 +354,27 @@ class EgyptianHijriSources {
   }
 
   Future<DarIftaSnapshot> fetchDarIfta(DateTime cairoToday) async {
-    for (final endpoint in [darIftaHttpsApiUrl, darIftaApiUrl]) {
+    // Bounded + retried (night timeout, log 2026-12-23): each API attempt
+    // times out at 8s instead of 15s, the HTTPS API is retried once after
+    // a short pause, then the official page (12s) is the last resort.
+    // Worst case ~37s, and one transient timeout no longer loses Dar
+    // for the whole run.
+    final attempts = <String>[
+      darIftaHttpsApiUrl,
+      darIftaApiUrl,
+      darIftaHttpsApiUrl,
+    ];
+    for (var i = 0; i < attempts.length; i++) {
+      if (i == attempts.length - 1 && darRetryDelay > Duration.zero) {
+        await Future<void>.delayed(darRetryDelay);
+      }
+      final endpoint = attempts[i];
       try {
-        final r = await _get(endpoint, source: 'dar_alifta_current_date_api');
+        final r = await _get(
+          endpoint,
+          source: 'dar_alifta_current_date_api',
+          timeout: const Duration(seconds: 8),
+        );
         _check(r);
         final value = parseDarIftaApi(
           _body(r),
@@ -362,26 +388,24 @@ class EgyptianHijriSources {
             sourceUrl: endpoint,
           );
         }
-        AppLogger.logEvent(
-          'EgyptianHijriSources',
-          'source_value_rejected',
-          {
-            'source': 'dar_alifta_current_date_api',
-            'civilDate': [
-              cairoToday.year.toString().padLeft(4, '0'),
-              cairoToday.month.toString().padLeft(2, '0'),
-              cairoToday.day.toString().padLeft(2, '0'),
-            ].join('-'),
-            'reason': 'invalid_payload_or_http_date_not_current_cairo_day',
-          },
-        );
+        AppLogger.logEvent('EgyptianHijriSources', 'source_value_rejected', {
+          'source': 'dar_alifta_current_date_api',
+          'attempt': i + 1,
+          'civilDate': [
+            cairoToday.year.toString().padLeft(4, '0'),
+            cairoToday.month.toString().padLeft(2, '0'),
+            cairoToday.day.toString().padLeft(2, '0'),
+          ].join('-'),
+          'reason': 'invalid_payload_or_http_date_not_current_cairo_day',
+        });
       } catch (_) {
-        /* Fallback to the published current-date service page. */
+        /* Next endpoint / retry, then the official date page. */
       }
     }
     final response = await _get(
       darIftaUrl,
       source: 'dar_alifta_current_date_page',
+      timeout: const Duration(seconds: 12),
     );
     _check(response);
     final pair = parseDarIftaHeader(_body(response), cairoToday);
@@ -471,12 +495,10 @@ class EgyptianHijriSources {
       if (cells.length < 3 || cells[0].replaceAll(' ', '') != 'القاهرة') {
         continue;
       }
-      final civil = RegExp(
-        r'^(\d{4})-(\d{1,2})-(\d{1,2})$',
-      ).firstMatch(cells[1]);
-      final hijri = RegExp(
-        r'^(\d{1,2})\s+(.+?)\s+(\d{3,4})$',
-      ).firstMatch(cells[2]);
+      final civil = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$')
+          .firstMatch(cells[1]);
+      final hijri = RegExp(r'^(\d{1,2})\s+(.+?)\s+(\d{3,4})$')
+          .firstMatch(cells[2]);
       if (civil == null || hijri == null) {
         throw const FormatException('Invalid ESA date row');
       }

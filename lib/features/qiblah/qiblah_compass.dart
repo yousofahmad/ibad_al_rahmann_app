@@ -407,7 +407,7 @@ class _QiblahCompassState extends State<QiblahCompass>
                                   : (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? MetallicGold.border
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                               size: 50.sp,
                               shadows: isAligned
                                   ? [
@@ -538,7 +538,7 @@ extension _AccuracyBadge on _QiblahCompassState {
               children: [
                 Icon(
                   icon,
-                  color: dark ? color : const Color(0xFF7A5514),
+                  color: dark ? color : const Color(0xFF856404),
                   size: 16.sp,
                 ),
                 SizedBox(width: 6.w),
@@ -547,7 +547,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 12.sp,
-                    color: dark ? color : const Color(0xFF7A5514),
+                    color: dark ? color : const Color(0xFF856404),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -570,7 +570,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                     '∞',
                     style: TextStyle(
                       fontSize: 20.sp,
-                      color: dark ? color : const Color(0xFF7A5514),
+                      color: dark ? color : const Color(0xFF856404),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -581,7 +581,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11.sp,
-                        color: dark ? color : const Color(0xFF7A5514),
+                        color: dark ? color : const Color(0xFF856404),
                       ),
                       textAlign: TextAlign.center,
                     ),

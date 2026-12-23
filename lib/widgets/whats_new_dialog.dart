@@ -323,7 +323,7 @@ class _WhatsNewEntry {
 
 const List<_WhatsNewGroup> _groups = [
   _WhatsNewGroup(
-    title: 'المصحف والورد وآية عند فتح الهاتف',
+    title: 'المصحف والورد وآية عند فتح القفل',
     icon: Icons.menu_book_rounded,
     entries: [
       _WhatsNewEntry(
@@ -364,7 +364,7 @@ const List<_WhatsNewGroup> _groups = [
       ),
       _WhatsNewEntry(
         icon: Icons.lock_open_rounded,
-        title: 'آية عند فتح الهاتف',
+        title: 'آية عند فتح القفل',
         description:
             'تظهر آية من وردك عند فتح الشاشة، مع تشغيلها، وتسجيلها فورًا عند الضغط على ✓، واختيار وقت الظهور والتفسير، واتباع نافذة الآية لثيم التطبيق.',
       ),

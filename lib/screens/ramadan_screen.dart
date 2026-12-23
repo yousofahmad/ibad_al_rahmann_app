@@ -568,7 +568,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -604,7 +604,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -640,7 +640,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -703,7 +703,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
               ),
             ),
@@ -840,7 +840,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontSize: 12.sp,
           ),
         ),
@@ -922,7 +922,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12.sp,
               ),
             ),
@@ -955,7 +955,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontSize: 12.sp,
           ),
         ),

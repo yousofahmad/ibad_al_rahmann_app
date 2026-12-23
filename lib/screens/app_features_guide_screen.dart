@@ -685,7 +685,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                     fontSize: 12.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
@@ -754,7 +754,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                         SizedBox(height: 12.h),
                         Text(
@@ -765,7 +765,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ],

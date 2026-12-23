@@ -19,8 +19,9 @@ class QuranVideoCommandBuilder {
     required int audioClipEndMs,
     required QuranVideoBackgroundType backgroundType,
     required String backgroundPath,
-    required String subtitlePath,
-    required String fontDirectory,
+    required String captionConcatPath,
+    required int captionX,
+    required int captionY,
     required String outputPath,
     required String videoEncoder,
     required QuranVideoExportOptions options,
@@ -64,19 +65,26 @@ class QuranVideoCommandBuilder {
       arguments.addAll(['-stream_loop', '-1', '-i', backgroundPath]);
     }
 
-    final subtitleFilter =
-        "ass=filename='${_escapeFilterValue(subtitlePath)}':fontsdir='${_escapeFilterValue(fontDirectory)}'";
+    // Caption images rendered by Flutter (see
+    // QuranVideoCaptionOverlayRenderer for why ASS/libass was dropped:
+    // ~2.45x too small and word order scrambled by per-word colour
+    // tags). One concat input sequenced by cue durations, composited
+    // with a single overlay; eof_action=pass drops the caption after
+    // the last cue instead of freezing it.
+    arguments.addAll(['-f', 'concat', '-safe', '0', '-i', captionConcatPath]);
+
     // Bilinear, not lanczos: this scale runs per-frame on CPU at up to
     // 1080x1920 before the hardware encoder, and lanczos was heavy enough
     // on mid-range phones to starve h264_mediacodec into a timeout
     // (2026-12-17 device report). The background is static or looped under
-    // subtitles, so the visual difference is negligible.
+    // the caption, so the visual difference is negligible.
     // fps first: a 30 fps background video is thinned before the CPU
-    // scale/crop/subtitle work, so those filters only run on kept
+    // scale/crop/overlay work, so those filters only run on kept
     // frames instead of every source frame.
     final videoFilter =
         '[1:v:0]fps=$frameRate,scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
-        'crop=$width:$height,setsar=1,$subtitleFilter[v]';
+        'crop=$width:$height,setsar=1[bg];'
+        '[bg][2:v:0]overlay=$captionX:$captionY:eof_action=pass[v]';
     final audioFilter = audioKind == QuranVideoAudioKind.concatenatedVerses
         ? '[0:a:0]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]'
         : '[0:a:0]atrim=start=${_seconds(audioClipStartMs)}:end=${_seconds(audioClipEndMs)},'
@@ -141,14 +149,47 @@ class QuranVideoCommandBuilder {
     return arguments;
   }
 
+  /// One composited frame through the exact export filter chain
+  /// (background scale/crop + caption overlay at the export position),
+  /// for the live preview shown before and during rendering. What the
+  /// user sees here is pixel-identical to the exported frame, unlike
+  /// the widget preview it complements.
+  static List<String> buildPreviewFrame({
+    required QuranVideoBackgroundType backgroundType,
+    required String backgroundPath,
+    required String captionConcatPath,
+    required int captionX,
+    required int captionY,
+    required String outputPath,
+    required QuranVideoExportOptions options,
+  }) {
+    final width = options.width;
+    final height = options.height;
+    return [
+      '-y',
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-i',
+      backgroundPath,
+      '-f',
+      'concat',
+      '-safe',
+      '0',
+      '-i',
+      captionConcatPath,
+      '-filter_complex',
+      '[0:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
+          'crop=$width:$height,setsar=1[bg];'
+          '[bg][1:v:0]overlay=$captionX:$captionY:eof_action=pass[v]',
+      '-map',
+      '[v]',
+      '-frames:v',
+      '1',
+      outputPath,
+    ];
+  }
+
   static String _seconds(int milliseconds) =>
       (milliseconds / 1000).toStringAsFixed(3);
-
-  static String _escapeFilterValue(String value) => value
-      .replaceAll('\\', r'\\')
-      .replaceAll(':', r'\:')
-      .replaceAll(',', r'\,')
-      .replaceAll("'", r"\'")
-      .replaceAll('[', r'\[')
-      .replaceAll(']', r'\]');
 }

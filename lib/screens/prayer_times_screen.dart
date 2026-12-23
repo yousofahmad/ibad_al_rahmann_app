@@ -421,7 +421,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -463,7 +463,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                                     fontSize: 12.sp,
                                   ),
                                 ),
@@ -543,7 +543,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                     fontFamily: AppConsts.cairo,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     fontSize: 9.sp,
                   ),
                 ),

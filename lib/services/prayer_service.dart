@@ -1,17 +1,24 @@
 import 'package:flutter/widgets.dart';
+
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, visibleForTesting;
 import 'package:adhan/adhan.dart';
 import 'package:geolocator/geolocator.dart';
+
 import 'prayer_location_resolver.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'notification_service.dart';
 import 'notification_schedule_runner.dart';
 import 'notification_schedule_helpers.dart';
 import 'home_widget_service.dart';
+
 import 'package:home_widget/home_widget.dart';
+
 import 'prayer_notification_platform_channel.dart';
 
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
@@ -295,7 +302,10 @@ class PrayerService extends ChangeNotifier {
   /// the Kahf window when it is known, civil Friday as the fallback when
   /// prayer times are unavailable (P3-8: an unknown window keeps the old
   /// behaviour instead of hiding the row).
-  static bool showKahfCheckbox({required bool? kahfTime, required DateTime now}) {
+  static bool showKahfCheckbox({
+    required bool? kahfTime,
+    required DateTime now,
+  }) {
     return kahfTime ?? now.weekday == DateTime.friday;
   }
 
@@ -431,7 +441,7 @@ class PrayerService extends ChangeNotifier {
 
   Future<PrayerLocationResolution> _resolveLocationFix({
     required String trigger,
-    Duration currentFixTimeout = const Duration(seconds: 6),
+    Duration currentFixTimeout = const Duration(seconds: 15),
   }) async {
     final prefs = CacheHelper.prefs;
     final savedTimestampMs = prefs.getInt('last_gps_update_ms');
@@ -440,6 +450,8 @@ class PrayerService extends ChangeNotifier {
         : DateTime.fromMillisecondsSinceEpoch(savedTimestampMs);
     final resolution = await PrayerLocationResolver.resolve(
       newerThan: newerThan,
+      // Manual update means the user explicitly wants a fresh GPS fix.
+      preferFreshLastKnown: trigger != 'manual_update',
       getCurrentFix: () async {
         final accessCheckStartedAt = DateTime.now();
         bool? serviceEnabled;
@@ -551,7 +563,7 @@ class PrayerService extends ChangeNotifier {
         );
         try {
           final position = await Geolocator.getLastKnownPosition().timeout(
-            const Duration(seconds: 1),
+            const Duration(seconds: 3),
           );
           final ageMs = position == null
               ? null
@@ -691,11 +703,49 @@ class PrayerService extends ChangeNotifier {
       return;
     }
 
+    // Don't rebuild from the same stale coordinates repeatedly: every
+    // app open + every GPS timeout rebuilt the whole schedule on
+    // 2026-12-23 (often twice within seconds: app_startup, then the
+    // location fallback). Same civil day + same saved fix + same
+    // source within 30 minutes is a duplicate; a new day, a newer fix
+    // or a different source always rebuilds.
+    final prefs = CacheHelper.prefs;
+    final signature =
+        '${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}'
+        '|$locationSource|${prefs.getInt('last_gps_update_ms') ?? 0}'
+        '|${_coordinates?.latitude.toStringAsFixed(4)}'
+        '|${_coordinates?.longitude.toStringAsFixed(4)}';
+    final lastSignature = prefs.getString('last_stale_rebuild_signature');
+    final lastAtMs = prefs.getInt('last_stale_rebuild_at_ms') ?? 0;
+    if (lastSignature == signature &&
+        DateTime.now().millisecondsSinceEpoch - lastAtMs <
+            const Duration(minutes: 30).inMilliseconds) {
+      AppLogger.logEvent(
+        'PrayerLocationRefresh',
+        'notification_rebuild_finished',
+        {
+          'trigger': trigger,
+          'outcome': 'skipped_duplicate_stale_rebuild',
+          'location_source': locationSource,
+          'is_stale': true,
+          'fix_age_ms': fixAgeMs,
+          'current_failure': currentFailure,
+          'last_known_failure': lastKnownFailure,
+          'coordinates_logged': false,
+        },
+      );
+      return;
+    }
     final startedAt = DateTime.now();
     try {
       await scheduleNotifications(
         isUserAction: false,
         scheduleLocationRefresh: false,
+      );
+      await prefs.setString('last_stale_rebuild_signature', signature);
+      await prefs.setInt(
+        'last_stale_rebuild_at_ms',
+        DateTime.now().millisecondsSinceEpoch,
       );
       AppLogger.logEvent(
         'PrayerLocationRefresh',
@@ -1212,8 +1262,10 @@ class PrayerService extends ChangeNotifier {
 
     if (currentTime != null) {
       final elapsed = now.difference(currentTime);
-      final int countUpWindowMinutes =
-          countUpWindowMinutesFor(currentPrayer, times);
+      final int countUpWindowMinutes = countUpWindowMinutesFor(
+        currentPrayer,
+        times,
+      );
       if (elapsed.inMinutes >= 0 && elapsed.inMinutes < countUpWindowMinutes) {
         goldTargetEpoch = currentTime.millisecondsSinceEpoch;
         goldIsCountUp = true;
@@ -1278,9 +1330,7 @@ class PrayerService extends ChangeNotifier {
       // the re-arm must land at/after the end of the count-up window,
       // never inside it.
       nextTriggerTime = currentTime.add(
-        Duration(
-          minutes: countUpWindowMinutesFor(currentPrayer, times),
-        ),
+        Duration(minutes: countUpWindowMinutesFor(currentPrayer, times)),
       );
     } else {
       nextTriggerTime = countdownTargetTime;
@@ -1461,7 +1511,7 @@ class PrayerService extends ChangeNotifier {
     final startedAt = DateTime.now();
     AppLogger.logEvent('PrayerLocationRefresh', 'manual_update_started', {
       'accuracy': 'medium',
-      'timeout_ms': const Duration(seconds: 6).inMilliseconds,
+      'timeout_ms': const Duration(seconds: 15).inMilliseconds,
       'coordinates_logged': false,
     });
     final resolution = await _getLocation();
@@ -2229,9 +2279,8 @@ class PrayerService extends ChangeNotifier {
     final surveyLast = calendar.surveyLastDate;
     if (bundleLast == null || surveyLast == null) return false;
     if (surveyLast.isBefore(bundleLast)) return false;
-    return EgyptianHijriCalendar.civilKey(date).compareTo(
-          EgyptianHijriCalendar.civilKey(surveyLast),
-        ) >
+    return EgyptianHijriCalendar.civilKey(date)
+            .compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
         0;
   }
 
@@ -2277,10 +2326,9 @@ class PrayerService extends ChangeNotifier {
           DateTime.tryParse(state['lastDarVerifiedAt'] as String) == null) {
         return null;
       }
-      final value =
-          EgyptianHijriCalendar.parseDates({
-            dayKey: state['lastDarValue'],
-          })[dayKey];
+      final value = EgyptianHijriCalendar.parseDates({
+        dayKey: state['lastDarValue'],
+      })[dayKey];
       if (value == null) return null;
       return (day, value);
     } catch (_) {

@@ -204,7 +204,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
             ),
           ),
@@ -770,7 +770,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 size: 16.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
               SizedBox(width: 8.w),
               Text(
@@ -893,7 +893,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
         ),
       ],
@@ -959,7 +959,7 @@ class _CompactMinutesPickerWidgetState
               fontSize: 12.sp,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           const Spacer(),

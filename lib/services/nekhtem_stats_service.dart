@@ -64,8 +64,7 @@ class NekhtemStatsService {
       'nekhtem_overlay_window_enabled';
   static const String overlayWindowStartMinKey =
       'nekhtem_overlay_window_start_min';
-  static const String overlayWindowEndMinKey =
-      'nekhtem_overlay_window_end_min';
+  static const String overlayWindowEndMinKey = 'nekhtem_overlay_window_end_min';
   static const String overlayReadQueueKey = 'nekhtem_overlay_read_queue';
   static const String tafsirTextKey = 'nekhtem_current_tafsir_text';
   static const String tafsirBookKey = 'nekhtem_current_tafsir_book';
@@ -155,8 +154,7 @@ class NekhtemStatsService {
     final prefs = CacheHelper.prefs;
     final readKey = _readKey(surah, ayah);
 
-    final khatmaRead =
-        prefs.getStringList(_khatmaReadKey) ?? <String>[];
+    final khatmaRead = prefs.getStringList(_khatmaReadKey) ?? <String>[];
     if (khatmaRead.contains(readKey)) return false;
 
     final letters = _lettersOf(surah, ayah);
@@ -307,16 +305,19 @@ class NekhtemStatsService {
         (b) => b.id == bookId,
         orElse: () => TafsirHelper.defaultBooks.first,
       );
-      final usable = book.isBuiltIn ||
-          await TafsirHelper.isBookDownloaded(book.id);
+      final usable =
+          book.isBuiltIn || await TafsirHelper.isBookDownloaded(book.id);
       if (!usable) {
         await prefs.remove(tafsirTextKey);
         await prefs.remove(tafsirBookKey);
         return;
       }
       await TafsirHelper.loadSurahTafsir(book.id, surah);
-      final tafsir = TafsirHelper.getVerseTafsir(surah, ayah, bookId: book.id)
-          .trim();
+      final tafsir = TafsirHelper.getVerseTafsir(
+        surah,
+        ayah,
+        bookId: book.id,
+      ).trim();
       if (tafsir.isEmpty) {
         await prefs.remove(tafsirTextKey);
         await prefs.remove(tafsirBookKey);
@@ -346,7 +347,11 @@ class NekhtemStatsService {
   /// disabling never touches the position.
   Future<void> setOverlayEnabled(bool value) async {
     await CacheHelper.prefs.setBool(overlayEnabledKey, value);
-    if (value && CacheHelper.prefs.getString(positionKey) == null) {
+    if (value) {
+      // Always re-save, not only when the position is missing
+      // (2026-12-23): native browsing clears the ayah-text pref and
+      // Dart re-derives it — if that never ran, a saved position
+      // with empty text made every unlock skip (no_ayah_text).
       final (surah, ayah) = await getCurrentPosition();
       await savePosition(surah: surah, ayah: ayah);
     }
@@ -355,8 +360,7 @@ class NekhtemStatsService {
   /// The overlay time window (Yousef's decision: always-on OR a
   /// user-set window, like original Nekhtem). Minutes of day;
   /// defaults 07:00–23:00, disabled = always-on.
-  Future<({bool enabled, int startMin, int endMin})>
-  getOverlayWindow() async {
+  Future<({bool enabled, int startMin, int endMin})> getOverlayWindow() async {
     final prefs = CacheHelper.prefs;
     return (
       enabled: prefs.getBool(overlayWindowEnabledKey) ?? false,
@@ -364,10 +368,7 @@ class NekhtemStatsService {
         0,
         1439,
       ),
-      endMin: (prefs.getInt(overlayWindowEndMinKey) ?? 23 * 60).clamp(
-        0,
-        1439,
-      ),
+      endMin: (prefs.getInt(overlayWindowEndMinKey) ?? 23 * 60).clamp(0, 1439),
     );
   }
 

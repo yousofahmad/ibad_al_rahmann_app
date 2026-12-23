@@ -177,7 +177,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -262,7 +262,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                             ? gold
                             : (isDark
                                   ? const Color(0xFFD8C9A3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -307,7 +307,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                           ? gold
                                           : (isDark
                                                 ? const Color(0xFFD8C9A3)
-                                                : const Color(0xFF7A5514)),
+                                                : const Color(0xFF856404)),
                                     ),
                                   ),
                                 ),
@@ -354,7 +354,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                     ),
                   ),
@@ -616,10 +616,10 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                 child: TabBar(
                   controller: _tabController,
                   indicatorColor: isLightBg
-                      ? const Color(0xFF7A5514)
+                      ? const Color(0xFF856404)
                       : const Color(0xFFE9CE85),
                   labelColor: isLightBg
-                      ? const Color(0xFF7A5514)
+                      ? const Color(0xFF856404)
                       : const Color(0xFFE9CE85),
                   unselectedLabelColor: onSurface.withValues(alpha: 0.75),
                   labelStyle: TextStyle(
@@ -920,7 +920,7 @@ class _SurahNameFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final goldenColor = textColor.computeLuminance() > 0.5
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
     const double frameH = 120.0;
 
     return Padding(
@@ -997,7 +997,7 @@ class _VersesSection extends StatelessWidget {
           fontSize: fontSize * 0.6,
           color: textColor.computeLuminance() > 0.5
               ? const Color(0xFFE9CE85)
-              : const Color(0xFF7A5514),
+              : const Color(0xFF856404),
           height: 1.0,
         ),
       );
@@ -1050,7 +1050,7 @@ class _VersesSection extends StatelessWidget {
           child: CircularProgressIndicator(
             color: textColor.computeLuminance() > 0.5
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514),
+                : const Color(0xFF856404),
           ),
         ),
       );
@@ -1243,7 +1243,7 @@ class _ShareFooter extends StatelessWidget {
           placeholderBuilder: (_) => Icon(
             Icons.mosque_rounded,
             color: isLightBg
-                ? const Color(0xFF7A5514)
+                ? const Color(0xFF856404)
                 : const Color(0xFFE9CE85),
             size: 50.0,
           ),
@@ -1444,7 +1444,7 @@ class _ToolbarButton extends StatelessWidget {
               icon,
               color: Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514),
+                  : const Color(0xFF856404),
               size: 24.sp,
             ),
           ),
@@ -1459,7 +1459,7 @@ class _ToolbarButton extends StatelessWidget {
             fontWeight: FontWeight.bold,
             color: Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514),
+                : const Color(0xFF856404),
           ),
         ),
       ],

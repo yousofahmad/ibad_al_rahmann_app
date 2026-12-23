@@ -30,6 +30,11 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         private var isSoundPoolReady = false
         private var lastPlayTime: Long = 0L
 
+        /** Last unlock-overlay handling, dedupes the two dynamic
+         * registrations (MainApplication + PrayerNotificationService
+         * foreground service) firing for the same unlock. */
+        @Volatile private var lastUnlockOverlayMs: Long = 0L
+
         private var mediaPlayer: MediaPlayer? = null
         private var originalVolume: Int? = null
         private var targetStream: Int = AudioManager.STREAM_MUSIC
@@ -83,13 +88,42 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             Log.e(TAG, "Error checking pending overlay: ${e.message}", e)
         }
 
-        // Nekhtem ayah overlay (same arming pattern as صلاتي, separate
-        // record): show the current ayah now that the user turned the
-        // screen on. Runs before the salawat logic and is not gated by it.
-        // Never wakes the screen itself — this only runs on USER_PRESENT.
+        // «آية عند فتح القفل» — USER_PRESENT only (the keyguard is
+        // actually dismissed), never SCREEN_ON (lock screen still up).
+        // Entry is ALWAYS logged with every gate's state: the
+        // 2026-12-23 report had ZERO nekhtem/unlock lines, which is
+        // how we know the receiver never fired at all (manifest
+        // USER_PRESENT is dead since Android 8 implicit-broadcast
+        // limits; the dynamic registration dies with the process —
+        // PrayerNotificationService now also registers it, since
+        // MainActivity already claimed it did but nothing did).
         try {
-            NekhtemOverlay.showOnUnlock(context)
+            val fp = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val ayahEnabled = fp.getBoolean("flutter.nekhtem_overlay_enabled", false)
+            val canOverlay = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M ||
+                android.provider.Settings.canDrawOverlays(context)
+            val hasPosition = !fp.getString("flutter.nekhtem_current_position", null).isNullOrBlank()
+            val hasText = !fp.getString("flutter.nekhtem_current_ayah_text", null).isNullOrBlank()
+            NativeLogger.log(
+                context,
+                "UnlockAyah event=receiver_fired action=${action.substringAfterLast('.')} " +
+                    "ayahEnabled=$ayahEnabled canDrawOverlays=$canOverlay " +
+                    "hasPosition=$hasPosition hasAyahText=$hasText " +
+                    "salatiShowing=${PrayerFocusOverlay.isShowing()} ayahShowing=${NekhtemOverlay.isShowing()}",
+            )
+            if (action == Intent.ACTION_USER_PRESENT) {
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - lastUnlockOverlayMs < 3000L) {
+                    NativeLogger.log(context, "UnlockAyah event=duplicate_registration_ignored")
+                } else {
+                    lastUnlockOverlayMs = nowMs
+                    NekhtemOverlay.showOnUnlock(context)
+                }
+            } else if (ayahEnabled) {
+                NativeLogger.log(context, "UnlockAyah event=show_skipped reason=screen_on_not_unlock")
+            }
         } catch (e: Exception) {
+            NativeLogger.log(context, "UnlockAyah event=receiver_error error=${e.javaClass.simpleName}: ${e.message}")
             Log.e(TAG, "Error checking Nekhtem overlay: ${e.message}", e)
         }
 

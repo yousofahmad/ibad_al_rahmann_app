@@ -226,7 +226,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                                       ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF7A5514))
+                                      : const Color(0xFF856404))
                                   .withValues(alpha: 0.4),
                         ),
                       ),
@@ -577,7 +577,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                                       ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF7A5514))
+                                      : const Color(0xFF856404))
                                   .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(15.r),
                         ),
@@ -617,7 +617,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                     color:
                         (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514))
+                                : const Color(0xFF856404))
                             .withValues(alpha: 0.2),
                   ),
                 ),

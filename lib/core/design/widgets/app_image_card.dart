@@ -34,7 +34,7 @@ class AppImageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final titleC = dark ? titleColor : const Color(0xFF3A2A08);
-    final subtitleC = dark ? subtitleColor : const Color(0xFF7A5514);
+    final subtitleC = dark ? subtitleColor : const Color(0xFF856404);
     return Semantics(
       button: true,
       label: subtitle == null ? title : '$title، $subtitle',

@@ -507,9 +507,9 @@ object PrayerFocusOverlay {
     fun isShowing(): Boolean =
         visualsView?.isAttachedToWindow == true || controlsView?.isAttachedToWindow == true
 
-    fun dismiss(context: Context) {
+    fun dismiss(context: Context, releaseQueuedAyah: Boolean = true) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { dismiss(context) }
+            Handler(Looper.getMainLooper()).post { dismiss(context, releaseQueuedAyah) }
             return
         }
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
@@ -524,7 +524,12 @@ object PrayerFocusOverlay {
         liveTimer?.cancel()
         liveTimer = null
         // Queued unlock ayah goes next — one overlay at a time.
-        OverlayCoordinator.onSalatiClosed(context)
+        // Internal replacement dismisses (show()/achievement about to
+        // put a new window up) must NOT release it: it fired while
+        // isShowing() was momentarily false, so the ayah window went
+        // up UNDER the new صلاتي window — two overlays stacked,
+        // confirm row duplicated at the bottom (Yousef 2026-12-23).
+        if (releaseQueuedAyah) OverlayCoordinator.onSalatiClosed(context)
     }
 
     fun cancelSnooze(context: Context) {
@@ -616,7 +621,7 @@ object PrayerFocusOverlay {
         if (preAdhanArmedAt != 0L) scheduleWatchdog(context, prayerName, alarmId)
         Handler(Looper.getMainLooper()).post {
             try {
-                dismiss(context)
+                dismiss(context, releaseQueuedAyah = false)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
                 val palette = resolvePalette(context)
@@ -845,7 +850,7 @@ object PrayerFocusOverlay {
 
         Handler(Looper.getMainLooper()).post {
             try {
-                dismiss(context)
+                dismiss(context, releaseQueuedAyah = false)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
                 val palette = resolvePalette(context)
@@ -1254,11 +1259,21 @@ object PrayerFocusOverlay {
         palette: OverlayPalette,
         isPreview: Boolean
     ) {
+        // Idempotent (Yousef 2026-12-23): a queued double-tap on
+        // «صليتُ» ran this twice and stacked TWO «هل كانت في وقتها؟»
+        // labels + button rows in the same controls layout.
+        if (controlsLayout.findViewWithTag<View>("salati_confirm_row") != null) {
+            NativeLogger.log(context, "PrayerFocusOverlay event=confirm_duplicate_ignored prayer=$prayerName")
+            return
+        }
+        prayedButton.isEnabled = false
+        snoozeButton.isEnabled = false
         prayedButton.visibility = View.GONE
         snoozeButton.visibility = View.GONE
         val dm = context.resources.displayMetrics
 
         val confirmLabel = android.widget.TextView(context).apply {
+            tag = "salati_confirm_label"
             text = "هل كانت في وقتها؟"
             textSize = 15f; gravity = Gravity.CENTER
             setTextColor(palette.mutedText)
@@ -1266,6 +1281,7 @@ object PrayerFocusOverlay {
         }
 
         val row = android.widget.LinearLayout(context).apply {
+            tag = "salati_confirm_row"
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 0)
@@ -1390,7 +1406,7 @@ object PrayerFocusOverlay {
     ) {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
-        dismiss(context)
+        dismiss(context, releaseQueuedAyah = false)
         cancelSnooze(context)
 
         val dm = context.resources.displayMetrics

@@ -4,7 +4,7 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/screens/widgets/nekhtem_settings_section.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
-/// «آية عند فتح الهاتف».
+/// «آية عند فتح القفل».
 ///
 /// The feature is the ayah overlay only (the «الحفظ والتسميع» screen
 /// was deleted 2026-12-11); everything it needs — overlay enable +
@@ -21,7 +21,7 @@ class NekhtemScreen extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
-          'آية عند فتح الهاتف',
+          'آية عند فتح القفل',
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: context.goldText,

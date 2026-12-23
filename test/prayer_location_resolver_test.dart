@@ -19,7 +19,7 @@ void main() {
   );
 
   group('PrayerLocationResolver', () {
-    test('prefers a fresh current fix and never requests last-known', () async {
+    test('stale last-known does not block a fresh current fix', () async {
       var lastKnownRequests = 0;
       final result = await PrayerLocationResolver.resolve(
         newerThan: savedAt,
@@ -34,7 +34,7 @@ void main() {
       expect(result.source, PrayerLocationFixSource.currentPosition);
       expect(result.currentFailure, isNull);
       expect(result.lastKnownFailure, isNull);
-      expect(lastKnownRequests, 0);
+      expect(lastKnownRequests, 1); // checked first, too old to prefer
     });
 
     test(
@@ -118,6 +118,46 @@ void main() {
       expect(result.source, isNull);
       expect(result.currentFailure, 'timeout');
       expect(result.lastKnownFailure, isNull);
+    });
+
+    test('fresh last-known is used before waiting on GPS', () async {
+      var currentRequests = 0;
+      final freshCached = PrayerLocationFix(
+        latitude: 30.05,
+        longitude: 31.25,
+        timestamp: savedAt.add(const Duration(minutes: 5)),
+        accuracy: 60,
+      );
+      final result = await PrayerLocationResolver.resolve(
+        newerThan: savedAt,
+        clock: () => savedAt.add(const Duration(minutes: 8)),
+        getCurrentFix: () async {
+          currentRequests++;
+          return current;
+        },
+        getLastKnownFix: () async => freshCached,
+      );
+      expect(result.fix, same(freshCached));
+      expect(result.source, PrayerLocationFixSource.lastKnownPosition);
+      expect(currentRequests, 0);
+    });
+
+    test('manual update still waits for a fresh GPS fix', () async {
+      final freshCached = PrayerLocationFix(
+        latitude: 30.05,
+        longitude: 31.25,
+        timestamp: savedAt.add(const Duration(minutes: 5)),
+        accuracy: 60,
+      );
+      final result = await PrayerLocationResolver.resolve(
+        newerThan: savedAt,
+        preferFreshLastKnown: false,
+        clock: () => savedAt.add(const Duration(minutes: 8)),
+        getCurrentFix: () async => current,
+        getLastKnownFix: () async => freshCached,
+      );
+      expect(result.fix, same(current));
+      expect(result.source, PrayerLocationFixSource.currentPosition);
     });
   });
 }

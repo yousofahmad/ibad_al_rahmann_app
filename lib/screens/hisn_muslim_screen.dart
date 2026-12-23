@@ -244,7 +244,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                                       ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF7A5514))
+                                      : const Color(0xFF856404))
                                   .withValues(alpha: 0.4),
                         ),
                       ),
@@ -585,7 +585,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
               color:
                   (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514))
+                          : const Color(0xFF856404))
                       .withValues(alpha: 0.3),
               width: 1,
             ),
@@ -602,7 +602,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   color:
                       (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514))
+                              : const Color(0xFF856404))
                           .withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2.r),
                 ),
@@ -635,7 +635,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 color:
                     (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514))
+                            : const Color(0xFF856404))
                         .withValues(alpha: 0.15),
                 height: 1,
               ),
@@ -846,7 +846,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                       color:
                           (Theme.of(context).brightness == Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514))
+                                  : const Color(0xFF856404))
                               .withValues(alpha: 0.3),
                       height: 30.h,
                     ),
@@ -890,7 +890,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                         color:
                             (Theme.of(context).brightness == Brightness.dark
                                     ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF7A5514))
+                                    : const Color(0xFF856404))
                                 .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(15.r),
                       ),

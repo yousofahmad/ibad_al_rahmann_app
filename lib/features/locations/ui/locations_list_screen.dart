@@ -43,7 +43,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
     final cities = _service.savedCities;
     final activeId = _service.activeCity?.id;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
@@ -80,7 +80,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             color:
                 (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514))
+                        : const Color(0xFF856404))
                     .withValues(alpha: 0.5),
           ),
           SizedBox(height: 16.h),
@@ -101,7 +101,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               fontFamily: AppConsts.expoArabic,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
               fontSize: 12.sp,
             ),
           ),
@@ -119,7 +119,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
         final isActive = city.id == activeId;
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+        final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
         return GoldCard(
           onTap: () async {
             await _service.setActiveCity(city.id);
@@ -158,7 +158,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                         fontFamily: AppConsts.expoArabic,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                         fontSize: 12.sp,
                       ),
                     ),

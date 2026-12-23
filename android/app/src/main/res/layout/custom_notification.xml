@@ -11,7 +11,7 @@
     <!-- Header row: ONE horizontal row, same as the collapsed bar
          (2026-12-21) — date | countdown | prayer text side by side on
          the same line, never stacked above the text. Equal-weight
-         side zones keep the fixed 124dp countdown dead-centre;
+         side zones keep the fixed 100dp countdown dead-centre;
          layoutDirection="ltr" so RTL never flips the zones; the
          prayer table below keeps its own RTL direction. -->
     <LinearLayout
@@ -34,12 +34,15 @@
             android:textColor="#E0BE6A"
             android:textDirection="locale"
             android:textSize="13sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="13sp"
+            android:autoSizeStepGranularity="1sp"
+            android:maxLines="1" />
 
         <Chronometer
             android:id="@+id/tv_next_prayer_countdown"
-            android:layout_width="124dp"
+            android:layout_width="100dp"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:textAlignment="center"
@@ -48,6 +51,10 @@
             android:textColor="#F7E2A4"
             android:textDirection="ltr"
             android:textSize="20sp"
+        android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeMaxTextSize="20sp"
+            android:autoSizeStepGranularity="1sp"
             android:textStyle="bold"
             android:maxLines="1" />
 
@@ -62,9 +69,12 @@
             android:textColor="#FFF6E3"
             android:textDirection="rtl"
             android:textSize="17sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="17sp"
+            android:autoSizeStepGranularity="1sp"
             android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end" />
+            android:maxLines="1" />
     </LinearLayout>
 
     <LinearLayout

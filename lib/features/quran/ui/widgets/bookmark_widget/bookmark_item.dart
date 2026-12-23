@@ -3,14 +3,12 @@ import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/alert_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/app_navigator.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/date_time_ext.dart';
-import 'package:ibad_al_rahmann/core/helpers/fonts_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
-import 'package:ibad_al_rahmann/core/helpers/mushaf_format_repository.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 
@@ -31,15 +29,6 @@ class BookmarkItem extends StatefulWidget {
 }
 
 class _BookmarkItemState extends State<BookmarkItem> {
-  bool fontLoaded = false;
-  void init() async {
-    FontsHelper.loadFontFromFamily(widget.verse.fontFamily).whenComplete(() {
-      setState(() {
-        fontLoaded = true;
-      });
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final paperColor = mushafPaperColorOf(context);
@@ -98,41 +87,24 @@ class _BookmarkItemState extends State<BookmarkItem> {
             ],
           ),
           SizedBox(height: 10.h),
-          Builder(
-            builder: (context) {
-              final page = MushafPagination.pageForAyah(
-                widget.verse.surahNumber,
-                widget.verse.verseNumber,
-              );
-              final currentFont = MushafFormatRepository.instance.fontFamily(
-                page,
-              );
-              final snapshotMatches = FontsHelper.sameFormatFamily(
-                widget.verse.fontFamily,
-                currentFont,
-              );
-              final displayVerse = snapshotMatches
-                  ? widget.verse.verse
-                  : quran.getVerse(
-                      widget.verse.surahNumber,
-                      widget.verse.verseNumber,
-                    );
-              return Text(
-                displayVerse,
-                style: TextStyle(
-                  fontSize: 22.sp,
-                  fontFamily: snapshotMatches
-                      ? widget.verse.fontFamily
-                      : 'cairo',
-                  color: textColor,
-                  height: 1.2,
-                ),
-                textAlign: TextAlign.right,
-                textDirection: TextDirection.rtl,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-              );
-            },
+          // Main ayah format ONLY (Yousef 2026-12-23): the stored
+          // snapshot is QCF per-page glyph codepoints; rendered
+          // without that page font (its loader was never even
+          // called) it broke letter-by-letter. المحفوظات always
+          // shows the plain Unicode ayah in AmiriQuran, like the
+          // rest of the app — never the mushaf glyph snapshot.
+          Text(
+            quran.getVerse(widget.verse.surahNumber, widget.verse.verseNumber),
+            style: TextStyle(
+              fontSize: 22.sp,
+              fontFamily: AppConsts.amiri,
+              color: textColor,
+              height: 1.6,
+            ),
+            textAlign: TextAlign.right,
+            textDirection: TextDirection.rtl,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 16.h),
           Divider(color: textColor.withValues(alpha: 0.15)),

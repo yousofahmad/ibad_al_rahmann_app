@@ -10,12 +10,14 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/screens/nekhtem_screen.dart';
 import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
+
 import '../bloc/khatma_cubit.dart';
 import '../data/khatma_model.dart';
 import 'new_khatma_screen.dart';
 import 'khatma_details_view.dart';
 import 'khatma_details_screen.dart';
 import 'khatma_stats_screen.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
@@ -95,7 +97,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
               ),
             ),
@@ -185,7 +187,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               suffixStyle: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontSize: 12,
               ),
               isDense: true,
@@ -412,30 +414,35 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    FloatingActionButton.extended(
-                      heroTag: "deleteBtn",
+                    // Delete keeps its RED meaning, metallic finish
+                    // like the gold button beside it (Yousef
+                    // 2026-12-23 «معدني برضو»): MetallicRed gradient,
+                    // dark text ≥4.6:1 on every stop.
+                    MetallicButton.icon(
+                      variant: MetallicButtonVariant.red,
                       onPressed: () =>
                           _showDeleteDialog(context, state.khatmas.first.id),
-                      // Old colour restored (Yousef 2026-12-21):
-                      // delete is red again, not gold/black. Deep
-                      // red #C62828 keeps white text at 5.62:1
-                      // (the literal old redAccent was 3.19:1).
-                      backgroundColor: const Color(0xFFC62828),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: AppConsts.cairo,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      icon: const FaIcon(
-                        FontAwesomeIcons.trashCan,
-                        color: Colors.white,
-                        size: 18,
-                      ),
+                      icon: const FaIcon(FontAwesomeIcons.trashCan, size: 18),
                       label: const Text(
-                        "حذف", // Changed label to "حذف" because button width could cause overflow on smaller screens
+                        "حذف",
+                        maxLines: 1,
+                        softWrap: false,
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -551,7 +558,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'آية عند فتح الهاتف',
+                    'آية عند فتح القفل',
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontWeight: FontWeight.bold,
@@ -561,13 +568,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                   ),
                   SizedBox(height: 2.h),
                   Text(
-                    'آية من وردك تظهر عند فتح الهاتف — التفعيل والإحصائيات والتنزيل',
+                    'آية من وردك تظهر عند فتح القفل — التفعيل والإحصائيات والتنزيل',
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 12.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                     ),
                   ),
                 ],
@@ -795,16 +802,15 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.2),
+                                  color: const Color(0xFFE9CE85)
+                                      .withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                                   ),
                                 ),
                                 child: Text(
@@ -831,7 +837,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
                                     ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF7A5514)),
+                                    : const Color(0xFF856404)),
                               ),
                             ),
                             Text(

@@ -39,11 +39,48 @@ class PrayerLocationAcquisitionException implements Exception {
 class PrayerLocationResolver {
   const PrayerLocationResolver._();
 
+  /// A last-known fix this fresh is used BEFORE waiting on GPS: the
+  /// 6s current-fix timeout fired repeatedly on 2026-12-23 (before
+  /// Asr/Maghrib/Isha) even though a usable cached fix existed, and
+  /// every timeout rebuilt notifications from stale coordinates.
+  static const freshLastKnownMaxAge = Duration(minutes: 10);
+
   static Future<PrayerLocationResolution> resolve({
     required Future<PrayerLocationFix> Function() getCurrentFix,
     required Future<PrayerLocationFix?> Function() getLastKnownFix,
     DateTime? newerThan,
+    bool preferFreshLastKnown = true,
+    DateTime Function()? clock,
   }) async {
+    final now = (clock ?? DateTime.now)();
+    PrayerLocationFix? lastKnownFix;
+    String? lastKnownFailure;
+    var lastKnownChecked = false;
+    Future<PrayerLocationFix?> checkLastKnown() async {
+      if (lastKnownChecked) return lastKnownFix;
+      lastKnownChecked = true;
+      try {
+        lastKnownFix = await getLastKnownFix();
+      } catch (error) {
+        lastKnownFailure = _safeFailureReason(error);
+      }
+      return lastKnownFix;
+    }
+
+    if (preferFreshLastKnown) {
+      final cached = await checkLastKnown();
+      final ts = cached?.timestamp;
+      if (cached != null &&
+          ts != null &&
+          !ts.isAfter(now.add(const Duration(minutes: 1))) &&
+          now.difference(ts) <= freshLastKnownMaxAge) {
+        return PrayerLocationResolution(
+          fix: cached,
+          source: PrayerLocationFixSource.lastKnownPosition,
+        );
+      }
+    }
+
     String? currentFailure;
     try {
       final currentFix = await getCurrentFix();
@@ -63,25 +100,20 @@ class PrayerLocationResolver {
       return PrayerLocationResolution(
         fix: currentFix,
         source: PrayerLocationFixSource.currentPosition,
+        lastKnownFailure: lastKnownFailure,
       );
     } catch (error) {
       currentFailure = _safeFailureReason(error);
     }
 
-    String? lastKnownFailure;
-    try {
-      final lastKnownFix = await getLastKnownFix();
-      if (lastKnownFix != null) {
-        return PrayerLocationResolution(
-          fix: lastKnownFix,
-          source: PrayerLocationFixSource.lastKnownPosition,
-          currentFailure: currentFailure,
-        );
-      }
-    } catch (error) {
-      lastKnownFailure = _safeFailureReason(error);
+    final fallback = await checkLastKnown();
+    if (fallback != null) {
+      return PrayerLocationResolution(
+        fix: fallback,
+        source: PrayerLocationFixSource.lastKnownPosition,
+        currentFailure: currentFailure,
+      );
     }
-
     return PrayerLocationResolution(
       fix: null,
       source: null,

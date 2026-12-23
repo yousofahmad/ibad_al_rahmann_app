@@ -62,7 +62,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               'bg': const Color(0xFFFAF7F2),
               'border': const Color(0xFFE9CE85),
               'text': const Color(0xFF2C2523),
-              'accent': const Color(0xFF7A5514),
+              'accent': const Color(0xFF856404),
             },
             {
               'name': 'أسود دافئ',
@@ -124,7 +124,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           fontWeight: FontWeight.bold,
                           color: isDark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514),
+                              : const Color(0xFF856404),
                         ),
                       ),
                       // Theme selector chips
@@ -467,7 +467,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark ? Colors.black : const Color(0xFFF9F9F9);
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
     return Directionality(
       textDirection: TextDirection.rtl,

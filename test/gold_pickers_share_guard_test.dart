@@ -143,7 +143,7 @@ void main() {
       );
       expect(source, contains("'مشاركة'"));
       expect(source, contains("'حفظ'"));
-      expect(source, contains('0xFF7A5514'));
+      expect(source, contains('0xFF856404'));
       expect(source, isNot(contains('Colors.grey[300]')));
     });
   });

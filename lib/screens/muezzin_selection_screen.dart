@@ -455,7 +455,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = isDark
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
 
     return Scaffold(
       backgroundColor: isDark
@@ -623,7 +623,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                                 (Theme.of(context).brightness ==
                                                     Brightness.dark
                                                 ? const Color(0xFFF3E3B3)
-                                                : const Color(0xFF7A5514)),
+                                                : const Color(0xFF856404)),
                                           ),
                                           onPressed: () => _downloadFile(id),
                                         ),
@@ -675,7 +675,7 @@ class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = isDark
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
     return Container(
       color: isDark
           ? const Color(0xFF000000)

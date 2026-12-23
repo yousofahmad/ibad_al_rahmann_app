@@ -86,7 +86,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
         subtitle: Text(
           granted
               ? 'مفعّل ✓ — نفس الإذن يستخدمه أوفرلاي صلاتي، ولن يُطلب منك مجدداً'
-              : 'غير مفعّل — فعّله لعرض الآية عند فتح الهاتف',
+              : 'غير مفعّل — فعّله لعرض الآية عند فتح القفل',
         ),
         trailing: _granted == null
             ? const SizedBox(

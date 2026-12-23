@@ -138,7 +138,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                 placeholder: (context, url) => CircularProgressIndicator(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514),
+                      : const Color(0xFF856404),
                 ),
               ),
             ),
@@ -166,7 +166,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
     return Scaffold(
       backgroundColor: isDark
@@ -254,7 +254,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
 
   Widget _buildCardItem(ShareCardItem item, String url) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
     final isDownloading = _downloadingUrls.contains(url);
     return GoldCard(
@@ -387,7 +387,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
       child: CircularProgressIndicator(
         color: (Theme.of(context).brightness == Brightness.dark
             ? const Color(0xFFE9CE85)
-            : const Color(0xFF7A5514)),
+            : const Color(0xFF856404)),
         strokeWidth: 3.w,
       ),
     );
@@ -403,7 +403,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             size: 64.sp,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
           SizedBox(height: 16.h),
           Text(
@@ -412,7 +412,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
               fontFamily: 'Cairo',
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
         ],

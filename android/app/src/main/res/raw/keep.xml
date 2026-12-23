@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release builds run shrinkResources=true. ic_stat_drive / ic_drive are
+  referenced ONLY by string name from Dart (flutter_local_notifications
+  resolves them with Resources.getIdentifier), never from Kotlin R or
+  XML, so the shrinker stripped them and the Drive sync result
+  notification threw PlatformException(invalid_icon) on every post
+  (log 2026-12-23 19:23, sync success then drive_sync_result_failed).
+  Keep every drawable that Dart names by string.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_drive,@drawable/ic_drive,@drawable/ic_stat_audio,@drawable/ic_stat_general" />

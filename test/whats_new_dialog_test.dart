@@ -91,7 +91,7 @@ void main() {
       matching: find.byType(Scrollable),
     );
     for (final group in [
-      'المصحف والورد وآية عند فتح الهاتف',
+      'المصحف والورد وآية عند فتح القفل',
       'صلاتي والإشعارات',
       'الأذكار والعبادة',
       'حاسب نفسك والتاريخ والمزامنة',
@@ -157,7 +157,7 @@ void main() {
 
     final guideButton = find.ancestor(
       of: find.text('استكشف دليل مميزات التطبيق الشامل'),
-      matching: find.byType(OutlinedButton),
+      matching: find.byType(MetallicOutlinedButton),
     );
     expect(guideButton, findsOneWidget);
     expect(tester.getSize(guideButton).height, greaterThanOrEqualTo(48));

@@ -123,6 +123,29 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   bool _offlineFallbackUsed = false;
 
   bool get isPlaying => player.playing;
+
+  /// Runs a player operation so a platform-channel failure (disposed
+  /// player, foreground-service start refused, ExoPlayer error) is
+  /// logged with its reason instead of escaping as an unhandled async
+  /// error that closes the app (2026-12-23 audio Mushaf restarts, where
+  /// no playback line reached the log at all).
+  Future<bool> _guarded(String action, Future<void> Function() run) async {
+    try {
+      await run();
+      return true;
+    } catch (error) {
+      AppLogger.logEvent('VersePlayer', 'playback_guard_failed', {
+        'action': action,
+        'error_type': error.runtimeType.toString(),
+        'reason': error.toString(),
+        'surah': currnetVerse?.surahNumber,
+        'verse': currnetVerse?.verseNumber,
+      });
+      AppLogger.flushNow();
+      return false;
+    }
+  }
+
   bool get hasAudioSession => _hasAudioSession;
 
   /// True when the currently selected reciter ships word-by-word timings
@@ -367,13 +390,18 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
 
   void changePlaybackSpeed(double speed) {
     playbackSpeed = speed;
-    unawaited(player.setSpeed(speed));
+    unawaited(_guarded('set_speed', () => player.setSpeed(speed)));
     _emitPlayback();
   }
 
   void toggleLoop() {
     isLooping = !isLooping;
-    unawaited(player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off));
+    unawaited(
+      _guarded(
+        'set_loop_mode',
+        () => player.setLoopMode(isLooping ? LoopMode.one : LoopMode.off),
+      ),
+    );
     _emitPlayback();
   }
 
@@ -618,10 +646,12 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       }
       AppLogger.logEvent('VersePlayer', 'source_load_failed', {
         'trigger': 'ayah_init',
-        'reason': e.runtimeType.toString(),
+        'error_type': e.runtimeType.toString(),
+        'reason': e.toString(),
       });
+      AppLogger.flushNow();
       // Abort a timed-out native load so it cannot start later on its own.
-      await player.stop();
+      await _guarded('abort_failed_load', player.stop);
       if (!_isCurrent(generation)) return;
       _emitPlayback(
         loading: false,
@@ -707,6 +737,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.logEvent('VersePlayer', 'position_stream_error', {
           'error_type': error.runtimeType.toString(),
+          'reason': error.toString(),
         });
       },
     );
@@ -733,9 +764,17 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   }
 
   void _play(int generation) {
+    AppLogger.logEvent('VersePlayer', 'play_started', {
+      'surah': currnetVerse?.surahNumber,
+      'verse': currnetVerse?.verseNumber,
+      'source_kind': _activeOfflinePath != null ? 'downloaded_file' : 'stream',
+    });
+    // Must reach disk before the native player starts: if starting
+    // playback kills the process, this line is the evidence.
+    AppLogger.flushNow();
     unawaited(
-      player.play().catchError((Object e) {
-        if (_isCurrent(generation)) {
+      _guarded('play', player.play).then((started) {
+        if (!started && _isCurrent(generation)) {
           _emitPlayback(
             loading: false,
             error: 'تعذر تشغيل التلاوة. حاول مرة أخرى.',
@@ -749,10 +788,12 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     if (isClosed) return;
     AppLogger.logEvent('VersePlayer', 'playback_error', {
       'error_type': error.runtimeType.toString(),
+      'reason': error.toString(),
       'source_kind': _activeOfflinePath != null ? 'downloaded_file' : 'stream',
       'surah': currnetVerse?.surahNumber,
       'verse': currnetVerse?.verseNumber,
     });
+    AppLogger.flushNow();
     unawaited(_recoverFromPlaybackError());
   }
 
@@ -799,15 +840,19 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
           // A single word must not advance to the next ayah when it ends,
           // even when auto-play-next is on: rewind it and stop there.
           _isSingleWordPlayback = false;
-          unawaited(player.pause());
-          unawaited(player.seek(Duration.zero));
+          unawaited(_guarded('pause_completed', player.pause));
+          unawaited(
+            _guarded('rewind_completed', () => player.seek(Duration.zero)),
+          );
           _sourceReady = true;
           _emitPlayback(loading: false);
         } else if (autoPlayNext && !isLooping) {
           unawaited(playNextVerse());
         } else {
-          unawaited(player.pause());
-          unawaited(player.seek(Duration.zero));
+          unawaited(_guarded('pause_completed', player.pause));
+          unawaited(
+            _guarded('rewind_completed', () => player.seek(Duration.zero)),
+          );
           _sourceReady = true;
           _emitPlayback(loading: false);
         }
@@ -830,7 +875,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       var verse = currnetVerse!.verseNumber + 1;
       if (verse > getVerseCount(surah)) {
         if (surah == 114) {
-          await player.pause();
+          await _guarded('pause_at_end', player.pause);
           _emitPlayback(loading: false);
           return;
         }
@@ -956,9 +1001,16 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
         clipStartMs: clip.segment.startMs,
       );
       _play(generation);
-    } catch (_) {
+    } catch (error) {
       if (!_isCurrent(generation)) return;
-      await player.stop();
+      AppLogger.logEvent('VersePlayer', 'word_playback_failed', {
+        'error_type': error.runtimeType.toString(),
+        'reason': error.toString(),
+        'surah': surah,
+        'verse': ayah,
+      });
+      AppLogger.flushNow();
+      await _guarded('abort_word_load', player.stop);
       if (!_isCurrent(generation)) return;
       _emitPlayback(loading: false, error: 'تعذر تشغيل الكلمة. حاول مرة أخرى.');
     }
@@ -1098,7 +1150,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     if (!_sourceReady || state.errorMessage != null) {
       unawaited(initVerse(autoPlay: true));
     } else if (player.playing) {
-      unawaited(player.pause());
+      unawaited(_guarded('pause', player.pause));
     } else {
       _play(_loadGeneration);
     }
@@ -1110,7 +1162,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   /// player can play again without a full teardown.
   Future<void> stopPlayback() async {
     _loadGeneration++;
-    await player.stop();
+    await _guarded('stop_playback', player.stop);
     _emitPlayback(loading: false, clearError: true);
   }
 
@@ -1129,7 +1181,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     positionSubscription?.cancel();
     positionSubscription = null;
     currnetVerse = null;
-    unawaited(player.stop());
+    unawaited(_guarded('hide_stop', player.stop));
     _emitPlayback(
       showed: false,
       loading: false,
@@ -1190,8 +1242,8 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     await playerStateSubscription?.cancel();
     await positionSubscription?.cancel();
     await _playbackEventSubscription?.cancel();
-    await player.stop();
-    await player.dispose();
+    await _guarded('close_stop', player.stop);
+    await _guarded('close_dispose', player.dispose);
     return super.close();
   }
 }

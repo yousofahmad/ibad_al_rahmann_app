@@ -194,8 +194,22 @@ class AppLogger {
 
     // كتابة غير متزامنة بـ batch (كل 2 ثانية)
     _buffer.write(line);
+    // Do NOT restart the timer on every line: under busy logging the
+    // 2 s debounce was starved indefinitely, so the lines right
+    // before a native crash (e.g. audio playback starting, 2026-12-23
+    // 07:00 restarts) never reached the file and the report showed no
+    // playback attempt at all. The first line arms the flush; later
+    // lines ride along, bounding the loss window to 2 s.
+    _flushTimer ??= Timer(const Duration(seconds: 2), _flushBuffer);
+  }
+
+  /// Flushes buffered lines to disk now. Call after logging an event
+  /// that must survive an immediate native crash (playback start /
+  /// playback error), where waiting for the batch timer loses it.
+  static void flushNow() {
     _flushTimer?.cancel();
-    _flushTimer = Timer(const Duration(seconds: 2), _flushBuffer);
+    _flushTimer = null;
+    unawaited(_flushBuffer());
   }
 
   /// يكتب حدثًا بمفاتيح واضحة لتسهيل تتبع الجدولة والتنفيذ والنتائج.
@@ -412,6 +426,8 @@ class AppLogger {
   static Future<void> _writeChain = Future<void>.value();
 
   static Future<void> _flushBuffer() {
+    _flushTimer?.cancel();
+    _flushTimer = null;
     if (_buffer.isEmpty) return Future<void>.value();
     final content = _buffer.toString();
     _buffer.clear();

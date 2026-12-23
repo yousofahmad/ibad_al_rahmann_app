@@ -60,7 +60,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF7A5514)),
+                      : const Color(0xFF856404)),
                 ),
               ),
             ),
@@ -162,7 +162,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 fontWeight: FontWeight.bold,
                                 // Fixed dark gold: this page sits on the
                                 // light mosque image in both modes.
-                                color: const Color(0xFF7A5514),
+                                color: const Color(0xFF856404),
                               ),
                             ),
                             SizedBox(height: 20.h),
@@ -400,7 +400,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               color:
                   (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514))
+                          : const Color(0xFF856404))
                       .withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
@@ -417,7 +417,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fontWeight: FontWeight.bold,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFE9CE85)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ),
           SizedBox(height: 15.h),

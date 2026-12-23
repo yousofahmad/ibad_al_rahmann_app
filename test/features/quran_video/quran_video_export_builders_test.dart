@@ -1,80 +1,94 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
-import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_ass_builder.dart';
+import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_caption_overlay.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_command_builder.dart';
 
 void main() {
-  group('QuranVideoAssBuilder', () {
-    test('writes Arabic subtitles with the selected size and position', () {
-      const options = QuranVideoExportOptions(
-        aspectRatio: QuranVideoAspectRatio.portrait,
-        resolution: QuranVideoResolution.hd720,
-        position: 0.75,
-      );
-      final script = QuranVideoAssBuilder.build(
-        cues: const [
-          QuranVideoSubtitleCue(
-            startMs: 10,
-            endMs: 1250,
-            words: ['بِسْمِ', 'اللَّهِ'],
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('QuranVideoCaptionOverlayRenderer', () {
+    test(
+      'renders caption PNGs at preview size/position with cue timing',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'caption_overlay_test',
+        );
+        addTearDown(() => directory.delete(recursive: true));
+        const options = QuranVideoExportOptions(
+          displayMode: QuranVideoDisplayMode.wordHighlight,
+          position: 0.75,
+        );
+        final overlay = await QuranVideoCaptionOverlayRenderer.render(
+          cues: const [
+            QuranVideoSubtitleCue(
+              startMs: 500,
+              endMs: 1750,
+              words: ['بِسْمِ', 'اللَّهِ', 'الرَّحْمَٰنِ', 'الرَّحِيمِ'],
+              highlightedWordIndex: 2,
+            ),
+            QuranVideoSubtitleCue(
+              startMs: 2000,
+              endMs: 3000,
+              words: ['الْحَمْدُ', 'لِلَّهِ'],
+              highlightedWordIndex: 1,
+            ),
+          ],
+          options: options,
+          outputDirectory: directory,
+        );
+
+        // 1080 wide frame, 42px preview-proportional margin each side.
+        expect(overlay.canvasWidth, 996);
+        expect(overlay.x, 42);
+        // Canvas centre anchored at 75% of 1920.
+        expect(overlay.y + overlay.canvasHeight ~/ 2, closeTo(1440, 1));
+        expect(overlay.captionCount, 2);
+        // Font size is the em size the preview uses (48 at the 1080
+        // reference), not libass line-height units (~2.45x smaller).
+        expect(QuranVideoCaptionOverlayRenderer.fontSizePxFor(options), 48);
+        expect(
+          QuranVideoCaptionOverlayRenderer.fontSizePxFor(
+            options.copyWith(resolution: QuranVideoResolution.hd720),
           ),
-        ],
-        options: options,
-      );
+          32,
+        );
 
-      expect(script, contains('PlayResX: 720'));
-      expect(script, contains('PlayResY: 1280'));
-      expect(script, contains('Style: Default,Amiri Quran'));
-      expect(script, contains(r'\pos(360,960)'));
-      expect(script, contains('0:00:00.01,0:00:01.25'));
-      expect(script, contains('بِسْمِ اللَّهِ'));
-    });
+        final script = await File(overlay.concatPath).readAsString();
+        // Leading gap, cue durations and the inter-cue gap are all
+        // sequenced; the last file repeats for the concat demuxer.
+        expect(script, contains('caption_blank.png'));
+        expect(script, contains('duration 0.500'));
+        expect(script, contains('duration 1.250'));
+        expect(script, contains('duration 0.250'));
+        expect(script, contains('duration 1.000'));
+        for (final name in ['caption_0000.png', 'caption_0001.png']) {
+          final file = File('${directory.path}/$name');
+          expect(await file.exists(), isTrue);
+          expect(await file.length(), greaterThan(0));
+        }
+      },
+    );
 
-    test('word highlight and reveal use the one-based word timing index', () {
-      const highlightOptions = QuranVideoExportOptions(
-        displayMode: QuranVideoDisplayMode.wordHighlight,
+    test('word-reveal cue without a valid index renders blank', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'caption_overlay_blank_test',
       );
-      final highlighted = QuranVideoAssBuilder.build(
-        cues: const [
-          QuranVideoSubtitleCue(
-            startMs: 0,
-            endMs: 900,
-            words: ['الرَّحْمَٰنِ', 'الرَّحِيمِ'],
-            highlightedWordIndex: 2,
-          ),
-        ],
-        options: highlightOptions,
-      );
-      expect(highlighted, contains('الرَّحْمَٰنِ'));
-      expect(highlighted, contains(r'{\1c&H004FD5FF&}الرَّحِيمِ'));
-
-      final revealed = QuranVideoAssBuilder.build(
-        cues: const [
-          QuranVideoSubtitleCue(
-            startMs: 0,
-            endMs: 400,
-            words: ['الرَّحْمَٰنِ', 'الرَّحِيمِ'],
-            highlightedWordIndex: 2,
-          ),
-        ],
-        options: highlightOptions.copyWith(
-          displayMode: QuranVideoDisplayMode.wordReveal,
-        ),
-      );
-      expect(revealed, contains('الرَّحِيمِ'));
-      expect(revealed, isNot(contains('الرَّحْمَٰنِ')));
-    });
-
-    test('skips word-reveal cues without a valid word index', () {
-      final script = QuranVideoAssBuilder.build(
+      addTearDown(() => directory.delete(recursive: true));
+      final overlay = await QuranVideoCaptionOverlayRenderer.render(
         cues: const [
           QuranVideoSubtitleCue(startMs: 0, endMs: 400, words: ['آية']),
         ],
         options: const QuranVideoExportOptions(
           displayMode: QuranVideoDisplayMode.wordReveal,
         ),
+        outputDirectory: directory,
       );
-      expect(script, isNot(contains('Dialogue:')));
+      expect(overlay.captionCount, 0);
+      final script = await File(overlay.concatPath).readAsString();
+      expect(script, contains('caption_blank.png'));
+      expect(script, contains('duration 0.400'));
     });
   });
 
@@ -89,8 +103,9 @@ void main() {
           audioClipEndMs: 5000,
           backgroundType: QuranVideoBackgroundType.video,
           backgroundPath: '/tmp/background.mp4',
-          subtitlePath: '/tmp/captions.ass',
-          fontDirectory: '/tmp/fonts',
+          captionConcatPath: '/tmp/captions.ffconcat',
+          captionX: 42,
+          captionY: 1400,
           outputPath: '/tmp/output.mp4',
           videoEncoder: 'h264_mediacodec',
           options: const QuranVideoExportOptions(),
@@ -105,7 +120,12 @@ void main() {
         expect(args, isNot(contains('+faststart')));
         expect(args, isNot(contains('1:a:0')));
         expect(args, isNot(contains('-map 1:a')));
-        expect(args.join(' '), contains("ass=filename='/tmp/captions.ass'"));
+        // Captions are Flutter-rendered images composited with one
+        // overlay; ASS/libass rendered ~2.45x too small and scrambled
+        // word order with per-word colour tags (2026-12-23 report).
+        expect(args, contains('/tmp/captions.ffconcat'));
+        expect(args.join(' '), contains('overlay=42:1400:eof_action=pass'));
+        expect(args.join(' '), isNot(contains('ass=filename')));
         // Hard cap: -shortest never stopped the looped background behind
         // filter_complex on device (media 138s for a 50.2s recitation).
         expect(args, containsAllInOrder(['-t', '50.200', '/tmp/output.mp4']));
@@ -122,8 +142,9 @@ void main() {
         audioClipEndMs: 5678,
         backgroundType: QuranVideoBackgroundType.image,
         backgroundPath: '/tmp/background.jpg',
-        subtitlePath: '/tmp/captions.ass',
-        fontDirectory: '/tmp/fonts',
+        captionConcatPath: '/tmp/captions.ffconcat',
+        captionX: 42,
+        captionY: 500,
         outputPath: '/tmp/output.mp4',
         videoEncoder: 'h264_videotoolbox',
         options: const QuranVideoExportOptions(
@@ -156,8 +177,9 @@ void main() {
           audioClipEndMs: 5000,
           backgroundType: QuranVideoBackgroundType.image,
           backgroundPath: '/tmp/background.jpg',
-          subtitlePath: '/tmp/captions.ass',
-          fontDirectory: '/tmp/fonts',
+          captionConcatPath: '/tmp/captions.ffconcat',
+          captionX: 42,
+          captionY: 1400,
           outputPath: '/tmp/output.mp4',
           videoEncoder: 'mpeg4',
           options: const QuranVideoExportOptions(
@@ -186,5 +208,21 @@ void main() {
         expect(args, isNot(contains('1:a:0')));
       },
     );
+    test('live preview frame uses the export filter chain', () {
+      final args = QuranVideoCommandBuilder.buildPreviewFrame(
+        backgroundType: QuranVideoBackgroundType.image,
+        backgroundPath: '/tmp/background.jpg',
+        captionConcatPath: '/tmp/captions.ffconcat',
+        captionX: 42,
+        captionY: 1400,
+        outputPath: '/tmp/frame.png',
+        options: const QuranVideoExportOptions(),
+      );
+      final filterGraph = args[args.indexOf('-filter_complex') + 1];
+      expect(filterGraph, contains('scale=1080:1920'));
+      expect(filterGraph, contains('overlay=42:1400:eof_action=pass'));
+      expect(args, containsAllInOrder(['-frames:v', '1', '/tmp/frame.png']));
+      expect(args.last, '/tmp/frame.png');
+    });
   });
 }

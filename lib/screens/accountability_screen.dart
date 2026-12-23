@@ -594,7 +594,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontWeight: FontWeight.bold,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                   ),
                 ),
                 content: Column(
@@ -630,7 +630,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                       ),
                     ),
@@ -716,7 +716,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                 color:
                     (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514))
+                            : const Color(0xFF856404))
                         .withValues(alpha: 0.4),
               ),
             ),
@@ -734,7 +734,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontWeight: FontWeight.bold,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                     ),
                     IconButton(
@@ -742,7 +742,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         Icons.close,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -764,7 +764,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                           filled: true,
                           fillColor: isDark ? Colors.black54 : Colors.grey[100],
@@ -1114,7 +1114,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                             (Theme.of(context).brightness ==
                                                 Brightness.dark
                                             ? const Color(0xFFE9CE85)
-                                            : const Color(0xFF7A5514)),
+                                            : const Color(0xFF856404)),
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -1154,7 +1154,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       color:
                           (Theme.of(context).brightness == Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514))
+                                  : const Color(0xFF856404))
                               .withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
@@ -1162,7 +1162,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       Icons.emoji_events_rounded,
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                       size: 20.sp,
                     ),
                   ),
@@ -1175,7 +1175,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                       fontWeight: FontWeight.bold,
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                     ),
                   ),
                 ],
@@ -1186,14 +1186,14 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                   color:
                       (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514))
+                              : const Color(0xFF856404))
                           .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12.r),
                   border: Border.all(
                     color:
                         (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514))
+                                : const Color(0xFF856404))
                             .withValues(alpha: 0.3),
                   ),
                 ),
@@ -1205,7 +1205,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     fontWeight: FontWeight.bold,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                   ),
                 ),
               ),
@@ -1246,7 +1246,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFF3E3B3)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
         ),
         SizedBox(height: 2.h),
@@ -1258,7 +1258,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontWeight: FontWeight.bold,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
         ),
       ],
@@ -1280,7 +1280,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               color:
                   (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514))
+                          : const Color(0xFF856404))
                       .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
@@ -1291,7 +1291,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     Icons.edit_outlined,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1316,7 +1316,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ),
@@ -1354,7 +1354,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -1375,7 +1375,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             activeColor:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514),
+                                : const Color(0xFF856404),
                             checkColor:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFF0F1520)
@@ -1416,7 +1416,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     color:
                         (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514))
+                                : const Color(0xFF856404))
                             .withValues(alpha: 0.3),
                   ),
                   Padding(
@@ -1438,7 +1438,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                             size: 18.sp,
                           ),
                         ),
@@ -1455,7 +1455,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
                                   ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                             ),
                           ),
                         ),
@@ -1491,7 +1491,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
                                     ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF7A5514)),
+                                    : const Color(0xFF856404)),
                                 width: 2.0,
                               ),
                             ),
@@ -1536,7 +1536,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
                                       ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF7A5514)),
+                                      : const Color(0xFF856404)),
                                 ),
                               ),
                             ),
@@ -1553,13 +1553,13 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     color:
                         (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514))
+                                : const Color(0xFF856404))
                             .withValues(alpha: 0.3),
                   ),
                   CheckboxListTile(
                     activeColor: Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514),
+                        : const Color(0xFF856404),
                     checkColor: Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFF0F1520)
                         : const Color(0xFFFFF6E3),
@@ -1577,7 +1577,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           color:
                               (Theme.of(context).brightness == Brightness.dark
                               ? const Color(0xFFE9CE85)
-                              : const Color(0xFF7A5514)),
+                              : const Color(0xFF856404)),
                         ),
                       ),
                     ),
@@ -1588,7 +1588,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontSize: 11.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFE9CE85)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                     ),
                   ),
@@ -1614,7 +1614,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               color:
                   (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514))
+                          : const Color(0xFF856404))
                       .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
@@ -1640,7 +1640,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                         SizedBox(width: 4.w),
@@ -1655,7 +1655,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ],
@@ -1673,7 +1673,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                           tooltip: "إعادة ضبط العداد",
                           onPressed: () => _updateSalawatCount(0),
@@ -1704,7 +1704,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                         // Proposal #5: yesterday's final count next to
@@ -1760,14 +1760,14 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
           color:
               (Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFFE9CE85)
-                      : const Color(0xFF7A5514))
+                      : const Color(0xFF856404))
                   .withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
             color:
                 (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514))
+                        : const Color(0xFF856404))
                     .withValues(alpha: 0.4),
           ),
         ),
@@ -1779,7 +1779,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             fontWeight: FontWeight.bold,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
         ),
       ),
@@ -1809,7 +1809,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
               color:
                   (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFE9CE85)
-                          : const Color(0xFF7A5514))
+                          : const Color(0xFF856404))
                       .withValues(alpha: 0.15),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
@@ -1820,7 +1820,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     Icons.edit_outlined,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                     size: 20.sp,
                   ),
                   onPressed: () => _showEditSectionDialog(
@@ -1845,7 +1845,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
                                 ? const Color(0xFFE9CE85)
-                                : const Color(0xFF7A5514)),
+                                : const Color(0xFF856404)),
                           ),
                         ),
                       ),
@@ -1880,7 +1880,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -1925,7 +1925,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                   : (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF7A5514)),
+                                        : const Color(0xFF856404)),
                               checkColor:
                                   storageKey == 'temp_prayers' &&
                                       AccountabilityPrayerStatus.isObligatoryPrayer(
@@ -1958,7 +1958,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                             (Theme.of(context).brightness ==
                                                 Brightness.dark
                                             ? const Color(0xFFF3E3B3)
-                                            : const Color(0xFF7A5514)),
+                                            : const Color(0xFF856404)),
                                       ),
                                     )
                                   : null,

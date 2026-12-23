@@ -277,7 +277,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF7A5514)),
+                            : const Color(0xFF856404)),
                       ),
                     ),
                   ),
@@ -539,7 +539,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFE9CE85)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 fontWeight: FontWeight.bold,
                 fontSize: 16.sp,
               ),
@@ -605,7 +605,7 @@ class _TaqwimPage extends StatelessWidget {
     // Smart text color adjustment based on background luminance
     final bool isLightBg = cardBg.computeLuminance() > 0.18;
     final goldColor = isLightBg
-        ? const Color(0xFF7A5514)
+        ? const Color(0xFF856404)
         : const Color(0xFFE9CE85);
     final textColor = isLightBg ? Colors.black87 : Colors.white;
     final subTextColor = isLightBg ? Colors.black54 : Colors.white70;
@@ -925,7 +925,7 @@ class _TaqwimPage extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.bold,
-                      color: isLightBg ? const Color(0xFF7A5514) : goldColor,
+                      color: isLightBg ? const Color(0xFF856404) : goldColor,
                     ),
                   ),
                 ],

@@ -43,7 +43,7 @@ class AppColors {
   /// Gold darkened for text/icons on light surfaces: primaryGold on
   /// white is ~1.5:1, this clears the 4.5:1 text-contrast floor.
   /// On dark surfaces primaryGold itself already clears 4.5:1.
-  static const Color goldOnLight = Color(0xFF7A5518);
+  static const Color goldOnLight = Color(0xFF856404);
   static const Color peach = Color(0xFFF5CD87);
   static const Color grey = Color(0xFF8E8D8B);
   static const Color transparent = Colors.transparent;

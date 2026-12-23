@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.os.Handler
+import android.os.Looper
 
 class MainApplication : Application() {
     // NOTE — background isolates and the native_notifications channel:
@@ -83,7 +85,7 @@ class MainApplication : Application() {
             } else {
                 registerReceiver(receiver, filter)
             }
-            android.util.Log.d("MainApplication", "ScreenUnlockReceiver registered dynamically successfully")
+            NativeLogger.log(this, "UnlockAyah event=receiver_registered source=main_application")
         } catch (e: Exception) {
             NativeLogger.logFailure(this, "screen_unlock_receiver_register_failed", e)
         }
@@ -100,7 +102,9 @@ class MainApplication : Application() {
             val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
             val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                 if (key == PendingNativeWorkFlusher.REBUILD_REQUESTED_KEY ||
-                    key == PendingNativeWorkFlusher.PENDING_BATCH_KEY
+                    key == PendingNativeWorkFlusher.PENDING_BATCH_KEY ||
+                    key == PendingNativeWorkFlusher.PENDING_CANCEL_IDS_KEY ||
+                    key == PendingNativeWorkFlusher.NATIVE_WORK_NONCE_KEY
                 ) {
                     Thread {
                         // Brief settle so the batch write that follows
@@ -112,6 +116,25 @@ class MainApplication : Application() {
             }
             pendingWorkListener = listener
             prefs.registerOnSharedPreferenceChangeListener(listener)
+            // Backstop poll while the process lives: the listener only
+            // fires on value change (flag already true + identical batch
+            // JSON = silence, 2026-12-23), and a background isolate in a
+            // killed/recreated process may write before this watcher is
+            // registered. Two preference reads a minute is cheap and
+            // bounds the flush delay to ~60s even if every listener
+            // signal is missed.
+            val handler = Handler(Looper.getMainLooper())
+            val poll = object : Runnable {
+                override fun run() {
+                    Thread {
+                        PendingNativeWorkFlusher.flush(
+                            this@MainApplication, "pending_work_poll",
+                        )
+                    }.start()
+                    handler.postDelayed(this, 60_000L)
+                }
+            }
+            handler.postDelayed(poll, 60_000L)
         } catch (e: Exception) {
             NativeLogger.logFailure(this, "pending_work_watch_failed", e)
         }

@@ -43,7 +43,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
       appBar: AppBar(
@@ -123,7 +123,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
           value: methods.containsKey(_method) ? _method : 'egypt',
           iconEnabledColor: isDark
               ? const Color(0xFFE9CE85)
-              : const Color(0xFF7A5514),
+              : const Color(0xFF856404),
           isExpanded: true,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
@@ -193,7 +193,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
     int val = _offsets[prayerKey] ?? 0;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
     return GoldCard(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),

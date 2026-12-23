@@ -19,12 +19,15 @@ extension ThemeExtensions on BuildContext {
   /// Readable gold for TEXT/ICONS on the app's own surfaces
   /// (Yousef 2026-12-21, rule 65): bright gold #E9CE85 is 13.6:1 on
   /// black but only ~1.5:1 on white/cream, so light mode uses deep
-  /// gold #7A5514 (6.7:1 on white). Every text/icon colour must be
+  /// gold #856404 (hue 45°, 5.5:1 on white, 5.0:1 on cream
+  /// #FFF3D6 — Yousef 2026-12-23: darker METALLIC gold, not the
+  /// brown-reading hue-38° value it replaced). Every text/icon
+  /// colour must be
   /// paired like this — never one fixed gold for both modes.
   /// Bright gold stays correct for frames/glow/gradients and on
   /// fixed dark surfaces.
   Color get goldText =>
-      isDarkMode ? const Color(0xFFE9CE85) : const Color(0xFF7A5514);
+      isDarkMode ? const Color(0xFFE9CE85) : const Color(0xFF856404);
 
   /// Secondary/muted text that stays readable in both modes.
   Color get mutedText =>

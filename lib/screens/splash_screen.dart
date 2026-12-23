@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import '../services/notification_service.dart';
 import '../services/app_logger.dart';
 import 'permissions_screen.dart';
 import 'onboarding_screen.dart';
 import 'home_screen.dart';
+
 import 'package:ibad_al_rahmann/main.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 
@@ -139,7 +141,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
           // 1. الخلفية
@@ -156,21 +158,34 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
 
           // 2. المحتوى (الاسم والآية)
-          const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'عِبَادُ الرَّحْمَٰن',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: AppConsts.motoNastaliq,
-                    fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF7A5514),
-                  ),
+          // App name: bright METALLIC gold on black (Yousef
+          // 2026-12-23 — the flat dark-gold/brown #856404 read ugly
+          // here; splash is a fixed dark surface, so the liked
+          // bright metallic gradient applies in both modes).
+          Center(
+            child: ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFBF953F),
+                  Color(0xFFFCF6BA),
+                  Color(0xFFB38728),
+                  Color(0xFFFBF5B7),
+                  Color(0xFFAA771C),
+                ],
+              ).createShader(bounds),
+              child: const Text(
+                'عِبَادُ الرَّحْمَٰن',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppConsts.motoNastaliq,
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  shadows: [Shadow(color: Color(0xFF000000), blurRadius: 12)],
                 ),
-              ],
+              ),
             ),
           ),
         ],

@@ -131,25 +131,22 @@ void main() {
       isNull,
     );
   });
-  test(
-    'ESA published جماد spelling and full civil month are parsed without prayer data',
-    () {
-      final result = EgyptianHijriSources.parseSurveyMonth(
-        _month(1, 2026),
-        month: 1,
-        expectedYear: 2026,
-      );
-      expect(result.length, 31);
-      expect(result['2026-01-19'], {'day': 19, 'month': 5, 'year': 1448});
-      expect(result['2026-01-31']!['day'], 1);
-      final rabi = EgyptianHijriSources.parseSurveyMonth(
-        _month(10, 2026).replaceAll('جماد الأول', 'ربيع الثانى'),
-        month: 10,
-        expectedYear: 2026,
-      );
-      expect(rabi['2026-10-01']!['month'], 4);
-    },
-  );
+  test('ESA published جماد spelling and full civil month are parsed without prayer data', () {
+    final result = EgyptianHijriSources.parseSurveyMonth(
+      _month(1, 2026),
+      month: 1,
+      expectedYear: 2026,
+    );
+    expect(result.length, 31);
+    expect(result['2026-01-19'], {'day': 19, 'month': 5, 'year': 1448});
+    expect(result['2026-01-31']!['day'], 1);
+    final rabi = EgyptianHijriSources.parseSurveyMonth(
+      _month(10, 2026).replaceAll('جماد الأول', 'ربيع الثانى'),
+      month: 10,
+      expectedYear: 2026,
+    );
+    expect(rabi['2026-10-01']!['month'], 4);
+  });
   test('ESA live compact month spellings are parsed', () {
     const spellings = {
       'المحرم': 1,
@@ -166,33 +163,31 @@ void main() {
       expect(result['2026-01-01']!['month'], entry.value, reason: entry.key);
     }
   });
-  test(
-    'ESA parser rejects bad dates, wrong year, duplicate days and incomplete months',
-    () {
-      for (final body in [
-        _month(1, 2025),
-        _month(1, 2026, badHijri: true),
-        _month(1, 2026).replaceFirst('2026-01-31', '2026-01-30'),
-        _month(1, 2026).replaceFirst('2026-01-31', '2026-01-32'),
-        '<table id="placeholder1_GridView1"><tr><th>مدينة</th></tr></table>',
-      ]) {
-        expect(
-          () => EgyptianHijriSources.parseSurveyMonth(
-            body,
-            month: 1,
-            expectedYear: 2026,
-          ),
-          throwsFormatException,
-        );
-      }
-    },
-  );
+  test('ESA parser rejects bad dates, wrong year, duplicate days and incomplete months', () {
+    for (final body in [
+      _month(1, 2025),
+      _month(1, 2026, badHijri: true),
+      _month(1, 2026).replaceFirst('2026-01-31', '2026-01-30'),
+      _month(1, 2026).replaceFirst('2026-01-31', '2026-01-32'),
+      '<table id="placeholder1_GridView1"><tr><th>مدينة</th></tr></table>',
+    ]) {
+      expect(
+        () => EgyptianHijriSources.parseSurveyMonth(
+          body,
+          month: 1,
+          expectedYear: 2026,
+        ),
+        throwsFormatException,
+      );
+    }
+  });
   test(
     'API failure falls back to official HTTPS date element, rejects stale page',
     () async {
       var pageDay = 19;
       final seen = <String>[];
       final source = EgyptianHijriSources(
+        darRetryDelay: Duration.zero,
         client: MockClient((request) async {
           seen.add(request.url.toString());
           if (request.url.host == 'di107.dar-alifta.org') {
@@ -208,7 +203,7 @@ void main() {
       final snapshot = await source.fetchDarIfta(DateTime(2026, 10, 19));
       expect(snapshot.hijri, const OfficialHijriValue(7, 5, 1448));
       expect(snapshot.sourceUrl, EgyptianHijriSources.darIftaUrl);
-      expect(seen.length, 3);
+      expect(seen.length, 4); // https, http, https retry, official page
       pageDay = 16;
       await expectLater(
         source.fetchDarIfta(DateTime(2026, 10, 19)),
@@ -217,60 +212,80 @@ void main() {
       source.close();
     },
   );
-  test(
-    'ESA uses real ASP.NET GET state then form POST, preserving cookie and city option',
-    () async {
-      final source = EgyptianHijriSources(
-        client: MockClient((request) async {
-          expect(request.url.toString(), EgyptianHijriSources.surveyUrl);
-          expect(request.headers['user-agent'], contains('Mozilla/5.0'));
-          if (request.method == 'GET') {
-            return http.Response(
-              '<form id="ctl00"><input type="hidden" name="__VIEWSTATE" value="state123"><select id="placeholder1_DropDownList1"><option value="القـاهـرة">القـاهـرة</option></select></form>',
-              200,
-              headers: {
-                'content-type': 'text/html; charset=utf-8',
-                'set-cookie': 'ASP.NET_SessionId=abc; path=/; HttpOnly',
-              },
-            );
-          }
-          expect(request.headers['origin'], 'https://www.esa.gov.eg');
-          final fields = Uri.splitQueryString(request.body);
-          expect(fields['__VIEWSTATE'], 'state123');
-          expect(fields['ctl00\$placeholder1\$DropDownList1'], 'القـاهـرة');
-          expect(fields['ctl00\$placeholder1\$DropDownList2'], '1');
-          expect(request.headers['Cookie'], 'ASP.NET_SessionId=abc');
-          return _html(_month(1, 2026));
-        }),
-      );
-      expect((await source.fetchSurveyMonth(1, 2026)).length, 31);
-      source.close();
-    },
-  );
-  test(
-    'annual adapter requests all twelve months and validates returned actual year',
-    () async {
-      var posts = 0;
-      final source = EgyptianHijriSources(
-        client: MockClient((request) async {
-          if (request.method == 'GET') {
-            return _html(
-              '<form id="ctl00"><select id="placeholder1_DropDownList1"><option value="القـاهـرة">القاهرة</option></select></form>',
-            );
-          }
-          posts++;
-          final month = int.parse(
-            Uri.splitQueryString(
-              request.body,
-            )['ctl00\$placeholder1\$DropDownList2']!,
+  test('ESA uses real ASP.NET GET state then form POST, preserving cookie and city option', () async {
+    final source = EgyptianHijriSources(
+      client: MockClient((request) async {
+        expect(request.url.toString(), EgyptianHijriSources.surveyUrl);
+        expect(request.headers['user-agent'], contains('Mozilla/5.0'));
+        if (request.method == 'GET') {
+          return http.Response(
+            '<form id="ctl00"><input type="hidden" name="__VIEWSTATE" value="state123"><select id="placeholder1_DropDownList1"><option value="القـاهـرة">القـاهـرة</option></select></form>',
+            200,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'set-cookie': 'ASP.NET_SessionId=abc; path=/; HttpOnly',
+            },
           );
-          return _html(_month(month, 2026));
-        }),
-      );
-      expect((await source.fetchSurveyYear(2026)).length, 365);
-      expect(posts, 12);
-      await expectLater(source.fetchSurveyYear(2027), throwsFormatException);
-      source.close();
-    },
-  );
+        }
+        expect(request.headers['origin'], 'https://www.esa.gov.eg');
+        final fields = Uri.splitQueryString(request.body);
+        expect(fields['__VIEWSTATE'], 'state123');
+        expect(fields['ctl00\$placeholder1\$DropDownList1'], 'القـاهـرة');
+        expect(fields['ctl00\$placeholder1\$DropDownList2'], '1');
+        expect(request.headers['Cookie'], 'ASP.NET_SessionId=abc');
+        return _html(_month(1, 2026));
+      }),
+    );
+    expect((await source.fetchSurveyMonth(1, 2026)).length, 31);
+    source.close();
+  });
+  test('annual adapter requests all twelve months and validates returned actual year', () async {
+    var posts = 0;
+    final source = EgyptianHijriSources(
+      client: MockClient((request) async {
+        if (request.method == 'GET') {
+          return _html(
+            '<form id="ctl00"><select id="placeholder1_DropDownList1"><option value="القـاهـرة">القاهرة</option></select></form>',
+          );
+        }
+        posts++;
+        final month = int.parse(
+          Uri.splitQueryString(
+            request.body,
+          )['ctl00\$placeholder1\$DropDownList2']!,
+        );
+        return _html(_month(month, 2026));
+      }),
+    );
+    expect((await source.fetchSurveyYear(2026)).length, 365);
+    expect(posts, 12);
+    await expectLater(source.fetchSurveyYear(2027), throwsFormatException);
+    source.close();
+  });
+
+  test('Dar API transient failure succeeds on the HTTPS retry', () async {
+    var apiCalls = 0;
+    final source = EgyptianHijriSources(
+      darRetryDelay: Duration.zero,
+      client: MockClient((request) async {
+        if (request.url.host == 'di107.dar-alifta.org') {
+          apiCalls++;
+          if (apiCalls < 3) throw http.ClientException('timeout-ish');
+          return http.Response(
+            '"7 رجب 1448"',
+            200,
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              'date': 'Mon, 19 Oct 2026 10:00:00 GMT',
+            },
+          );
+        }
+        throw http.ClientException('page must not be needed');
+      }),
+    );
+    final snapshot = await source.fetchDarIfta(DateTime(2026, 10, 19));
+    expect(snapshot.hijri, const OfficialHijriValue(7, 7, 1448));
+    expect(apiCalls, 3);
+    source.close();
+  });
 }

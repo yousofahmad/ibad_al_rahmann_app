@@ -239,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
                           ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF7A5514)),
+                          : const Color(0xFF856404)),
                       fontSize: 14.sp,
                       fontFamily: AppConsts.cairo,
                     ),
@@ -287,7 +287,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontWeight: FontWeight.bold,
             fontSize: 22.sp,
           ),
@@ -552,7 +552,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 Icons.volume_down,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 size: 20.sp,
               ),
               Expanded(
@@ -576,7 +576,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 Icons.volume_up,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFE9CE85)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 size: 20.sp,
               ),
             ],
@@ -603,7 +603,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
             ),
             SizedBox(height: 8.h),
@@ -977,7 +977,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             icon,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             size: 22.sp,
           ),
           title: Text(
@@ -1001,7 +1001,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             size: 22.sp,
           ),
           onTap: onTap,
@@ -1048,7 +1048,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontWeight: FontWeight.bold,
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFE9CE85)
-                        : const Color(0xFF7A5514)),
+                        : const Color(0xFF856404)),
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -1189,7 +1189,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               size: 14.sp,
               color: (Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF7A5514)),
+                  : const Color(0xFF856404)),
             ),
           ],
         ),
@@ -1381,7 +1381,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontSize: 18.sp,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
           ),
         ),
         content: Text(
@@ -1439,7 +1439,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             icon,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             size: 20.sp,
           ),
           title: Text(
@@ -1465,7 +1465,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 Icons.arrow_forward_ios,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
                 size: 16.sp,
               ),
           onTap: onTap,
@@ -1676,7 +1676,7 @@ class _SettingsGroupScreen extends StatelessWidget {
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? const Color(0xFFE9CE85)
-                : const Color(0xFF7A5514)),
+                : const Color(0xFF856404)),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1731,7 +1731,7 @@ class _ExportSelectionBottomSheetState
     final isDark = widget.isDark;
     final goldColor = isDark
         ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5514);
+        : const Color(0xFF856404);
     final allSelected = _selected.length == BackupCategory.values.length;
 
     final categories = [
@@ -1806,7 +1806,7 @@ class _ExportSelectionBottomSheetState
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF7A5514)),
+                    : const Color(0xFF856404)),
               ),
             ),
             SizedBox(height: 10.h),
@@ -1863,7 +1863,7 @@ class _ExportSelectionBottomSheetState
                             ? goldColor
                             : (isDark
                                   ? const Color(0xFFD8C9A3)
-                                  : const Color(0xFF7A5514)),
+                                  : const Color(0xFF856404)),
                         size: 20.sp,
                       ),
                       SizedBox(width: 12.w),
