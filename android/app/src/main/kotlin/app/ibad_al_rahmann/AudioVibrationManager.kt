@@ -32,7 +32,7 @@ object AudioVibrationManager {
         // mode yes, ringer-silent / DND-NONE never.
         val clean = soundName.replace(".mp3", "").lowercase().trim()
         if (decision != SilentModePolicy.Decision.PLAY && clean != "ruqyah" &&
-            SilentModePolicy.vibrationAllowed(ringerMode, filter)
+            ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE && SilentModePolicy.vibrationAllowed(ringerMode, filter)
         ) {
             triggerVibration(context)
         }

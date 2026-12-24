@@ -28,7 +28,7 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
         val iEpoch = activeWidgetData.getLong("isha_epoch", 0L)
         val nextFajrEpoch = activeWidgetData.getLong("next_fajr_epoch", 0L)
 
-        if (fEpoch == 0L) return // No data yet
+        if (fEpoch == 0L) { applyFallback(context, appWidgetManager, appWidgetIds); return }
 
         // ─── Smart Logic ───
         val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
@@ -37,7 +37,7 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
             nowMillis = now,
             prayerEpochs = epochs,
             nextFajrEpochMillis = nextFajrEpoch,
-        ) ?: return
+) ?: run { applyFallback(context, appWidgetManager, appWidgetIds); return }
 
         var currentIndex = 4
         if (now < epochs[0]) {
@@ -153,7 +153,17 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                     setOnClickPendingIntent(R.id.widget_wide_layout, pendingIntent)
                 }
                 appWidgetManager.updateAppWidget(appWidgetId, views)
-            } catch (e: Exception) { e.printStackTrace() }
+            } catch (e: Exception) { e.printStackTrace(); applyFallback(context, appWidgetManager, intArrayOf(appWidgetId)) }
+        }
+    }
+
+    private fun applyFallback(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        for (id in ids) {
+            val views = RemoteViews(context.packageName, R.layout.widget_fallback)
+            val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+            views.setOnClickPendingIntent(R.id.widget_fallback_root,
+                PendingIntent.getActivity(context, 9200 + id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            mgr.updateAppWidget(id, views)
         }
     }
 

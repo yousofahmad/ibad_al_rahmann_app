@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- Required for prayer times and notifications to work reliably -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <!-- AudioService runs with foregroundServiceType=mediaPlayback;
          Android 14+ (targetSdk 37) throws SecurityException and kills
@@ -15,7 +14,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS"/>
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -42,6 +41,7 @@
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/egyptian_calendar_network_security"
         android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="true"
         tools:replace="android:label,android:allowBackup">
 
         <!-- FCM: background/killed announcement messages (topic all_users)
@@ -83,6 +83,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
             android:stateNotNeeded="true"
             android:excludeFromRecents="false"
             android:theme="@style/LaunchTheme"
@@ -195,6 +197,11 @@
         <service
             android:name="flutter.overlay.window.flutter_overlay_window.OverlayService"
             android:exported="false" />
+
+        <receiver android:name=".PrayerWidgetProvider" android:exported="true" android:label="عباد الرحمن (صغير)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget_info" />
+        </receiver>
 
         <!-- Home Screen Widget (Large Golden 4x2) -->
         <receiver android:name=".PrayerWidgetLargeProvider" android:exported="true" android:label="عباد الرحمن (كبير)">

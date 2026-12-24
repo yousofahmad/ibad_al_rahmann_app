@@ -9,5 +9,7 @@
     android:targetCellHeight="2"
     android:previewImage="@drawable/widget_large_preview"
     android:initialLayout="@layout/widget_large_golden"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
+    android:description="مواقيت الصلاة والعد التنازلي"
+    android:previewLayout="@layout/widget_large_golden"
     android:widgetCategory="home_screen" />

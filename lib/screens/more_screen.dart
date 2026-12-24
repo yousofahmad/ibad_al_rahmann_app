@@ -18,6 +18,8 @@ import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
 // To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
@@ -919,8 +921,14 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
         allowMultiple: false,
       );
       if (result != null && result.files.single.path != null) {
-        final path = result.files.single.path!;
+        final pickedPath = result.files.single.path!;
         final name = result.files.single.name;
+        // file_picker cache is deleted on next pick/cache clear:
+        // copy into app documents so the custom sound survives.
+        final docs = await getApplicationDocumentsDirectory();
+        final dest = File('${docs.path}/custom_unlock_sound_$name');
+        await File(pickedPath).copy(dest.path);
+        final path = dest.path;
         setState(() {
           _customSoundPath = path;
           _customSoundName = name;

@@ -9,4 +9,6 @@
     android:targetCellHeight="2"
     android:initialLayout="@layout/widget_dhikr"
     android:updatePeriodMillis="1800000"
+    android:description="ذكر اليوم"
+    android:previewLayout="@layout/widget_dhikr"
     android:widgetCategory="home_screen" />

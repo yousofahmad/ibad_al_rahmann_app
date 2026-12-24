@@ -330,6 +330,9 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
           final imageFile = File(imagePath);
           await imageFile.writeAsBytes(imageBytes);
 
+          if (!await Gal.hasAccess(toAlbum: true)) {
+            await Gal.requestAccess(toAlbum: true);
+          }
           await Gal.putImage(imagePath);
 
           if (mounted) {

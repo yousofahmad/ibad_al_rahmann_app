@@ -169,6 +169,9 @@ class ShareHelper {
 
       debugPrint('🟢 ShareHelper: Saving $filePath to gallery via Gal...');
       // Request permission explicitly if possible (some devices need this)
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        await Gal.requestAccess(toAlbum: true);
+      }
       await Gal.putImage(filePath, album: 'عباد الرحمن');
 
       if (!context.mounted) return;
@@ -272,6 +275,9 @@ class ShareHelper {
       for (final path in paths) {
         try {
           if (path.isEmpty || !path.toLowerCase().endsWith('.png')) continue;
+          if (!await Gal.hasAccess(toAlbum: true)) {
+            await Gal.requestAccess(toAlbum: true);
+          }
           await Gal.putImage(path, album: 'عباد الرحمن');
           savedCount++;
           await Future.delayed(const Duration(milliseconds: 100));

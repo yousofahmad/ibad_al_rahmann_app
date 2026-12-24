@@ -80,7 +80,7 @@ class PrayerNotificationService : Service() {
                 addAction(Intent.ACTION_SCREEN_ON)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 registerReceiver(receiver, filter)
             }
@@ -366,7 +366,7 @@ class PrayerNotificationService : Service() {
             // force-speaker must not force the slider level).
             audioVolumeManager.applySettings(
                 if (useCustomVolume) volumePercent else -1,
-                effectiveOverrideSilent,
+                overrideSilent, // managed silence must not un-silence ringer; USAGE_ALARM still sounds
                 forceSpeaker,
             )
         }
@@ -870,6 +870,10 @@ class PrayerNotificationService : Service() {
                         fullScreenIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                     )
+                    val fsiGranted = if (Build.VERSION.SDK_INT >= 34) {
+                        (getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
+                    } else true
+                    NativeLogger.log(this, "FullScreenIntent alarmId=$alarmId granted=$fsiGranted sdk=${Build.VERSION.SDK_INT}")
                     builder.setFullScreenIntent(fullScreenPendingIntent, true)
                 }
             }
@@ -1249,8 +1253,14 @@ class PrayerNotificationService : Service() {
                 PendingIntent.getService(this, 9995, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
             val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delay + 1000, pi)
-            else am.setExact(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delay + 1000, pi)
+            val triggerAt = System.currentTimeMillis() + delay + 1000
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) throw SecurityException("exact_alarm_denied")
+                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+            } catch (e: SecurityException) {
+                NativeLogger.log(this, "Persistent bar refresh exact denied; inexact fallback")
+                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+            }
         }
     }
 
@@ -1389,7 +1399,7 @@ class PrayerNotificationService : Service() {
             putExtra(RecentsHomeResetPolicy.EXTRA_FRESH_LAUNCH_HOME, true)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
-        val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pi = PendingIntent.getActivity(this, 9107, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         
         collapsedView.setOnClickPendingIntent(R.id.root_collapsed, pi)
         expandedView.setOnClickPendingIntent(R.id.root_expanded, pi)

@@ -4,5 +4,9 @@
     android:minHeight="80dp"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/prayer_widget"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
+    android:description="مواقيت الصلاة"
+    android:previewLayout="@layout/prayer_widget"
     android:widgetCategory="home_screen" />

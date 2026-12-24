@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -18,8 +19,11 @@ class PermissionsScreen extends StatefulWidget {
 
 class _PermissionsScreenState extends State<PermissionsScreen> {
   bool isNotificationGranted = false;
-  bool isExactAlarmGranted =
-      true; // assume granted; corrected in _checkPermissions
+  bool isExactAlarmGranted = true;
+  bool isFullScreenGranted = true;
+  static const _channel = MethodChannel(
+    'app.ibad_al_rahmann/native_notifications',
+  );
 
   @override
   void initState() {
@@ -31,6 +35,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Future<void> _checkPermissions() async {
     final notifStatus = await Permission.notification.status;
     final exactStatus = await Permission.scheduleExactAlarm.status;
+    var fsi = true;
+    try {
+      fsi =
+          await _channel.invokeMethod<bool>(
+            'checkFullScreenIntentPermission',
+          ) ??
+          true;
+    } catch (_) {}
     AppLogger.logEvent('Permissions', 'permission_check', {
       'notification': notifStatus.name,
       'exactAlarm': exactStatus.name,
@@ -39,6 +51,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     setState(() {
       isNotificationGranted = notifStatus.isGranted;
       isExactAlarmGranted = exactStatus.isGranted;
+      isFullScreenGranted = fsi;
     });
 
     // Auto-proceed when both are granted
@@ -264,6 +277,23 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 buttonLabel: 'سماح بالتنبيه الدقيق',
                 onTap: isExactAlarmGranted ? null : _requestExactAlarm,
               ),
+              if (!isFullScreenGranted) ...[
+                SizedBox(height: 14.h),
+                _PermissionCard(
+                  icon: Icons.fullscreen_rounded,
+                  iconColor: context.goldText,
+                  title: 'ظهور الأذان على الشاشة المقفلة',
+                  subtitle:
+                      'أندرويد 14+ قد يحتاج تفعيله يدويًا لظهور الأذان كاملًا',
+                  isGranted: false,
+                  buttonLabel: 'تفعيل الظهور الكامل',
+                  onTap: () async {
+                    await _channel.invokeMethod(
+                      'requestFullScreenIntentPermission',
+                    );
+                  },
+                ),
+              ],
               SizedBox(height: 32.h),
 
               // ── Proceed Button ──

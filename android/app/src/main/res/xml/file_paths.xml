@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- For sharing files from cache/temp -->
-    <external-path name="external_files" path="." />
-    <cache-path name="cache_files" path="." />
-    <files-path name="files" path="." />
-    
-    <!-- App specific -->
+    <cache-path name="cache_files" path="share/" />
     <files-path name="adhans" path="adhans/" />
 </paths>

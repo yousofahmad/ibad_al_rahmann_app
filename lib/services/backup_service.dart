@@ -700,12 +700,9 @@ class BackupService {
         bytes: bytes,
       );
 
-      if (outputPath != null) {
-        // إصلاح: لازم نكتب دايمًا — النسخة القديمة كانت بتسيب الملف القديم
-        // زي ما هو لو موجود ومش فاضي، وبترجع "نجح" على نسخة قديمة.
-        final file = File(outputPath);
-        await file.writeAsBytes(bytes, flush: true);
-      }
+      // FilePicker.saveFile(bytes:) already writes through SAF on
+      // Android; writing outputPath again fails under scoped storage
+      // (API 30+) and falsely reports failure after a successful save.
 
       return outputPath != null;
     } catch (e) {
@@ -1621,7 +1618,8 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء الرفع: $e',
@@ -1735,22 +1733,26 @@ class BackupService {
             'لا توجد نسخة احتياطية على Google Drive بعد',
           );
         }
-        final response = (await _driveRequest(
-          session: session,
-          operation: 'verify_download_backup',
-          allowUI: true,
-          request: (api) => api.files
-              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
-              .timeout(const Duration(minutes: 3)),
-        )) as drive.Media;
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: 'verify_download_backup',
+                  allowUI: true,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
         final dataBytes = <int>[];
         await for (final chunk in response.stream) {
           dataBytes.addAll(chunk);
         }
-        final decoded = await compute(
-          jsonDecode,
-          utf8.decode(dataBytes),
-        ) as Map<String, dynamic>;
+        final decoded =
+            await compute(jsonDecode, utf8.decode(dataBytes))
+                as Map<String, dynamic>;
         if (!BackupPayloadValidator.isValid(decoded)) {
           return const BackupVerificationResult.failure(
             'النسخة الموجودة على Google Drive غير صالحة أو تالفة',
@@ -1830,14 +1832,19 @@ class BackupService {
         };
 
         operation = 'download_backup';
-        final response = (await _driveRequest(
-          session: session,
-          operation: operation,
-          allowUI: allowUI,
-          request: (api) => api.files
-              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
-              .timeout(const Duration(minutes: 3)),
-        )) as drive.Media;
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: operation,
+                  allowUI: allowUI,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
 
         final List<int> dataBytes = [];
         await for (var chunk in response.stream) {
@@ -1904,7 +1911,8 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء التنزيل: $e',
@@ -2187,10 +2195,12 @@ class BackupService {
         scheduledEpoch <= now.millisecondsSinceEpoch) {
       await prefs.setBool(_autoSyncRecoveryPendingKey, true);
       AppLogger.logEvent('DriveAutoSync', 'missed_run_detected', {
-        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(scheduledEpoch)
-            .toIso8601String(),
-        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(shutdownEpoch)
-            .toIso8601String(),
+        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(
+          scheduledEpoch,
+        ).toIso8601String(),
+        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(
+          shutdownEpoch,
+        ).toIso8601String(),
         'detectedAt': now.toIso8601String(),
         'reason': 'scheduled_time_passed_while_device_powered_off',
       });

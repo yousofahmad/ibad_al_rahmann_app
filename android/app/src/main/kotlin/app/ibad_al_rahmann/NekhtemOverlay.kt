@@ -578,12 +578,20 @@ object NekhtemOverlay {
     }
 
     // ─── Dismiss ──────────────────────────────────────────────────────────────
-    fun dismiss(context: Context) {
+    fun dismiss(context: Context, finalDismiss: Boolean = true) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mainHandler.post { dismiss(context) }
+            mainHandler.post { dismiss(context, finalDismiss) }
             return
         }
         cancelPlayTimeout()
+        if (!finalDismiss) {
+            // Re-show path: remove old windows only; pending record and
+            // watchdog must survive or OEM window-drop recovery is lost.
+            val wm0 = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+            visualsView?.let { try { wm0?.removeView(it) } catch (_: Exception) {}; visualsView = null }
+            controlsView?.let { try { wm0?.removeView(it) } catch (_: Exception) {}; controlsView = null }
+            return
+        }
         // Closing is final: clear the pending record and cancel the
         // watchdog alarms, otherwise the watchdog re-showed the ayah
         // minutes after the user closed it (2026-12-20).
@@ -676,7 +684,7 @@ object NekhtemOverlay {
 
         mainHandler.post {
             try {
-                dismiss(context)
+                dismiss(context, finalDismiss = false)
                 val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
                 val dm = context.resources.displayMetrics
                 // Card colours follow the selected app theme (resolved

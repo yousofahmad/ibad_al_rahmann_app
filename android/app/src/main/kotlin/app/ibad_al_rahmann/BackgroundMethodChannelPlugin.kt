@@ -405,10 +405,11 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     val pi = PendingIntent.getBroadcast(context, 99999, testIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     val triggerTime = System.currentTimeMillis() + 60000L // 60 seconds
                     
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    try {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) throw SecurityException("exact_alarm_denied")
                         am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
-                    } else {
-                        am.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pi)
+                    } catch (e: SecurityException) {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
                     }
                     result.success("تمت جدولة أذان تجريبي بعد 60 ثانية")
                 }
@@ -494,6 +495,25 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         android.net.Uri.parse("package:${context.packageName}")
                     ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                     context.startActivity(intent)
+                    result.success(null)
+                }
+                "checkFullScreenIntentPermission" -> {
+                    val granted = if (Build.VERSION.SDK_INT >= 34) {
+                        (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
+                    } else true
+                    result.success(granted)
+                }
+                "requestFullScreenIntentPermission" -> {
+                    try {
+                        val intent = if (Build.VERSION.SDK_INT >= 34) {
+                            Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                android.net.Uri.parse("package:${context.packageName}"))
+                        } else {
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:${context.packageName}"))
+                        }.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
+                        context.startActivity(intent)
+                    } catch (e: Exception) { NativeLogger.logFailure(context, "full_screen_intent_settings_failed", e) }
                     result.success(null)
                 }
                 "setPrayerFocusEnabled" -> {

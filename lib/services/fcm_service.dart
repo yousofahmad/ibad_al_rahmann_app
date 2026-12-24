@@ -14,8 +14,17 @@ import 'app_logger.dart';
 /// touched (documented FCM requirement for background/data messages).
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
   debugPrint('FCM background message: ${message.messageId}');
+  // Notification payloads are displayed by the system; data-only
+  // announcements would otherwise vanish in background/killed state.
+  if (message.notification == null) {
+    await FCMService.handleForegroundMessage(message);
+  }
 }
 
 class FCMService {

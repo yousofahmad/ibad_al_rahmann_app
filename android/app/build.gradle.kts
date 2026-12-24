@@ -46,7 +46,7 @@ android {
         applicationId = "app.ibad_al_rahmann"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 24 // Android 7.0 floor: Flutter + permission_handler/notifications/ffmpeg require 24
         targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName

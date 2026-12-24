@@ -115,13 +115,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         // Request essential permissions on startup
         try {
-          final notif = await Permission.notification.request();
+          final prefs = CacheHelper.prefs;
+          final notif = prefs.getBool('notif_permission_asked') == true
+              ? await Permission.notification.status
+              : await Permission.notification.request();
+          await prefs.setBool('notif_permission_asked', true);
           AppLogger.logEvent('Permissions', 'permission_request_result', {
             'permission': 'notification',
             'status': notif.name,
             'source': 'home_startup',
           });
-          if (await Permission.scheduleExactAlarm.isDenied) {
+          if (await Permission.scheduleExactAlarm.isDenied &&
+              prefs.getBool('exact_alarm_asked') != true) {
+            await prefs.setBool('exact_alarm_asked', true);
             final exact = await Permission.scheduleExactAlarm.request();
             AppLogger.logEvent('Permissions', 'permission_request_result', {
               'permission': 'exactAlarm',

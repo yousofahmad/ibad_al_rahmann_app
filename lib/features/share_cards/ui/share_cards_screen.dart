@@ -105,6 +105,9 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
         destinationPath: path,
         displayName: 'صورة للحفظ',
       );
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        await Gal.requestAccess(toAlbum: true);
+      }
       await Gal.putImage(path);
       if (mounted) {
         GoldToast.show(context, 'تم حفظ الصورة في المعرض بنجاح');
