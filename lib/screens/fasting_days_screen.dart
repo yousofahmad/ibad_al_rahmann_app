@@ -1543,7 +1543,10 @@ class FastingShareDesign extends StatelessWidget {
                   : MainAxisAlignment.start,
               mainAxisSize: isStoryMode ? MainAxisSize.max : MainAxisSize.min,
               children: [
-                // Top Header Section
+                // Top Header Section. Nastaliq titles use height 1.55
+                // (was 2.1): same font and sizes, but the three title
+                // lines sit close instead of floating far apart, while
+                // 1.55 still clears the script's ascenders/descenders.
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1556,50 +1559,41 @@ class FastingShareDesign extends StatelessWidget {
                           height: 85,
                         ),
                         const SizedBox(width: 20),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
-                          child: Text(
-                            "عباد الرحمن",
-                            style: TextStyle(
-                              fontFamily: AppConsts.motoNastaliq,
-                              fontSize: 54,
-                              fontWeight: FontWeight.normal,
-                              color: gold,
-                              letterSpacing: 1.2,
-                            ),
+                        Text(
+                          "عباد الرحمن",
+                          style: TextStyle(
+                            fontFamily: AppConsts.motoNastaliq,
+                            fontSize: 54,
+                            fontWeight: FontWeight.normal,
+                            color: gold,
+                            letterSpacing: 1.2,
+                            height: 1.55,
                           ),
                         ),
                       ],
                     ),
-                    SizedBox(height: isTableLayout ? 12 : 25),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, bottom: 4),
-                      child: Text(
-                        "تذكير بصيام",
-                        style: TextStyle(
-                          fontFamily: AppConsts.motoNastaliq,
-                          fontSize: 42,
-                          color: textColor,
-                          fontWeight: FontWeight.normal,
-                          height: 2.1,
-                        ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "تذكير بصيام",
+                      style: TextStyle(
+                        fontFamily: AppConsts.motoNastaliq,
+                        fontSize: 42,
+                        color: textColor,
+                        fontWeight: FontWeight.normal,
+                        height: 1.55,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        hijriMonthName,
-                        style: TextStyle(
-                          fontFamily: AppConsts.motoNastaliq,
-                          fontSize: 72,
-                          fontWeight: FontWeight.normal,
-                          color: gold,
-                          height: 2.1,
-                        ),
+                    Text(
+                      hijriMonthName,
+                      style: TextStyle(
+                        fontFamily: AppConsts.motoNastaliq,
+                        fontSize: 72,
+                        fontWeight: FontWeight.normal,
+                        color: gold,
+                        height: 1.55,
                       ),
                     ),
-                    SizedBox(height: isTableLayout ? 10 : 18),
+                    SizedBox(height: isTableLayout ? 6 : 10),
                     Divider(
                       color: gold,
                       thickness: 2.5,
@@ -1704,7 +1698,7 @@ class FastingShareDesign extends StatelessWidget {
                                   color: isDarkBg
                                       ? gold
                                       : const Color(0xFF5D4037),
-                                  height: 2.1,
+                                  height: 1.55,
                                 ),
                               ),
                             ),
@@ -1712,7 +1706,7 @@ class FastingShareDesign extends StatelessWidget {
                             Container(height: 2, width: 50, color: gold),
                           ],
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 12),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -2087,7 +2081,7 @@ class FastingShareDesign extends StatelessWidget {
                             fontSize: 34,
                             fontWeight: FontWeight.normal,
                             color: titleColor,
-                            height: 2.0,
+                            height: 1.55,
                           ),
                         ),
                       ),
@@ -2127,7 +2121,7 @@ class FastingShareDesign extends StatelessWidget {
                         fontSize: 24,
                         color: gold,
                         fontWeight: FontWeight.normal,
-                        height: 2.0,
+                        height: 1.55,
                       ),
                     ),
                   ),
@@ -2147,7 +2141,7 @@ class FastingShareDesign extends StatelessWidget {
                       fontSize: 28,
                       fontWeight: FontWeight.normal,
                       color: titleColor,
-                      height: 2.0,
+                      height: 1.55,
                     ),
                   ),
                 ),
@@ -2174,7 +2168,7 @@ class FastingShareDesign extends StatelessWidget {
                         fontSize: 20,
                         color: gold,
                         fontWeight: FontWeight.normal,
-                        height: 2.0,
+                        height: 1.55,
                       ),
                     ),
                   ),

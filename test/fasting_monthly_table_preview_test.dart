@@ -66,6 +66,23 @@ void main() {
       ),
     );
     await tester.pump();
+    // Header titles sit close (line height 1.55, was 2.1) with the
+    // font family and sizes unchanged.
+    final appName = tester.getCenter(find.text('عباد الرحمن'));
+    final reminder = tester.getCenter(find.text('تذكير بصيام'));
+    final month = tester.getCenter(find.text('رجب'));
+    expect(reminder.dy - appName.dy, lessThan(90));
+    expect(month.dy - reminder.dy, lessThan(100));
+    for (final (text, size) in [
+      ('عباد الرحمن', 54.0),
+      ('تذكير بصيام', 42.0),
+      ('رجب', 72.0),
+    ]) {
+      final style = tester.widget<Text>(find.text(text)).style!;
+      expect(style.fontFamily, 'NotoNastaliqUrdu');
+      expect(style.fontSize, size);
+      expect(style.height, 1.55);
+    }
     await expectLater(
       find.byType(FastingShareDesign),
       matchesGoldenFile('goldens/fasting_monthly_table.png'),
