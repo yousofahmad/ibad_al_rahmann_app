@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -290,11 +291,11 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final goldColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+        ? AppTokens.goldBright
+        : AppTokens.goldOnLight;
 
     // Auto-disable prayer distribution if not enough pages
     if (_isPerPrayer && !_canDistributeOverPrayers) {
@@ -321,7 +322,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: goldColor),
@@ -348,8 +349,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                   hintText: "مثلاً: ختمة رمضان، الختمة الثالثة",
                   hintStyle: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                     fontSize: 13,
                   ),
                   enabledBorder: UnderlineInputBorder(
@@ -376,7 +377,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           gradient: !_isByAmount
                               ? MetallicGold.gradient()
                               : null,
-                          color: !_isByAmount ? null : Colors.transparent,
+                          color: !_isByAmount ? null : AppTokens.transparent,
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Center(
@@ -389,7 +390,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ? MetallicGold.onGold
                                   : (isDark
                                         ? MetallicGold.cream
-                                        : const Color(0xFF856404)),
+                                        : AppTokens.goldOnLight),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -407,7 +408,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           gradient: _isByAmount
                               ? MetallicGold.gradient()
                               : null,
-                          color: _isByAmount ? null : Colors.transparent,
+                          color: _isByAmount ? null : AppTokens.transparent,
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Center(
@@ -420,7 +421,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   ? MetallicGold.onGold
                                   : (isDark
                                         ? MetallicGold.cream
-                                        : const Color(0xFF856404)),
+                                        : AppTokens.goldOnLight),
                               fontWeight: FontWeight.bold,
                               fontFamily: AppConsts.cairo,
                             ),
@@ -548,7 +549,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                               decoration: BoxDecoration(
                                 color: _startByJuz
                                     ? goldColor
-                                    : Colors.transparent,
+                                    : AppTokens.transparent,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
@@ -557,8 +558,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   style: TextStyle(
                                     color: _startByJuz
                                         ? (isDark
-                                              ? Colors.black
-                                              : const Color(0xFFFFF6E3))
+                                              ? AppTokens.black
+                                              : AppTokens.cream)
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -580,7 +581,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                               decoration: BoxDecoration(
                                 color: !_startByJuz
                                     ? goldColor
-                                    : Colors.transparent,
+                                    : AppTokens.transparent,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
@@ -589,8 +590,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   style: TextStyle(
                                     color: !_startByJuz
                                         ? (isDark
-                                              ? Colors.black
-                                              : const Color(0xFFFFF6E3))
+                                              ? AppTokens.black
+                                              : AppTokens.cream)
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -721,7 +722,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                               decoration: BoxDecoration(
                                 color: !_isCustomStartDate
                                     ? goldColor
-                                    : Colors.transparent,
+                                    : AppTokens.transparent,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
@@ -730,8 +731,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   style: TextStyle(
                                     color: !_isCustomStartDate
                                         ? (isDark
-                                              ? Colors.black
-                                              : const Color(0xFFFFF6E3))
+                                              ? AppTokens.black
+                                              : AppTokens.cream)
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -754,7 +755,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                               decoration: BoxDecoration(
                                 color: _isCustomStartDate
                                     ? goldColor
-                                    : Colors.transparent,
+                                    : AppTokens.transparent,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Center(
@@ -763,8 +764,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                   style: TextStyle(
                                     color: _isCustomStartDate
                                         ? (isDark
-                                              ? Colors.black
-                                              : const Color(0xFFFFF6E3))
+                                              ? AppTokens.black
+                                              : AppTokens.cream)
                                         : goldColor,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -827,8 +828,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                       color:
                                           (Theme.of(context).brightness ==
                                               Brightness.dark
-                                          ? const Color(0xFFF3E3B3)
-                                          : const Color(0xFF856404)),
+                                          ? AppTokens.goldCream
+                                          : AppTokens.goldOnLight),
                                       fontSize: 12,
                                       fontFamily: AppConsts.cairo,
                                     ),
@@ -1030,7 +1031,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                     decoration: BoxDecoration(
                                       color: _noneDivision == 'daily'
                                           ? goldColor
-                                          : Colors.transparent,
+                                          : AppTokens.transparent,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Center(
@@ -1039,8 +1040,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                         style: TextStyle(
                                           color: _noneDivision == 'daily'
                                               ? (isDark
-                                                    ? Colors.black
-                                                    : const Color(0xFFFFF6E3))
+                                                    ? AppTokens.black
+                                                    : AppTokens.cream)
                                               : goldColor,
                                           fontWeight: FontWeight.bold,
                                           fontFamily: AppConsts.cairo,
@@ -1065,7 +1066,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                     decoration: BoxDecoration(
                                       color: _noneDivision == 'prayer'
                                           ? goldColor
-                                          : Colors.transparent,
+                                          : AppTokens.transparent,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Center(
@@ -1073,10 +1074,10 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                         "بعد كل صلاة",
                                         style: TextStyle(
                                           color: !_canDistributeOverPrayers
-                                              ? const Color(0xFF757575)
+                                              ? AppTokens.cFF7D6A45
                                               : (_noneDivision == 'prayer'
                                                     ? (isDark
-                                                          ? Colors.black
+                                                          ? AppTokens.black
                                                           : const Color(
                                                               0xFFFFF6E3,
                                                             ))
@@ -1141,7 +1142,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         style: TextStyle(
                           color: _canDistributeOverPrayers
                               ? null
-                              : const Color(0xFF757575),
+                              : AppTokens.cFF7D6A45,
                         ),
                       ),
                       subtitle: !_canDistributeOverPrayers
@@ -1359,11 +1360,11 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               ),
               onPressed: _isLoading ? null : _startKhatma,
               child: _isLoading
-                  ? const CircularProgressIndicator(color: Colors.black)
+                  ? const CircularProgressIndicator(color: AppTokens.black)
                   : const Text(
                       "بدء الختمة",
                       style: TextStyle(
-                        color: Colors.black,
+                        color: AppTokens.black,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1495,8 +1496,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                 "إلغاء",
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                   fontFamily: AppConsts.cairo,
                 ),
               ),
@@ -1537,8 +1538,8 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     required Widget child,
   }) {
     final goldColor = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+        ? AppTokens.goldBright
+        : AppTokens.goldOnLight;
     return GoldCard(
       borderRadius: BorderRadius.circular(20),
       padding: const EdgeInsets.all(20),

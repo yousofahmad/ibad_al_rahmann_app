@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
@@ -36,17 +37,17 @@ class GoldBottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   /// Deep-black inset pill behind the selected item.
-  static const Color selectedPill = Color(0xFF0A0703);
-  static const Color selectedColor = Color(0xFFF7E2A4);
-  static const Color selectedLabelColor = Color(0xFFE9CE85);
+  static const Color selectedPill = AppTokens.cFF0A0703;
+  static const Color selectedColor = AppTokens.goldLight;
+  static const Color selectedLabelColor = AppTokens.goldBright;
 
   /// Dark brown/black on the gold gradient (MetallicGold.onGold
   /// family, softened for unselected items).
-  static const Color unselectedColor = Color(0xFF0F1520);
+  static const Color unselectedColor = AppTokens.inkOnGold;
 
-  /// Fully rounded ends: radius = half the 64dp bar height, so the
+  /// Fully rounded ends: radius = half the 72dp bar height, so the
   /// bar reads as one smooth pill with no sharp corners anywhere.
-  static const double cornerRadius = 32;
+  static const double cornerRadius = 36;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +68,7 @@ class GoldBottomNav extends StatelessWidget {
           border: Border.all(color: MetallicGold.border, width: 1),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x66000000),
+              color: AppTokens.c66000000,
               blurRadius: 20,
               offset: Offset(0, 4),
             ),
@@ -84,11 +85,11 @@ class GoldBottomNav extends StatelessWidget {
                 right: 24,
                 child: Container(
                   height: 1,
-                  color: Colors.white.withValues(alpha: 0.55),
+                  color: AppTokens.white.withValues(alpha: 0.55),
                 ),
               ),
               SizedBox(
-                height: 64,
+                height: 72,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final itemWidth = constraints.maxWidth / items.length;
@@ -106,35 +107,35 @@ class GoldBottomNav extends StatelessWidget {
                           left: visualIndex * itemWidth + 1,
                           top: 4,
                           width: itemWidth - 2,
-                          height: 56,
+                          height: 64,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
+                              borderRadius: BorderRadius.circular(32),
                               gradient: const LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  Color(0xFF050302),
-                                  Color(0xFF171006),
-                                  Color(0xFF0A0703),
+                                  AppTokens.cFF050302,
+                                  AppTokens.darkSurfaceWarm,
+                                  AppTokens.cFF0A0703,
                                 ],
                               ),
                               border: Border.all(
-                                color: const Color(
-                                  0xFFF7E2A4,
-                                ).withValues(alpha: 0.75),
+                                color: AppTokens.goldLight.withValues(
+                                  alpha: 0.75,
+                                ),
                                 width: 1,
                               ),
                               boxShadow: const [
                                 // Inset feel: dark lip above, gold
                                 // glow spilling onto the bar below.
                                 BoxShadow(
-                                  color: Color(0x99000000),
+                                  color: AppTokens.c99000000,
                                   blurRadius: 6,
                                   offset: Offset(0, 2),
                                 ),
                                 BoxShadow(
-                                  color: Color(0x59F7E2A4),
+                                  color: AppTokens.c59F7E2A4,
                                   blurRadius: 16,
                                   spreadRadius: 1,
                                   offset: Offset(0, 3),
@@ -171,23 +172,23 @@ class GoldBottomNav extends StatelessWidget {
       label: item.label,
       child: PressAnimation(
         borderRadius: BorderRadius.circular(20),
-        glowColor: selected ? MetallicGold.border : Colors.white,
+        glowColor: selected ? MetallicGold.border : AppTokens.white,
         pressedScale: 0.92,
         child: InkWell(
           onTap: () => onTap(index),
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
+          splashColor: AppTokens.transparent,
+          highlightColor: AppTokens.transparent,
           borderRadius: BorderRadius.circular(20),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconTheme(
-                data: IconThemeData(color: color, size: 22),
+                data: IconThemeData(color: color, size: 24),
                 child: selected && item.activeIcon != null
                     ? item.activeIcon!
                     : item.icon,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               // Label always fully visible (Yousef 2026-12-19):
               // scale down to fit the item instead of ellipsizing
               // or letting the pill clip the word.
@@ -201,14 +202,17 @@ class GoldBottomNav extends StatelessWidget {
                     softWrap: false,
                     style: TextStyle(
                       fontFamily: 'Cairo',
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: selected
                           ? FontWeight.bold
                           : FontWeight.normal,
                       color: selected ? selectedLabelColor : unselectedColor,
                       shadows: selected
                           ? const [
-                              Shadow(color: Color(0x99C9A84C), blurRadius: 10),
+                              Shadow(
+                                color: AppTokens.c99C9A84C,
+                                blurRadius: 10,
+                              ),
                             ]
                           : null,
                     ),

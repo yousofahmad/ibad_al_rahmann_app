@@ -1,4 +1,5 @@
 import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -89,8 +90,8 @@ class _NawawiScreenState extends State<NawawiScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Readable gold: pale on dark, deep gold on light (E9CE85 on
     // white is 1.54:1, 7A5A00 is 6.38:1).
-    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     final baseHadiths = _showFavoritesOnly
         ? _allHadiths
@@ -123,18 +124,18 @@ class _NawawiScreenState extends State<NawawiScreen> {
           style: const TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF201500),
+            color: AppTokens.warmBlack,
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF201500)),
-        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppTokens.warmBlack),
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               _showFavoritesOnly ? Icons.list : Icons.favorite,
-              color: const Color(0xFF201500),
+              color: AppTokens.warmBlack,
             ),
             onPressed: () {
               setState(() {
@@ -153,17 +154,17 @@ class _NawawiScreenState extends State<NawawiScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFFBF953F),
-                Color(0xFFFCF6BA),
-                Color(0xFFB38728),
-                Color(0xFFFBF5B7),
-                Color(0xFFAA771C),
+                AppTokens.goldMetal1,
+                AppTokens.goldPale,
+                AppTokens.goldDeep,
+                AppTokens.cFFFBF5B7,
+                AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x59B38728),
+                color: AppTokens.c59B38728,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -211,12 +212,14 @@ class _NawawiScreenState extends State<NawawiScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
-                        borderSide: const BorderSide(color: Color(0xFFE9CE85)),
+                        borderSide: const BorderSide(
+                          color: AppTokens.goldBright,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: const BorderSide(
-                          color: Color(0xFFE9CE85),
+                          color: AppTokens.goldBright,
                           width: 1.5,
                         ),
                       ),
@@ -225,8 +228,8 @@ class _NawawiScreenState extends State<NawawiScreen> {
                         borderSide: BorderSide(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                                      ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF856404))
+                                      ? AppTokens.goldBright
+                                      : AppTokens.goldOnLight)
                                   .withValues(alpha: 0.4),
                         ),
                       ),
@@ -292,8 +295,8 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                           alpha: 0.8,
                                                         ),
                                                   color: isDark
-                                                      ? const Color(0xFFFFF8E1)
-                                                      : const Color(0xFF4E342E),
+                                                      ? AppTokens.cFFFFF8E1
+                                                      : AppTokens.cFF4E342E,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                                 baseStyle: TextStyle(
@@ -380,11 +383,11 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: const Color(0xFFE9CE85),
+                                  backgroundColor: AppTokens.goldBright,
                                   child: Text(
                                     '${_allHadiths.indexOf(hadith) + 1}',
                                     style: const TextStyle(
-                                      color: Color(0xFF201500),
+                                      color: AppTokens.warmBlack,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -397,8 +400,8 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                     color: isFav
                                         ? context.redText
                                         : (isDark
-                                              ? const Color(0xFFE9CE85)
-                                              : const Color(0xFF7A5A00)),
+                                              ? AppTokens.goldBright
+                                              : AppTokens.goldOnLight),
                                   ),
                                   onPressed: () =>
                                       _toggleFavorite(hadith['title']),
@@ -475,11 +478,11 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Readable gold: pale on dark, deep gold on light (E9CE85 on
     // white is 1.54:1, 7A5A00 is 6.38:1).
-    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
+    final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
-    final descBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
-    final descTextColor = isDark ? Colors.grey.shade300 : Colors.grey.shade800;
+    final textColor = isDark ? AppTokens.white : AppTokens.cFF2D2D2D;
+    final descBgColor = isDark ? AppTokens.black54 : AppTokens.grey50;
+    final descTextColor = isDark ? AppTokens.grey300 : AppTokens.grey800;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -490,18 +493,18 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
             fontFamily: AppConsts.expoArabic,
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF201500),
+            color: AppTokens.warmBlack,
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF201500)),
-        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppTokens.warmBlack),
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
-              color: _isFav ? const Color(0xFF8E0000) : const Color(0xFF201500),
+              color: _isFav ? AppTokens.cFF8E0000 : AppTokens.warmBlack,
             ),
             onPressed: _toggle,
           ),
@@ -514,17 +517,17 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFFBF953F),
-                Color(0xFFFCF6BA),
-                Color(0xFFB38728),
-                Color(0xFFFBF5B7),
-                Color(0xFFAA771C),
+                AppTokens.goldMetal1,
+                AppTokens.goldPale,
+                AppTokens.goldDeep,
+                AppTokens.cFFFBF5B7,
+                AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x59B38728),
+                color: AppTokens.c59B38728,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -576,8 +579,8 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                         decoration: BoxDecoration(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                                      ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF856404))
+                                      ? AppTokens.goldBright
+                                      : AppTokens.goldOnLight)
                                   .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(15.r),
                         ),
@@ -616,8 +619,8 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                   border: Border.all(
                     color:
                         (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFE9CE85)
-                                : const Color(0xFF856404))
+                                ? AppTokens.goldBright
+                                : AppTokens.goldOnLight)
                             .withValues(alpha: 0.2),
                   ),
                 ),
@@ -632,7 +635,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                         color: accent,
                       ),
                     ),
-                    const Divider(color: Color(0xFFE9CE85), thickness: 0.5),
+                    const Divider(color: AppTokens.goldBright, thickness: 0.5),
                     SizedBox(height: 5.h),
                     Text(
                       widget.description,

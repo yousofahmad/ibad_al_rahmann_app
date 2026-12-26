@@ -1,4 +1,5 @@
 import 'package:ibad_al_rahmann/core/helpers/arabic_search_helper.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:flutter/material.dart';
@@ -99,8 +100,8 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Readable gold: pale on dark, deep gold on light (E9CE85 on
     // white is 1.54:1, 7A5A00 is 6.38:1).
-    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     // Filter list based on selection and search
     final baseChapters = _showFavoritesOnly
@@ -134,19 +135,19 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
           style: const TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF201500),
+            color: AppTokens.warmBlack,
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF201500)),
-        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppTokens.warmBlack),
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         actions: [
           // Toggle Favorites Button
           IconButton(
             icon: Icon(
               _showFavoritesOnly ? Icons.list : Icons.favorite,
-              color: const Color(0xFF201500),
+              color: AppTokens.warmBlack,
             ),
             onPressed: () {
               setState(() {
@@ -165,17 +166,17 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFFBF953F),
-                Color(0xFFFCF6BA),
-                Color(0xFFB38728),
-                Color(0xFFFBF5B7),
-                Color(0xFFAA771C),
+                AppTokens.goldMetal1,
+                AppTokens.goldPale,
+                AppTokens.goldDeep,
+                AppTokens.cFFFBF5B7,
+                AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x59B38728),
+                color: AppTokens.c59B38728,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -229,12 +230,14 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
-                        borderSide: const BorderSide(color: Color(0xFFE9CE85)),
+                        borderSide: const BorderSide(
+                          color: AppTokens.goldBright,
+                        ),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(25.r),
                         borderSide: const BorderSide(
-                          color: Color(0xFFE9CE85),
+                          color: AppTokens.goldBright,
                           width: 1.5,
                         ),
                       ),
@@ -243,8 +246,8 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                         borderSide: BorderSide(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                                      ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF856404))
+                                      ? AppTokens.goldBright
+                                      : AppTokens.goldOnLight)
                                   .withValues(alpha: 0.4),
                         ),
                       ),
@@ -310,8 +313,8 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                           alpha: 0.8,
                                                         ),
                                                   color: isDark
-                                                      ? const Color(0xFFFFF8E1)
-                                                      : const Color(0xFF4E342E),
+                                                      ? AppTokens.cFFFFF8E1
+                                                      : AppTokens.cFF4E342E,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                                 baseStyle: TextStyle(
@@ -412,7 +415,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: const Color(0xFFE9CE85),
+                                  backgroundColor: AppTokens.goldBright,
                                   // Raddid #8: print-edition chapter number in
                                   // Arabic numerals; المقدمة is unnumbered.
                                   child: chapter['number'] != null
@@ -420,13 +423,13 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                           (chapter['number'] as int)
                                               .toArabicNums,
                                           style: const TextStyle(
-                                            color: Color(0xFF201500),
+                                            color: AppTokens.warmBlack,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         )
                                       : const Icon(
                                           Icons.menu_book,
-                                          color: Color(0xFF201500),
+                                          color: AppTokens.warmBlack,
                                           size: 20,
                                         ),
                                 ),
@@ -439,8 +442,8 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                     color: isFav
                                         ? context.redText
                                         : (isDark
-                                              ? const Color(0xFFE9CE85)
-                                              : const Color(0xFF7A5A00)),
+                                              ? AppTokens.goldBright
+                                              : AppTokens.goldOnLight),
                                   ),
                                   onPressed: () =>
                                       _toggleFavorite(chapter['title']),
@@ -533,8 +536,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
   /// space for the dua text.
   Widget _buildChapterNumberHeader() {
     final accent = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5A00);
+        ? AppTokens.goldBright
+        : AppTokens.goldOnLight;
     return GoldCard(
       borderRadius: BorderRadius.circular(20.r),
       child: Padding(
@@ -564,15 +567,15 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Readable gold: pale on dark, deep gold on light (E9CE85 on
     // white is 1.54:1, 7A5A00 is 6.38:1).
-    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
-    final bgColor = isDark ? Colors.black : Colors.white;
-    final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
+    final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
+    final bgColor = isDark ? AppTokens.black : AppTokens.white;
+    final footnoteColor = isDark ? AppTokens.grey400 : AppTokens.grey700;
     final hasVirtue = widget.virtue?.isNotEmpty ?? false;
     final hasMeaning = widget.meaning?.isNotEmpty ?? false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
       builder: (context) {
         return Container(
           constraints: BoxConstraints(
@@ -584,8 +587,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             border: Border.all(
               color:
                   (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFE9CE85)
-                          : const Color(0xFF856404))
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight)
                       .withValues(alpha: 0.3),
               width: 1,
             ),
@@ -601,8 +604,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 decoration: BoxDecoration(
                   color:
                       (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404))
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight)
                           .withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2.r),
                 ),
@@ -634,8 +637,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
               Divider(
                 color:
                     (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFE9CE85)
-                            : const Color(0xFF856404))
+                            ? AppTokens.goldBright
+                            : AppTokens.goldOnLight)
                         .withValues(alpha: 0.15),
                 height: 1,
               ),
@@ -698,8 +701,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
 
   Widget _buildInfoBlock(String label, String text, Color textColor) {
     final accent = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF7A5A00);
+        ? AppTokens.goldBright
+        : AppTokens.goldOnLight;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -733,11 +736,11 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // Readable gold: pale on dark, deep gold on light (E9CE85 on
     // white is 1.54:1, 7A5A00 is 6.38:1).
-    final accent = isDark ? const Color(0xFFE9CE85) : const Color(0xFF7A5A00);
+    final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final textColor = isDark ? Colors.white : const Color(0xFF2D2D2D);
-    final footnoteColor = isDark ? Colors.grey.shade400 : Colors.grey.shade700;
-    final footnoteBgColor = isDark ? Colors.black54 : Colors.grey.shade50;
+    final textColor = isDark ? AppTokens.white : AppTokens.cFF2D2D2D;
+    final footnoteColor = isDark ? AppTokens.grey400 : AppTokens.grey700;
+    final footnoteBgColor = isDark ? AppTokens.black54 : AppTokens.grey50;
     // Raddid #8: chapter number header shown once at the top of the
     // detail screen when the chapter is numbered. Raddid #4 virtue/meaning
     // live in the (i) info sheet instead.
@@ -756,23 +759,23 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
             fontFamily: AppConsts.expoArabic,
             fontSize: 14.sp,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF201500),
+            color: AppTokens.warmBlack,
           ),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF201500)),
-        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: AppTokens.warmBlack),
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         actions: [
           if (hasInfoSheet)
             IconButton(
-              icon: const Icon(Icons.info_outline, color: Color(0xFF201500)),
+              icon: const Icon(Icons.info_outline, color: AppTokens.warmBlack),
               onPressed: _showInfoSheet,
             ),
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
-              color: _isFav ? const Color(0xFF8E0000) : const Color(0xFF201500),
+              color: _isFav ? AppTokens.cFF8E0000 : AppTokens.warmBlack,
             ),
             onPressed: _toggle,
           ),
@@ -785,17 +788,17 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Color(0xFFBF953F),
-                Color(0xFFFCF6BA),
-                Color(0xFFB38728),
-                Color(0xFFFBF5B7),
-                Color(0xFFAA771C),
+                AppTokens.goldMetal1,
+                AppTokens.goldPale,
+                AppTokens.goldDeep,
+                AppTokens.cFFFBF5B7,
+                AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x59B38728),
+                color: AppTokens.c59B38728,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -845,8 +848,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                     Divider(
                       color:
                           (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF856404))
+                                  ? AppTokens.goldBright
+                                  : AppTokens.goldOnLight)
                               .withValues(alpha: 0.3),
                       height: 30.h,
                     ),
@@ -889,8 +892,8 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                       decoration: BoxDecoration(
                         color:
                             (Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404))
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight)
                                 .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(15.r),
                       ),

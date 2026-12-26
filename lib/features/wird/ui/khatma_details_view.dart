@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
@@ -99,10 +100,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     const primaryButtonFg = MetallicGold.onGold;
     final secondaryButtonFg = isDark
         ? MetallicGold.brightGold
-        : const Color(0xFF5C3D00);
-    final wirdCardTitleFg = isDark
-        ? MetallicGold.cream
-        : const Color(0xFF201500);
+        : AppTokens.cFF5C3D00;
+    final wirdCardTitleFg = isDark ? MetallicGold.cream : AppTokens.warmBlack;
 
     return Stack(
       children: [
@@ -129,10 +128,12 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: isDark ? 0.15 : 0.10),
+                    color: AppTokens.redBright.withValues(
+                      alpha: isDark ? 0.15 : 0.10,
+                    ),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: Colors.red.withValues(alpha: 0.55),
+                      color: AppTokens.redBright.withValues(alpha: 0.55),
                       width: 1.5,
                     ),
                   ),
@@ -160,8 +161,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                                 FaIcon(
                                   FontAwesomeIcons.triangleExclamation,
                                   color: isDark
-                                      ? const Color(0xFFFFC107)
-                                      : const Color(0xFFFFD54F),
+                                      ? AppTokens.cFFFFC107
+                                      : AppTokens.cFFFFD54F,
                                   size: 23,
                                 ),
                                 Padding(
@@ -224,7 +225,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                               ? "🌟 ممتاز! أنت سابق بـ وردين"
                               : "🌟 ممتاز! أنت سابق بـ ${-daysLate} أوراد",
                           style: TextStyle(
-                            color: isDark ? Colors.white : Colors.black87,
+                            color: isDark ? AppTokens.white : AppTokens.black87,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -247,8 +248,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       FaIcon(
                         FontAwesomeIcons.circleCheck,
                         color: isDark
-                            ? const Color(0xFFE9CE85)
-                            : const Color(0xFF856404),
+                            ? AppTokens.goldBright
+                            : AppTokens.goldOnLight,
                         size: 22,
                       ),
                       const SizedBox(width: 12),
@@ -257,8 +258,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           "أنت تسير بمعدل منتظم وممتاز!",
                           style: TextStyle(
                             color: isDark
-                                ? const Color(0xFFE9CE85)
-                                : const Color(0xFF856404),
+                                ? AppTokens.goldBright
+                                : AppTokens.goldOnLight,
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             fontFamily: AppConsts.cairo,
@@ -312,8 +313,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withValues(alpha: 0.07)
-                            : Colors.black.withValues(alpha: 0.05),
+                            ? AppTokens.white.withValues(alpha: 0.07)
+                            : AppTokens.black.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: MetallicGold.border.withValues(alpha: 0.65),
@@ -576,9 +577,9 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   minHeight: 12,
                   backgroundColor: isDark
                       ? MetallicGold.warmBlack
-                      : const Color(0xFFE8DCC0),
+                      : AppTokens.cFFE8DCC0,
                   valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFFE9CE85),
+                    AppTokens.goldBright,
                   ),
                 ),
               ),
@@ -588,8 +589,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                   fontSize: 14,
                 ),
               ),
@@ -608,8 +609,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                     style: TextStyle(
                       color:
                           (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF856404))
+                                  ? AppTokens.goldBright
+                                  : AppTokens.goldOnLight)
                               .withValues(alpha: 0.8),
                       fontSize: 12.5,
                       fontFamily: AppConsts.cairo,
@@ -663,7 +664,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
         ),
         if (_isExporting)
           Container(
-            color: Colors.black54,
+            color: AppTokens.black54,
             child: Center(
               child: GoldCard(
                 borderRadius: BorderRadius.circular(20),
@@ -754,7 +755,9 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                           style: TextStyle(
                             fontFamily: 'cairo',
                             fontSize: 12,
-                            color: isDark ? Colors.white70 : Colors.black87,
+                            color: isDark
+                                ? AppTokens.white70
+                                : AppTokens.black87,
                           ),
                         ),
                       ),
@@ -1100,7 +1103,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
         Text(
           title,
           style: TextStyle(
-            color: isDark ? MetallicGold.brightGold : const Color(0xFF856404),
+            color: isDark ? MetallicGold.brightGold : AppTokens.goldOnLight,
             fontSize: 14,
           ),
         ),
@@ -1108,7 +1111,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
         Text(
           subtitle,
           style: TextStyle(
-            color: isDark ? Colors.white : const Color(0xFF201500),
+            color: isDark ? AppTokens.white : AppTokens.warmBlack,
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
@@ -1139,8 +1142,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
             Icon(
               icon,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight),
               size: 30,
             ),
             const SizedBox(height: 10),
@@ -1374,7 +1377,9 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
                                 fontFamily: AppConsts.cairo,
                                 fontSize: 13,
                                 height: 1.9,
-                                color: isDark ? Colors.white : Colors.black87,
+                                color: isDark
+                                    ? AppTokens.white
+                                    : AppTokens.black87,
                               ),
                             ),
                           ),
@@ -1693,12 +1698,12 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
     final Color effectivePaperColor =
         savedColor ??
         (isDark
-            ? (quranTheme?.paperColorDark ?? Colors.black)
-            : (quranTheme?.paperColorLight ?? Colors.white));
+            ? (quranTheme?.paperColorDark ?? AppTokens.black)
+            : (quranTheme?.paperColorLight ?? AppTokens.white));
 
     final textColor = effectivePaperColor.computeLuminance() < 0.5
-        ? Colors.white
-        : Colors.black;
+        ? AppTokens.white
+        : AppTokens.black;
 
     return PopScope(
       canPop: false,
@@ -1732,7 +1737,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
             ),
             // Progress Overlay to avoid blank/white canvas appearance
             Container(
-              color: Colors.black.withValues(alpha: 0.7),
+              color: AppTokens.black.withValues(alpha: 0.7),
               child: Center(
                 child: GoldCard(
                   margin: const EdgeInsets.symmetric(horizontal: 32),
@@ -1752,7 +1757,7 @@ class _ExportWirdRendererState extends State<_ExportWirdRenderer> {
                           fontFamily: AppConsts.cairo,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: isDark ? AppTokens.white : AppTokens.black87,
                         ),
                       ),
                       const SizedBox(height: 8),

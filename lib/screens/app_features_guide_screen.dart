@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/screens/fasting_days_screen.dart';
@@ -44,7 +45,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  static const Color goldColor = Color(0xFFE9CE85);
+  static const Color goldColor = AppTokens.goldBright;
 
   final List<String> _categories = [
     'الكل',
@@ -70,9 +71,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصلوات والأذان',
       title: 'نافذة "صلاتي" الذكية للتنبيه بالصلوات',
       badge: 'متاحة',
-      badgeColor: const Color(0xFFE65100),
+      badgeColor: AppTokens.orangeBright,
       icon: Icons.alarm_on_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'نافذة منبثقة تفاعلية تظهر فوق التطبيقات وشاشة القفل فور دخول وقت الصلاة، تتيح لك تسجيل أداء الصلاة بضغطة واحدة (في وقتها أو بعد وقتها)، أو تأجيل التنبيه، مع حساب نقاط الصلاة والإنجاز تلقائياً في الخلفية.',
       locationPath:
@@ -87,9 +88,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصلوات والأذان',
       title: 'إحصائيات الصلوات والستريك الشهري',
       badge: 'متابعة',
-      badgeColor: const Color(0xFFD32F2F),
+      badgeColor: AppTokens.cFFD32F2F,
       icon: Icons.insights_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'رسوم بيانية توضح معدل التزامك بالصلوات، وسلاسل الالتزام المتواصلة (Streak) التراكمية عبر الشهور، وتحليل الصلاة الأكثر تأخيراً مع تقويم شهري تفاعلي.',
       locationPath: 'الشاشة الرئيسية > صلاتي > أيقونة الإحصائيات (أعلى اليسار)',
@@ -103,9 +104,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصلوات والأذان',
       title: 'تقويم ومواقيت الصلوات والثلث الأخير',
       badge: 'مواقيت',
-      badgeColor: const Color(0xFF1976D2),
+      badgeColor: AppTokens.cFF1976D2,
       icon: Icons.calendar_month_rounded,
-      iconColor: const Color(0xFF0288D1),
+      iconColor: AppTokens.cFF0288D1,
       description:
           'استعراض مواقيت الأذان والصلوات لكل يوم مع أوقات الشروق والضحى، وحساب ثلث الليل الأول ومنتصف الليل وثلث الليل الأخير لقيام الليل، وتصدير بطاقات التقويم كصور ومشاركتها.',
       locationPath: 'الشاشة الرئيسية > الضغط على بطاقة مواقيت الصلاة',
@@ -122,9 +123,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       title:
           'المكتبة الصوتية الشاملة (112 قارئاً) وتشغيل الصوت وتظليل الكلمات والآيات',
       badge: 'صوتيات',
-      badgeColor: const Color(0xFF2E7D32),
+      badgeColor: AppTokens.greenOnTime,
       icon: Icons.audiotrack_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'مشغل قرآني متطور يضم 112 قارئاً من كبار قراء العالم الإسلامي بمختلف الروايات، مع تشغيل الصوت وتظليل الكلمات والآيات المتزامن بالمللي ثانية، وسرعات استماع متعددة، والتحميل الكامل للاستماع بدون إنترنت.',
       locationPath:
@@ -139,9 +140,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'المصحف والتفاسير',
       title: 'تفاسير القرآن المعتمدة أوفلاين (ابن كثير والطبري)',
       badge: 'موسوعة علمية ',
-      badgeColor: const Color(0xFF5C6BC0),
+      badgeColor: AppTokens.cFF5C6BC0,
       icon: Icons.auto_stories_rounded,
-      iconColor: const Color(0xFF3F51B5),
+      iconColor: AppTokens.cFF3F51B5,
       description:
           'إمكانية تنزيل وقراءة التفاسير المتاحة داخل المصحف بدون اتصال بالإنترنت، مع التبديل الفوري بين كتب التفسير بنقرة واحدة على أي آية.',
       locationPath: 'المصحف الشريف > الضغط على الآية > التفسير والمعاني',
@@ -155,9 +156,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'المصحف والتفاسير',
       title: 'التبديل بين الوضع المكبر والمصغر وعلامات الأحزاب',
       badge: 'راحة القراءة ',
-      badgeColor: const Color(0xFF00838F),
+      badgeColor: AppTokens.cFF00838F,
       icon: Icons.zoom_in_rounded,
-      iconColor: const Color(0xFF00ACC1),
+      iconColor: AppTokens.cFF00ACC1,
       description:
           'اضغط ضغطاً مزدوجاً (Double Tap) داخل صفحة المصحف للتبديل الفوري بين وضع التكبير للقراءة المريحة والوضع القياسي، مع إظهار علامات الحزب (بداية، نصف، ثلاثة أرباع) بدقة متناهية.',
       locationPath: 'المصحف الشريف > النقر المزدوج على أي صفحة',
@@ -173,9 +174,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الورد والختمات',
       title: 'نظام الختمات والورد القرآني اليومي',
       badge: 'ختم القرآن ',
-      badgeColor: const Color(0xFFE9CE85),
+      badgeColor: AppTokens.goldBright,
       icon: Icons.menu_book_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'إنشاء ختمات متعددة (ختمة شهرية، تدبر، سنوية) مع تحديد وتيرة الورد، وحفظ تقدم الصفحات تلقائياً، وإمكانية تدوين الملاحظات والفوائد على الآيات، ومشاركة إنجاز الورد كصورة أو نص، ودعاء ختم القرآن.',
       locationPath:
@@ -190,9 +191,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الورد والختمات',
       title: 'قارئ الورد بصفحات المصحف الأصيلة (15 سطراً)',
       badge: 'جديد ',
-      badgeColor: const Color(0xFF00897B),
+      badgeColor: AppTokens.cFF00897B,
       icon: Icons.chrome_reader_mode_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'قارئ مخصص للورد القرآني يعرض صفحات المصحف الشريف بكامل بهائها (15 سطراً) بنظام الـ Fullscreen مع شريط علوي وسفلي ذكي يختفي أثناء القراءة لتجربة خاشعة وغامرة.',
       locationPath: 'الورد القرآني > الضغط على الختمة > قراءة الورد',
@@ -206,9 +207,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الورد والختمات',
       title: 'دعاء ختم القرآن المأثور وبطاقات المشاركة',
       badge: 'مأثور وموثوق ',
-      badgeColor: const Color(0xFFE9CE85),
+      badgeColor: AppTokens.goldBright,
       icon: Icons.auto_stories_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'دعاء ختم القرآن الكريم المأثور والمستحب من كتاب الأذكار للإمام النووي، مع إمكانية تكبير وتصغير الخط، ومشاركة النص كاملاً، أو تصدير الدعاء كبطاقة إسلامية فاخرة بثيمات متعددة جاهزة للمشاركة وحفظها في المعرض.',
       locationPath: 'الورد القرآني > دعاء ختم القرآن',
@@ -224,9 +225,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الأذكار وحصن المسلم',
       title: 'أذكار الصباح والمساء والستريك التلقائي',
       badge: 'حصن يومي ',
-      badgeColor: const Color(0xFFF57F17),
+      badgeColor: AppTokens.cFFF57F17,
       icon: Icons.wb_sunny_rounded,
-      iconColor: const Color(0xFFF57F17),
+      iconColor: AppTokens.cFFF57F17,
       description:
           'أذكار الصباح والمساء وأذكار النوم والاستيقاظ وأذكار بعد الصلاة مع عدادات تفاعلية، واحتساب الستريك اليومي تلقائياً بمجرد إنجاز 50% من العدادات، واستعراض إحصائيات تكرار كل ذكر عبر التاريخ.',
       locationPath: 'الشاشة الرئيسية > بطاقات الأذكار / قسم الأذكار',
@@ -240,9 +241,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الأذكار وحصن المسلم',
       title: 'حصن المسلم الشامل مع البحث الفوري',
       badge: 'أدعية وأذكار ',
-      badgeColor: const Color(0xFF43A047),
+      badgeColor: AppTokens.cFF43A047,
       icon: Icons.shield_rounded,
-      iconColor: const Color(0xFF43A047),
+      iconColor: AppTokens.cFF43A047,
       description:
           'موسوعة أدعية حصن المسلم مقسمة حسب الأبواب والمناسبات، مع بحث في عناوين ونصوص الأدعية، وإمكانية تفضيل الأدعية ومشاركتها كبطاقات.',
       locationPath: 'الشاشة الرئيسية > بطاقة حصن المسلم',
@@ -256,9 +257,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الأذكار وحصن المسلم',
       title: 'الأربعون النووية مع الشرح والفوائد',
       badge: 'سنة نبوية ',
-      badgeColor: const Color(0xFF6D4C41),
+      badgeColor: AppTokens.cFF6D4C41,
       icon: Icons.library_books_rounded,
-      iconColor: const Color(0xFF8D6E63),
+      iconColor: AppTokens.cFF8D6E63,
       description:
           'الأحاديث الأربعون النووية كاملة مع شروح ميسرة لكل حديث، ومحرك بحث ذكي، مع تمييز وتظليل كلمات البحث المطابقة وتكبير حجم الخط المريح.',
       locationPath: 'الشاشة الرئيسية > بطاقة الأربعون النووية',
@@ -272,9 +273,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الأذكار وحصن المسلم',
       title: 'المسبحة الإلكترونية التفاعلية',
       badge: 'تسبيح وذكر ',
-      badgeColor: const Color(0xFF00897B),
+      badgeColor: AppTokens.cFF00897B,
       icon: Icons.fingerprint_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'مسبحة إلكترونية بأصوات واهتزازات لمسية قابلة للتخصيص، مع إمكانية إضافة أذكار مخصصة وتحديد أهداف يومية، ومتابعة إجمالي التسبيحات عبر الزمن.',
       locationPath: 'الشاشة الرئيسية > بطاقة المسبحة',
@@ -290,9 +291,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'حاسب نفسك',
       title: 'حاسب نفسك والمزامنة التلقائية مع صلاتي',
       badge: 'مراقبة الذات ',
-      badgeColor: const Color(0xFFE9CE85),
+      badgeColor: AppTokens.goldBright,
       icon: Icons.checklist_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'شاشة شاملة لمحاسبة النفس على الصلوات، والسنن الرواتب، والورد القرآني، والأذكار، والأعمال الصالحة. يتم تحديث بنود الصلاة والورد فيها تلقائياً فور تسجيلها من الإشعارات أو شاشة القفل دون الحاجة لفتحها، مع تصفير نظيف كل فجر.',
       locationPath: 'الشاشة الرئيسية > بطاقة حاسب نفسك',
@@ -308,9 +309,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصيام والسنن',
       title: 'أيام الصيام وبطاقات ستوري واتساب (9:16)',
       badge: 'متاحة',
-      badgeColor: const Color(0xFFE65100),
+      badgeColor: AppTokens.orangeBright,
       icon: Icons.stay_current_portrait_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'جدول شهري بأيام صيام التطوع (الاثنين والخميس، الأيام البيض، عاشوراء، عرفة، وغيرها) مع إمكانية تصدير بطاقات ستوري واتساب 9:16 بمقاس مناسب للمشاركة وبألوان داكنة وفاتحة فاخرة وإرفاق 29 نية مباركة لصيام التطوع.',
       locationPath: 'المزيد > أيام الصيام',
@@ -324,9 +325,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصيام والسنن',
       title: 'سجل الصيام وقضاء الفوائت',
       badge: 'متابعة الصيام ',
-      badgeColor: const Color(0xFF00897B),
+      badgeColor: AppTokens.cFF00897B,
       icon: Icons.event_available_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'سجل تقويمي تفاعلي لتسجيل الأيام التي صمتها من تطوع أو قضاء، مع حساب إجمالي الأيام المصومة وتتبع الأيام المتبقية عليك لقضائها.',
       locationPath: 'المزيد > سجل الصيام (أو من داخل أيام الصيام)',
@@ -340,9 +341,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الصيام والسنن',
       title: 'المناسبات الإسلامية والتقويم الهجري',
       badge: 'أعياد ومناسبات ',
-      badgeColor: const Color(0xFF5C6BC0),
+      badgeColor: AppTokens.cFF5C6BC0,
       icon: Icons.celebration_rounded,
-      iconColor: const Color(0xFF5C6BC0),
+      iconColor: AppTokens.cFF5C6BC0,
       description:
           'استعراض كافة المناسبات الإسلامية (رأس السنة الهجرية، المولد النبوي، الإسراء والمعراج، رمضان، الأعياد) مع العد التنازلي التفاعلي لأقرب مناسبة.',
       locationPath: 'المزيد > المناسبات',
@@ -358,9 +359,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'رمضان والعيد',
       title: 'لوحة رمضان وتنبيهات العيد',
       badge: 'رمضان والعيد',
-      badgeColor: const Color(0xFF00897B),
+      badgeColor: AppTokens.cFF00897B,
       icon: Icons.nightlight_round,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'لوحة عملية لرمضان تعرض بطاقات الإفطار والسحور، وتتيح ضبط تنبيهات مرتبطة بهما، مع أدوات مخصصة لصلاة العيد وتذكيراتها.',
       locationPath: 'المزيد > رمضان',
@@ -374,9 +375,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'القضاء والفقه',
       title: 'متابعة قضاء الصيام والصلوات',
       badge: 'قضاء',
-      badgeColor: const Color(0xFF6D4C41),
+      badgeColor: AppTokens.cFF6D4C41,
       icon: Icons.assignment_turned_in_rounded,
-      iconColor: const Color(0xFF6D4C41),
+      iconColor: AppTokens.cFF6D4C41,
       description:
           'تسجيل ما عليك من قضاء الصيام والصلوات ومتابعة المتبقي، مع إعدادات الفقه المرتبطة بالحساب دون ادعاء إصدار فتوى.',
       locationPath: 'المزيد > القضاء',
@@ -390,9 +391,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'القضاء والفقه',
       title: 'سجل أيام قضاء الصيام',
       badge: 'سجل القضاء',
-      badgeColor: const Color(0xFF00897B),
+      badgeColor: AppTokens.cFF00897B,
       icon: Icons.event_note_rounded,
-      iconColor: const Color(0xFF00897B),
+      iconColor: AppTokens.cFF00897B,
       description:
           'عرض سجل أيام القضاء المرتبطة ببطاقات رمضان وتحديثها من شاشة واحدة.',
       locationPath: 'رمضان > أيام القضاء',
@@ -406,9 +407,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'الرقية الشرعية',
       title: 'الرقية الشرعية من النصوص المضمنة',
       badge: 'رقية',
-      badgeColor: const Color(0xFF2E7D32),
+      badgeColor: AppTokens.greenOnTime,
       icon: Icons.menu_book_rounded,
-      iconColor: const Color(0xFF2E7D32),
+      iconColor: AppTokens.greenOnTime,
       description:
           'قراءة نصوص الرقية الشرعية المضمنة في التطبيق ونسخ النص عند الحاجة، دون نسب فوائد علاجية أو وعود طبية.',
       locationPath: 'المزيد > الرقية الشرعية',
@@ -423,9 +424,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التنبيهات',
       title: 'تخصيص تنبيهات الأذان والصلاة',
       badge: 'تنبيهات الصلاة',
-      badgeColor: const Color(0xFFE65100),
+      badgeColor: AppTokens.orangeBright,
       icon: Icons.notifications_active_rounded,
-      iconColor: const Color(0xFFE65100),
+      iconColor: AppTokens.orangeBright,
       description:
           'تشغيل أو إيقاف تنبيهات الصلوات وتخصيص مدة الصمت وخيارات الأذان لكل صلاة من إعدادات التنبيهات.',
       locationPath: 'الإعدادات > تنبيهات الصلاة',
@@ -439,9 +440,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التقويم الهجري',
       title: 'التاريخ الهجري المصري ومراجعة المصدر',
       badge: 'مصدر رسمي',
-      badgeColor: const Color(0xFFC2185B),
+      badgeColor: AppTokens.cFFC2185B,
       icon: Icons.fact_check_rounded,
-      iconColor: const Color(0xFFC2185B),
+      iconColor: AppTokens.cFFC2185B,
       description:
           'مراجعة التاريخ الهجري المصري وتأكيده عند اختلاف المصادر، مع مزامنة البيانات من المصادر الرسمية المتاحة في التطبيق.',
       locationPath: 'الإعدادات > النظام الهجري المعتمد',
@@ -455,9 +456,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'المدن والمواقع',
       title: 'إدارة مدن متعددة لمواقيت الصلاة',
       badge: 'مواقع متعددة',
-      badgeColor: const Color(0xFF1976D2),
+      badgeColor: AppTokens.cFF1976D2,
       icon: Icons.location_city_rounded,
-      iconColor: const Color(0xFF1976D2),
+      iconColor: AppTokens.cFF1976D2,
       description:
           'إضافة أكثر من مدينة وحفظ إعدادات كل مدينة وطريقة الحساب والفروق الزمنية لاستخدام مواقيت مناسبة لكل موقع.',
       locationPath: 'الإعدادات > المدن والمواقع',
@@ -473,9 +474,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'القبلة والموقع',
       title: 'بوصلة القبلة',
       badge: 'اتجاه القبلة',
-      badgeColor: const Color(0xFF1976D2),
+      badgeColor: AppTokens.cFF1976D2,
       icon: Icons.explore_rounded,
-      iconColor: const Color(0xFF1976D2),
+      iconColor: AppTokens.cFF1976D2,
       description:
           'تحديد اتجاه القبلة باستخدام بوصلة الجهاز مع إرشادات لتحسين دقة القراءة عند الحاجة إلى معايرة الجهاز.',
       locationPath: 'الشاشة الرئيسية > أداة القبلة',
@@ -491,9 +492,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'الصلاة على النبي ﷺ عند فتح قفل الشاشة',
       badge: 'بركة اليوم ',
-      badgeColor: const Color(0xFF2E7D32),
+      badgeColor: AppTokens.greenOnTime,
       icon: Icons.screen_lock_portrait_rounded,
-      iconColor: const Color(0xFF43A047),
+      iconColor: AppTokens.cFF43A047,
       description:
           'تذكير صوتي بالصلاة على النبي ﷺ ينطلق تلقائياً بمجرد فتح قفل هاتفك، مع إمكانية تحديد أصوات متنوعة أو اختيار نغمة مخصصة من ملفات هاتفك والتحكم في مستوى الصوت ومعدل التكرار.',
       locationPath: 'المزيد > تنبيهات الصلاة على النبي',
@@ -507,9 +508,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'النسخ الاحتياطي والمزامنة السحابية مع Google Drive',
       badge: 'أمان بياناتك ',
-      badgeColor: const Color(0xFF1976D2),
+      badgeColor: AppTokens.cFF1976D2,
       icon: Icons.cloud_sync_rounded,
-      iconColor: const Color(0xFF1976D2),
+      iconColor: AppTokens.cFF1976D2,
       description:
           'حفظ وأرشفة كافة إنجازاتك وختماتك وإحصائيات صلواتك وأذكارك محلياً أو سحابياً على حسابك في Google Drive، مع إمكانية استعادتها فوراً على أي هاتف آخر بنقرة واحدة.',
       locationPath: 'الإعدادات > النسخ الاحتياطي والمزامنة',
@@ -523,9 +524,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'تثبيت ومزامنة التاريخ الهجري المصري وهيئة المساحة',
       badge: 'دقة شرعية',
-      badgeColor: const Color(0xFFC2185B),
+      badgeColor: AppTokens.cFFC2185B,
       icon: Icons.calendar_today_rounded,
-      iconColor: const Color(0xFFE91E63),
+      iconColor: AppTokens.cFFE91E63,
       description:
           'نظام ذكي لمزامنة التاريخ الهجري الرسمي لجمهورية مصر العربية تلقائياً من دار الإفتاء وهيئة المساحة، مع قفل وتثبيت التاريخ طوال أيام الشهر حتى يوم 29 لضمان عدم حدوث أي قفزة أو خطأ.',
       locationPath: 'الإعدادات > النظام الهجري المعتمد > النظام المصري',
@@ -539,9 +540,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'بطاقات المشاركة الإسلامية الجاهزة',
       badge: 'نشر الخير ',
-      badgeColor: const Color(0xFF7B1FA2),
+      badgeColor: AppTokens.cFF7B1FA2,
       icon: Icons.grid_view_rounded,
-      iconColor: const Color(0xFF9C27B0),
+      iconColor: AppTokens.cFF9C27B0,
       description:
           'مجموعة فاخرة من البطاقات الدعوية الجاهزة (آيات، أحاديث، أدعية، أذكار) بتصاميم إسلامية عصرية مهيأة للمشاركة المباشرة كحالات واستوريات.',
       locationPath: 'المزيد > بطاقات المشاركة',
@@ -555,9 +556,9 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
       category: 'التخصيص والمزامنة',
       title: 'مبادرة "وقت لله"',
       badge: 'جلسة تدبر',
-      badgeColor: const Color(0xFFE9CE85),
+      badgeColor: AppTokens.goldBright,
       icon: Icons.hourglass_top_rounded,
-      iconColor: const Color(0xFFE9CE85),
+      iconColor: AppTokens.goldBright,
       description:
           'تخصيص جلسة هادئة خالية من المشتتات لقضاء وقت خالص مع الله في الذكر أو التلاوة أو الدعاء، مع مؤقت هادئ وأجواء روحانية مريحة.',
       locationPath: 'المزيد > وقت لله',
@@ -608,7 +609,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios),
@@ -684,8 +685,8 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                     fontFamily: AppConsts.cairo,
                     fontSize: 12.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
@@ -753,8 +754,8 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                           size: 48.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldCream
+                              : AppTokens.goldOnLight),
                         ),
                         SizedBox(height: 12.h),
                         Text(
@@ -764,8 +765,8 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                             fontSize: 13.sp,
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF856404)),
+                                ? AppTokens.goldCream
+                                : AppTokens.goldOnLight),
                           ),
                         ),
                       ],
@@ -877,7 +878,7 @@ class _AppFeaturesGuideScreenState extends State<AppFeaturesGuideScreen> {
                 fontFamily: AppConsts.cairo,
                 fontSize: 12.sp,
                 height: 1.5,
-                color: isDark ? Colors.white70 : const Color(0xFF4A4A4A),
+                color: isDark ? AppTokens.white70 : AppTokens.cFF4A4A4A,
               ),
             ),
 

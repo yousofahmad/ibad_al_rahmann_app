@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
@@ -19,11 +20,11 @@ class AppLoadingDialog {
             margin: EdgeInsets.symmetric(horizontal: 32.w),
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
             decoration: BoxDecoration(
-              color: isDark ? Colors.black : Colors.white,
+              color: isDark ? AppTokens.black : AppTokens.white,
               borderRadius: BorderRadius.circular(16.r),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
+                  color: AppTokens.black.withValues(alpha: 0.15),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
@@ -48,7 +49,7 @@ class AppLoadingDialog {
                       fontFamily: AppConsts.cairo,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: isDark ? AppTokens.white : AppTokens.black87,
                       decoration: TextDecoration.none,
                     ),
                   ),

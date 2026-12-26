@@ -406,3 +406,11 @@
 - Drawables named only by string from Dart must be kept from the release resource shrinker in res/raw/keep.xml; Drive result notification falls back to ic_stat_general.
 - Background-isolate native work bumps a nonce pref on every persist (SharedPreferences listeners only fire on value change) and pending alarm cancels persist deduped for PendingNativeWorkFlusher.
 - Quran video captions render as a shaped overlay image matching preview (large, centred, correct RTL order), with a live preview frame before/during render; picked backgrounds are copied to app cache behind .nomedia, never duplicated into the gallery.
+
+## 69. Dec 25-26 Batch: Unified Tokens, Silence Self-Heal, Splash (Dec 26 2026)
+- ONE colour token file for the whole app: `lib/core/theme/app_tokens.dart` (`AppTokens`). No hardcoded `Color(0x…)`/`Colors.*` outside it, except the Mushaf's own theme (`lib/features/quran`). Guarded by `test/unified_theme_tokens_guard_test.dart`. Light gold text #96690A (saturated metallic, 4.63:1 on cream); metallic comes from gradients, never flat brown.
+- Prayer silence self-heals in both directions: it never runs past its window and never ends early. Adhan/bypass volume restore must not touch the ringer while a silence window is active; manual silent/vibrate stays manual; reconcile on app open, bar tick, boot and alarm; register-before-cancel on reschedule. Per-prayer/all control, vibrate/DND options, longer Ramadan Isha/Taraweeh silence; occasions follow the chosen Hijri system (Dar Al-Ifta first).
+- Splash mosque image is screen-sized (1080px) and the native splash is removed only when it has decoded; the splash stays visible at least 1.4s. Never hide the splash image behind a timer shorter than its decode.
+- One log truly unified Dart+Kotlin (same file), report carries build version + settings snapshot; every unlock-ayah entry/skip logged with reason.
+- What's-new shows on first install / first open of a new version, not only from About.
+- Mushaf: settings beside i, audio Mushaf in settings' old place and removed from single-tap (settings stays); paper rule 45 unchanged. Auto-scroll proposals pending Yousef's review — not implemented.

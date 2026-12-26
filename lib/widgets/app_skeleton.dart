@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -21,15 +22,15 @@ class AppSkeleton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Shimmer.fromColors(
-      baseColor: isDark ? Colors.black : Colors.grey.shade300,
-      highlightColor: isDark ? const Color(0xFF2A2418) : Colors.grey.shade100,
+      baseColor: isDark ? AppTokens.black : AppTokens.grey300,
+      highlightColor: isDark ? AppTokens.cFF2A2418 : AppTokens.grey100,
       period: const Duration(milliseconds: 1500),
       child: Container(
         width: width,
         height: height,
         margin: margin,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTokens.white,
           borderRadius: BorderRadius.circular(borderRadius.r),
         ),
       ),
@@ -93,7 +94,7 @@ class AppSkeleton extends StatelessWidget {
   static Widget gridItem() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTokens.white,
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Column(
@@ -112,7 +113,7 @@ class AppSkeleton extends StatelessWidget {
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTokens.white,
         borderRadius: BorderRadius.circular(15.r),
       ),
       child: Column(

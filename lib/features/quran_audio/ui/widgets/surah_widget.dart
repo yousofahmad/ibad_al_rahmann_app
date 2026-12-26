@@ -1,4 +1,5 @@
 import 'package:just_audio/just_audio.dart';
+import '../../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/services/quran_audio_download_service.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -49,7 +50,7 @@ class SurahWidget extends StatelessWidget {
                   child: Text(
                     index.toArabicNums,
                     style: AppStyles.style16BFantezy.copyWith(
-                      color: isDark ? Colors.white70 : const Color(0xff606060),
+                      color: isDark ? AppTokens.white70 : AppTokens.cFF606060,
                       fontSize: !context.isTablet ? 18.sp : null,
                     ),
                   ),
@@ -59,7 +60,7 @@ class SurahWidget extends StatelessWidget {
               Text(
                 quranSurahs[index - 1],
                 style: AppStyles.style24harmattan.copyWith(
-                  color: isDark ? Colors.white : const Color(0xFF2D2D2D),
+                  color: isDark ? AppTokens.white : AppTokens.cFF2D2D2D,
                   fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -170,7 +171,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
           );
         } else {
           return IconButton(
-            icon: const Icon(Icons.download, color: Color(0xFF757575)),
+            icon: const Icon(Icons.download, color: AppTokens.cFF7D6A45),
             onPressed: () {
               QuranAudioDownloadService().downloadSurah(
                 widget.reciterId,

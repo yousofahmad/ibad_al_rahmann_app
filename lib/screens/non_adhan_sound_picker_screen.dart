@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../core/theme/app_tokens.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
@@ -152,7 +153,7 @@ class _NonAdhanSoundPickerScreenState extends State<NonAdhanSoundPickerScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: context.goldText),

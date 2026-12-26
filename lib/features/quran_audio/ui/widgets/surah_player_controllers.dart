@@ -5,6 +5,8 @@ import 'package:just_audio/just_audio.dart';
 import 'package:zoom_tap_animation/zoom_tap_animation.dart';
 
 import '../../logic/quran_player/quran_player_cubit.dart';
+import '../../../../core/theme/app_tokens.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class SurahPlayerControllers extends StatelessWidget {
   const SurahPlayerControllers({super.key});
@@ -32,7 +34,10 @@ class SurahPlayerControllers extends StatelessWidget {
             },
             builder: (context, state) {
               return StreamBuilder<PlayerState>(
-                stream: context.read<QuranPlayerCubit>().player.playerStateStream,
+                stream: context
+                    .read<QuranPlayerCubit>()
+                    .player
+                    .playerStateStream,
                 builder: (context, snapshot) {
                   final playerState = snapshot.data;
                   final processingState = playerState?.processingState;
@@ -44,15 +49,34 @@ class SurahPlayerControllers extends StatelessWidget {
                       margin: const EdgeInsets.all(8.0),
                       width: 34,
                       height: 34,
-                      child: const CircularProgressIndicator(strokeWidth: 3),
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: AppTokens.goldBright,
+                      ),
                     );
                   }
 
-                  return Icon(
-                    !isPlaying
-                        ? CupertinoIcons.play_circle_fill
-                        : CupertinoIcons.pause_circle_fill,
-                    size: 50,
+                  return Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: MetallicGold.gradient(),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppTokens.c80C9A84C,
+                          blurRadius: 14,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      !isPlaying
+                          ? CupertinoIcons.play_fill
+                          : CupertinoIcons.pause_fill,
+                      size: 30,
+                      color: AppTokens.inkOnGold,
+                    ),
                   );
                 },
               );
@@ -68,13 +92,8 @@ class SurahPlayerControllers extends StatelessWidget {
         ),
         IconButton(
           iconSize: 32,
-          onPressed: () async {
-            final cubit = context.read<QuranPlayerCubit>();
-            await cubit.player.stop();
-            cubit.selectedSurah = null;
-            cubit.unShowBottomSheet();
-          },
-          icon: const Icon(Icons.close_rounded, color: Colors.white70),
+          onPressed: () => context.read<QuranPlayerCubit>().stopAndClear(),
+          icon: const Icon(Icons.close_rounded, color: AppTokens.goldCream),
         ),
       ],
     );

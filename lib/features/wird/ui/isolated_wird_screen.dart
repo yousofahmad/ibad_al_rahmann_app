@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 
@@ -386,7 +387,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
           showHeader: true,
           showPageNumber: true,
           paperColorOverride: bgColor,
-          textColorOverride: isActuallyDark ? Colors.white : Colors.black,
+          textColorOverride: isActuallyDark ? AppTokens.white : AppTokens.black,
           startSuraNumber: sSura,
           startAyah: sAyah,
           endSuraNumber: eSura,
@@ -467,7 +468,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
             final paperColorState = quranState.isKahfMode
                 ? quranState.kahfPaperColor
                 : quranState.wirdPaperColor;
-            final bgColor = paperColorState ?? Colors.white;
+            final bgColor = paperColorState ?? AppTokens.white;
             final isActuallyDark = bgColor.computeLuminance() < 0.4;
             final appThemeState = context.watch<QuranThemeCubit>().state;
             final themeData = isActuallyDark
@@ -504,8 +505,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                   final Color onBar =
                       ThemeData.estimateBrightnessForColor(barColor) ==
                           Brightness.dark
-                      ? Colors.white
-                      : Colors.black87;
+                      ? AppTokens.white
+                      : AppTokens.black87;
 
                   String khatmaName = widget.isKahfMode
                       ? "سورة الكهف"
@@ -523,7 +524,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
 
                   return AnnotatedRegion<SystemUiOverlayStyle>(
                     value: SystemUiOverlayStyle(
-                      statusBarColor: Colors.transparent,
+                      statusBarColor: AppTokens.transparent,
                       statusBarIconBrightness: isActuallyDark
                           ? Brightness.light
                           : Brightness.dark,
@@ -543,8 +544,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                               duration: const Duration(milliseconds: 300),
                               curve: Curves.easeInOut,
                               top: (_showOverlays && !isAutoScrolling)
-                                  ? MediaQuery.of(context).padding.top +
-                                        60.h
+                                  ? MediaQuery.of(context).padding.top + 60.h
                                   : 0,
                               bottom: (_showOverlays && !isAutoScrolling)
                                   ? 120.h
@@ -635,7 +635,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                         color: barColor,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withAlpha(40),
+                                            color: AppTokens.black.withAlpha(
+                                              40,
+                                            ),
                                             blurRadius: 10,
                                             offset: const Offset(0, 2),
                                           ),
@@ -749,7 +751,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                             ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.black.withAlpha(40),
+                                            color: AppTokens.black.withAlpha(
+                                              40,
+                                            ),
                                             blurRadius: 15,
                                             offset: const Offset(0, -4),
                                           ),
@@ -953,7 +957,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                 child: GestureDetector(
                                   onTap: () => _toggleMenu(context),
                                   behavior: HitTestBehavior.translucent,
-                                  child: Container(color: Colors.transparent),
+                                  child: Container(
+                                    color: AppTokens.transparent,
+                                  ),
                                 ),
                               ),
                             if (_showMenu && !hasAudioSession)
@@ -979,7 +985,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                   value: _itemCount > 1
                                       ? (_currentIndex / (_itemCount - 1))
                                       : 1.0,
-                                  backgroundColor: Colors.transparent,
+                                  backgroundColor: AppTokens.transparent,
                                   valueColor: AlwaysStoppedAnimation(
                                     QuranColors.mushafGold(bgColor),
                                   ),

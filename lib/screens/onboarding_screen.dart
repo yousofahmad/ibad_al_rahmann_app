@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -59,8 +60,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
@@ -106,12 +107,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     // تحديد الألوان حسب المود
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : Colors.white; // أسود حالك في الليلي
+    final bgColor = isDark
+        ? AppTokens.black
+        : AppTokens.white; // أسود حالك في الليلي
 
     // 🔥 إصلاح لون الآية: أبيض في الدارك، أسود في اللايت
 
     // ألوان النصوص الفرعية
-    // final subTextColor = isDark ? Colors.grey[400] : Colors.grey[600];
+    // final subTextColor = isDark ? AppTokens.grey400 : AppTokens.grey600;
     final goldColor = context.goldText;
 
     return Scaffold(
@@ -119,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
+          statusBarColor: AppTokens.transparent,
           statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
         ),
@@ -162,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 fontWeight: FontWeight.bold,
                                 // Fixed dark gold: this page sits on the
                                 // light mosque image in both modes.
-                                color: const Color(0xFF856404),
+                                color: AppTokens.goldOnLight,
                               ),
                             ),
                             SizedBox(height: 20.h),
@@ -173,7 +176,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 fontFamily: AppConsts.uthmanic,
                                 fontSize: 22.sp,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                                color: AppTokens.black87,
                                 height: 1.5,
                               ),
                             ),
@@ -359,8 +362,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       effect: ExpandingDotsEffect(
                         activeDotColor: goldColor,
                         dotColor: isDark
-                            ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                            : Colors.grey[300]!,
+                            ? AppTokens.goldBright.withValues(alpha: 0.3)
+                            : AppTokens.grey300,
                         dotHeight: 8.h,
                         dotWidth: 8.w,
                         spacing: 5.w,
@@ -385,7 +388,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     required bool isDark,
   }) {
     return Container(
-      color: isDark ? Colors.black : Colors.white,
+      color: isDark ? AppTokens.black : AppTokens.white,
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: Column(
@@ -399,8 +402,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             decoration: BoxDecoration(
               color:
                   (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFE9CE85)
-                          : const Color(0xFF856404))
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight)
                       .withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
@@ -416,8 +419,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               fontSize: 30.sp,
               fontWeight: FontWeight.bold,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight),
             ),
           ),
           SizedBox(height: 15.h),
@@ -429,7 +432,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 16.sp,
-              color: isDark ? Colors.grey[300] : context.mutedText,
+              color: isDark ? AppTokens.grey300 : context.mutedText,
               height: 1.5,
             ),
           ),

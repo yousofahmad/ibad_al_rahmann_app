@@ -52,6 +52,14 @@ class PrayerNotificationService : Service() {
                 PendingNativeWorkFlusher.flush(
                     this@PrayerNotificationService, "persistent_service_tick",
                 )
+                // Bar tick self-repair: silence window reconcile and
+                // unlock-host decision (bar on = this service hosts).
+                PrayerSilenceScheduler.reconcileIfNeeded(
+                    this@PrayerNotificationService, "persistent_service_tick",
+                )
+                ScreenUnlockService.ensureRunning(
+                    this@PrayerNotificationService, "persistent_service_tick",
+                )
             }.start()
             enqueueSync()
             refreshHandler.postDelayed(this, 15 * 60 * 1000)
@@ -698,6 +706,109 @@ class PrayerNotificationService : Service() {
         }
     }
 
+
+    /**
+     * Chronological shade ordering: every child used to share sortKey
+     * "z_alarm" with no setWhen, so Android ranked by post time and
+     * the day read backwards (evening azkar above the wird, duha
+     * above shurouq, ruqyah separated from its azkar). The sort key
+     * is now the scheduled epoch (zero-padded) plus a same-minute
+     * tie-break: pre-prayer before adhan, azkar immediately before
+     * its ruqyah, wird before evening azkar, shurouq before duha.
+     */
+    private fun notificationFamily(alarmId: Int, payload: String): String = when {
+        alarmId == 1 -> "azkar_morning"
+        alarmId == 3 -> "azkar_evening"
+        alarmId == 4 -> "ruqyah_morning"
+        alarmId == 5 -> "ruqyah_evening"
+        alarmId == 736 -> "shurouq"
+        alarmId == 732 -> "duha"
+        alarmId in 100..114 -> "adhan_${(alarmId - 100) % 10}"
+        alarmId in 3000..3014 -> "pre_adhan_${(alarmId - 3000) % 10}"
+        alarmId in 6000..6014 -> "pre_adhan_overlay_${(alarmId - 6000) % 10}"
+        alarmId in 5000..5014 -> "iqama_${(alarmId - 5000) % 10}"
+        alarmId in 2900..2914 -> "azkar_after_prayer_${(alarmId - 2900) % 10}"
+        alarmId in 600..699 || alarmId in 100000..599999 ->
+            "wird_" + payload.removePrefix("khatma_").substringBefore("_")
+        alarmId == 950 || alarmId in 8000..8999 -> "salawat"
+        alarmId in 9000..9199 -> "takbeerat"
+        alarmId in 2850..2879 -> "kahf"
+        alarmId in 2700..2849 -> "qadaa"
+        alarmId in 10000..10011 -> "custom_reminder_$alarmId"
+        else -> NotificationLogPolicy.typeFor(alarmId, payload, null)
+    }
+
+    private fun chronologicalTieRank(alarmId: Int, payload: String): Int = when {
+        alarmId in 3000..3014 || alarmId in 6000..6014 -> 10
+        alarmId in 600..699 || alarmId in 100000..599999 -> 19
+        alarmId == 1 || alarmId == 3 || alarmId == 736 -> 20
+        alarmId == 4 || alarmId == 5 || alarmId == 732 -> 21
+        alarmId in 100..114 -> 30
+        alarmId in 5000..5014 -> 31
+        alarmId in 2900..2914 -> 32
+        else -> 50
+    }
+
+    /**
+     * Yesterday's same-type notification is replaced, not accumulated:
+     * rotating IDs (wird day offsets, tomorrow adhan 110-114, after-
+     * prayer 2910-2914) meant each day posted under a new ID and the
+     * old one stayed in the shade. Cancel active same-family
+     * notifications posted before today before posting the new one.
+     */
+    private fun cancelYesterdaySameFamily(
+        notificationManager: NotificationManager,
+        alarmId: Int,
+        family: String,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        try {
+            val startOfToday = java.util.Calendar.getInstance().apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val cancelled = mutableSetOf<Int>()
+            for (sbn in notificationManager.activeNotifications) {
+                if (sbn.id == alarmId || sbn.id == 666 || sbn.id == 667 ||
+                    sbn.id == 777 || sbn.id == ScreenUnlockService.NOTIFICATION_ID
+                ) continue
+                val extras = sbn.notification.extras
+                val otherFamily = extras?.getString("ibad_family")
+                    ?: notificationFamily(sbn.id, "")
+                if (otherFamily != family) continue
+                val otherEpoch = extras?.getLong("ibad_scheduled_epoch", 0L) ?: 0L
+                val postedBeforeToday = sbn.postTime < startOfToday ||
+                    (otherEpoch in 1 until startOfToday)
+                if (!postedBeforeToday) continue
+                try {
+                    notificationManager.cancel(sbn.id)
+                    cancelled.add(sbn.id)
+                } catch (e: Exception) {
+                    NativeLogger.log(
+                        this,
+                        "Notification yesterday-replace cancel failed id=${sbn.id} " +
+                            "errorType=${e.javaClass.simpleName}",
+                    )
+                }
+            }
+            if (cancelled.isNotEmpty()) {
+                NativeLogger.log(
+                    this,
+                    "Notification cancelled: ids=$cancelled family=$family " +
+                        "reason=yesterday_same_type_replaced_by_$alarmId",
+                )
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(
+                this,
+                "Notification yesterday-replace check failed alarmId=$alarmId " +
+                    "errorType=${e.javaClass.simpleName}",
+            )
+        }
+    }
+
     private fun showSoundNotification(
         intent: Intent,
         alarmId: Int,
@@ -818,6 +929,19 @@ class PrayerNotificationService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+            .takeIf { it > 0L }
+            ?: getSharedPreferences("AzkarNativePrefs", MODE_PRIVATE)
+                .getLong("alarm_${alarmId}_scheduled_epoch", 0L)
+                .takeIf { it > 0L }
+            ?: firedAtMs
+        val family = notificationFamily(alarmId, payload)
+        val sortKey = "%013d_%02d".format(
+            scheduledEpoch,
+            chronologicalTieRank(alarmId, payload),
+        )
+        cancelYesterdaySameFamily(notificationManager, alarmId, family)
+
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(smallIconForPayload(payload, alarmId))
             .setColor(NOTIFICATION_GOLD)
@@ -829,7 +953,15 @@ class PrayerNotificationService : Service() {
             .setAutoCancel(true)
             .setGroup(notifGroup)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-            .setSortKey("z_alarm")
+            .setWhen(scheduledEpoch)
+            .setShowWhen(true)
+            .setSortKey(sortKey)
+            .addExtras(
+                android.os.Bundle().apply {
+                    putString("ibad_family", family)
+                    putLong("ibad_scheduled_epoch", scheduledEpoch)
+                },
+            )
             .addAction(android.R.drawable.ic_media_pause, "إيقاف الصوت", stopPendingIntent)
             .setContentIntent(fullPendingIntent)
             .setDeleteIntent(deletePendingIntent)

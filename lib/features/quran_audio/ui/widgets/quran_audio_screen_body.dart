@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/alert_helper.dart';
@@ -18,7 +19,7 @@ class QuranAudioScreenBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? Colors.black : Colors.white;
+    final scaffoldBg = isDark ? AppTokens.black : AppTokens.white;
     final primaryColor = context.goldText;
 
     return BlocListener<QuranPlayerCubit, QuranPlayerState>(
@@ -42,7 +43,7 @@ class QuranAudioScreenBody extends StatelessWidget {
             ),
           ),
           centerTitle: true,
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           leading: IconButton(

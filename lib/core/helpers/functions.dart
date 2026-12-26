@@ -4,7 +4,7 @@
 // void changeBrightness(Brightness brightness) {
 //     SystemChrome.setSystemUIOverlayStyle(
 //       SystemUiOverlayStyle(
-//         statusBarColor: Colors.transparent,
+//         statusBarColor: AppTokens.transparent,
 //         statusBarBrightness: brightness,
 //         statusBarIconBrightness: brightness,
 //       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,7 +14,7 @@ import 'package:ibad_al_rahmann/core/widgets/salati_status_button.dart';
 /// Modernized Prayer Alert Modal / Overlay Widget
 ///
 /// Features:
-/// 1. Full-screen scaffold with semi-transparent dark background (`Colors.black.withOpacity(0.7)`)
+/// 1. Full-screen scaffold with semi-transparent dark background (`AppTokens.black.withOpacity(0.7)`)
 /// 2. Background tap anywhere triggers snooze/dismiss logic
 /// 3. Prominent circular prayer image with Islamic styling
 /// 4. Timer text ("الوقت المتبقي: ...") and thick rounded progress bar
@@ -62,7 +63,7 @@ class PrayerAlertModal extends StatefulWidget {
     return showDialog(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.transparent,
+      barrierColor: AppTokens.transparent,
       builder: (ctx) => PrayerAlertModal(
         prayerName: prayerName,
         streak: streak,
@@ -240,7 +241,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
               width: double.infinity,
               constraints: BoxConstraints(maxWidth: 420.w, minHeight: 460.h),
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 28.h),
-              decoration: const BoxDecoration(color: Colors.transparent),
+              decoration: const BoxDecoration(color: AppTokens.transparent),
               child: _isAchievementStep
                   ? _buildAchievementStep(goldColor, goldDark, onGold, isDark)
                   : (_isConfirmStep
@@ -264,7 +265,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final subColor = isDark ? Colors.white70 : const Color(0xFF6E655C);
+    final subColor = isDark ? AppTokens.white70 : AppTokens.cFF6E655C;
     final (remainingTimeText, progressValue) =
         _calculateRemainingTimeAndProgress();
 
@@ -323,10 +324,10 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: const Color(0xFFFF8C00).withValues(alpha: 0.12),
+              color: AppTokens.cFFFF8C00.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                color: const Color(0xFFFF8C00).withValues(alpha: 0.3),
+                color: AppTokens.cFFFF8C00.withValues(alpha: 0.3),
               ),
             ),
             child: Text(
@@ -335,7 +336,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
-                color: const Color(0xFFFF8C00),
+                color: AppTokens.cFFFF8C00,
               ),
             ),
           )
@@ -355,7 +356,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           child: Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-            decoration: const BoxDecoration(color: Colors.transparent),
+            decoration: const BoxDecoration(color: AppTokens.transparent),
             child: Column(
               children: [
                 Row(
@@ -389,8 +390,8 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                     value: progressValue,
                     minHeight: 8.h,
                     backgroundColor: isDark
-                        ? Colors.white.withValues(alpha: 0.1)
-                        : Colors.black.withValues(alpha: 0.08),
+                        ? AppTokens.white.withValues(alpha: 0.1)
+                        : AppTokens.black.withValues(alpha: 0.08),
                     valueColor: AlwaysStoppedAnimation<Color>(goldColor),
                   ),
                 ),
@@ -490,7 +491,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final subColor = isDark ? Colors.white70 : const Color(0xFF6E655C);
+    final subColor = isDark ? AppTokens.white70 : AppTokens.cFF6E655C;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -506,7 +507,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
             fontFamily: AppConsts.expoArabic,
             fontSize: 16.sp,
             fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87,
+            color: isDark ? AppTokens.white : AppTokens.black87,
           ),
         ),
         SizedBox(height: 6.h),
@@ -571,7 +572,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
+    final textColor = isDark ? AppTokens.white : AppTokens.cFF1C1A18;
     final streak = widget.streak + 1;
 
     // Streak popup only: metallic gold frame + inner illumination
@@ -619,7 +620,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 34.sp,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFFFF8C00),
+                      color: AppTokens.cFFFF8C00,
                     ),
                   ),
                   SizedBox(height: 4.h),

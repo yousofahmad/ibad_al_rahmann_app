@@ -20,6 +20,7 @@ import 'package:ibad_al_rahmann/features/quran/ui/widgets/fehres/quran_fehres_di
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/menus/mushaf_settings_panel.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/mushaf_widgets.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/search/mobile_quran_search_widget.dart';
+import 'package:ibad_al_rahmann/features/quran_reciters/ui/quran_readers_screen.dart';
 
 /// Shared, parameterised Mushaf bars (phone + tablet, min layout).
 ///
@@ -38,10 +39,10 @@ import 'package:ibad_al_rahmann/features/quran/ui/widgets/search/mobile_quran_se
 ///   tablet: circle 75, bookmark icon 60, action icon 50, juz' 30,
 ///           no hizb chip, no wrapper, Row mainAxisSize.max,
 ///           surface-coloured circles.
-///   (The standalone flag / colour-lens circles are gone — replaced by
-///   ONE settings circle of the same size opening MushafSettingsPanel;
-///   with 3 children instead of 4, spaceBetween distributes the freed
-///   space, element sizes are unchanged.)
+///   (The standalone flag / colour-lens circles are gone; the third
+///   circle kept its size through settings and, since the Dec 25
+///   batch, is the audio-Mushaf circle — settings moved up beside
+///   the i in the top bar. Element sizes are unchanged.)
 ///
 /// Top bar row (min layout), before == after:
 ///   phone : top padding 0, horizontal padding 2.w, menu svg 30.h,
@@ -215,8 +216,10 @@ Color mushafBarContentColor(BuildContext context) {
 /// Min-layout bottom section, shared by phone and tablet.
 ///
 /// Children: bookmarks circle · juz' name (+ hizb chip on phone) ·
-/// settings circle opening [MushafSettingsPanel] (colours, paper,
-/// light/dark, formats, Personal Mushaf — no standalone buttons).
+/// audio-Mushaf circle (المصحف الصوتي) in the settings circle's old
+/// place (Dec 25 batch): settings moved up beside the i (info)
+/// button in [QuranTopBarShell], and the audio Mushaf left the
+/// single-tap bar for this circle.
 class MinQuranBottomSection extends StatelessWidget {
   final MinBottomBarParams params;
 
@@ -371,10 +374,10 @@ class MinQuranBottomSection extends StatelessWidget {
         ),
         _circle(
           context: context,
-          icon: Icons.settings_rounded,
+          icon: Icons.headphones_rounded,
           iconSize: params.actionIconSize,
-          semanticsLabel: 'إعدادات المصحف',
-          onTap: () => MushafSettingsPanel.show(context),
+          semanticsLabel: 'المصحف الصوتي',
+          onTap: () => context.push(const QuranReadersScreen(paperColor: null)),
         ),
       ],
     );
@@ -384,16 +387,16 @@ class MinQuranBottomSection extends StatelessWidget {
 }
 
 /// Min-layout top bar shell, shared by phone and tablet: the icon row
-/// (fehres · search · [auto-scroll] · settings gear · info · back)
-/// above the surah list. The surah-list subtree itself stays with each
+/// (fehres · search · [auto-scroll] · settings gear beside the i ·
+/// info · back) above the surah list. The surah-list subtree itself stays with each
 /// form factor's wrapper because phone and tablet watch different
 /// cubit types for its theme (QuranThemeCubit vs ThemeCubit) — only
 /// the duplicated row/shell is unified, so no geometry or provider
 /// behaviour changes there.
 ///
-/// The settings gear opens [MushafSettingsPanel] (previously it opened
-/// the accent-colour dialog directly; that dialog is now the panel's
-/// الألوان row).
+/// The settings gear sits beside the i (info) button (Dec 25 batch)
+/// and opens [MushafSettingsPanel]; its old bottom-section circle is
+/// now the audio-Mushaf (المصحف الصوتي) button.
 class QuranTopBarShell extends StatelessWidget {
   final QuranTopBarParams params;
   final VoidCallback? onToggleAutoScroll;
@@ -426,9 +429,14 @@ class QuranTopBarShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final contentColor = mushafBarContentColor(context);
-    // No settings gear here: it was repeated with the bottom
-    // section's settings circle — settings live at the bottom only.
+    // Settings gear up beside the i (info) button (Dec 25 batch);
+    // the bottom circle it vacated is now the audio Mushaf.
     final trailing = <Widget>[
+      IconButton(
+        onPressed: () => MushafSettingsPanel.show(context),
+        tooltip: 'إعدادات المصحف',
+        icon: Icon(Icons.settings_rounded, color: contentColor),
+      ),
       IconButton(
         onPressed: () => IntroService.showQuranIntro(context),
         icon: Icon(Icons.info_outline, color: contentColor),

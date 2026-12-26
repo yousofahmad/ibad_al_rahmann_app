@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
 /// صلاتي status buttons with a polished shape (Yousef 2026-12-18:
@@ -15,35 +16,35 @@ extension SalatiStatusStyle on SalatiStatus {
   /// Gradient stops: light → base → deep, sheen near the start.
   List<Color> get gradientStops => switch (this) {
     SalatiStatus.onTime => const [
-      Color(0xFF2E7D32),
-      Color(0xFF256B2A),
-      Color(0xFF2E7D32),
-      Color(0xFF1B5E20),
+      AppTokens.greenOnTime,
+      AppTokens.cFF256B2A,
+      AppTokens.greenOnTime,
+      AppTokens.cFF1B5E20,
     ],
     SalatiStatus.late => const [
-      Color(0xFFBF360C),
-      Color(0xFFA62E0A),
-      Color(0xFF8F2708),
-      Color(0xFFBF360C),
+      AppTokens.orangeDeep,
+      AppTokens.cFFA62E0A,
+      AppTokens.cFF8F2708,
+      AppTokens.orangeDeep,
     ],
     SalatiStatus.missed => const [
-      Color(0xFFC62828),
-      Color(0xFFB71C1C),
-      Color(0xFFC62828),
-      Color(0xFF8E0000),
+      AppTokens.redDeep,
+      AppTokens.cFFB71C1C,
+      AppTokens.redDeep,
+      AppTokens.cFF8E0000,
     ],
   };
 
   Color get frame => switch (this) {
-    SalatiStatus.onTime => const Color(0xFF81C784),
-    SalatiStatus.late => const Color(0xFFFFAB91),
-    SalatiStatus.missed => const Color(0xFFEF9A9A),
+    SalatiStatus.onTime => AppTokens.cFF81C784,
+    SalatiStatus.late => AppTokens.cFFFFAB91,
+    SalatiStatus.missed => AppTokens.cFFEF9A9A,
   };
 
   Color get glow => switch (this) {
-    SalatiStatus.onTime => const Color(0x662E7D32),
-    SalatiStatus.late => const Color(0x66D84315),
-    SalatiStatus.missed => const Color(0x66C62828),
+    SalatiStatus.onTime => AppTokens.c662E7D32,
+    SalatiStatus.late => AppTokens.c66D84315,
+    SalatiStatus.missed => AppTokens.c66C62828,
   };
 }
 
@@ -101,11 +102,11 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
             ],
           ),
           child: Material(
-            color: Colors.transparent,
+            color: AppTokens.transparent,
             child: InkWell(
               borderRadius: radius,
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
+              splashColor: AppTokens.transparent,
+              highlightColor: AppTokens.transparent,
               onTap: widget.onPressed,
               onTapDown: enabled
                   ? (_) => setState(() => _pressed = true)
@@ -126,9 +127,9 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            Colors.transparent,
-                            Colors.white.withValues(alpha: 0.55),
-                            Colors.transparent,
+                            AppTokens.transparent,
+                            AppTokens.white.withValues(alpha: 0.55),
+                            AppTokens.transparent,
                           ],
                         ),
                       ),
@@ -142,7 +143,7 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           if (widget.icon != null) ...[
-                            Icon(widget.icon, size: 19, color: Colors.white),
+                            Icon(widget.icon, size: 19, color: AppTokens.white),
                             const SizedBox(width: 8),
                           ],
                           Text(
@@ -151,7 +152,7 @@ class _SalatiStatusButtonState extends State<SalatiStatusButton> {
                             softWrap: false,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppTokens.white,
                               fontSize: widget.fontSize,
                               fontWeight: FontWeight.w800,
                             ),

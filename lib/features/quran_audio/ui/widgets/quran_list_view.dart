@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/theme/app_assets.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
@@ -22,7 +23,7 @@ class QuranListView extends StatelessWidget {
           return Center(
             child: Text(
               quranState.errMessage,
-              style: AppStyles.style20.copyWith(color: Colors.redAccent),
+              style: AppStyles.style20.copyWith(color: AppTokens.redAccent),
               textAlign: TextAlign.center,
             ),
           );

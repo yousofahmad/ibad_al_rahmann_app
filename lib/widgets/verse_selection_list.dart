@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:quran/quran.dart';
@@ -75,8 +76,8 @@ class _VerseCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isSelected
         ? primaryColor.withValues(alpha: isDark ? 0.35 : 0.15)
-        : (isDark ? Colors.black : Colors.white);
-    final borderColor = isSelected ? primaryColor : Colors.transparent;
+        : (isDark ? AppTokens.black : AppTokens.white);
+    final borderColor = isSelected ? primaryColor : AppTokens.transparent;
 
     return GestureDetector(
       onTap: onTap,
@@ -115,8 +116,8 @@ class _VerseCard extends StatelessWidget {
                   fontSize: 18.sp,
                   height: 1.8,
                   color: isSelected
-                      ? (isDark ? Colors.white : Colors.black87)
-                      : (isDark ? Colors.white70 : Colors.black87),
+                      ? (isDark ? AppTokens.white : AppTokens.black87)
+                      : (isDark ? AppTokens.white70 : AppTokens.black87),
                 ),
               ),
             ),
@@ -136,8 +137,8 @@ class _EightPointedStar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Golden color regardless of selection state - Strictly 0xFFE9CE85
-    const starColor = Color(0xFFE9CE85);
-    const textColor = Colors.white;
+    const starColor = AppTokens.goldBright;
+    const textColor = AppTokens.white;
 
     return SizedBox(
       width: 38.w,

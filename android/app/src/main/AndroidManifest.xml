@@ -85,7 +85,7 @@
             android:launchMode="singleTop"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
-            android:stateNotNeeded="true"
+            android:stateNotNeeded="false"
             android:excludeFromRecents="false"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -184,14 +184,19 @@
                 android:value="Prayer times countdown and details for user convenience."/>
         </service>
 
-        <!-- Screen Unlock Salawat Receiver — يشغّل الصلاة على النبي ﷺ عند فتح الشاشة بدون خدمة أو إشعار ثابت -->
-        <receiver android:name=".ScreenUnlockReceiver"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.USER_PRESENT" />
-            </intent-filter>
-        </receiver>
+        <!-- Unlock ayah/salawat host: USER_PRESENT/SCREEN_ON cannot be
+             received from the manifest (implicit-broadcast limits since
+             Android 8 — the old manifest ScreenUnlockReceiver never
+             fired). The receiver is registered dynamically by
+             PrayerNotificationService when the persistent bar is on,
+             and by this foreground service when the bar is off, so a
+             living process always hosts it while a feature is enabled. -->
+        <service android:name=".ScreenUnlockService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the ayah-on-unlock overlay and unlock salawat the user enabled."/>
+        </service>
 
         <!-- Flutter Overlay Window Service (Bubble) -->
         <service

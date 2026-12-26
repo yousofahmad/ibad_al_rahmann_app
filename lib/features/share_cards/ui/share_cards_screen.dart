@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -129,7 +130,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         insetPadding: EdgeInsets.zero,
         child: Stack(
           alignment: Alignment.center,
@@ -140,8 +141,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                 fit: BoxFit.contain,
                 placeholder: (context, url) => CircularProgressIndicator(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFF856404),
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight,
                 ),
               ),
             ),
@@ -151,9 +152,12 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
               child: IconButton(
                 tooltip: 'إغلاق',
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.black,
+                  backgroundColor: AppTokens.black,
                   foregroundColor: context.goldText,
-                  side: const BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+                  side: const BorderSide(
+                    color: AppTokens.goldBright,
+                    width: 1.5,
+                  ),
                   minimumSize: const Size(48, 48),
                 ),
                 icon: const Icon(Icons.close, size: 26),
@@ -169,12 +173,10 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF000000)
-          : const Color(0xFFF5F5F5),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
       appBar: AppBar(
         title: Text(
           "بطاقات المشاركة",
@@ -186,9 +188,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: isDark
-            ? const Color(0xFF000000)
-            : const Color(0xFFF5F5F5),
+        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
         elevation: 0,
         iconTheme: IconThemeData(color: gold),
       ),
@@ -257,7 +257,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
 
   Widget _buildCardItem(ShareCardItem item, String url) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     final isDownloading = _downloadingUrls.contains(url);
     return GoldCard(
@@ -276,13 +276,13 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                   memCacheWidth: 400, // Optimize memory usage for grid images
                   placeholder: (context, url) => Shimmer.fromColors(
                     baseColor: isDark
-                        ? const Color(0xFF171006)
-                        : const Color(0xFFF5E6B8),
+                        ? AppTokens.darkSurfaceWarm
+                        : AppTokens.cFFF5E6B8,
                     highlightColor: isDark
-                        ? const Color(0xFF2A1D0B)
-                        : const Color(0xFFFFF9EC),
+                        ? AppTokens.darkCardWarm
+                        : AppTokens.creamLight,
                     child: Container(
-                      color: isDark ? Colors.black : const Color(0xFFFFF9EC),
+                      color: isDark ? AppTokens.black : AppTokens.creamLight,
                       alignment: Alignment.center,
                       child: Icon(
                         Icons.image_outlined,
@@ -389,8 +389,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
     return Center(
       child: CircularProgressIndicator(
         color: (Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFFE9CE85)
-            : const Color(0xFF856404)),
+            ? AppTokens.goldBright
+            : AppTokens.goldOnLight),
         strokeWidth: 3.w,
       ),
     );
@@ -405,8 +405,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             Icons.image_not_supported_outlined,
             size: 64.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
           ),
           SizedBox(height: 16.h),
           Text(
@@ -414,8 +414,8 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
             style: TextStyle(
               fontFamily: 'Cairo',
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
         ],

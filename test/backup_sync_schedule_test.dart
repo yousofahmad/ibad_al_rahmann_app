@@ -46,6 +46,23 @@ void main() {
       );
     });
 
+    test('silent retry ladder is 5/15/60 then exhausted', () {
+      final now = DateTime(2026, 10, 24, 21, 10);
+      expect(
+        BackupSyncSchedule.nextSilentRetry(now: now, attempt: 0),
+        DateTime(2026, 10, 24, 21, 15),
+      );
+      expect(
+        BackupSyncSchedule.nextSilentRetry(now: now, attempt: 1),
+        DateTime(2026, 10, 24, 21, 25),
+      );
+      expect(
+        BackupSyncSchedule.nextSilentRetry(now: now, attempt: 2),
+        DateTime(2026, 10, 24, 22, 10),
+      );
+      expect(BackupSyncSchedule.nextSilentRetry(now: now, attempt: 3), isNull);
+    });
+
     test('power-on recovery waits 30 minutes while attempts remain', () {
       final now = DateTime(2026, 10, 25, 8, 0);
       expect(BackupSyncSchedule.maxPowerRecoveryAttempts, 4);

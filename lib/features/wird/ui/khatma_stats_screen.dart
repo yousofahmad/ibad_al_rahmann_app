@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,8 +44,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
               fontWeight: FontWeight.bold,
               fontSize: 16.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight),
             ),
           ),
           content: Column(
@@ -56,7 +57,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   fontSize: 13.sp,
-                  color: isDark ? Colors.white70 : Colors.black87,
+                  color: isDark ? AppTokens.white70 : AppTokens.black87,
                 ),
               ),
               SizedBox(height: 16.h),
@@ -69,8 +70,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight),
                 ),
                 decoration: InputDecoration(
                   labelText: "عدد الختمات السابقة",
@@ -81,7 +82,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                      color: Color(0xFFE9CE85),
+                      color: AppTokens.goldBright,
                       width: 1.5,
                     ),
                   ),
@@ -97,14 +98,14 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
             MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE9CE85),
+                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -166,15 +167,15 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
-                foregroundColor: Colors.white,
+                backgroundColor: AppTokens.redAccent,
+                foregroundColor: AppTokens.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -227,7 +228,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF7F7F7);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF7F7F7;
 
     // Active khatmas if any
     List<KhatmaModel> activeKhatmas = [];
@@ -240,7 +241,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       child: Scaffold(
         backgroundColor: bgColor,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
@@ -290,20 +291,20 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                         shape: BoxShape.circle,
                         color:
                             (Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404))
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight)
                                 .withValues(alpha: 0.18),
                         border: Border.all(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight),
                           width: 2,
                         ),
                       ),
                       child: const FaIcon(
                         FontAwesomeIcons.trophy,
-                        color: Color(0xFFE8C58D),
+                        color: AppTokens.cFFE8C58D,
                         size: 32,
                       ),
                     ),
@@ -317,7 +318,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                             style: TextStyle(
                               fontFamily: AppConsts.cairo,
                               fontSize: 13.sp,
-                              color: isDark ? Colors.white70 : Colors.black54,
+                              color: isDark
+                                  ? AppTokens.white70
+                                  : AppTokens.black54,
                             ),
                           ),
                           SizedBox(height: 2.h),
@@ -332,8 +335,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   fontSize: 32.sp,
                                   fontWeight: FontWeight.bold,
                                   color: isDark
-                                      ? const Color(0xFFF7D89C)
-                                      : const Color(0xFF856404),
+                                      ? AppTokens.cFFF7D89C
+                                      : AppTokens.goldOnLight,
                                 ),
                               ),
                               SizedBox(width: 6.w),
@@ -350,8 +353,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFE9CE85)
-                                      : const Color(0xFF856404)),
+                                      ? AppTokens.goldBright
+                                      : AppTokens.goldOnLight),
                                 ),
                               ),
                             ],
@@ -364,7 +367,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               style: TextStyle(
                                 fontFamily: AppConsts.motoNastaliq,
                                 fontSize: 13.5.sp,
-                                color: isDark ? Colors.white60 : Colors.black54,
+                                color: isDark
+                                    ? AppTokens.white60
+                                    : AppTokens.black54,
                                 height: 2.2,
                               ),
                             ),
@@ -438,8 +443,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                       decoration: BoxDecoration(
                         color:
                             (Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404))
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight)
                                 .withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -460,7 +465,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               fontFamily: AppConsts.cairo,
                               fontWeight: FontWeight.bold,
                               fontSize: 14.sp,
-                              color: isDark ? Colors.white : Colors.black87,
+                              color: isDark
+                                  ? AppTokens.white
+                                  : AppTokens.black87,
                             ),
                           ),
                           Text(
@@ -471,8 +478,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                             ),
                           ),
                         ],
@@ -480,7 +487,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                     ),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFE9CE85)),
+                        side: const BorderSide(color: AppTokens.goldBright),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -499,8 +506,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           fontSize: 12.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight),
                         ),
                       ),
                     ),
@@ -518,8 +525,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                     fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFE9CE85)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldBright
+                        : AppTokens.goldOnLight),
                   ),
                 ),
                 SizedBox(height: 10.h),
@@ -543,7 +550,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 fontFamily: AppConsts.cairo,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.sp,
-                                color: isDark ? Colors.white : Colors.black87,
+                                color: isDark
+                                    ? AppTokens.white
+                                    : AppTokens.black87,
                               ),
                             ),
                             Text(
@@ -555,8 +564,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight),
                               ),
                             ),
                           ],
@@ -567,12 +576,12 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           child: LinearProgressIndicator(
                             value: progress.clamp(0.0, 1.0),
                             backgroundColor: isDark
-                                ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                                : Colors.black12,
+                                ? AppTokens.goldBright.withValues(alpha: 0.3)
+                                : AppTokens.black12,
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFE9CE85)
-                                : const Color(0xFF856404)),
+                                ? AppTokens.goldBright
+                                : AppTokens.goldOnLight),
                             minHeight: 6.h,
                           ),
                         ),
@@ -588,8 +597,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldCream
+                                    : AppTokens.goldOnLight),
                               ),
                             ),
                             Text(
@@ -600,8 +609,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldCream
+                                    : AppTokens.goldOnLight),
                               ),
                             ),
                           ],
@@ -625,8 +634,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFE9CE85)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight),
                     ),
                   ),
                   if (completedList.isNotEmpty)
@@ -636,8 +645,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                         fontFamily: AppConsts.cairo,
                         fontSize: 11.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                 ],
@@ -665,7 +674,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
                           fontSize: 15.sp,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: isDark ? AppTokens.white : AppTokens.black87,
                         ),
                       ),
                       SizedBox(height: 6.h),
@@ -677,8 +686,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                           fontSize: 12.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldCream
+                              : AppTokens.goldOnLight),
                           height: 1.5,
                         ),
                       ),
@@ -721,8 +730,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                           color:
                                               (Theme.of(context).brightness ==
                                                   Brightness.dark
-                                              ? const Color(0xFFE9CE85)
-                                              : const Color(0xFF856404)),
+                                              ? AppTokens.goldBright
+                                              : AppTokens.goldOnLight),
                                         ),
                                       ),
                                     ),
@@ -737,8 +746,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFF3E3B3)
-                                      : const Color(0xFF856404)),
+                                      ? AppTokens.goldCream
+                                      : AppTokens.goldOnLight),
                                 ),
                                 onPressed: () =>
                                     _showDeleteCompletedDialog(context, item),
@@ -775,8 +784,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFF3E3B3)
-                                      : const Color(0xFF856404)),
+                                      ? AppTokens.goldCream
+                                      : AppTokens.goldOnLight),
                                 ),
                               ),
                               Container(
@@ -800,8 +809,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldBright
+                                        : AppTokens.goldOnLight),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -819,7 +828,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
               // 6. Duaa Button CTA
               MetallicButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFE9CE85),
+                  backgroundColor: AppTokens.goldBright,
                   foregroundColor: MetallicGold.onGold,
                   padding: EdgeInsets.symmetric(vertical: 14.h),
                   shape: RoundedRectangleBorder(
@@ -871,8 +880,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 icon,
                 size: 16,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFE9CE85)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldBright
+                    : AppTokens.goldOnLight),
               ),
               SizedBox(width: 6.w),
               Text(
@@ -881,8 +890,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ],
@@ -894,7 +903,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 16.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : Colors.black87,
+              color: isDark ? AppTokens.white : AppTokens.black87,
             ),
           ),
         ],
@@ -912,8 +921,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
           ),
         ),
         SizedBox(height: 2.h),
@@ -924,8 +933,8 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
             fontSize: 13.sp,
             fontWeight: FontWeight.bold,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
           ),
         ),
       ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,7 +9,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
-const _gold = Color(0xFFE9CE85);
+const _gold = AppTokens.goldBright;
 
 /// Custom reminders screen — Raddid comparison item #6.
 ///
@@ -144,8 +145,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                         fontSize: 12,
                       ),
                     ),
@@ -164,8 +165,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
@@ -256,8 +257,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
             ),
           ),
@@ -295,7 +296,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: context.goldText),
@@ -322,8 +323,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                       fontFamily: AppConsts.cairo,
                       fontSize: 11,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                     ),
                     textDirection: TextDirection.rtl,
                     textAlign: TextAlign.center,
@@ -368,8 +369,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.center,
@@ -425,8 +426,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
           ),
           textDirection: TextDirection.rtl,
           textAlign: TextAlign.center,
@@ -482,8 +483,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             fontFamily: AppConsts.cairo,
             fontWeight: FontWeight.bold,
             color: reminder.enabled
-                ? (isDark ? Colors.white : Colors.black87)
-                : Colors.grey,
+                ? (isDark ? AppTokens.white : AppTokens.black87)
+                : AppTokens.greyMaterial,
           ),
           textDirection: TextDirection.rtl,
           maxLines: 2,
@@ -495,8 +496,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12,
           ),
           textDirection: TextDirection.rtl,
@@ -518,8 +519,8 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
               icon: Icon(
                 Icons.more_vert,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
               onSelected: (value) {
                 if (value == 'edit') {

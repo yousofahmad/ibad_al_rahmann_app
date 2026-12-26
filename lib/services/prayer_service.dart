@@ -831,6 +831,35 @@ class PrayerService extends ChangeNotifier {
     }
     _locationRefreshInProgress = true;
     try {
+      // Background (before-prayer alarm) GPS needs the "always"
+      // location grant. With while-in-use only, Android denies the
+      // fix in the background: attempting it just burned the timeout
+      // and spammed failures before every prayer. Use the saved
+      // coordinates immediately instead; the foreground app-open
+      // refresh still updates them under while-in-use.
+      if (trigger == 'before_prayer') {
+        LocationPermission? permission;
+        try {
+          permission = await Geolocator.checkPermission();
+        } catch (_) {}
+        if (permission != LocationPermission.always) {
+          await _rebuildNotificationsFromAvailableCoordinates(
+            trigger: trigger,
+            locationSource: 'saved_coordinates',
+            fixAgeMs: _savedLocationAgeMs(),
+            currentFailure: 'background_location_not_granted',
+          );
+          logFinished(
+            'fallback',
+            reason:
+                'background_gps_skipped_permission_${permission?.name ?? 'unknown'}_saved_coordinates_used',
+            locationSource: 'saved_coordinates',
+            isStale: true,
+            fixAgeMs: _savedLocationAgeMs(),
+          );
+          return;
+        }
+      }
       if (_activeCity != null) {
         logFinished('skipped', reason: 'manual_city_override');
         return;
@@ -1083,6 +1112,31 @@ class PrayerService extends ChangeNotifier {
           'outcome': 'skipped',
         });
         return;
+      }
+
+      // No background-location grant -> no background GPS alarm at
+      // all (see _refreshLocationInBackground). Re-armed automatically
+      // by the next scheduleNotifications after the user grants
+      // "always"; until then saved coordinates + foreground refresh
+      // carry the schedule.
+      try {
+        final permission = await Geolocator.checkPermission();
+        if (permission != LocationPermission.always) {
+          final cancelled = await AndroidAlarmManager.cancel(
+            _prayerLocationRefreshAlarmId,
+          );
+          AppLogger.logEvent('PrayerLocationRefresh', 'schedule_skipped', {
+            'trigger': trigger,
+            'reason': 'background_location_not_granted_use_saved',
+            'permission': permission.name,
+            'cancelled_previous_alarm': cancelled,
+            'outcome': 'skipped',
+          });
+          return;
+        }
+      } catch (_) {
+        // Permission check unavailable (non-Android isolate): fall
+        // through to the existing platform guard below.
       }
 
       final now = DateTime.now();
@@ -2279,8 +2333,9 @@ class PrayerService extends ChangeNotifier {
     final surveyLast = calendar.surveyLastDate;
     if (bundleLast == null || surveyLast == null) return false;
     if (surveyLast.isBefore(bundleLast)) return false;
-    return EgyptianHijriCalendar.civilKey(date)
-            .compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
+    return EgyptianHijriCalendar.civilKey(
+          date,
+        ).compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
         0;
   }
 

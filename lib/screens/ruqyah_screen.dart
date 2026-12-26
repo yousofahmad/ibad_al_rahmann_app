@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart'; // ضروري عشان النسخ Clipboard
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -38,7 +39,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -49,19 +50,23 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF3E2723),
+            color: AppTokens.darkCardWarm,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF3E2723)),
+        iconTheme: const IconThemeData(color: AppTokens.darkCardWarm),
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFFF2D69D), Color(0xFFE9CE85), Color(0xFFC9A84C)],
+              colors: [
+                AppTokens.cFFF2D69D,
+                AppTokens.goldBright,
+                AppTokens.goldFrame,
+              ],
             ),
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(30.r)),
           ),
@@ -129,8 +134,8 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                       Divider(
                         color:
                             (Theme.of(context).brightness == Brightness.dark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404))
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight)
                                 .withValues(alpha: 0.3),
                       ),
 
@@ -150,8 +155,8 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                               style: TextStyle(
                                 fontFamily: AppConsts.expoArabic,
                                 color: isDark
-                                    ? const Color(0xFFE9CE85)
-                                    : const Color(0xFF856404),
+                                    ? AppTokens.goldBright
+                                    : AppTokens.goldOnLight,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -161,8 +166,8 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldBright
+                                  : AppTokens.goldOnLight),
                               size: 18.w,
                             ),
                           ],

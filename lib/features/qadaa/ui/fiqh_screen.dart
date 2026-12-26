@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/services.dart';
@@ -85,7 +86,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
-                color: isDark ? Colors.white : Colors.black,
+                color: isDark ? AppTokens.white : AppTokens.black,
               ),
               decoration: InputDecoration(
                 hintText: "بحث في الفتاوى...",
@@ -93,8 +94,8 @@ class _FiqhScreenState extends State<FiqhScreen> {
                 prefixIcon: Icon(Icons.search, color: goldColor),
                 filled: true,
                 fillColor: isDark
-                    ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                    : Colors.white,
+                    ? AppTokens.goldBright.withValues(alpha: 0.3)
+                    : AppTokens.white,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(15.r),
                   borderSide: BorderSide.none,
@@ -133,7 +134,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black,
+                      color: isDark ? AppTokens.white : AppTokens.black,
                     ),
                   ),
                   children: [
@@ -145,7 +146,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 13.sp,
-                          color: isDark ? Colors.white70 : Colors.black87,
+                          color: isDark ? AppTokens.white70 : AppTokens.black87,
                           height: 1.5,
                         ),
                       ),
@@ -183,7 +184,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                     padding: EdgeInsets.all(20.w),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [goldColor, const Color(0xFFB8860B)],
+                        colors: [goldColor, AppTokens.cFFB8860B],
                       ),
                       borderRadius: BorderRadius.circular(20.r),
                       boxShadow: [
@@ -199,7 +200,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                       children: [
                         const Icon(
                           Icons.play_circle_fill,
-                          color: Color(0xFF0F1520),
+                          color: AppTokens.inkOnGold,
                           size: 40,
                         ),
                         Expanded(
@@ -212,7 +213,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0F1520),
+                                  color: AppTokens.inkOnGold,
                                 ),
                               ),
                               Text(
@@ -220,7 +221,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 12.sp,
-                                  color: const Color(0xFF0F1520),
+                                  color: AppTokens.inkOnGold,
                                 ),
                               ),
                             ],

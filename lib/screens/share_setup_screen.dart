@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,7 +71,7 @@ class ShareSetupScreen extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
       builder: (ctx) {
         Widget body = ChangeNotifierProvider(
           create: (_) => ShareProvider(
@@ -127,13 +128,13 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
     setState(() {
       if (_customPaperColor == null ||
           _customPaperColor == Theme.of(context).scaffoldBackgroundColor) {
-        _customPaperColor = Colors.white;
-      } else if (_customPaperColor == Colors.white) {
-        _customPaperColor = const Color(0xFFF4ECD8);
-      } else if (_customPaperColor == const Color(0xFFF4ECD8)) {
-        _customPaperColor = const Color(0xFF151515);
-      } else if (_customPaperColor == const Color(0xFF151515)) {
-        _customPaperColor = Colors.black;
+        _customPaperColor = AppTokens.white;
+      } else if (_customPaperColor == AppTokens.white) {
+        _customPaperColor = AppTokens.cFFF4ECD8;
+      } else if (_customPaperColor == AppTokens.cFFF4ECD8) {
+        _customPaperColor = AppTokens.cFF151515;
+      } else if (_customPaperColor == AppTokens.cFF151515) {
+        _customPaperColor = AppTokens.black;
       } else {
         _customPaperColor = Theme.of(context).scaffoldBackgroundColor;
       }
@@ -141,8 +142,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
   }
 
   bool get _isLightBg => _paperColor.computeLuminance() > 0.5;
-  Color get _sheetBg => _isLightBg ? Colors.white : Colors.black;
-  Color get _onSurface => _isLightBg ? Colors.black87 : Colors.white;
+  Color get _sheetBg => _isLightBg ? AppTokens.white : AppTokens.black;
+  Color get _onSurface => _isLightBg ? AppTokens.black87 : AppTokens.white;
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -177,7 +178,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
 
   Future<void> _showQualityPicker(Function(double) onSelected) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     double selectedQuality = 3.0;
 
     final qualities = [
@@ -261,8 +262,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         color: isSelected
                             ? gold
                             : (isDark
-                                  ? const Color(0xFFD8C9A3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -281,8 +282,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                     color: isSelected
                                         ? gold
                                         : (isDark
-                                              ? Colors.white
-                                              : Colors.black87),
+                                              ? AppTokens.white
+                                              : AppTokens.black87),
                                   ),
                                 ),
                                 const Spacer(),
@@ -306,8 +307,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                       color: isSelected
                                           ? gold
                                           : (isDark
-                                                ? const Color(0xFFD8C9A3)
-                                                : const Color(0xFF856404)),
+                                                ? AppTokens.goldCream
+                                                : AppTokens.goldOnLight),
                                     ),
                                   ),
                                 ),
@@ -320,8 +321,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                 fontFamily: 'Cairo',
                                 fontSize: 11.sp,
                                 color: isDark
-                                    ? Colors.grey[400]
-                                    : Colors.grey[600],
+                                    ? AppTokens.grey400
+                                    : AppTokens.grey600,
                               ),
                             ),
                           ],
@@ -343,7 +344,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      side: const BorderSide(color: Color(0xFFC9A84C)),
+                      side: const BorderSide(color: AppTokens.goldFrame),
                     ),
                     onPressed: () => Navigator.pop(ctx),
                     child: Text(
@@ -353,8 +354,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                   ),
@@ -511,15 +512,13 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
             ),
             border: Border(
               top: BorderSide(
-                color: isLightBg
-                    ? const Color(0xFFC9A84C)
-                    : const Color(0xFFE9CE85),
+                color: isLightBg ? AppTokens.goldFrame : AppTokens.goldBright,
                 width: 2,
               ),
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFC9A84C).withValues(alpha: 0.35),
+                color: AppTokens.goldFrame.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, -4),
               ),
@@ -555,7 +554,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                       onPressed: () => Navigator.of(context).pop(),
                       icon: Icon(
                         Icons.close_rounded,
-                        color: const Color(0xFF0F1520),
+                        color: AppTokens.inkOnGold,
                         size: 20.w,
                       ),
                     ),
@@ -568,7 +567,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                         style: TextStyle(
                           fontFamily: 'Cairo',
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F1520),
+                          color: AppTokens.inkOnGold,
                           fontSize: 14.sp,
                         ),
                       ),
@@ -600,7 +599,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                           fit: BoxFit.contain,
                           placeholderBuilder: (_) => Icon(
                             Icons.mosque_rounded,
-                            color: Colors.white,
+                            color: AppTokens.white,
                             size: 18.w,
                           ),
                         ),
@@ -616,11 +615,11 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                 child: TabBar(
                   controller: _tabController,
                   indicatorColor: isLightBg
-                      ? const Color(0xFF856404)
-                      : const Color(0xFFE9CE85),
+                      ? AppTokens.goldOnLight
+                      : AppTokens.goldBright,
                   labelColor: isLightBg
-                      ? const Color(0xFF856404)
-                      : const Color(0xFFE9CE85),
+                      ? AppTokens.goldOnLight
+                      : AppTokens.goldBright,
                   unselectedLabelColor: onSurface.withValues(alpha: 0.75),
                   labelStyle: TextStyle(
                     fontFamily: 'Cairo',
@@ -742,8 +741,8 @@ class _HeaderIconButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isActive
-                ? Colors.black.withValues(alpha: 0.22)
-                : Colors.black.withValues(alpha: 0.08),
+                ? AppTokens.black.withValues(alpha: 0.22)
+                : AppTokens.black.withValues(alpha: 0.08),
             border: Border.all(
               color: MetallicGold.onGold.withValues(alpha: 0.65),
               width: 1.2,
@@ -826,8 +825,8 @@ class _ShareableImageCard extends StatelessWidget {
 
     final bgColor = paperColor;
     final textColor = paperColor.computeLuminance() > 0.5
-        ? Colors.black87
-        : const Color(0xFFF0F0F0);
+        ? AppTokens.black87
+        : AppTokens.cFFF0F0F0;
     final primary = Theme.of(context).primaryColor;
 
     return Container(
@@ -837,12 +836,12 @@ class _ShareableImageCard extends StatelessWidget {
           center: const Alignment(0, -0.75),
           radius: 1.15,
           colors: [
-            const Color(0xFFE9CE85).withValues(alpha: isLightBg ? 0.28 : 0.20),
+            AppTokens.goldBright.withValues(alpha: isLightBg ? 0.28 : 0.20),
             bgColor,
           ],
         ),
         border: Border.all(
-          color: isLightBg ? const Color(0xFFC9A84C) : const Color(0xFFE9CE85),
+          color: isLightBg ? AppTokens.goldFrame : AppTokens.goldBright,
           width: 6.0,
         ),
       ),
@@ -873,7 +872,7 @@ class _ShareableImageCard extends StatelessWidget {
   }
 
   Widget _buildPremiumHeaderPattern(Color color) {
-    const gold = Color(0xFFE9CE85);
+    const gold = AppTokens.goldBright;
     return Container(
       height: 24.0,
       decoration: BoxDecoration(
@@ -889,7 +888,7 @@ class _ShareableImageCard extends StatelessWidget {
   }
 
   Widget _buildPremiumFooterPattern(Color color) {
-    const gold = Color(0xFFE9CE85);
+    const gold = AppTokens.goldBright;
     return Container(
       height: 24.0,
       decoration: BoxDecoration(
@@ -919,8 +918,8 @@ class _SurahNameFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goldenColor = textColor.computeLuminance() > 0.5
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+        ? AppTokens.goldBright
+        : AppTokens.goldOnLight;
     const double frameH = 120.0;
 
     return Padding(
@@ -996,8 +995,8 @@ class _VersesSection extends StatelessWidget {
           fontFamily: 'SurahNames',
           fontSize: fontSize * 0.6,
           color: textColor.computeLuminance() > 0.5
-              ? const Color(0xFFE9CE85)
-              : const Color(0xFF856404),
+              ? AppTokens.goldBright
+              : AppTokens.goldOnLight,
           height: 1.0,
         ),
       );
@@ -1023,8 +1022,8 @@ class _VersesSection extends StatelessWidget {
           size: fontSize * 1.26,
           fontSize: fontSize * 0.378,
           numberColor: textColor.computeLuminance() > 0.5
-              ? const Color(0xFFFFF8E1)
-              : const Color(0xFF3E2723),
+              ? AppTokens.cFFFFF8E1
+              : AppTokens.darkCardWarm,
         ),
       );
     }
@@ -1049,8 +1048,8 @@ class _VersesSection extends StatelessWidget {
         child: Center(
           child: CircularProgressIndicator(
             color: textColor.computeLuminance() > 0.5
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight,
           ),
         ),
       );
@@ -1172,8 +1171,8 @@ class _VersesSection extends StatelessWidget {
                 size: normalFontSize * 0.945,
                 fontSize: normalFontSize * 0.324,
                 numberColor: textColor.computeLuminance() > 0.5
-                    ? const Color(0xFFFFF8E1)
-                    : const Color(0xFF3E2723),
+                    ? AppTokens.cFFFFF8E1
+                    : AppTokens.darkCardWarm,
               ),
             ),
           ),
@@ -1228,9 +1227,7 @@ class _ShareFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isLightBg
-        ? const Color(0xFF5C430E)
-        : const Color(0xFFF3E3B3);
+    final textColor = isLightBg ? AppTokens.cFF5C430E : AppTokens.goldCream;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1242,9 +1239,7 @@ class _ShareFooter extends StatelessWidget {
           fit: BoxFit.contain,
           placeholderBuilder: (_) => Icon(
             Icons.mosque_rounded,
-            color: isLightBg
-                ? const Color(0xFF856404)
-                : const Color(0xFFE9CE85),
+            color: isLightBg ? AppTokens.goldOnLight : AppTokens.goldBright,
             size: 50.0,
           ),
         ),
@@ -1284,8 +1279,8 @@ class _TextPreviewTab extends StatelessWidget {
     // GoldCard inner follows the app theme (not the exported paper
     // colour), so the preview text colour follows the theme too.
     final previewTextColor = Theme.of(context).brightness == Brightness.dark
-        ? Colors.white
-        : Colors.black87;
+        ? AppTokens.white
+        : AppTokens.black87;
     return Padding(
       padding: EdgeInsets.all(12.w),
       child: SizedBox.expand(
@@ -1339,7 +1334,7 @@ class _Toolbar extends StatelessWidget {
           color: sheetBg,
           boxShadow: [
             BoxShadow(
-              color: Colors.black12,
+              color: AppTokens.black12,
               blurRadius: 8.r,
               offset: Offset(0, -2.h),
             ),
@@ -1436,15 +1431,15 @@ class _ToolbarButton extends StatelessWidget {
           child: Container(
             padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFC9A84C).withValues(alpha: 0.16),
+              color: AppTokens.goldFrame.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: const Color(0xFFC9A84C), width: 1.4),
+              border: Border.all(color: AppTokens.goldFrame, width: 1.4),
             ),
             child: Icon(
               icon,
               color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight,
               size: 24.sp,
             ),
           ),
@@ -1458,8 +1453,8 @@ class _ToolbarButton extends StatelessWidget {
             fontSize: 11.sp,
             fontWeight: FontWeight.bold,
             color: Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight,
           ),
         ),
       ],
@@ -1481,7 +1476,7 @@ class _VerseRangeDropdowns extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = context.goldText;
-    final bgColor = isLightBg ? const Color(0xFFFFF9EC) : Colors.black;
+    final bgColor = isLightBg ? AppTokens.creamLight : AppTokens.black;
     final surahNum = provider.surahNumber;
     final total = provider.totalVerses;
     final verses = List.generate(total, (i) => i + 1);
@@ -1551,11 +1546,13 @@ class _VerseDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color effectiveTextColor = isLightBg ? Colors.black87 : Colors.white;
+    final Color effectiveTextColor = isLightBg
+        ? AppTokens.black87
+        : AppTokens.white;
     // Inside the GoldCard field (and its menu) text follows the app
     // theme; the label/preview outside stay on the paper colour.
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fieldTextColor = isDark ? Colors.white : Colors.black87;
+    final fieldTextColor = isDark ? AppTokens.white : AppTokens.black87;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1669,11 +1666,11 @@ class _PremiumVerseStarPainter extends StatelessWidget {
               fontFamily: 'Cairo',
               fontSize: size * 0.30,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F1520),
+              color: AppTokens.inkOnGold,
               height: 1.0,
               shadows: const [
                 Shadow(
-                  color: Color(0x55000000),
+                  color: AppTokens.c55000000,
                   blurRadius: 2,
                   offset: Offset(0, 1),
                 ),
@@ -1696,7 +1693,7 @@ class _PremiumStarPainter extends CustomPainter {
     final r = size.width / 2;
 
     final glowPaint = Paint()
-      ..color = const Color(0xFFE9CE85).withValues(alpha: 0.35)
+      ..color = AppTokens.goldBright.withValues(alpha: 0.35)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
     _drawEightStar(canvas, cx, cy, r * 0.98, glowPaint);
 
@@ -1704,13 +1701,17 @@ class _PremiumStarPainter extends CustomPainter {
       ..shader = const RadialGradient(
         center: Alignment(-0.2, -0.3),
         radius: 0.9,
-        colors: [Color(0xFFEDD08A), Color(0xFFE9CE85), Color(0xFFB8894C)],
+        colors: [
+          AppTokens.cFFEDD08A,
+          AppTokens.goldBright,
+          AppTokens.cFFB8894C,
+        ],
         stops: [0.0, 0.55, 1.0],
       ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
     _drawEightStar(canvas, cx, cy, r * 0.92, gradientPaint);
 
     final borderPaint = Paint()
-      ..color = const Color(0xFFF5DFA0)
+      ..color = AppTokens.cFFF5DFA0
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     _drawEightStar(canvas, cx, cy, r * 0.92, borderPaint);

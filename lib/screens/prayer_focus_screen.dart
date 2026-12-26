@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
@@ -702,8 +703,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // Bright metallic gold in dark, deeper readable gold in light —
     // never the pale tan #D0A871 (Yousef, 2026-12-19).
     final gold = isDark ? MetallicGold.brightGold : MetallicGold.frameTextLight;
-    final cardBg = isDark ? Colors.black : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF1A1A1A);
+    final cardBg = isDark ? AppTokens.black : AppTokens.white;
+    final textColor = isDark ? AppTokens.white : AppTokens.cFF1A1A1A;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -713,7 +714,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           SliverAppBar(
             expandedHeight: 150.h,
             pinned: true,
-            iconTheme: const IconThemeData(color: Colors.white),
+            iconTheme: const IconThemeData(color: AppTokens.white),
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: EdgeInsets.only(bottom: 12.h),
               title: Text(
@@ -733,8 +734,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0xFF171006),
-                      Color(0xFF000000),
+                      AppTokens.darkSurfaceWarm,
+                      AppTokens.black,
                     ], // خلفية بنية داكنة جداً وفخمة
                   ),
                 ),
@@ -827,8 +828,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 Icon(
                   Icons.warning_amber_rounded,
                   color: (isDark
-                      ? const Color(0xFFE65100)
-                      : const Color(0xFFBF360C)),
+                      ? AppTokens.orangeBright
+                      : AppTokens.orangeDeep),
                   size: 24.sp,
                 ),
                 SizedBox(width: 10.w),
@@ -840,7 +841,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 13.sp,
-                      color: isDark ? Colors.white : const Color(0xFF4E342E),
+                      color: isDark ? AppTokens.white : AppTokens.cFF4E342E,
                     ),
                   ),
                 ),
@@ -869,12 +870,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFBF360C),
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppTokens.orangeDeep,
+                  foregroundColor: AppTokens.white,
                   disabledBackgroundColor: const Color(
                     0xFFE65100,
                   ).withValues(alpha: 0.5),
-                  disabledForegroundColor: Colors.white70,
+                  disabledForegroundColor: AppTokens.white70,
                   padding: EdgeInsets.symmetric(
                     horizontal: 14.w,
                     vertical: 8.h,
@@ -914,7 +915,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       fajrColor = gold;
       fajrText = 'أذان الفجر مجدول ✓';
     } else {
-      fajrColor = (isDark ? const Color(0xFFE65100) : const Color(0xFFBF360C));
+      fajrColor = (isDark ? AppTokens.orangeBright : AppTokens.orangeDeep);
       fajrText = 'أذان الفجر غير مجدول ⚠';
     }
     return GoldCard(
@@ -1007,9 +1008,11 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               child: Container(
                 padding: EdgeInsets.all(14.w),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.08),
+                  color: AppTokens.amber.withValues(alpha: 0.08),
                   border: Border(
-                    top: BorderSide(color: Colors.amber.withValues(alpha: 0.3)),
+                    top: BorderSide(
+                      color: AppTokens.amber.withValues(alpha: 0.3),
+                    ),
                   ),
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(20.r),
@@ -1019,7 +1022,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: isDark ? Colors.amber : const Color(0xFFB45309),
+                      color: isDark ? AppTokens.amber : AppTokens.goldOnLight,
                       size: 18.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -1030,15 +1033,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 13.sp,
                           color: isDark
-                              ? Colors.amber.shade700
-                              : const Color(0xFFB45309),
+                              ? AppTokens.amber700
+                              : AppTokens.goldOnLight,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: isDark ? Colors.amber : const Color(0xFFB45309),
+                      color: isDark ? AppTokens.amber : AppTokens.goldOnLight,
                       size: 13.sp,
                     ),
                   ],
@@ -1339,15 +1342,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ? (isOnTime
                           ? gold
                           : (isDark
-                                ? const Color(0xFFE65100)
-                                : const Color(0xFFBF360C)))
+                                ? AppTokens.orangeBright
+                                : AppTokens.orangeDeep))
                     : gold.withValues(alpha: 0.12);
                 final borderColor = isDone
                     ? (isOnTime
                           ? gold
                           : (isDark
-                                ? const Color(0xFFE65100)
-                                : const Color(0xFFBF360C)))
+                                ? AppTokens.orangeBright
+                                : AppTokens.orangeDeep))
                     : gold.withValues(alpha: 0.4);
 
                 return Column(
@@ -1386,7 +1389,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     Icon(
                                       Icons.mosque,
                                       size: 22.sp,
-                                      color: isDone ? Colors.white : gold,
+                                      color: isDone ? AppTokens.white : gold,
                                     ),
                               ),
                               if (isDone)
@@ -1399,8 +1402,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                       color: isOnTime
                                           ? gold
                                           : (isDark
-                                                ? const Color(0xFFE65100)
-                                                : const Color(0xFFBF360C)),
+                                                ? AppTokens.orangeBright
+                                                : AppTokens.orangeDeep),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: circleColor,
@@ -1410,7 +1413,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     child: Text(
                                       isOnTime ? '✓' : '⏳',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color: AppTokens.white,
                                         fontSize: 8.sp,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -1759,17 +1762,17 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
 
                     Color dotColor;
                     if (isFuture || total == 0) {
-                      dotColor = Colors.transparent;
+                      dotColor = AppTokens.transparent;
                     } else if (total == 5 && ontime == 5) {
                       dotColor = gold;
                     } else if (total == 5) {
-                      dotColor = const Color(0xFFB45309);
+                      dotColor = AppTokens.goldOnLight;
                     } else if (total > 0) {
                       dotColor = (isDark
-                          ? const Color(0xFFE65100)
-                          : const Color(0xFFBF360C));
+                          ? AppTokens.orangeBright
+                          : AppTokens.orangeDeep);
                     } else {
-                      dotColor = Colors.transparent;
+                      dotColor = AppTokens.transparent;
                     }
 
                     return InkWell(
@@ -1798,7 +1801,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                   ? gold
                                   : (isToday
                                         ? gold.withValues(alpha: 0.25)
-                                        : Colors.transparent),
+                                        : AppTokens.transparent),
                               border: isToday && !isSelected
                                   ? Border.all(color: gold, width: 1.5)
                                   : null,
@@ -1810,7 +1813,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 11.sp,
                                   color: isSelected
-                                      ? Colors.white
+                                      ? AppTokens.white
                                       : (isToday
                                             ? gold
                                             : textColor.withValues(alpha: 0.7)),
@@ -1843,12 +1846,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     _legendDot(gold, 'في وقتها'),
                     SizedBox(width: 14.w),
-                    _legendDot(const Color(0xFFB45309), 'متأخر'),
+                    _legendDot(AppTokens.goldOnLight, 'متأخر'),
                     SizedBox(width: 14.w),
                     _legendDot(
-                      (isDark
-                          ? const Color(0xFFE65100)
-                          : const Color(0xFFBF360C)),
+                      (isDark ? AppTokens.orangeBright : AppTokens.orangeDeep),
                       'فروض ناقصة',
                     ),
                   ],
@@ -2098,8 +2099,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   isDark: isDark,
                   textColor: textColor,
                   onTimeColor: gold,
-                  lateColor: const Color(0xFFB45309),
-                  missedColor: const Color(0xFFE53935),
+                  lateColor: AppTokens.goldOnLight,
+                  missedColor: AppTokens.redBright,
                 ),
               ),
             ),
@@ -2110,9 +2111,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _barLegendItem(const Color(0xFFE53935), 'فاتتني (Missed)'),
+                _barLegendItem(AppTokens.redBright, 'فاتتني (Missed)'),
                 SizedBox(width: 14.w),
-                _barLegendItem(const Color(0xFFB45309), 'متأخراً (Late)'),
+                _barLegendItem(AppTokens.goldOnLight, 'متأخراً (Late)'),
                 SizedBox(width: 14.w),
                 _barLegendItem(gold, 'في وقتها (On Time)'),
               ],
@@ -2142,8 +2143,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 10.sp,
             color: context.isDarkMode
-                ? const Color(0xFFBDBDBD)
-                : const Color(0xFF616161),
+                ? AppTokens.cFFBDBDBD
+                : AppTokens.cFF6B5A3E,
           ),
         ),
       ],
@@ -2223,12 +2224,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
                     color: hasDelays
-                        ? const Color(0xFFE53935).withValues(alpha: 0.08)
+                        ? AppTokens.redBright.withValues(alpha: 0.08)
                         : gold.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
                       color: hasDelays
-                          ? const Color(0xFFE53935).withValues(alpha: 0.2)
+                          ? AppTokens.redBright.withValues(alpha: 0.2)
                           : gold.withValues(alpha: 0.3),
                     ),
                   ),
@@ -2238,7 +2239,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         hasDelays
                             ? Icons.lightbulb_outline_rounded
                             : Icons.check_circle_outline_rounded,
-                        color: hasDelays ? const Color(0xFFE53935) : gold,
+                        color: hasDelays ? AppTokens.redBright : gold,
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -2251,7 +2252,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.bold,
-                            color: hasDelays ? const Color(0xFFE53935) : gold,
+                            color: hasDelays ? AppTokens.redBright : gold,
                           ),
                         ),
                       ),
@@ -2293,8 +2294,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     : (onTimePct >= 0.7
                                           ? gold
                                           : (isDark
-                                                ? const Color(0xFFE65100)
-                                                : const Color(0xFFBF360C))),
+                                                ? AppTokens.orangeBright
+                                                : AppTokens.orangeDeep)),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -2307,12 +2308,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                             value: total > 0 ? onTimePct : 0.0,
                             minHeight: 6.h,
                             backgroundColor:
-                                (total > 0
-                                        ? const Color(0xFFE53935)
-                                        : textColor)
+                                (total > 0 ? AppTokens.redBright : textColor)
                                     .withValues(alpha: 0.15),
                             valueColor: AlwaysStoppedAnimation(
-                              onTimePct >= 0.7 ? gold : const Color(0xFFB45309),
+                              onTimePct >= 0.7 ? gold : AppTokens.goldOnLight,
                             ),
                           ),
                         ),
@@ -2385,8 +2384,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     } else if (status == 'late') {
                       statusText = "متأخراً";
                       statusColor = (isDark
-                          ? const Color(0xFFE65100)
-                          : const Color(0xFFBF360C));
+                          ? AppTokens.orangeBright
+                          : AppTokens.orangeDeep);
                       iconData = Icons.access_time_filled;
                     }
 
@@ -2476,8 +2475,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 9.sp,
             color: context.isDarkMode
-                ? const Color(0xFFBDBDBD)
-                : const Color(0xFF616161),
+                ? AppTokens.cFFBDBDBD
+                : AppTokens.cFF6B5A3E,
           ),
         ),
       ],
@@ -2620,16 +2619,14 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     _statBubble(
                       'متأخراً',
                       totalLate,
-                      (isDark
-                          ? const Color(0xFFE65100)
-                          : const Color(0xFFBF360C)),
+                      (isDark ? AppTokens.orangeBright : AppTokens.orangeDeep),
                       textColor,
                     ),
                     SizedBox(width: 8.w),
                     _statBubble(
                       'فائتة',
                       totalMissed,
-                      const Color(0xFFE53935),
+                      AppTokens.redBright,
                       textColor,
                     ),
                   ],
@@ -2683,10 +2680,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                                     color: pct > 0.8
                                         ? gold
                                         : pct > 0.4
-                                        ? const Color(0xFFB45309)
+                                        ? AppTokens.goldOnLight
                                         : (isDark
-                                              ? const Color(0xFFE65100)
-                                              : const Color(0xFFBF360C)),
+                                              ? AppTokens.orangeBright
+                                              : AppTokens.orangeDeep),
                                     borderRadius: BorderRadius.circular(6.r),
                                   ),
                                 ),
@@ -2747,8 +2744,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // included) with polished status buttons keeping their colours.
     final dark = Theme.of(ctx).brightness == Brightness.dark;
     return Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
+      surfaceTintColor: AppTokens.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: GoldCard(
@@ -2767,7 +2764,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
-                  color: dark ? MetallicGold.cream : const Color(0xFF2A1D0B),
+                  color: dark ? MetallicGold.cream : AppTokens.darkCardWarm,
                 ),
               ),
               const SizedBox(height: 8),
@@ -2779,7 +2776,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   fontSize: 15.sp,
                   color: dark
                       ? MetallicGold.cream.withValues(alpha: 0.78)
-                      : const Color(0xFF5A4517),
+                      : AppTokens.cFF5A4517,
                 ),
               ),
               const SizedBox(height: 22),
@@ -2933,7 +2930,7 @@ class WeeklyCompletionSplinePainter extends CustomPainter {
 
     final dotPaint = Paint()..color = primaryColor;
     final dotBorderPaint = Paint()
-      ..color = isDark ? Colors.black : Colors.white
+      ..color = isDark ? AppTokens.black : AppTokens.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0;
 

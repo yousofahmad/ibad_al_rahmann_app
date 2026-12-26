@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ibad_al_rahmann/features/quran_reciters/ui/quran_readers_screen.dart';
-import 'package:ibad_al_rahmann/core/helpers/extensions/app_navigator.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/theme/quran_theme_cubit.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
@@ -704,8 +701,11 @@ class _PageActionBarState extends State<PageActionBar>
           child: Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              // Bottom action bar (audio Mushaf + settings), above
-              // the safe area — not repeated at the top.
+              // Bottom action bar, above the safe area — not
+              // repeated at the top. No audio Mushaf here (Dec 25
+              // batch correction): single tap must not open it;
+              // it lives on the min-layout bottom circle now.
+              // Settings stays in this bar.
               margin: EdgeInsets.only(
                 bottom: MediaQuery.of(context).padding.bottom + 8,
               ),
@@ -732,19 +732,6 @@ class _PageActionBarState extends State<PageActionBar>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _ActionButton(
-                        icon: FontAwesomeIcons.headphones.data,
-                        label: 'المصحف الصوتي',
-                        onTap: () {
-                          widget.onDismiss();
-                          context.push(
-                            const QuranReadersScreen(paperColor: null),
-                          );
-                        },
-                        isEnabled: !_isBusy,
-                        color: onBar,
-                      ),
-                      _divider(onBarSubtle),
                       _ActionButton(
                         icon: Icons.settings_rounded,
                         label: 'الإعدادات',

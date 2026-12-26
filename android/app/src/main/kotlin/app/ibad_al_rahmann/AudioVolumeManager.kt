@@ -41,7 +41,21 @@ class AudioVolumeManager(private val context: Context) {
         if (!isStateCaptured) captureState()
 
         try {
-            if (bypassSilent && audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL) {
+            // Never touch the ringer while a prayer-silence window the
+            // app itself applied is active: flipping it to NORMAL for
+            // the adhan and restoring afterwards made the next silence
+            // reconcile read it as a manual change and cancel the
+            // window early (2026-12-26, cancelled before 25 minutes).
+            // The adhan plays on the alarm stream regardless.
+            if (PrayerSilenceScheduler.isManagedActive(context)) {
+                NativeLogger.log(
+                    context,
+                    "AudioVolumeManager: ringer untouched during prayer-silence " +
+                        "window (bypassSilent=$bypassSilent)",
+                )
+            } else if (bypassSilent &&
+                audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
+            ) {
                 audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
             }
         } catch (e: SecurityException) {
@@ -104,8 +118,20 @@ class AudioVolumeManager(private val context: Context) {
         }
         
         try {
-            // استرجاع حالة الرنين
-            audioManager.ringerMode = originalRingerMode
+            // Restore the ringer only outside a managed silence
+            // window: the captured mode may predate the window (a
+            // pre-adhan sound captured NORMAL, silence then started),
+            // and writing it back would cancel the window early.
+            if (PrayerSilenceScheduler.isManagedActive(context)) {
+                NativeLogger.log(
+                    context,
+                    "AudioVolumeManager: ringer restore skipped during " +
+                        "prayer-silence window until=" +
+                        PrayerSilenceScheduler.managedUntilMs(context),
+                )
+            } else {
+                audioManager.ringerMode = originalRingerMode
+            }
         } catch (e: Exception) {
             e.printStackTrace()
         }

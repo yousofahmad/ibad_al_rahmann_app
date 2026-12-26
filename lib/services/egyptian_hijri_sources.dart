@@ -41,7 +41,8 @@ class EgyptianHijriSources {
   }) : client = client ?? http.Client();
   static const _browserHeaders = <String, String>{
     'Cache-Control': 'no-cache',
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Accept':
         'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
   };
@@ -471,6 +472,24 @@ class EgyptianHijriSources {
     return parseSurveyMonth(_body(response), month: month, expectedYear: year);
   }
 
+  /// Normalised Hijri month lookup: ة/ه and ى/ي spellings and the
+  /// compact ESA forms (جماد الأول, ذوالقعدة) all resolve. The strict
+  /// anchored parser threw FormatException for the whole month when
+  /// ESA varied a spelling or a date format, losing a year of Survey
+  /// data over one row.
+  static String _normalizeArabic(String text) =>
+      _clean(text).replaceAll('ة', 'ه').replaceAll('ى', 'ي');
+
+  static final _hijriMonthsNormalized = <String, int>{
+    for (final e in _hijriMonths.entries) _normalizeArabic(e.key): e.value,
+    'جمادي الاول': 5,
+    'جمادي الاخر': 6,
+    'ربيع اول': 3,
+    'ربيع ثاني': 4,
+    'ذو قعده': 11,
+    'ذو حجه': 12,
+  };
+
   static Map<String, Map<String, int>> parseSurveyMonth(
     String body, {
     required int month,
@@ -479,14 +498,24 @@ class EgyptianHijriSources {
     if (month < 1 || month > 12 || expectedYear < 1) {
       throw const FormatException('Invalid requested month');
     }
-    final table = html_parser
-        .parse(body)
-        .querySelector('table#placeholder1_GridView1');
+    final doc = html_parser.parse(body);
+    // The GridView id has changed before; fall back to any table that
+    // actually contains Cairo rows.
+    var table = doc.querySelector('table#placeholder1_GridView1');
+    if (table == null) {
+      for (final candidate in doc.querySelectorAll('table')) {
+        if (candidate.text.contains('القاهرة')) {
+          table = candidate;
+          break;
+        }
+      }
+    }
     if (table == null) {
       throw const FormatException('ESA monthly GridView missing');
     }
     final result = <String, Map<String, int>>{};
     final days = DateTime(expectedYear, month + 1, 0).day;
+    var skippedRows = 0;
     for (final row in table.querySelectorAll('tr').skip(1)) {
       final cells = row
           .querySelectorAll('td')
@@ -495,39 +524,71 @@ class EgyptianHijriSources {
       if (cells.length < 3 || cells[0].replaceAll(' ', '') != 'القاهرة') {
         continue;
       }
-      final civil = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$')
-          .firstMatch(cells[1]);
-      final hijri = RegExp(r'^(\d{1,2})\s+(.+?)\s+(\d{3,4})$')
-          .firstMatch(cells[2]);
-      if (civil == null || hijri == null) {
-        throw const FormatException('Invalid ESA date row');
+      // Civil date: yyyy-MM-dd, yyyy/MM/dd, dd/MM/yyyy or dd-MM-yyyy.
+      int? y, m, d;
+      final iso = RegExp(
+        r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$',
+      ).firstMatch(cells[1]);
+      final dmy = RegExp(
+        r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$',
+      ).firstMatch(cells[1]);
+      if (iso != null) {
+        y = int.parse(iso.group(1)!);
+        m = int.parse(iso.group(2)!);
+        d = int.parse(iso.group(3)!);
+      } else if (dmy != null) {
+        d = int.parse(dmy.group(1)!);
+        m = int.parse(dmy.group(2)!);
+        y = int.parse(dmy.group(3)!);
       }
-      final y = int.parse(civil.group(1)!),
-          m = int.parse(civil.group(2)!),
-          d = int.parse(civil.group(3)!);
-      final hd = int.parse(hijri.group(1)!),
-          hm = _hijriMonths[hijri.group(2)!],
-          hy = int.parse(hijri.group(3)!);
+      // Hijri date anywhere in the cell (trailing هـ / extra words ok).
+      final hijri = RegExp(
+        r'(\d{1,2})\s+(.+?)\s+(\d{3,4})',
+      ).firstMatch(cells[2]);
+      final hd = hijri == null ? null : int.parse(hijri.group(1)!);
+      final hm = hijri == null
+          ? null
+          : _hijriMonthsNormalized[_normalizeArabic(hijri.group(2)!)];
+      final hy = hijri == null ? null : int.parse(hijri.group(3)!);
+      // One malformed row must not lose the month: skip it and let
+      // the completeness check below judge the result. (Wrong-year,
+      // duplicate and bad-date fixtures still throw via incompleteness.)
       if (y != expectedYear ||
           m != month ||
+          d == null ||
           d < 1 ||
           d > days ||
+          hd == null ||
           hd < 1 ||
           hd > 30 ||
           hm == null ||
+          hy == null ||
           hy < 1 ||
           hy > 9999) {
-        throw const FormatException('Invalid or wrong-year ESA date');
+        skippedRows++;
+        continue;
       }
       final key =
           '$y-${m.toString().padLeft(2, '0')}-${d.toString().padLeft(2, '0')}';
       if (result.containsKey(key)) {
-        throw const FormatException('Duplicate ESA civil day');
+        skippedRows++;
+        continue;
       }
       result[key] = {'day': hd, 'month': hm, 'year': hy};
     }
+    if (skippedRows > 0) {
+      AppLogger.logEvent('EgyptianHijriSources', 'survey_rows_skipped', {
+        'month': month,
+        'year': expectedYear,
+        'skipped_rows': skippedRows,
+        'parsed_rows': result.length,
+      });
+    }
     if (result.length != days) {
-      throw const FormatException('Incomplete ESA month');
+      throw FormatException(
+        'Incomplete ESA month: ${result.length}/$days rows '
+        '($skippedRows skipped)',
+      );
     }
     return result;
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:provider/provider.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -123,7 +124,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 fontSize: 16,
                 fontFamily: AppConsts.cairo,
                 height: 1.5,
-                color: isDark ? Colors.white70 : Colors.black87,
+                color: isDark ? AppTokens.white70 : AppTokens.black87,
               ),
               textAlign: TextAlign.center,
             ),
@@ -147,7 +148,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.all(16),
-                  backgroundColor: const Color(0xFFE9CE85),
+                  backgroundColor: AppTokens.goldBright,
                   foregroundColor: MetallicGold.onGold,
                 ),
               ),
@@ -216,8 +217,8 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                   fontSize: 14,
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -239,8 +240,8 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     },
                     icon: const Icon(Icons.add_circle_outline),
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFE9CE85)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldBright
+                        : AppTokens.goldOnLight),
                     iconSize: 32,
                   ),
                   const SizedBox(width: 16),
@@ -281,8 +282,8 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                     },
                     icon: const Icon(Icons.remove_circle_outline),
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFE9CE85)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldBright
+                        : AppTokens.goldOnLight),
                     iconSize: 32,
                   ),
                 ],

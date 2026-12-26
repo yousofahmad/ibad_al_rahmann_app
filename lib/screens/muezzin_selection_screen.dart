@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -453,14 +454,10 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = isDark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+    final primaryColor = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF000000)
-          : const Color(0xFFF5F5F5),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
       appBar: AppBar(
         title: Text(
           widget.title ?? "اختيار المؤذن",
@@ -470,9 +467,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: isDark
-            ? const Color(0xFF000000)
-            : const Color(0xFFF5F5F5),
+        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
         iconTheme: IconThemeData(color: primaryColor),
         centerTitle: true,
         elevation: 0,
@@ -486,13 +481,13 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
               borderRadius: BorderRadius.circular(12.r),
               child: TextField(
                 style: TextStyle(
-                  color: isDark ? Colors.white : Colors.black,
+                  color: isDark ? AppTokens.white : AppTokens.black,
                   fontFamily: AppConsts.cairo,
                 ),
                 decoration: InputDecoration(
                   hintText: "بحث عن مؤذن...",
                   hintStyle: TextStyle(
-                    color: isDark ? const Color(0xFF757575) : context.mutedText,
+                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
                     fontFamily: AppConsts.cairo,
                   ),
                   prefixIcon: Icon(Icons.search, color: primaryColor),
@@ -553,7 +548,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                 borderRadius: BorderRadius.circular(8.r),
                                 emphasized: isSelected,
                                 child: ListTile(
-                                  tileColor: Colors.transparent,
+                                  tileColor: AppTokens.transparent,
                                   onTap: () => _saveSelection(id),
                                   leading: GestureDetector(
                                     onTap: () => _playPreview(id),
@@ -582,8 +577,8 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                     muezzin['name'],
                                     style: TextStyle(
                                       color: isDark
-                                          ? Colors.white
-                                          : Colors.black87,
+                                          ? AppTokens.white
+                                          : AppTokens.black87,
                                       fontFamily: AppConsts.expoArabic,
                                       fontSize: 16.sp,
                                     ),
@@ -596,7 +591,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                           style: TextStyle(
                                             color: isBuiltIn
                                                 ? primaryColor
-                                                : Colors.green,
+                                                : AppTokens.greenBright,
                                             fontSize: 10.sp,
                                           ),
                                         )
@@ -622,8 +617,8 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                             color:
                                                 (Theme.of(context).brightness ==
                                                     Brightness.dark
-                                                ? const Color(0xFFF3E3B3)
-                                                : const Color(0xFF856404)),
+                                                ? AppTokens.goldCream
+                                                : AppTokens.goldOnLight),
                                           ),
                                           onPressed: () => _downloadFile(id),
                                         ),
@@ -641,8 +636,8 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                         Icon(
                                           Icons.radio_button_unchecked,
                                           color: isDark
-                                              ? Colors.grey
-                                              : Colors.grey[400],
+                                              ? AppTokens.greyMaterial
+                                              : AppTokens.grey400,
                                         ),
                                     ],
                                   ),
@@ -673,13 +668,11 @@ class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = isDark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+    final primaryColor = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     return Container(
       color: isDark
-          ? const Color(0xFF000000)
-          : const Color(0xFFF5F5F5), // Background to cover
+          ? AppTokens.black
+          : AppTokens.cFFF5F5F5, // Background to cover
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
       alignment: Alignment.centerRight,
       child: Text(

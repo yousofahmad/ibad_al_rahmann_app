@@ -6,6 +6,31 @@ class BackupSyncSchedule {
   static const Duration powerRecoveryRetryInterval = Duration(minutes: 30);
   static const int maxPowerRecoveryAttempts = 4;
 
+  /// Silent retry ladder after a failed auto-sync: 5, then 15, then
+  /// 60 minutes. No failure notification is shown while the ladder
+  /// still has steps; only exhaustion (or interaction-required auth)
+  /// notifies the user.
+  static const List<Duration> silentRetryDelays = [
+    Duration(minutes: 5),
+    Duration(minutes: 15),
+    Duration(minutes: 60),
+  ];
+
+  /// Delay before silent retry number [attempt] (0-based), or null
+  /// when the ladder is exhausted.
+  static Duration? silentRetryDelay(int attempt) =>
+      attempt >= 0 && attempt < silentRetryDelays.length
+      ? silentRetryDelays[attempt]
+      : null;
+
+  static DateTime? nextSilentRetry({
+    required DateTime now,
+    required int attempt,
+  }) {
+    final delay = silentRetryDelay(attempt);
+    return delay == null ? null : now.add(delay);
+  }
+
   static DateTime nextDailyRun({
     required DateTime now,
     required DateTime todayIsha,

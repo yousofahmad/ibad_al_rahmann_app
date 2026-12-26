@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 
@@ -27,14 +28,14 @@ class AppImageCard extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onTap;
 
-  static const Color titleColor = Colors.white;
-  static const Color subtitleColor = Color(0xFFF2D69D);
+  static const Color titleColor = AppTokens.white;
+  static const Color subtitleColor = AppTokens.cFFF2D69D;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final titleC = dark ? titleColor : const Color(0xFF3A2A08);
-    final subtitleC = dark ? subtitleColor : const Color(0xFF856404);
+    final titleC = dark ? titleColor : AppTokens.cFF3A2A08;
+    final subtitleC = dark ? subtitleColor : AppTokens.goldOnLight;
     return Semantics(
       button: true,
       label: subtitle == null ? title : '$title، $subtitle',
@@ -71,7 +72,7 @@ class AppImageCard extends StatelessWidget {
                   AppSpacing.md,
                 ),
                 decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0x59E9CE85))),
+                  border: Border(top: BorderSide(color: AppTokens.c59E9CE85)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

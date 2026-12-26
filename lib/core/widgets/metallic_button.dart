@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
@@ -10,37 +11,37 @@ import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 abstract final class MetallicGold {
   /// Laz2a gradient stops, in order.
   static const List<Color> stops = [
-    Color(0xFFBF953F),
-    Color(0xFFFCF6BA),
-    Color(0xFFB38728),
-    Color(0xFFFBF5B7),
-    Color(0xFFAA771C),
+    AppTokens.goldMetal1,
+    AppTokens.goldPale,
+    AppTokens.goldDeep,
+    AppTokens.cFFFBF5B7,
+    AppTokens.goldMetal2,
   ];
 
   /// 1px frame colour from the same recipe.
-  static const Color border = Color(0xFFC9A84C);
+  static const Color border = AppTokens.goldFrame;
 
   /// Dark text on the gradient (contrast ≥4.5:1 on every stop;
   /// worst stop #AA771C measures 4.67:1).
-  static const Color onGold = Color(0xFF0F1520);
+  static const Color onGold = AppTokens.inkOnGold;
 
   /// Pressed glow (`rgba(201,168,76,.5)` on Laz2a hover).
-  static const Color glow = Color(0x80C9A84C);
+  static const Color glow = AppTokens.c80C9A84C;
 
   /// Cream text for the secondary (black + bright-gold frame)
   /// button / unselected chip in dark mode; light mode uses a
   /// darkened gold for contrast on the cream fill.
-  static const Color cream = Color(0xFFFFF6E3);
+  static const Color cream = AppTokens.cream;
   static const Color frameTextDark = cream;
-  static const Color frameTextLight = Color(0xFF856404);
+  static const Color frameTextLight = AppTokens.goldOnLight;
 
   /// Bright gold for outlines / selected-state accents on black
   /// (the frame gradient's light stop family, never flat tan).
-  static const Color brightGold = Color(0xFFE9CE85);
+  static const Color brightGold = AppTokens.goldBright;
 
   /// Warm-black container fill (dialogs/cards/tonal surfaces in
   /// dark mode) — replaces every tan container colour.
-  static const Color warmBlack = Color(0xFF171006);
+  static const Color warmBlack = AppTokens.darkSurfaceWarm;
 
   /// The 135° diagonal gradient. [pressed] shifts the gradient the
   /// way Laz2a shifts `background-position` on hover/press.
@@ -66,15 +67,15 @@ abstract final class MetallicGold {
 /// stops, dark text (worst stop #E53935 = 4.6:1 on #200404).
 abstract final class MetallicRed {
   static const List<Color> stops = [
-    Color(0xFFE53935),
-    Color(0xFFF6C9C6),
-    Color(0xFFEF5350),
-    Color(0xFFFCE4E4),
-    Color(0xFFE53935),
+    AppTokens.redBright,
+    AppTokens.cFFF6C9C6,
+    AppTokens.cFFEF5350,
+    AppTokens.cFFFCE4E4,
+    AppTokens.redBright,
   ];
-  static const Color border = Color(0xFFC62828);
-  static const Color onRed = Color(0xFF200404);
-  static const Color glow = Color(0x80C62828);
+  static const Color border = AppTokens.redDeep;
+  static const Color onRed = AppTokens.cFF200404;
+  static const Color glow = AppTokens.c80C62828;
   static LinearGradient gradient({bool pressed = false}) {
     return LinearGradient(
       colors: stops,
@@ -256,7 +257,7 @@ class _MetallicButtonState extends State<MetallicButton> {
         (styleText ?? theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
           color: enabled
               ? (isRed ? MetallicRed.onRed : MetallicGold.onGold)
-              : (dark ? const Color(0xFFD8C9A3) : const Color(0xFF5C4A22)),
+              : (dark ? AppTokens.goldCream : AppTokens.cFF5C4A22),
           fontWeight: styleText?.fontWeight ?? FontWeight.w800,
         );
     final elevation = style?.elevation?.resolve(states) ?? 2;
@@ -269,7 +270,7 @@ class _MetallicButtonState extends State<MetallicButton> {
           : null,
       color: enabled
           ? null
-          : (dark ? const Color(0xFF3A352C) : const Color(0xFFE3DED2)),
+          : (dark ? AppTokens.cFF3A352C : AppTokens.cFFE3DED2),
       borderRadius: radius,
       border: Border.all(
         color: enabled
@@ -326,8 +327,8 @@ class _MetallicButtonState extends State<MetallicButton> {
                 focusNode: widget.focusNode,
                 autofocus: widget.autofocus,
                 borderRadius: radius.resolve(Directionality.of(context)),
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
+                splashColor: AppTokens.transparent,
+                highlightColor: AppTokens.transparent,
                 // alignment: center is load-bearing — Stack defaults
                 // to topStart, which pinned the shrink-wrapped label
                 // to the right edge in RTL whenever the button was
@@ -347,9 +348,9 @@ class _MetallicButtonState extends State<MetallicButton> {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withValues(alpha: 0),
-                                Colors.white.withValues(alpha: 0.6),
-                                Colors.white.withValues(alpha: 0),
+                                AppTokens.white.withValues(alpha: 0),
+                                AppTokens.white.withValues(alpha: 0.6),
+                                AppTokens.white.withValues(alpha: 0),
                               ],
                             ),
                             borderRadius: BorderRadius.circular(1),
@@ -445,8 +446,8 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
         : BorderRadius.circular(16);
     final fg = !enabled
         ? dark
-              ? const Color(0xFFD8C9A3)
-              : const Color(0xFF5C4A22)
+              ? AppTokens.goldCream
+              : AppTokens.cFF5C4A22
         : (dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight);
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =
@@ -486,7 +487,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
                   : null,
             ),
             child: Material(
-              color: dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
+              color: dark ? AppTokens.cFF0B0803 : AppTokens.creamLight,
               borderRadius: radius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -501,8 +502,8 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
                     ? () => setState(() => _pressed = false)
                     : null,
                 borderRadius: radius.resolve(Directionality.of(context)),
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
+                splashColor: AppTokens.transparent,
+                highlightColor: AppTokens.transparent,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
@@ -648,7 +649,7 @@ class MetallicChip extends StatelessWidget {
               gradient: selected ? MetallicGold.gradient() : null,
               color: selected
                   ? null
-                  : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+                  : (dark ? AppTokens.black : AppTokens.creamLight),
               borderRadius: radius,
               border: Border.all(
                 color: selected
@@ -662,8 +663,8 @@ class MetallicChip extends StatelessWidget {
               child: InkWell(
                 onTap: enabled ? () => onSelected!(!selected) : null,
                 borderRadius: radius.resolve(Directionality.of(context)),
-                splashColor: Colors.transparent,
-                highlightColor: Colors.transparent,
+                splashColor: AppTokens.transparent,
+                highlightColor: AppTokens.transparent,
                 child: Padding(
                   padding:
                       padding ??
@@ -770,7 +771,7 @@ class MetallicSegmentedButton<T> extends StatelessWidget {
             gradient: isSelected ? MetallicGold.gradient() : null,
             color: isSelected
                 ? null
-                : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+                : (dark ? AppTokens.black : AppTokens.creamLight),
             borderRadius: radius,
             border: Border.all(
               color: dark ? MetallicGold.brightGold : MetallicGold.border,
@@ -784,8 +785,8 @@ class MetallicSegmentedButton<T> extends StatelessWidget {
                   ? () => onSelectionChanged!({segment.value})
                   : null,
               borderRadius: radius.resolve(Directionality.of(context)),
-              splashColor: Colors.transparent,
-              highlightColor: Colors.transparent,
+              splashColor: AppTokens.transparent,
+              highlightColor: AppTokens.transparent,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,

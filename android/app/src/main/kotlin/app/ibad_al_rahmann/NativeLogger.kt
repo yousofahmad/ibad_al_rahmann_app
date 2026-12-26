@@ -26,6 +26,15 @@ object NativeLogger {
     private const val KEEP_SIZE = 250 * 1024L
     private const val MAX_ARCHIVES = 2
     private const val MAX_LINE_CHARS = 2000
+    // Repeat collapsing: an identical line re-logged inside the window
+    // (Hijri sync decisions reached 1064 copies and rotated the native
+    // lines out of the shared file) is counted, not written; the count
+    // is flushed as one summary line before the next different line.
+    private var lastMessage: String? = null
+    private var lastMessageMs: Long = 0L
+    private var suppressedRepeats: Int = 0
+    private const val REPEAT_WINDOW_MS = 10 * 60 * 1000L
+
     private val dateFormat = ThreadLocal.withInitial {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
     }
@@ -72,30 +81,50 @@ object NativeLogger {
                 message.substring(0, MAX_LINE_CHARS) + "…[truncated]"
             } else message
             val safeMessage = redactSensitiveData(capped)
-            val time = dateFormat.get()!!.format(Date())
-            val line = "[$time] $safeMessage"
-
-            // 1. LogCat — يظهر في adb logcat وفي Android Studio
             Log.d(TAG, safeMessage)
 
-            // 2. Main app log file (shared with AppLogger).
+            val nowMs = System.currentTimeMillis()
+            if (safeMessage == lastMessage && nowMs - lastMessageMs < REPEAT_WINDOW_MS) {
+                suppressedRepeats++
+                lastMessageMs = nowMs
+                return
+            }
+            val lines = StringBuilder()
+            if (suppressedRepeats > 0) {
+                lines.append(
+                    "[${dateFormat.get()!!.format(Date())}] " +
+                        "LogDedupe: previous line repeated ${suppressedRepeats + 1}x " +
+                        "in total; repeats suppressed\n",
+                )
+                suppressedRepeats = 0
+            }
+            lastMessage = safeMessage
+            lastMessageMs = nowMs
+            lines.append("[${dateFormat.get()!!.format(Date())}] $safeMessage\n")
+
+            // The ONE shared log file (same path AppLogger writes).
+            // Append + size-truncation run under an exclusive file lock
+            // that AppLogger (Dart) also takes: without it, a Dart
+            // truncation (read tail -> rewrite) racing a native append
+            // silently wiped the native lines appended in between —
+            // one path to the "zero native lines" reports.
             val file = getLogFile(context)
             mergeLegacyLogOnce(context, file)
-            if (file.exists() && file.length() > MAX_SIZE) {
-                // Bounded rotation: keep only the newest tail, cut on a
-                // line boundary, reading just the tail bytes.
-                java.io.RandomAccessFile(file, "r").use { raf ->
-                    raf.seek(raf.length() - KEEP_SIZE)
-                    val bytes = ByteArray(KEEP_SIZE.toInt())
-                    raf.readFully(bytes)
-                    var tail = String(bytes, Charsets.UTF_8)
-                    val nl = tail.indexOf('\n')
-                    if (nl >= 0) tail = tail.substring(nl + 1)
-                    file.writeText("... [truncated] ...\n$tail")
+            java.io.RandomAccessFile(file, "rw").use { raf ->
+                raf.channel.lock().use {
+                    if (raf.length() > MAX_SIZE) {
+                        raf.seek(raf.length() - KEEP_SIZE)
+                        val bytes = ByteArray(KEEP_SIZE.toInt())
+                        raf.readFully(bytes)
+                        var tail = String(bytes, Charsets.UTF_8)
+                        val nl = tail.indexOf('\n')
+                        if (nl >= 0) tail = tail.substring(nl + 1)
+                        raf.setLength(0)
+                        raf.write("... [truncated] ...\n$tail".toByteArray(Charsets.UTF_8))
+                    }
+                    raf.seek(raf.length())
+                    raf.write(lines.toString().toByteArray(Charsets.UTF_8))
                 }
-            }
-            FileWriter(file, true).use { fw ->
-                fw.append("$line\n")
             }
         } catch (e: Exception) {
             Log.e(TAG, "NativeLogger error: ${e.message}")

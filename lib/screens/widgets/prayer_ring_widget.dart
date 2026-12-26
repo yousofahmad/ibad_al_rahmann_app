@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Home countdown ring in metallic gold (Yousef 2026-12-19): the
@@ -17,12 +18,12 @@ class PrayerRingWidget extends StatelessWidget {
 
   /// Metallic stops (same family as MetallicGold.stops).
   static const List<Color> metallicStops = [
-    Color(0xFFBF953F),
-    Color(0xFFFCF6BA),
-    Color(0xFFB38728),
-    Color(0xFFFBF5B7),
-    Color(0xFFAA771C),
-    Color(0xFFBF953F),
+    AppTokens.goldMetal1,
+    AppTokens.goldPale,
+    AppTokens.goldDeep,
+    AppTokens.cFFFBF5B7,
+    AppTokens.goldMetal2,
+    AppTokens.goldMetal1,
   ];
 
   @override
@@ -54,14 +55,14 @@ class RingPainter extends CustomPainter {
 
     // Warm-black track so the metallic arc separates from the page.
     final bgPaint = Paint()
-      ..color = const Color(0xFF171006)
+      ..color = AppTokens.darkSurfaceWarm
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10;
     canvas.drawCircle(center, radius, bgPaint);
 
     // Bright-gold hairline borders.
     final borderPaint = Paint()
-      ..color = const Color(0xFFE9CE85).withValues(alpha: 0.45)
+      ..color = AppTokens.goldBright.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawCircle(center, radius + 5, borderPaint);
@@ -69,7 +70,7 @@ class RingPainter extends CustomPainter {
 
     // Soft gold glow under the arc.
     final glowPaint = Paint()
-      ..color = const Color(0xFFC9A84C).withValues(alpha: 0.35)
+      ..color = AppTokens.goldFrame.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 14

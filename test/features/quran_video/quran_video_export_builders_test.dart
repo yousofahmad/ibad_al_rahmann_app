@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_caption_overlay.dart';
@@ -223,6 +225,169 @@ void main() {
       expect(filterGraph, contains('overlay=42:1400:eof_action=pass'));
       expect(args, containsAllInOrder(['-frames:v', '1', '/tmp/frame.png']));
       expect(args.last, '/tmp/frame.png');
+    });
+  });
+
+  group('ayah background + branding (Dec 25 editor)', () {
+    Future<ui.Image> decode(File file) async {
+      final codec = await ui.instantiateImageCodec(await file.readAsBytes());
+      return (await codec.getNextFrame()).image;
+    }
+
+    Future<int> pixelAt(File file, int x, int y) async {
+      final image = await decode(file);
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final offset = (y * image.width + x) * 4;
+      final bytes = data!.buffer.asUint8List();
+      return (bytes[offset + 3] << 24) |
+          (bytes[offset] << 16) |
+          (bytes[offset + 1] << 8) |
+          bytes[offset + 2];
+    }
+
+    test('panelVisible needs toggle on and opacity above none', () {
+      expect(const QuranVideoExportOptions().panelVisible, isTrue);
+      expect(
+        const QuranVideoExportOptions(panelOpacity: 0).panelVisible,
+        isFalse,
+      );
+      expect(
+        const QuranVideoExportOptions(
+          showTextPanel: false,
+          panelOpacity: 1,
+        ).panelVisible,
+        isFalse,
+      );
+      final options = const QuranVideoExportOptions().copyWith(
+        panelColor: const Color(0xFF123456),
+        panelFitToText: false,
+        panelPadding: 10,
+        showBranding: false,
+      );
+      expect(options.panelColor, const Color(0xFF123456));
+      expect(options.panelFitToText, isFalse);
+      expect(options.panelPadding, 10);
+      expect(options.showBranding, isFalse);
+    });
+
+    test('fit-to-text panel hugs a short ayah; full width spans canvas; '
+        'opacity 0 and custom colour honoured', () async {
+      Future<File> renderCaption(QuranVideoExportOptions options) async {
+        final directory = await Directory.systemTemp.createTemp(
+          'caption_panel_test',
+        );
+        addTearDown(() => directory.delete(recursive: true));
+        await QuranVideoCaptionOverlayRenderer.render(
+          cues: const [
+            QuranVideoSubtitleCue(
+              startMs: 0,
+              endMs: 1000,
+              words: ['الْحَمْدُ'],
+            ),
+          ],
+          options: options,
+          outputDirectory: directory,
+        );
+        return File('${directory.path}/caption_0000.png');
+      }
+
+      const red = Color(0xFFFF0000);
+      final fit = await renderCaption(
+        const QuranVideoExportOptions(panelColor: red, panelOpacity: 1),
+      );
+      final fitImage = await decode(fit);
+      final midY = fitImage.height ~/ 2;
+      // Near the canvas edge: outside the fitted panel -> transparent.
+      expect(await pixelAt(fit, 8, midY) >> 24, 0);
+      // Just inside the panel edge (left of the centred word): red.
+      var foundRed = false;
+      for (var x = 0; x < fitImage.width ~/ 2; x++) {
+        if (await pixelAt(fit, x, midY) == 0xFFFF0000) {
+          foundRed = true;
+          expect(x, greaterThan(100));
+          break;
+        }
+      }
+      expect(foundRed, isTrue);
+
+      final full = await renderCaption(
+        const QuranVideoExportOptions(
+          panelColor: red,
+          panelOpacity: 1,
+          panelFitToText: false,
+        ),
+      );
+      expect(await pixelAt(full, 8, midY), 0xFFFF0000);
+
+      final none = await renderCaption(
+        const QuranVideoExportOptions(panelColor: red, panelOpacity: 0),
+      );
+      expect(await pixelAt(none, 8, midY) >> 24, 0);
+    });
+
+    test('branding pill renders bottom-centre and toggles off', () async {
+      final directory = await Directory.systemTemp.createTemp('branding_test');
+      addTearDown(() => directory.delete(recursive: true));
+      const options = QuranVideoExportOptions();
+      final branding = await QuranVideoCaptionOverlayRenderer.renderBranding(
+        options: options,
+        outputDirectory: directory,
+      );
+      expect(branding, isNotNull);
+      final image = await decode(File(branding!.path));
+      expect(image.width, greaterThan(300));
+      expect(branding.x, (options.width - image.width) ~/ 2);
+      expect(
+        branding.y + image.height,
+        options.height -
+            QuranVideoCaptionOverlayRenderer.brandingBottomMargin.round(),
+      );
+      expect(
+        await QuranVideoCaptionOverlayRenderer.renderBranding(
+          options: options.copyWith(showBranding: false),
+          outputDirectory: directory,
+        ),
+        isNull,
+      );
+    });
+
+    test('branding is an extra overlay input in export and preview', () {
+      final args = QuranVideoCommandBuilder.build(
+        audioKind: QuranVideoAudioKind.concatenatedVerses,
+        audioInput: '/tmp/audio.ffconcat',
+        audioClipStartMs: 0,
+        audioClipEndMs: 5000,
+        backgroundType: QuranVideoBackgroundType.image,
+        backgroundPath: '/tmp/background.jpg',
+        captionConcatPath: '/tmp/captions.ffconcat',
+        captionX: 42,
+        captionY: 1400,
+        brandingPath: '/tmp/branding.png',
+        brandingX: 300,
+        brandingY: 1800,
+        outputPath: '/tmp/output.mp4',
+        videoEncoder: 'h264_mediacodec',
+        options: const QuranVideoExportOptions(),
+        mediaDurationMs: 50200,
+      );
+      expect(args, containsAllInOrder(['-i', '/tmp/branding.png']));
+      final filter = args[args.indexOf('-filter_complex') + 1];
+      expect(filter, contains('[cap][3:v:0]overlay=300:1800'));
+
+      final preview = QuranVideoCommandBuilder.buildPreviewFrame(
+        backgroundType: QuranVideoBackgroundType.image,
+        backgroundPath: '/tmp/background.jpg',
+        captionConcatPath: '/tmp/captions.ffconcat',
+        captionX: 42,
+        captionY: 1400,
+        brandingPath: '/tmp/branding.png',
+        brandingX: 300,
+        brandingY: 1800,
+        outputPath: '/tmp/frame.png',
+        options: const QuranVideoExportOptions(),
+      );
+      final previewFilter = preview[preview.indexOf('-filter_complex') + 1];
+      expect(previewFilter, contains('[cap][2:v:0]overlay=300:1800'));
     });
   });
 }

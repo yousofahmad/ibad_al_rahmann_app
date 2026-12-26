@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -179,12 +180,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // تعريف الألوان بناءً على الثيم
-    final Color mainTextColor = isDark ? Colors.white : Colors.black87;
+    final Color mainTextColor = isDark ? AppTokens.white : AppTokens.black87;
     final Color borderColor = context.goldText;
     final Color scaffoldBgColor = isDark
-        ? Colors.black
-        : const Color(0xFFF5F5F5);
-    final Color appBarBgColor = isDark ? const Color(0xFF000000) : Colors.white;
+        ? AppTokens.black
+        : AppTokens.cFFF5F5F5;
+    final Color appBarBgColor = isDark ? AppTokens.black : AppTokens.white;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -222,7 +223,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               // فلتر لتغميق الصورة في الوضع الليلي فقط
               colorFilter: isDark
                   ? ColorFilter.mode(
-                      Colors.black.withValues(alpha: 0.6),
+                      AppTokens.black.withValues(alpha: 0.6),
                       BlendMode.darken,
                     )
                   : null,
@@ -305,7 +306,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                                     shape: BoxShape.circle,
                                     color: isActive
                                         ? borderColor
-                                        : (isDark ? Colors.white : Colors.black)
+                                        : (isDark
+                                                  ? AppTokens.white
+                                                  : AppTokens.black)
                                               .withValues(alpha: 0.1),
                                     boxShadow: isActive
                                         ? [
@@ -356,11 +359,11 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                   width: 90.w,
                   height: 90.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE9CE85),
+                    color: AppTokens.goldBright,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
+                        color: AppTokens.black.withValues(alpha: 0.3),
                         blurRadius: 10.r,
                         offset: Offset(0, 4.h),
                       ),
@@ -368,7 +371,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                   ),
                   child: Icon(
                     Icons.touch_app,
-                    color: const Color(0xFF0F1520),
+                    color: AppTokens.inkOnGold,
                     size: 40.sp,
                   ),
                 ),
@@ -489,10 +492,10 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: isSelected ? borderColor : Colors.transparent,
+          color: isSelected ? borderColor : AppTokens.transparent,
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
-            color: isSelected ? borderColor : const Color(0xFF757575),
+            color: isSelected ? borderColor : AppTokens.cFF7D6A45,
             width: 1.0.w,
           ),
         ),
@@ -501,7 +504,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: isSelected
-                ? (isDark ? const Color(0xFF0F1520) : const Color(0xFFFFF6E3))
+                ? (isDark ? AppTokens.inkOnGold : AppTokens.cream)
                 : textColor.withValues(alpha: 0.75),
             fontWeight: FontWeight.bold,
             fontSize: 12.sp,

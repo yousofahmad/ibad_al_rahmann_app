@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../core/theme/app_tokens.dart';
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -38,7 +39,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   Map<String, String> _notifModes = {};
   Map<String, String> _muezzinNames = {};
 
-  static const Color _goldColor = Color(0xFFE9CE85);
+  static const Color _goldColor = AppTokens.goldBright;
 
   @override
   void initState() {
@@ -359,8 +360,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white70
-                      : Colors.black87,
+                      ? AppTokens.white70
+                      : AppTokens.black87,
                   fontSize: 12.sp,
                 ),
               ),
@@ -368,7 +369,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
           ],
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: context.goldText),
         actions: [
@@ -420,8 +421,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldCream
+                                        : AppTokens.goldOnLight),
                                     fontSize: 13.sp,
                                   ),
                                 ),
@@ -462,8 +463,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldCream
+                                        : AppTokens.goldOnLight),
                                     fontSize: 12.sp,
                                   ),
                                 ),
@@ -542,8 +543,8 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                     fontSize: 9.sp,
                   ),
                 ),
@@ -561,7 +562,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     // Next prayer keeps its distinction via GoldCard.emphasized
     // (thicker frame + stronger inner glow) plus the «القادمة» label,
     // instead of the old flat gold fill.
-    final rowTextColor = isDark ? Colors.white : Colors.black;
+    final rowTextColor = isDark ? AppTokens.white : AppTokens.black;
     const timeColor = _goldColor;
 
     final mode = _notifModes[p.id] ?? 'none';
@@ -580,7 +581,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
       onTap: () async {
         await showModalBottomSheet(
           context: context,
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           isScrollControlled: true,
           useSafeArea: true,
           builder: (_) => PrayerDetailModal(prayer: p),
@@ -616,7 +617,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                         size: 10.sp,
                         color: isActive
                             ? context.goldText
-                            : const Color(0xFF757575),
+                            : AppTokens.cFF7D6A45,
                       ),
                       SizedBox(width: 4.w),
                       Text(
@@ -625,7 +626,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                           fontFamily: AppConsts.cairo,
                           color: isActive
                               ? context.goldText
-                              : const Color(0xFF757575),
+                              : AppTokens.cFF7D6A45,
                           fontSize: 10.sp,
                         ),
                       ),

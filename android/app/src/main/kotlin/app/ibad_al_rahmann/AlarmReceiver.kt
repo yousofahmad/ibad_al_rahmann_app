@@ -106,6 +106,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 bootStep("azkar") { rescheduleAzkar(context) }
             }
             bootStep("prayer_refresh") { refreshFromStoredEpochs(context) }
+            bootStep("silence_and_unlock_host") {
+                PrayerSilenceScheduler.schedule(context, "boot")
+                ScreenUnlockService.ensureRunning(context, "boot")
+            }
             bootStep("widgets") {
                 WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
                 WidgetUpdateHelper.scheduleMidnightRefresh(context)
@@ -143,6 +147,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 PendingNativeWorkFlusher.flush(context, trigger)
                 rescheduleAzkar(context)
                 refreshFromStoredEpochs(context)
+                PrayerSilenceScheduler.schedule(context, trigger)
+                ScreenUnlockService.ensureRunning(context, trigger)
                 WidgetUpdateHelper.scheduleMidnightRefresh(context)
                 NativeLogger.logEvent(
                     context, "reschedule_finished",
@@ -166,6 +172,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 refreshFromStoredEpochs(context)
                 PendingNativeWorkFlusher.flush(context, "time_or_timezone_changed")
                 rescheduleAzkar(context)
+                PrayerSilenceScheduler.schedule(context, "time_or_timezone_changed")
+                ScreenUnlockService.ensureRunning(context, "time_or_timezone_changed")
                 NativeLogger.logEvent(
                     context, "reschedule_finished",
                     mapOf("trigger" to "time_or_timezone_changed", "outcome" to "success"),
@@ -225,6 +233,8 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             refreshFromStoredEpochs(context)
             PendingNativeWorkFlusher.flush(context, "midnight_refresh")
+            PrayerSilenceScheduler.schedule(context, "midnight_refresh")
+            ScreenUnlockService.ensureRunning(context, "midnight_refresh")
             WidgetUpdateHelper.scheduleMidnightRefresh(context)
             WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
             // P3-7 (Rule 28): night-before check that Fajr is armed for the

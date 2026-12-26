@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
@@ -43,9 +44,9 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
       appBar: AppBar(
         title: Text(
           widget.city.name,
@@ -55,7 +56,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: gold),
@@ -91,8 +92,8 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
         style: TextStyle(
           fontFamily: AppConsts.expoArabic,
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white
-              : Colors.black87,
+              ? AppTokens.white
+              : AppTokens.black87,
           fontSize: 18.sp,
           fontWeight: FontWeight.bold,
         ),
@@ -122,12 +123,12 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
           alignment: AlignmentDirectional.center,
           value: methods.containsKey(_method) ? _method : 'egypt',
           iconEnabledColor: isDark
-              ? const Color(0xFFE9CE85)
-              : const Color(0xFF856404),
+              ? AppTokens.goldBright
+              : AppTokens.goldOnLight,
           isExpanded: true,
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: isDark ? Colors.white : Colors.black87,
+            color: isDark ? AppTokens.white : AppTokens.black87,
             fontSize: 14.sp,
           ),
           items: methods.keys.map((key) {
@@ -193,7 +194,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
     int val = _offsets[prayerKey] ?? 0;
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     return GoldCard(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
@@ -205,7 +206,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
             names[prayerKey] ?? prayerKey,
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: isDark ? Colors.white : Colors.black87,
+              color: isDark ? AppTokens.white : AppTokens.black87,
               fontSize: 16.sp,
             ),
           ),
@@ -224,7 +225,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -258,18 +259,18 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
         bool? confirm = await showDialog(
           context: context,
           builder: (_) => GoldAlertDialog(
-            backgroundColor: const Color(0xFF171006),
+            backgroundColor: AppTokens.darkSurfaceWarm,
             title: const Text(
               "حذف المدينة",
               style: TextStyle(
-                color: Colors.white,
+                color: AppTokens.white,
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
             content: const Text(
               "هل أنت متأكد من حذف هذه المدينة؟",
               style: TextStyle(
-                color: Colors.white70,
+                color: AppTokens.white70,
                 fontFamily: AppConsts.expoArabic,
               ),
             ),
@@ -278,7 +279,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                 child: const Text(
                   "إلغاء",
                   style: TextStyle(
-                    color: Color(0xFFCBB98A),
+                    color: AppTokens.cFFCBB98A,
                     fontFamily: AppConsts.expoArabic,
                   ),
                 ),

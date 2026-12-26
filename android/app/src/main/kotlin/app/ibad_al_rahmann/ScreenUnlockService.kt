@@ -1,33 +1,231 @@
-﻿package app.ibad_al_rahmann
+package app.ibad_al_rahmann
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
+import androidx.core.app.NotificationCompat
 
 /**
- * ScreenUnlockService — Deprecated in favor of ScreenUnlockReceiver.
- * Stops immediately to prevent persistent notification.
+ * ScreenUnlockService — dedicated foreground host for the dynamic
+ * USER_PRESENT / SCREEN_ON receiver («آية عند فتح القفل» + unlock
+ * salawat).
+ *
+ * Root cause of the Dec 23/25 reports (feature dead, zero unlock
+ * lines in the log): ACTION_USER_PRESENT / ACTION_SCREEN_ON cannot be
+ * received from the manifest (implicit-broadcast limits since
+ * Android 8), so the receiver only exists while a process lives.
+ * MainApplication's registration dies with the cached process, and
+ * PrayerNotificationService only runs while the persistent bar is on
+ * — with the bar off (or after the OEM killed the service) nothing
+ * was alive to receive the unlock at all.
+ *
+ * This service is that living host when the bar is off. When the bar
+ * is on, PrayerNotificationService already hosts the receiver and
+ * this service stays stopped, so the user never sees two persistent
+ * notifications. [ensureRunning] is the single decision point, called
+ * on process start, app open/resume, boot/package/time reschedules,
+ * midnight refresh and the persistent-service tick, so a killed host
+ * self-repairs at the next opportunity. Every decision is logged.
  */
 class ScreenUnlockService : Service() {
 
+    private var receiver: ScreenUnlockReceiver? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            ScreenUnlockReceiver.initSoundPool(this)
+            val r = ScreenUnlockReceiver()
+            receiver = r
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(r, filter)
+            }
+            NativeLogger.log(this, "UnlockAyah event=receiver_registered source=unlock_service")
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "unlock_service_receiver_register_failed", e)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // FGS contract: promote immediately, before any early return.
+        try {
+            val notification = buildNotification()
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "unlock_service_foreground_failed", e)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (!unlockFeatureEnabled(this) || persistentBarEnabled(this)) {
+            NativeLogger.log(
+                this,
+                "UnlockAyah event=unlock_service_stopping reason=" +
+                    if (persistentBarEnabled(this)) "bar_is_host" else "feature_disabled",
+            )
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Recents swipe must not kill unlock detection.
+        try {
+            val restart = Intent(applicationContext, ScreenUnlockService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(restart)
+            } else {
+                startService(restart)
+            }
+            NativeLogger.log(this, "UnlockAyah event=unlock_service_restart_requested reason=task_removed")
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "unlock_service_restart_failed", e)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        receiver?.let {
+            try { unregisterReceiver(it) } catch (_: Exception) {}
+            receiver = null
+            NativeLogger.log(this, "UnlockAyah event=receiver_unregistered source=unlock_service")
+        }
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun buildNotification(): Notification {
+        val channelId = "unlock_ayah_service_v1"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getSystemService(NotificationManager::class.java)
+                ?.createNotificationChannel(
+                    NotificationChannel(
+                        channelId,
+                        "آية عند فتح القفل",
+                        NotificationManager.IMPORTANCE_LOW,
+                    ).apply {
+                        setSound(null, null)
+                        enableVibration(false)
+                        setShowBadge(false)
+                    },
+                )
+        }
+        val openIntent = PendingIntent.getActivity(
+            this,
+            NOTIFICATION_ID,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_stat_wird)
+            .setColor(PrayerNotificationService.NOTIFICATION_GOLD)
+            .setContentTitle("عباد الرحمن")
+            .setContentText("آية عند فتح القفل مفعّلة")
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setSortKey("0001_unlock_service")
+            .setContentIntent(openIntent)
+            .build()
+    }
+
     companion object {
+        const val NOTIFICATION_ID = 778
+
+        fun persistentBarEnabled(context: Context): Boolean =
+            context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getBoolean("flutter.persistent_notification_enabled", true)
+
+        fun ayahEnabled(context: Context): Boolean =
+            context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getBoolean("flutter.nekhtem_overlay_enabled", false)
+
+        fun salawatEnabled(context: Context): Boolean {
+            val mode = context
+                .getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.salah_unlock_mode", "none") ?: "none"
+            return mode != "none"
+        }
+
+        fun unlockFeatureEnabled(context: Context): Boolean =
+            ayahEnabled(context) || salawatEnabled(context)
+
+        /**
+         * Single host decision: bar on -> PrayerNotificationService is
+         * the host (this service stops); bar off + an unlock feature
+         * on -> this service runs; both off -> stopped. A background
+         * FGS-start denial is logged, never thrown; the next trigger
+         * (exact alarm / boot / app open) retries.
+         */
+        fun ensureRunning(context: Context, reason: String) {
+            val app = context.applicationContext
+            val bar = persistentBarEnabled(app)
+            val ayah = ayahEnabled(app)
+            val salawat = salawatEnabled(app)
+            try {
+                if (!bar && (ayah || salawat)) {
+                    val intent = Intent(app, ScreenUnlockService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        app.startForegroundService(intent)
+                    } else {
+                        app.startService(intent)
+                    }
+                    NativeLogger.log(
+                        app,
+                        "UnlockAyah event=unlock_service_ensured reason=$reason " +
+                            "host=unlock_service ayah=$ayah salawat=$salawat bar=$bar",
+                    )
+                } else {
+                    app.stopService(Intent(app, ScreenUnlockService::class.java))
+                    NativeLogger.log(
+                        app,
+                        "UnlockAyah event=unlock_service_ensured reason=$reason host=" +
+                            (if (bar) "persistent_service" else "none") +
+                            " ayah=$ayah salawat=$salawat bar=$bar",
+                    )
+                }
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    app, "unlock_service_ensure_failed", e,
+                    mapOf(
+                        "reason" to reason, "ayah" to ayah,
+                        "salawat" to salawat, "bar" to bar,
+                    ),
+                )
+            }
+        }
+
         fun stop(context: Context) {
             try {
                 context.stopService(Intent(context, ScreenUnlockService::class.java))
             } catch (_: Exception) {}
         }
     }
-
-    override fun onCreate() {
-        super.onCreate()
-        stopSelf()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        stopSelf()
-        return START_NOT_STICKY
-    }
-
-    override fun onBind(intent: Intent?): IBinder? = null
 }

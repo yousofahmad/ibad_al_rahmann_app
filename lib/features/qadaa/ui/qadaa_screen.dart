@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:intl/intl.dart' as intl;
@@ -23,7 +24,7 @@ class QadaaScreen extends StatefulWidget {
 }
 
 class _QadaaScreenState extends State<QadaaScreen> {
-  static const goldColor = Color(0xFFE9CE85);
+  static const goldColor = AppTokens.goldBright;
   // Prayer missed counts
   int fajr = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0;
   // Max counts for progress calculation
@@ -169,7 +170,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
         appBar: AppBar(
           title: Text(
             "القضاء والزكاة",
@@ -180,7 +181,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             ),
           ),
           centerTitle: true,
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           iconTheme: IconThemeData(color: context.goldText),
           bottom: TabBar(
@@ -250,7 +251,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? context.goldText : const Color(0xFF856404),
+                  color: isDark ? context.goldText : AppTokens.goldOnLight,
                 ),
               ),
               GoldCard(
@@ -262,7 +263,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 12.sp,
-                    color: isDark ? context.goldText : const Color(0xFF856404),
+                    color: isDark ? context.goldText : AppTokens.goldOnLight,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -280,8 +281,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   value: 1.0, // Fixed bg
                   strokeWidth: 8,
                   color: isDark
-                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                      : Colors.black12,
+                      ? AppTokens.goldBright.withValues(alpha: 0.3)
+                      : AppTokens.black12,
                 ),
               ),
               SizedBox(
@@ -309,7 +310,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     style: TextStyle(
                       fontSize: 30.sp,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : Colors.black,
+                      color: isDark ? AppTokens.white : AppTokens.black,
                     ),
                   ),
                   Text(
@@ -318,8 +319,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 12.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                     ),
                   ),
                 ],
@@ -397,7 +398,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 12.sp,
-                      color: isDark ? Colors.white70 : Colors.black54,
+                      color: isDark ? AppTokens.white70 : AppTokens.black54,
                     ),
                   ),
                   SizedBox(height: 15.h),
@@ -434,15 +435,15 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       keyboardType: TextInputType.number,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isDark ? Colors.white : Colors.black,
+                        color: isDark ? AppTokens.white : AppTokens.black,
                       ),
                       decoration: InputDecoration(
                         hintText: "أدخل العدد",
                         hintStyle: TextStyle(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldCream
+                              : AppTokens.goldOnLight),
                           fontSize: 14.sp,
                         ),
                         filled: false,
@@ -465,8 +466,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     "إلغاء",
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                     ),
                   ),
                 ),
@@ -547,7 +548,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 14.sp,
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
             ),
           ),
           SizedBox(height: 8.h),
@@ -561,8 +562,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                   value: 1.0,
                   strokeWidth: 3,
                   color: isDark
-                      ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                      : Colors.black12,
+                      ? AppTokens.goldBright.withValues(alpha: 0.3)
+                      : AppTokens.black12,
                 ),
               ),
               SizedBox(
@@ -577,8 +578,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       value: value,
                       strokeWidth: 3,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFE9CE85)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight),
                       strokeCap: StrokeCap.round,
                     );
                   },
@@ -589,7 +590,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : Colors.black,
+                  color: isDark ? AppTokens.white : AppTokens.black,
                 ),
               ),
             ],
@@ -617,8 +618,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 child: Icon(
                   Icons.add_circle,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight),
                   size: 28.w,
                 ),
               ),
@@ -656,7 +657,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? context.goldText : const Color(0xFF856404),
+              color: isDark ? context.goldText : AppTokens.goldOnLight,
             ),
           ),
           SizedBox(height: 15.h),
@@ -681,8 +682,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         value: 1.0,
                         strokeWidth: 6,
                         color: isDark
-                            ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                            : Colors.black12,
+                            ? AppTokens.goldBright.withValues(alpha: 0.3)
+                            : AppTokens.black12,
                       ),
                     ),
                     SizedBox(
@@ -709,7 +710,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       style: TextStyle(
                         fontSize: 24.sp,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black,
+                        color: isDark ? AppTokens.white : AppTokens.black,
                       ),
                     ),
                   ],
@@ -730,7 +731,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         fontFamily: AppConsts.expoArabic,
                         color: isDark
                             ? context.goldText
-                            : const Color(0xFF856404),
+                            : AppTokens.goldOnLight,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -749,7 +750,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         fontFamily: AppConsts.expoArabic,
                         color: isDark
                             ? context.greenText
-                            : const Color(0xFF2E7D32),
+                            : AppTokens.greenOnTime,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -765,8 +766,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 10.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
         ],
@@ -840,7 +841,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               fontFamily: AppConsts.expoArabic,
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? context.goldText : const Color(0xFF856404),
+              color: isDark ? context.goldText : AppTokens.goldOnLight,
             ),
           ),
           SizedBox(height: 15.h),
@@ -857,8 +858,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       value: 1.0,
                       strokeWidth: 7,
                       color: isDark
-                          ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                          : Colors.black12,
+                          ? AppTokens.goldBright.withValues(alpha: 0.3)
+                          : AppTokens.black12,
                     ),
                   ),
                   SizedBox(
@@ -890,7 +891,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         style: TextStyle(
                           fontSize: 22.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black,
+                          color: isDark ? AppTokens.white : AppTokens.black,
                         ),
                       ),
                       Text(
@@ -900,8 +901,8 @@ class _QadaaScreenState extends State<QadaaScreen> {
                           fontSize: 10.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldCream
+                              : AppTokens.goldOnLight),
                         ),
                       ),
                     ],
@@ -917,7 +918,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         fontSize: 12.sp,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        color: isDark ? AppTokens.white70 : AppTokens.black87,
                       ),
                     ),
                   SizedBox(height: 10.h),
@@ -934,7 +935,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                         fontFamily: AppConsts.expoArabic,
                         color: isDark
                             ? context.goldText
-                            : const Color(0xFF856404),
+                            : AppTokens.goldOnLight,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -957,7 +958,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.r),
           ),
-          backgroundColor: isDark ? Colors.black : Colors.white,
+          backgroundColor: isDark ? AppTokens.black : AppTokens.white,
           child: Container(
             height: 400.h,
             padding: EdgeInsets.all(16.w),
@@ -966,13 +967,13 @@ class _QadaaScreenState extends State<QadaaScreen> {
               child: Column(
                 children: [
                   TabBar(
-                    indicatorColor: const Color(0xFFE9CE85),
+                    indicatorColor: AppTokens.goldBright,
                     labelColor: context.goldText,
                     unselectedLabelColor: isDark
-                        ? Colors.white60
-                        : Colors.black54,
+                        ? AppTokens.white60
+                        : AppTokens.black54,
                     indicatorSize: TabBarIndicatorSize.tab,
-                    dividerColor: Colors.transparent,
+                    dividerColor: AppTokens.transparent,
                     labelStyle: const TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontWeight: FontWeight.bold,
@@ -1010,7 +1011,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 12.sp,
-              color: isDark ? Colors.white70 : Colors.black87,
+              color: isDark ? AppTokens.white70 : AppTokens.black87,
               height: 1.4,
             ),
           ),
@@ -1035,7 +1036,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
             },
             icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE9CE85),
+              backgroundColor: AppTokens.goldBright,
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1085,7 +1086,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 11.sp,
-                color: isDark ? Colors.white70 : Colors.black87,
+                color: isDark ? AppTokens.white70 : AppTokens.black87,
               ),
             ),
             SizedBox(height: 20.h),
@@ -1139,7 +1140,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE9CE85),
+                backgroundColor: AppTokens.goldBright,
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -1176,7 +1177,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
           child: Text(
             labelBuilder != null ? labelBuilder(item) : item.toString(),
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
               fontFamily: AppConsts.expoArabic,
               fontSize: 13.sp,
             ),

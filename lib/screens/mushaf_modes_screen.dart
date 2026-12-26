@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
@@ -77,7 +78,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
             onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'حذف',
-              style: TextStyle(fontFamily: 'cairo', color: Colors.red),
+              style: TextStyle(fontFamily: 'cairo', color: AppTokens.redBright),
             ),
           ),
         ],
@@ -228,7 +229,7 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                         tooltip: 'حذف الطالب وأخطائه',
                         icon: const Icon(
                           Icons.delete_outline,
-                          color: Colors.red,
+                          color: AppTokens.redBright,
                         ),
                         onPressed: () => _removeStudent(student),
                       ),

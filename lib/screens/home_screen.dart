@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../core/theme/app_tokens.dart';
 
 import 'dart:async';
 
@@ -38,6 +39,8 @@ import '../features/quran/ui/quran_screen.dart';
 import 'package:ibad_al_rahmann/widgets/whats_new_dialog.dart';
 
 import '../features/wird/ui/wird_dashboard_screen.dart';
+import '../features/quran_audio/ui/widgets/mini_player_bar.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import '../features/wird/ui/isolated_wird_screen.dart';
 import '../features/wird/bloc/khatma_cubit.dart';
 import '../services/daily_tracker_service.dart';
@@ -146,8 +149,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
         if (mounted) {
           NotificationService.checkAndRequestBatteryPermission(context);
-          WhatsNewDialog.checkAndShow(context);
         }
+      }
+      // What's-new must show on first install / first open of a new
+      // version even if the lifecycle was not `resumed` at the 2s mark
+      // (permission sheet, splash handover); checkAndShow itself waits
+      // for `resumed` before presenting (Yousef 2026-12-25).
+      if (mounted) {
+        await WhatsNewDialog.checkAndShow(context);
       }
     });
 
@@ -353,8 +362,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight),
               fontSize: 11.sp,
               fontFamily: AppConsts.cairo,
             ),
@@ -372,8 +381,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     BoxShadow(
                       color:
                           (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFFE9CE85)
-                                  : const Color(0xFF856404))
+                                  ? AppTokens.goldBright
+                                  : AppTokens.goldOnLight)
                               .withValues(alpha: 0.1),
                       blurRadius: 20.r,
                       spreadRadius: 5.r,
@@ -387,8 +396,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: PrayerRingWidget(
                   percent: _progressValue,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight),
                 ),
               ),
               Padding(
@@ -399,7 +408,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Text(
                       _isCountUp ? "مضى على" : "الصلاة القادمة",
                       style: TextStyle(
-                        color: const Color(0xFF757575),
+                        color: AppTokens.cFF7D6A45,
                         fontSize: 13.sp,
                         fontFamily: AppConsts.expoArabic,
                       ),
@@ -432,8 +441,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         style: TextStyle(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight),
                           fontSize: 28.sp,
                           fontWeight: FontWeight.bold,
                           fontFamily: AppConsts.expoArabic,
@@ -508,8 +517,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 icon,
                 size: 40.w,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFE9CE85)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldBright
+                    : AppTokens.goldOnLight),
               ),
             if (!hideTitle) ...[
               SizedBox(height: 12.h),
@@ -521,14 +530,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       LinearGradient(
                         colors: Theme.of(context).brightness == Brightness.dark
                             ? const [
-                                Color(0xFFF7E2A4),
-                                Color(0xFFE9CE85),
-                                Color(0xFFC9A84C),
+                                AppTokens.goldLight,
+                                AppTokens.goldBright,
+                                AppTokens.goldFrame,
                               ]
                             : const [
-                                Color(0xFF8A6414),
-                                Color(0xFF856404),
-                                Color(0xFF6B4A10),
+                                AppTokens.goldOnLight,
+                                AppTokens.goldOnLight,
+                                AppTokens.cFF6B4A10,
                               ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -540,8 +549,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFE9CE85)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight),
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
                       fontFamily: 'Cairo',
@@ -729,6 +738,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ).then((_) => _checkDailyTasks());
                   },
                   isDelayed: false,
+                  isKahf: true,
                 ),
 
               ...inProgressWirdCards,
@@ -783,15 +793,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     String title,
     VoidCallback onTap, {
     bool isDelayed = true,
+    bool isKahf = false,
   }) {
     final goldColor = context.goldText;
-    final themeColor = isDelayed ? context.redText : goldColor;
+    // Kahf alert header: full metallic-gold gradient with dark ink,
+    // never the flat brown-leaning gold text colour (2026-12-25).
+    final themeColor = isKahf
+        ? AppTokens.inkOnGold
+        : (isDelayed ? context.redText : goldColor);
     final bgColor = isDelayed
-        ? Colors.red.withValues(alpha: 0.15)
+        ? AppTokens.redBright.withValues(alpha: 0.15)
         : goldColor.withValues(alpha: 0.15);
-    final borderColor = isDelayed
-        ? Colors.red.withValues(alpha: 0.5)
-        : goldColor.withValues(alpha: 0.5);
+    final borderColor = isKahf
+        ? AppTokens.goldFrame
+        : (isDelayed
+              ? AppTokens.redBright.withValues(alpha: 0.5)
+              : goldColor.withValues(alpha: 0.5));
 
     return GestureDetector(
       onTap: onTap,
@@ -799,7 +816,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         margin: EdgeInsets.only(bottom: 8.h),
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: isKahf ? null : bgColor,
+          gradient: isKahf ? MetallicGold.gradient() : null,
           borderRadius: BorderRadius.circular(15.r),
           border: Border.all(color: borderColor, width: 1.5.w),
         ),
@@ -810,7 +828,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 borderRadius: BorderRadius.circular(15.r),
                 // Late warning glows the same red as its text/icon,
                 // not gold; on-time reminders keep the gold glow.
-                color: isDelayed ? context.redText : null,
+                color: isDelayed
+                    ? context.redText
+                    : (isKahf ? AppTokens.transparent : null),
               ),
             ),
             Row(
@@ -860,8 +880,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // 0: Home (Grid)
       AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: Colors.transparent,
+          statusBarColor: AppTokens.transparent,
+          systemNavigationBarColor: AppTokens.transparent,
           statusBarIconBrightness:
               Theme.of(context).brightness == Brightness.dark
               ? Brightness.light
@@ -888,10 +908,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     vertical: 8.h,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: AppTokens.redBright.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
-                      color: Colors.redAccent.withValues(alpha: 0.5),
+                      color: AppTokens.redAccent.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Row(
@@ -910,7 +930,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFC62828),
+                          backgroundColor: AppTokens.redDeep,
                           padding: EdgeInsets.symmetric(horizontal: 16.w),
                           minimumSize: Size(0, 36.h),
                         ),
@@ -919,7 +939,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         },
                         child: const Text(
                           "تأكيد",
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: AppTokens.white),
                         ),
                       ),
                     ],
@@ -1032,42 +1052,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       // Wrap the body or use Scaffold properties carefully to avoid layout errors
       body: bottomScreens[_currentIndex],
-      bottomNavigationBar: GoldBottomNav(
-        currentIndex: _currentIndex,
-        onTap: (index) async {
-          setState(() {
-            _currentIndex = index;
-            if (index == 0) _loadPrayerTimes();
-          });
-          final prefs = CacheHelper.prefs;
-          await prefs.setInt('last_home_tab_index', index);
-        },
-        items: const [
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.house),
-            label: "الرئيسية",
-          ),
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.clock),
-            label: "مواقيت",
-          ),
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.bookOpen),
-            label: "الورد اليومي",
-          ),
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.compass),
-            activeIcon: FaIcon(FontAwesomeIcons.solidCompass),
-            label: "القبلة",
-          ),
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.moon),
-            activeIcon: FaIcon(FontAwesomeIcons.solidMoon),
-            label: "رمضان",
-          ),
-          GoldBottomNavItem(
-            icon: FaIcon(FontAwesomeIcons.ellipsis),
-            label: "المزيد",
+      // Mini-player sits directly above the bottom bar whenever a
+      // surah is loaded (it shrinks to nothing otherwise).
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MiniPlayerBar(),
+          GoldBottomNav(
+            currentIndex: _currentIndex,
+            onTap: (index) async {
+              setState(() {
+                _currentIndex = index;
+                if (index == 0) _loadPrayerTimes();
+              });
+              final prefs = CacheHelper.prefs;
+              await prefs.setInt('last_home_tab_index', index);
+            },
+            items: const [
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.house),
+                label: "الرئيسية",
+              ),
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.clock),
+                label: "مواقيت",
+              ),
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.bookOpen),
+                label: "الورد اليومي",
+              ),
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.compass),
+                activeIcon: FaIcon(FontAwesomeIcons.solidCompass),
+                label: "القبلة",
+              ),
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.moon),
+                activeIcon: FaIcon(FontAwesomeIcons.solidMoon),
+                label: "رمضان",
+              ),
+              GoldBottomNavItem(
+                icon: FaIcon(FontAwesomeIcons.ellipsis),
+                label: "المزيد",
+              ),
+            ],
           ),
         ],
       ),

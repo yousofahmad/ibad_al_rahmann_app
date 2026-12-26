@@ -25,14 +25,24 @@ import 'package:flutter/services.dart';
 class DriveNativeAuth {
   DriveNativeAuth._();
 
-  static const MethodChannel _channel =
-      MethodChannel('app.ibad_al_rahmann/drive_native_auth');
+  static const MethodChannel _channel = MethodChannel(
+    'app.ibad_al_rahmann/drive_native_auth',
+  );
 
   /// The Drive scope the app syncs with (appDataFolder only).
   static const String driveAppdataScope =
       'https://www.googleapis.com/auth/drive.appdata';
 
   static const Duration _defaultTimeout = Duration(seconds: 30);
+
+  /// Why the last [getAccessToken] call returned null, in the native
+  /// plugin's own terms (`interaction_required`, `network_error`,
+  /// `authenticator_error`, `timeout`, `operation_cancelled`,
+  /// `no_token_returned`, `missing_plugin`, ...). Null after a
+  /// success. The reason used to be swallowed here, so the app log
+  /// could not tell a transient token failure from one needing the
+  /// user to sign in again. Never contains the token or account.
+  static String? lastFailureReason;
 
   /// Asks the OS for a fresh Drive appdata access token for [email].
   ///
@@ -48,13 +58,24 @@ class DriveNativeAuth {
       final token = await _channel
           .invokeMethod<String>('getDriveAccessToken', {'email': email})
           .timeout(timeout);
-      if (token == null || token.isEmpty) return null;
+      if (token == null || token.isEmpty) {
+        lastFailureReason = 'no_token_returned';
+        return null;
+      }
+      lastFailureReason = null;
       return token;
     } on MissingPluginException {
+      lastFailureReason = 'missing_plugin';
       return null;
-    } on PlatformException {
+    } on PlatformException catch (e) {
+      // Native side sends the reason as the error message
+      // (UNAVAILABLE / interaction_required / network_error / ...).
+      lastFailureReason = (e.message == null || e.message!.isEmpty)
+          ? e.code.toLowerCase()
+          : e.message;
       return null;
     } on TimeoutException {
+      lastFailureReason = 'timeout';
       return null;
     }
   }

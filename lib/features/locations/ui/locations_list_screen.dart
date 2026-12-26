@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -43,10 +44,10 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
     final cities = _service.savedCities;
     final activeId = _service.activeCity?.id;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF5F5F5),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
       appBar: AppBar(
         title: Text(
           "المواقع والمدن",
@@ -56,7 +57,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: gold),
@@ -79,8 +80,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             size: 80.w,
             color:
                 (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFE9CE85)
-                        : const Color(0xFF856404))
+                        ? AppTokens.goldBright
+                        : AppTokens.goldOnLight)
                     .withValues(alpha: 0.5),
           ),
           SizedBox(height: 16.h),
@@ -89,8 +90,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white54
-                  : Colors.black54,
+                  ? AppTokens.white54
+                  : AppTokens.black54,
               fontSize: 16.sp,
             ),
           ),
@@ -100,8 +101,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
               fontSize: 12.sp,
             ),
           ),
@@ -119,7 +120,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
         final isActive = city.id == activeId;
 
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+        final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
         return GoldCard(
           onTap: () async {
             await _service.setActiveCity(city.id);
@@ -134,7 +135,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               // Active Indicator Icon
               Icon(
                 isActive ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: isActive ? gold : const Color(0xFF757575),
+                color: isActive ? gold : AppTokens.cFF7D6A45,
               ),
               SizedBox(width: 16.w),
 
@@ -147,7 +148,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                       city.name,
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: isDark ? Colors.white : Colors.black87,
+                        color: isDark ? AppTokens.white : AppTokens.black87,
                         fontSize: 18.sp,
                         fontWeight: FontWeight.bold,
                       ),
@@ -157,8 +158,8 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                         fontSize: 12.sp,
                       ),
                     ),

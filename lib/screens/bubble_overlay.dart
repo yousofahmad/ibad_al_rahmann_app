@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_overlay_window/flutter_overlay_window.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 
@@ -15,7 +16,7 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: AppTokens.transparent,
       child: Center(
         child: GestureDetector(
           onTap: () async {
@@ -28,17 +29,15 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
             width: 75,
             height: 75,
             decoration: BoxDecoration(
-              color: isMorning()
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF2C3E50),
+              color: isMorning() ? AppTokens.goldBright : AppTokens.cFF2C3E50,
               shape: BoxShape.circle,
               border: Border.all(
-                color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
+                color: isMorning() ? AppTokens.inkOnGold : AppTokens.white,
                 width: 2,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
+                  color: AppTokens.black.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -49,7 +48,7 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
               children: [
                 Icon(
                   isMorning() ? Icons.wb_sunny : Icons.nights_stay,
-                  color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
+                  color: isMorning() ? AppTokens.inkOnGold : AppTokens.white,
                   size: 24,
                 ),
                 const SizedBox(height: 2),
@@ -58,7 +57,7 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
-                    color: isMorning() ? const Color(0xFF0F1520) : Colors.white,
+                    color: isMorning() ? AppTokens.inkOnGold : AppTokens.white,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     height: 1.0,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,7 +58,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
         ),
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final textColor = isDark ? Colors.white : const Color(0xFF1C1A18);
+          final textColor = isDark ? AppTokens.white : AppTokens.cFF1C1A18;
           final goldColor = context.goldText;
 
           return DraggableScrollableSheet(
@@ -80,7 +81,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                         width: 45.w,
                         height: 4.h,
                         decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.4),
+                          color: AppTokens.greyMaterial.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(10.r),
                         ),
                       ),
@@ -106,8 +107,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                             ),
                           ),
                         ],
@@ -192,9 +193,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                               ? const Color(
                                                   0xFF2E7D32,
                                                 ).withValues(alpha: 0.15)
-                                              : Colors.grey.withValues(
-                                                  alpha: 0.1,
-                                                ),
+                                              : AppTokens.greyMaterial
+                                                    .withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(
                                             8.r,
                                           ),
@@ -206,8 +206,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                             fontSize: 12.sp,
                                             fontWeight: FontWeight.bold,
                                             color: totalRepeats > 0
-                                                ? const Color(0xFF2E7D32)
-                                                : Colors.grey,
+                                                ? AppTokens.greenOnTime
+                                                : AppTokens.greyMaterial,
                                           ),
                                         ),
                                       ),
@@ -285,8 +285,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
               "مرات الإتمام بالكامل",
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),

@@ -476,7 +476,7 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                 "schedulePrayerSilence" -> {
                     Thread {
                         try {
-                            PrayerSilenceScheduler.schedule(context)
+                            PrayerSilenceScheduler.schedule(context, "settings")
                         } catch (e: Exception) {
                             NativeLogger.log(context, "PrayerSilence scheduling failed: ${e.message}")
                         }
@@ -563,6 +563,7 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         .apply()
 
                     NativeLogger.log(context, "startScreenUnlockService called: mode=$mode, volume=$volume")
+                    ScreenUnlockService.ensureRunning(context, "salawat_enabled")
                     result.success(null)
                 }
                 "stopScreenUnlockService" -> {
@@ -572,6 +573,15 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         .putString("salah_unlock_mode", "none")
                         .apply()
                     NativeLogger.log(context, "stopScreenUnlockService called")
+                    // Ayah-on-unlock may still need the host.
+                    ScreenUnlockService.ensureRunning(context, "salawat_disabled")
+                    result.success(null)
+                }
+                "ensureUnlockHost" -> {
+                    ScreenUnlockService.ensureRunning(
+                        context,
+                        call.argument<String>("reason") ?: "dart_request",
+                    )
                     result.success(null)
                 }
                 else -> result.notImplemented()

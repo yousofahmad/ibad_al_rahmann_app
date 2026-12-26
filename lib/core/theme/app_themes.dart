@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/cache_keys.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -24,12 +25,12 @@ class AppThemes {
   static final _metallicPrimaryStyle = ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? const Color(0xFF2A2118)
+          ? AppTokens.cFF2A2118
           : MetallicGold.border,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
-          ? const Color(0xFFD8C9A3)
+          ? AppTokens.goldCream
           : MetallicGold.onGold,
     ),
     textStyle: const WidgetStatePropertyAll(
@@ -53,7 +54,7 @@ class AppThemes {
           dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight,
         ),
         backgroundColor: WidgetStatePropertyAll(
-          dark ? const Color(0xFF0B0803) : const Color(0xFFFFF9EC),
+          dark ? AppTokens.cFF0B0803 : AppTokens.creamLight,
         ),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
@@ -88,7 +89,7 @@ class AppThemes {
   // a pale tan thumb on a tan track.
   static ChipThemeData _metallicChipTheme(bool dark) {
     return ChipThemeData(
-      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      backgroundColor: dark ? AppTokens.black : AppTokens.creamLight,
       selectedColor: MetallicGold.brightGold,
       labelStyle: TextStyle(
         color: dark ? MetallicGold.cream : MetallicGold.frameTextLight,
@@ -99,7 +100,7 @@ class AppThemes {
         fontWeight: FontWeight.w800,
       ),
       checkmarkColor: MetallicGold.onGold,
-      disabledColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      disabledColor: dark ? AppTokens.black : AppTokens.creamLight,
       side: BorderSide(
         color: dark ? MetallicGold.brightGold : MetallicGold.border,
         width: 1.2,
@@ -114,7 +115,7 @@ class AppThemes {
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? MetallicGold.brightGold
-              : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+              : (dark ? AppTokens.black : AppTokens.creamLight),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
@@ -146,20 +147,20 @@ class AppThemes {
     return SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? Colors.black : const Color(0xFFE8DCC0))
+            ? (dark ? AppTokens.black : AppTokens.cFFE8DCC0)
             : states.contains(WidgetState.selected)
-            ? const Color(0xFFF0CD7E)
-            : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+            ? AppTokens.goldMid
+            : (dark ? AppTokens.black : AppTokens.creamLight),
       ),
       thumbColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? const Color(0xFFD9C48F) : const Color(0xFFD9C48F))
+            ? (dark ? AppTokens.cFFD9C48F : AppTokens.cFFD9C48F)
             : states.contains(WidgetState.selected)
             ? MetallicGold.onGold
-            : const Color(0xFFF0CD7E),
+            : AppTokens.goldMid,
       ),
       trackOutlineColor: WidgetStatePropertyAll(
-        dark ? const Color(0xFFF0CD7E) : const Color(0xFFB38728),
+        dark ? AppTokens.goldMid : AppTokens.goldDeep,
       ),
       trackOutlineWidth: const WidgetStatePropertyAll(1.8),
       thumbIcon: WidgetStateProperty.resolveWith(
@@ -186,9 +187,7 @@ class AppThemes {
           ? MetallicGold.brightGold
           : MetallicGold.frameTextLight,
       thumbColor: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
-      inactiveTrackColor: dark
-          ? MetallicGold.warmBlack
-          : const Color(0xFFD8C9A3),
+      inactiveTrackColor: dark ? MetallicGold.warmBlack : AppTokens.goldCream,
       overlayColor: MetallicGold.brightGold.withValues(alpha: 0.22),
       valueIndicatorColor: MetallicGold.border,
       valueIndicatorTextStyle: const TextStyle(
@@ -202,10 +201,10 @@ class AppThemes {
     return CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? const Color(0xFF241B0E) : const Color(0xFFE8DCC0))
+            ? (dark ? AppTokens.cFF241B0E : AppTokens.cFFE8DCC0)
             : states.contains(WidgetState.selected)
             ? (dark ? MetallicGold.border : MetallicGold.frameTextLight)
-            : Colors.transparent,
+            : AppTokens.transparent,
       ),
       checkColor: WidgetStatePropertyAll(
         dark ? MetallicGold.onGold : MetallicGold.cream,
@@ -222,10 +221,10 @@ class AppThemes {
     return RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.disabled)
-            ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
+            ? (dark ? AppTokens.cFF8A7A5C : AppTokens.cFF9A865E)
             : states.contains(WidgetState.selected)
-            ? (dark ? MetallicGold.brightGold : const Color(0xFF856404))
-            : (dark ? MetallicGold.cream : const Color(0xFF856404)),
+            ? (dark ? MetallicGold.brightGold : AppTokens.goldOnLight)
+            : (dark ? MetallicGold.cream : AppTokens.goldOnLight),
       ),
     );
   }
@@ -235,8 +234,8 @@ class AppThemes {
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
-              ? (dark ? const Color(0xFF8A7A5C) : const Color(0xFF9A865E))
-              : (dark ? MetallicGold.brightGold : const Color(0xFF856404)),
+              ? (dark ? AppTokens.cFF8A7A5C : AppTokens.cFF9A865E)
+              : (dark ? MetallicGold.brightGold : AppTokens.goldOnLight),
         ),
       ),
     );
@@ -291,13 +290,13 @@ class AppThemes {
 
   static DatePickerThemeData _goldDatePickerTheme(bool dark) {
     final frame = dark ? MetallicGold.brightGold : MetallicGold.border;
-    final text = dark ? MetallicGold.cream : const Color(0xFF201500);
-    final muted = dark ? const Color(0xFFD8C9A3) : const Color(0xFF856404);
+    final text = dark ? MetallicGold.cream : AppTokens.warmBlack;
+    final muted = dark ? AppTokens.goldCream : AppTokens.goldOnLight;
     return DatePickerThemeData(
-      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      backgroundColor: dark ? AppTokens.black : AppTokens.creamLight,
       elevation: 18,
       shadowColor: MetallicGold.border.withValues(alpha: 0.55),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: frame, width: 2),
@@ -329,7 +328,7 @@ class AppThemes {
       dayBackgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? MetallicGold.border
-            : Colors.transparent,
+            : AppTokens.transparent,
       ),
       dayOverlayColor: WidgetStatePropertyAll(
         MetallicGold.brightGold.withValues(alpha: 0.25),
@@ -359,7 +358,7 @@ class AppThemes {
       yearBackgroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? MetallicGold.border
-            : Colors.transparent,
+            : AppTokens.transparent,
       ),
       dividerColor: frame.withValues(alpha: 0.5),
       cancelButtonStyle: _pickerCancelStyle(dark),
@@ -369,9 +368,9 @@ class AppThemes {
 
   static TimePickerThemeData _goldTimePickerTheme(bool dark) {
     final frame = dark ? MetallicGold.brightGold : MetallicGold.border;
-    final text = dark ? MetallicGold.cream : const Color(0xFF201500);
+    final text = dark ? MetallicGold.cream : AppTokens.warmBlack;
     return TimePickerThemeData(
-      backgroundColor: dark ? Colors.black : const Color(0xFFFFF9EC),
+      backgroundColor: dark ? AppTokens.black : AppTokens.creamLight,
       elevation: 18,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
@@ -382,9 +381,7 @@ class AppThemes {
         fontWeight: FontWeight.w800,
         fontSize: 15,
       ),
-      dialBackgroundColor: dark
-          ? MetallicGold.warmBlack
-          : const Color(0xFFF5E6B8),
+      dialBackgroundColor: dark ? MetallicGold.warmBlack : AppTokens.cFFF5E6B8,
       dialHandColor: dark ? MetallicGold.border : MetallicGold.frameTextLight,
       dialTextColor: WidgetStateColor.resolveWith(
         (states) =>
@@ -397,7 +394,7 @@ class AppThemes {
       hourMinuteColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? MetallicGold.border
-            : (dark ? MetallicGold.warmBlack : const Color(0xFFF5E6B8)),
+            : (dark ? MetallicGold.warmBlack : AppTokens.cFFF5E6B8),
       ),
       hourMinuteTextColor: WidgetStateColor.resolveWith(
         (states) =>
@@ -414,7 +411,7 @@ class AppThemes {
       dayPeriodColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.selected)
             ? MetallicGold.border
-            : Colors.transparent,
+            : AppTokens.transparent,
       ),
       dayPeriodTextColor: WidgetStateColor.resolveWith(
         (states) =>
@@ -441,10 +438,10 @@ class AppThemes {
   // must not set a local dropdownColor.
   static PopupMenuThemeData _goldPopupMenuTheme(bool dark) {
     return PopupMenuThemeData(
-      color: dark ? Colors.black : const Color(0xFFFFF9EC),
+      color: dark ? AppTokens.black : AppTokens.creamLight,
       elevation: 16,
       shadowColor: MetallicGold.border.withValues(alpha: 0.55),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
@@ -456,14 +453,14 @@ class AppThemes {
         fontFamily: 'Cairo',
         fontSize: 15,
         fontWeight: FontWeight.w700,
-        color: dark ? MetallicGold.cream : const Color(0xFF201500),
+        color: dark ? MetallicGold.cream : AppTokens.warmBlack,
       ),
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(
           fontFamily: 'Cairo',
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: dark ? MetallicGold.cream : const Color(0xFF201500),
+          color: dark ? MetallicGold.cream : AppTokens.warmBlack,
         ),
       ),
       iconColor: dark ? MetallicGold.brightGold : MetallicGold.frameTextLight,
@@ -476,13 +473,13 @@ class AppThemes {
     return MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(
-          dark ? Colors.black : const Color(0xFFFFF9EC),
+          dark ? AppTokens.black : AppTokens.creamLight,
         ),
         elevation: const WidgetStatePropertyAll(16),
         shadowColor: WidgetStatePropertyAll(
           MetallicGold.border.withValues(alpha: 0.55),
         ),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        surfaceTintColor: const WidgetStatePropertyAll(AppTokens.transparent),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -503,7 +500,7 @@ class AppThemes {
         fontFamily: 'Cairo',
         fontSize: 15,
         fontWeight: FontWeight.w700,
-        color: dark ? MetallicGold.cream : const Color(0xFF201500),
+        color: dark ? MetallicGold.cream : AppTokens.warmBlack,
       ),
       menuStyle: _goldMenuTheme(dark).style,
     );
@@ -514,77 +511,77 @@ class AppThemes {
     splashFactory: const SheenSplashFactory(),
     useMaterial3: true,
     brightness: Brightness.light,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    primaryColor: const Color(0xFFE9CE85),
+    scaffoldBackgroundColor: AppTokens.cFFF8F9FA,
+    primaryColor: AppTokens.goldBright,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFFF8F9FA),
+      backgroundColor: AppTokens.cFFF8F9FA,
       scrolledUnderElevation: 0,
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
     ),
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFFE9CE85),
+      seedColor: AppTokens.goldBright,
       brightness: Brightness.light,
-      onPrimary: Colors.white,
-      onSecondary: Colors.black,
+      onPrimary: AppTokens.white,
+      onSecondary: AppTokens.black,
       // Bright gold family, a step deeper than dark but never dark
       // or orange (Yousef 2026-12-17).
-      secondaryContainer: const Color(0xFFF5E6B8),
-      onSecondaryContainer: const Color(0xFF4A3608),
-      tertiaryContainer: const Color(0xFFF5E6B8),
-      onTertiaryContainer: const Color(0xFF4A3608),
-      outline: const Color(0xFFC9A84C),
-      outlineVariant: const Color(0xFFC9A84C),
+      secondaryContainer: AppTokens.cFFF5E6B8,
+      onSecondaryContainer: AppTokens.cFF4A3608,
+      tertiaryContainer: AppTokens.cFFF5E6B8,
+      onTertiaryContainer: AppTokens.cFF4A3608,
+      outline: AppTokens.goldFrame,
+      outlineVariant: AppTokens.goldFrame,
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
-      surfaceTintColor: Colors.transparent,
+      color: AppTokens.white,
+      surfaceTintColor: AppTokens.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+        side: const BorderSide(color: AppTokens.goldFrame, width: 1.5),
       ),
     ),
     dialogTheme: const DialogThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.white,
+      surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
-        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+        side: BorderSide(color: AppTokens.goldFrame, width: 1.5),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: Colors.white,
+      backgroundColor: AppTokens.white,
+      surfaceTintColor: AppTokens.transparent,
+      modalBackgroundColor: AppTokens.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFFC9A84C), width: 1.5),
+        side: BorderSide(color: AppTokens.goldFrame, width: 1.5),
       ),
     ),
     popupMenuTheme: _goldPopupMenuTheme(false),
     menuTheme: _goldMenuTheme(false),
     dropdownMenuTheme: _goldDropdownMenuTheme(false),
-    canvasColor: const Color(0xFFFFF9EC),
+    canvasColor: AppTokens.creamLight,
     navigationBarTheme: const NavigationBarThemeData(
-      indicatorColor: Color(0xFFF5E6B8),
+      indicatorColor: AppTokens.cFFF5E6B8,
     ),
-    dividerTheme: const DividerThemeData(color: Color(0x66C9A84C)),
+    dividerTheme: const DividerThemeData(color: AppTokens.c66C9A84C),
     textTheme: TextTheme(
-      headlineLarge: AppStyles.style24u.copyWith(color: Colors.black),
-      headlineMedium: AppStyles.style22u.copyWith(color: Colors.black),
-      headlineSmall: AppStyles.style18u.copyWith(color: Colors.black),
-      bodyLarge: const TextStyle(color: Colors.black),
-      bodyMedium: const TextStyle(color: Colors.black87),
+      headlineLarge: AppStyles.style24u.copyWith(color: AppTokens.black),
+      headlineMedium: AppStyles.style22u.copyWith(color: AppTokens.black),
+      headlineSmall: AppStyles.style18u.copyWith(color: AppTokens.black),
+      bodyLarge: const TextStyle(color: AppTokens.black),
+      bodyMedium: const TextStyle(color: AppTokens.black87),
       titleSmall: TextStyle(
         fontFamily: AppConsts.uthmanic,
         fontSize: 24.sp,
         fontWeight: FontWeight.normal,
-        color: Colors.black,
+        color: AppTokens.black,
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
@@ -603,12 +600,12 @@ class AppThemes {
     // remains anywhere floats with the gold frame; routine
     // confirmations go through GoldToast.
     snackBarTheme: const SnackBarThemeData(
-      backgroundColor: Color(0xFFFFF9EC),
+      backgroundColor: AppTokens.creamLight,
       contentTextStyle: TextStyle(
-        color: Color(0xFF4A3608),
+        color: AppTokens.cFF4A3608,
         fontWeight: FontWeight.w700,
       ),
-      actionTextColor: Color(0xFF856404),
+      actionTextColor: AppTokens.goldOnLight,
       behavior: SnackBarBehavior.floating,
       elevation: 6,
       shape: RoundedRectangleBorder(
@@ -627,8 +624,8 @@ class AppThemes {
     timePickerTheme: _goldTimePickerTheme(false),
     extensions: const [
       QuranThemeColors(
-        paperColorLight: Colors.white,
-        paperColorDark: Colors.black,
+        paperColorLight: AppTokens.white,
+        paperColorDark: AppTokens.black,
       ),
     ],
   );
@@ -637,14 +634,14 @@ class AppThemes {
     splashFactory: const SheenSplashFactory(),
     useMaterial3: true,
     brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    primaryColor: const Color(0xFFE9CE85),
+    scaffoldBackgroundColor: AppTokens.black,
+    primaryColor: AppTokens.goldBright,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
       scrolledUnderElevation: 0,
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
@@ -654,16 +651,16 @@ class AppThemes {
     // and warm-black tonal fills (#171006 containers), never grey
     // or tan fills.
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFFE9CE85),
+      seedColor: AppTokens.goldBright,
       brightness: Brightness.dark,
-      surface: Colors.black,
-      surfaceDim: Colors.black,
-      surfaceBright: Colors.black,
-      surfaceContainerLowest: Colors.black,
-      surfaceContainerLow: Colors.black,
-      surfaceContainer: Colors.black,
-      surfaceContainerHigh: Colors.black,
-      surfaceContainerHighest: Colors.black,
+      surface: AppTokens.black,
+      surfaceDim: AppTokens.black,
+      surfaceBright: AppTokens.black,
+      surfaceContainerLowest: AppTokens.black,
+      surfaceContainerLow: AppTokens.black,
+      surfaceContainer: AppTokens.black,
+      surfaceContainerHigh: AppTokens.black,
+      surfaceContainerHighest: AppTokens.black,
       // Containers are warm black #171006 with cream text (Yousef
       // 2026-12-17): seed-derived tan/brown containers and flat
       // bright-gold secondary/tertiary containers both read as
@@ -682,50 +679,50 @@ class AppThemes {
       onSecondaryContainer: MetallicGold.cream,
       tertiaryContainer: MetallicGold.warmBlack,
       onTertiaryContainer: MetallicGold.cream,
-      outline: const Color(0xFFE9CE85),
-      outlineVariant: const Color(0xFFD9B96A),
+      outline: AppTokens.goldBright,
+      outlineVariant: AppTokens.cFFD9B96A,
     ),
     // Cards carry the lifted warm inner tone (#171006, brighter per
     // Yousef — not gloomy) inside a bright gold frame; shared
     // GoldCard adds the gradient frame + inner glow where used.
     cardTheme: CardThemeData(
-      color: const Color(0xFF171006),
-      surfaceTintColor: Colors.transparent,
+      color: AppTokens.darkSurfaceWarm,
+      surfaceTintColor: AppTokens.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+        side: const BorderSide(color: AppTokens.goldBright, width: 1.5),
       ),
     ),
     dialogTheme: const DialogThemeData(
-      backgroundColor: Color(0xFF171006),
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.darkSurfaceWarm,
+      surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
-        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.black,
-      surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
+      surfaceTintColor: AppTokens.transparent,
+      modalBackgroundColor: AppTokens.black,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
       ),
     ),
     drawerTheme: const DrawerThemeData(
-      backgroundColor: Colors.black,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.black,
+      surfaceTintColor: AppTokens.transparent,
     ),
     popupMenuTheme: _goldPopupMenuTheme(true),
     menuTheme: _goldMenuTheme(true),
     dropdownMenuTheme: _goldDropdownMenuTheme(true),
-    canvasColor: Colors.black,
+    canvasColor: AppTokens.black,
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: Colors.black,
-      surfaceTintColor: Colors.transparent,
-      indicatorColor: const Color(0xFF0A0703),
+      backgroundColor: AppTokens.black,
+      surfaceTintColor: AppTokens.transparent,
+      indicatorColor: AppTokens.cFF0A0703,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           color: states.contains(WidgetState.selected)
@@ -745,31 +742,31 @@ class AppThemes {
       ),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
     ),
-    dividerTheme: const DividerThemeData(color: Color(0x59D9B96A)),
+    dividerTheme: const DividerThemeData(color: AppTokens.c59D9B96A),
     listTileTheme: const ListTileThemeData(
-      tileColor: Colors.transparent,
+      tileColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(14)),
       ),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
-      backgroundColor: Colors.black,
-      collapsedBackgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
+      collapsedBackgroundColor: AppTokens.black,
     ),
     chipTheme: _metallicChipTheme(true),
     segmentedButtonTheme: _metallicSegmentedTheme(true),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.black,
+      fillColor: AppTokens.black,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD9B96A)),
+        borderSide: const BorderSide(color: AppTokens.cFFD9B96A),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD9B96A)),
+        borderSide: const BorderSide(color: AppTokens.cFFD9B96A),
       ),
     ),
     switchTheme: _metallicSwitchTheme(true),
@@ -785,7 +782,7 @@ class AppThemes {
     datePickerTheme: _goldDatePickerTheme(true),
     timePickerTheme: _goldTimePickerTheme(true),
     snackBarTheme: const SnackBarThemeData(
-      backgroundColor: Color(0xFF171006),
+      backgroundColor: AppTokens.darkSurfaceWarm,
       contentTextStyle: TextStyle(
         color: MetallicGold.cream,
         fontWeight: FontWeight.w700,
@@ -795,7 +792,7 @@ class AppThemes {
       elevation: 6,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(16)),
-        side: BorderSide(color: Color(0xFFE9CE85), width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
@@ -811,22 +808,22 @@ class AppThemes {
     ),
     floatingActionButtonTheme: _metallicFabTheme,
     textTheme: TextTheme(
-      headlineLarge: AppStyles.style24u.copyWith(color: Colors.white),
-      headlineMedium: AppStyles.style22u.copyWith(color: Colors.white),
-      headlineSmall: AppStyles.style18u.copyWith(color: Colors.white),
-      bodyLarge: const TextStyle(color: Colors.white),
-      bodyMedium: const TextStyle(color: Colors.white70),
+      headlineLarge: AppStyles.style24u.copyWith(color: AppTokens.white),
+      headlineMedium: AppStyles.style22u.copyWith(color: AppTokens.white),
+      headlineSmall: AppStyles.style18u.copyWith(color: AppTokens.white),
+      bodyLarge: const TextStyle(color: AppTokens.white),
+      bodyMedium: const TextStyle(color: AppTokens.white70),
       titleSmall: TextStyle(
         fontFamily: AppConsts.uthmanic,
         fontSize: 24.sp,
         fontWeight: FontWeight.normal,
-        color: Colors.white,
+        color: AppTokens.white,
       ),
     ),
     extensions: const [
       QuranThemeColors(
-        paperColorLight: Colors.white,
-        paperColorDark: Colors.black,
+        paperColorLight: AppTokens.white,
+        paperColorDark: AppTokens.black,
       ),
     ],
   );
@@ -837,7 +834,7 @@ class AppThemes {
   // primary is the vivid accent itself — the same colour as the
   // selection circles (QuranColors.accentBlue 1565C0, accentRed
   // C62828, accentCyan 00838F, accentGreen 2E7D32) — never the
-  // near-black AppColors seeds (AppColors.blue 162238 etc.), which the
+  // near-black AppColors seeds (AppAppTokens.blue 162238 etc.), which the
   // rest of the app still uses and which stay untouched. In dark mode
   // the primary is that accent lightened just enough to read as text
   // on the black scaffold, hue kept (QuranColors.darkAccent); cyan
@@ -909,20 +906,20 @@ class AppThemes {
       final dark = brightness == Brightness.dark;
       final primary = dark ? QuranColors.darkAccent(accent) : accent;
       final onPrimary = QuranColors.onAccent(primary);
-      final scaffold = dark ? Colors.black : QuranColors.paperCream;
+      final scaffold = dark ? AppTokens.black : QuranColors.paperCream;
       // Dark surfaces are PURE BLACK (Yousef 2026-12-19: Mushaf menus
       // read grey, «رمادي مش اسود» — the old 10–16% family tint over
       // black was the grey). Family identity in dark comes from the
       // primary borders/accents, never a tinted fill. Light keeps a
       // whisper of family tint over white.
       final surface = dark
-          ? Colors.black
-          : Color.lerp(Colors.white, primary, 0.04)!;
-      final card = dark ? Colors.black : Colors.white;
+          ? AppTokens.black
+          : Color.lerp(AppTokens.white, primary, 0.04)!;
+      final card = dark ? AppTokens.black : AppTokens.white;
       final onSurface = QuranColors.readableOn(surface);
       final onSurfaceVariant = Color.lerp(onSurface, primary, 0.35)!;
       final primaryContainer = dark
-          ? Colors.black
+          ? AppTokens.black
           : Color.lerp(surface, primary, 0.16)!;
       final onPrimaryContainer = QuranColors.adjustedForText(
         primary,
@@ -945,7 +942,7 @@ class AppThemes {
         surface: surface,
         onSurface: onSurface,
         onSurfaceVariant: onSurfaceVariant,
-        surfaceContainerLowest: dark ? Colors.black : Colors.white,
+        surfaceContainerLowest: dark ? AppTokens.black : AppTokens.white,
         surfaceContainerLow: surface,
         surfaceContainer: card,
         surfaceContainerHigh: card,
@@ -1000,11 +997,11 @@ class AppThemes {
           scrolledUnderElevation: 0,
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: onPrimary == Colors.white
+            statusBarColor: AppTokens.transparent,
+            statusBarIconBrightness: onPrimary == AppTokens.white
                 ? Brightness.light
                 : Brightness.dark,
-            statusBarBrightness: onPrimary == Colors.white
+            statusBarBrightness: onPrimary == AppTokens.white
                 ? Brightness.dark
                 : Brightness.light,
           ),
@@ -1015,7 +1012,7 @@ class AppThemes {
         ),
         cardTheme: CardThemeData(
           color: card,
-          surfaceTintColor: Colors.transparent,
+          surfaceTintColor: AppTokens.transparent,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -1024,7 +1021,7 @@ class AppThemes {
         ),
         dialogTheme: DialogThemeData(
           backgroundColor: surface,
-          surfaceTintColor: Colors.transparent,
+          surfaceTintColor: AppTokens.transparent,
           titleTextStyle: TextStyle(
             fontFamily: 'cairo',
             fontSize: 18,
@@ -1039,7 +1036,7 @@ class AppThemes {
         ),
         bottomSheetTheme: BottomSheetThemeData(
           backgroundColor: surface,
-          surfaceTintColor: Colors.transparent,
+          surfaceTintColor: AppTokens.transparent,
           modalBackgroundColor: surface,
           shape: RoundedRectangleBorder(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -1051,7 +1048,7 @@ class AppThemes {
           color: surface,
           elevation: 16,
           shadowColor: primary.withValues(alpha: 0.45),
-          surfaceTintColor: Colors.transparent,
+          surfaceTintColor: AppTokens.transparent,
           textStyle: TextStyle(
             fontFamily: 'cairo',
             fontSize: 15,
@@ -1075,7 +1072,9 @@ class AppThemes {
             shadowColor: WidgetStatePropertyAll(
               primary.withValues(alpha: 0.45),
             ),
-            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            surfaceTintColor: const WidgetStatePropertyAll(
+              AppTokens.transparent,
+            ),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -1089,7 +1088,7 @@ class AppThemes {
           ),
         ),
         listTileTheme: ListTileThemeData(
-          tileColor: Colors.transparent,
+          tileColor: AppTokens.transparent,
           textColor: onSurface,
           iconColor: accentText,
           shape: const RoundedRectangleBorder(
@@ -1173,8 +1172,8 @@ class AppThemes {
             (states) => states.contains(WidgetState.selected)
                 ? primary
                 : (brightness == Brightness.dark
-                      ? const Color(0xFF171006)
-                      : const Color(0xFFFFF9EC)),
+                      ? AppTokens.darkSurfaceWarm
+                      : AppTokens.creamLight),
           ),
           thumbColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
@@ -1260,8 +1259,8 @@ class AppThemes {
         ),
         extensions: const [
           QuranThemeColors(
-            paperColorLight: Colors.white,
-            paperColorDark: Colors.black,
+            paperColorLight: AppTokens.white,
+            paperColorDark: AppTokens.black,
           ),
         ],
       );

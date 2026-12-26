@@ -33,16 +33,23 @@ void main() {
       'permission=',
       'restored_original=',
       'MANAGED_PRAYER_KEY',
-      'reason=user_already_silent',
+      'reason=user_already_quiet_manual_unchanged',
       'reason=notification_policy_access_not_granted',
     ]) {
       expect(source, contains(field), reason: field);
     }
   });
 
-  test('skip/failure deduped per window, DND never enabled', () {
+  test('skip/failure deduped per window, DND only as opt-in mode', () {
     expect(source, contains('LAST_SKIP_WINDOW_KEY'));
     expect(source, contains('LAST_FAILURE_WINDOW_KEY'));
-    expect(source, isNot(contains('setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)')));
+    // Default stays silent-only (Yousef 2026-12-19); DND alarms-only
+    // exists only when the user explicitly picks that mode.
+    expect(source, contains('else -> "silent"'));
+    expect(source, contains('"dnd_alarms" ->'));
+    // Register-before-cancel + window-end respect (self-heal).
+    expect(source, contains('ACTIVE_BANK_KEY'));
+    expect(source, contains('event=silence_restore_deferred'));
+    expect(source, contains('event=silence_stale_managed_restoring'));
   });
 }

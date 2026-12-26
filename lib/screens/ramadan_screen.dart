@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -196,7 +197,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         toolbarHeight: 100.h,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         title: Text(
@@ -219,14 +220,14 @@ class _RamadanScreenState extends State<RamadanScreen> {
               Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: Shimmer.fromColors(
-                  baseColor: isDark ? Colors.grey[900]! : Colors.grey[300]!,
+                  baseColor: isDark ? AppTokens.grey900 : AppTokens.grey300,
                   highlightColor: isDark
-                      ? Colors.grey[800]!
-                      : Colors.grey[100]!,
+                      ? AppTokens.grey800
+                      : AppTokens.grey100,
                   child: Container(
                     height: 140.h,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTokens.white,
                       borderRadius: BorderRadius.circular(15.r),
                     ),
                   ),
@@ -260,8 +261,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                   fit: BoxFit.cover,
                                   placeholder: (context, url) => Container(
                                     color: isDark
-                                        ? Colors.black54
-                                        : Colors.grey[100],
+                                        ? AppTokens.black54
+                                        : AppTokens.grey100,
                                   ),
                                   errorWidget: (context, url, error) =>
                                       const Icon(Icons.error),
@@ -276,8 +277,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                         begin: Alignment.bottomCenter,
                                         end: Alignment.topCenter,
                                         colors: [
-                                          Colors.black54,
-                                          Colors.transparent,
+                                          AppTokens.black54,
+                                          AppTokens.transparent,
                                         ],
                                       ),
                                     ),
@@ -288,14 +289,14 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                       children: [
                                         Icon(
                                           Icons.share,
-                                          color: Colors.white,
+                                          color: AppTokens.white,
                                           size: 14.sp,
                                         ),
                                         SizedBox(width: 4.w),
                                         Text(
                                           "مشاركة",
                                           style: TextStyle(
-                                            color: Colors.white,
+                                            color: AppTokens.white,
                                             fontSize: 10.sp,
                                             fontFamily: 'Cairo',
                                           ),
@@ -337,7 +338,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                         "أيام القضاء",
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: isDark ? AppTokens.white : AppTokens.black87,
                           fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                         ),
@@ -346,7 +347,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                         "الأيام التي فاتتك: $_qadaCount",
                         style: TextStyle(
                           fontFamily: AppConsts.expoArabic,
-                          color: isDark ? Colors.white70 : Colors.black54,
+                          color: isDark ? AppTokens.white70 : AppTokens.black54,
                           fontSize: 14.sp,
                         ),
                       ),
@@ -354,7 +355,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                   ),
                   Icon(
                     Icons.arrow_forward_ios,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                     size: 22.sp,
                   ),
                 ],
@@ -544,7 +545,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
   }
 
   Widget _buildIshaCard(bool isDark) {
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     return GoldCard(
       borderRadius: BorderRadius.circular(14.r),
       child: Column(
@@ -567,8 +568,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'حسب الحساب الفلكي',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -584,7 +585,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: Colors.grey.withAlpha(30), height: 1.h),
+          Divider(color: AppTokens.greyMaterial.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
@@ -603,8 +604,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'توقيت شائع في رمضان',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -620,7 +621,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: Colors.grey.withAlpha(30), height: 1.h),
+          Divider(color: AppTokens.greyMaterial.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
@@ -639,8 +640,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               'تأخير رمضاني',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
                 fontFamily: AppConsts.cairo,
               ),
@@ -679,7 +680,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
     required ValueChanged<int> onDays,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     return GoldCard(
       borderRadius: BorderRadius.circular(14.r),
@@ -702,8 +703,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
               ),
             ),
@@ -839,8 +840,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12.sp,
           ),
         ),
@@ -912,7 +913,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
+                color: isDark ? AppTokens.white : AppTokens.black87,
                 fontSize: 16.sp,
               ),
             ),
@@ -921,8 +922,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
               ),
             ),
@@ -954,8 +955,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12.sp,
           ),
         ),

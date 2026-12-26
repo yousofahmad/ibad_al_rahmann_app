@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'dart:io';
 import 'dart:math' as math;
@@ -63,6 +64,15 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
   String? _livePreviewPath;
   bool _isRenderingLivePreview = false;
 
+  /// The main preview is WYSIWYG: whenever anything visual changes, a
+  /// real frame is rendered through the export pipeline (debounced)
+  /// and replaces the instant widget approximation in the main area.
+  Timer? _previewDebounce;
+  String? _scheduledPreviewSignature;
+  String? _renderedPreviewSignature;
+  String? _queuedPreviewSignature;
+  String? _failedPreviewSignature;
+
   void _onReciterCatalogChanged() {
     if (!mounted) return;
     setState(() {
@@ -103,6 +113,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   @override
   void dispose() {
+    _previewDebounce?.cancel();
     ReciterAudioHelper.availableRecitersNotifier.removeListener(
       _onReciterCatalogChanged,
     );
@@ -118,8 +129,98 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
   int get _verseCount => quran.getVerseCount(_surahNumber);
   bool get _hasWordTiming => _reciter.supportsWordByWord;
 
+  /// Everything that changes a rendered frame (resolution excluded:
+  /// the preview frame renders at 720p, proportions identical).
+  String? get _previewSignature {
+    final verse = _safePreviewVerse();
+    if (_backgroundPath == null || verse == null || _isExporting) return null;
+    if (_backgroundType == QuranVideoBackgroundType.video &&
+        _videoPreviewPath == null) {
+      return null;
+    }
+    final o = _options;
+    return [
+      _backgroundPath,
+      _backgroundType.name,
+      verse,
+      o.displayMode.name,
+      o.aspectRatio.name,
+      o.fontSize,
+      o.textColor.toARGB32(),
+      o.highlightColor.toARGB32(),
+      o.position,
+      o.showTextPanel,
+      o.panelOpacity,
+      o.panelColor.toARGB32(),
+      o.panelFitToText,
+      o.panelPadding,
+      o.showHighlight,
+      o.showBranding,
+    ].join('|');
+  }
+
+  bool get _previewIsExact =>
+      _livePreviewPath != null &&
+      _renderedPreviewSignature != null &&
+      _renderedPreviewSignature == _previewSignature;
+
+  void _scheduleLivePreview() {
+    final signature = _previewSignature;
+    if (signature == null ||
+        signature == _renderedPreviewSignature ||
+        signature == _scheduledPreviewSignature ||
+        signature == _failedPreviewSignature) {
+      return;
+    }
+    _scheduledPreviewSignature = signature;
+    _previewDebounce?.cancel();
+    _previewDebounce = Timer(
+      const Duration(milliseconds: 650),
+      () => unawaited(_renderMainPreview(signature)),
+    );
+  }
+
+  Future<void> _renderMainPreview(String signature) async {
+    if (_isRenderingLivePreview) {
+      _queuedPreviewSignature = signature;
+      return;
+    }
+    final verse = _safePreviewVerse();
+    if (_backgroundPath == null || verse == null) return;
+    _isRenderingLivePreview = true;
+    if (mounted) setState(() {});
+    try {
+      final framePath = await _exportService.renderPreviewFrame(
+        backgroundPath: _backgroundPath!,
+        backgroundType: _backgroundType,
+        verseText: verse,
+        options: _options.copyWith(resolution: QuranVideoResolution.hd720),
+      );
+      if (!mounted) return;
+      setState(() {
+        _livePreviewPath = framePath;
+        _renderedPreviewSignature = signature;
+        _failedPreviewSignature = null;
+      });
+    } catch (_) {
+      // The widget approximation stays; a preview failure must never
+      // block editing or exporting, and must not retry-loop for the
+      // same signature (a later change gets a fresh attempt).
+      _failedPreviewSignature = signature;
+    } finally {
+      _isRenderingLivePreview = false;
+      if (mounted) setState(() {});
+      final queued = _queuedPreviewSignature;
+      _queuedPreviewSignature = null;
+      if (queued != null && queued != _renderedPreviewSignature && mounted) {
+        unawaited(_renderMainPreview(queued));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    _scheduleLivePreview();
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     return PopScope<Object?>(
@@ -156,7 +257,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   _sectionCard(
                     theme,
                     icon: Icons.text_fields_rounded,
-                    title: 'شكل النص والتظليل',
+                    title: 'شكل النص والخلفية والشعار',
                     child: _buildTextControls(theme),
                   ),
                   _sectionCard(
@@ -233,10 +334,10 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     if (_safePreviewVerse() == null) {
       return 'راجع نطاق الآيات لعرض معاينة صحيحة.';
     }
-    final backgroundNote = _backgroundType == QuranVideoBackgroundType.video
-        ? 'إطار الفيديو الأول'
-        : 'الصورة المختارة';
-    return 'معاينة الآية $_fromVerse من النطاق المحدد مع $backgroundNote.';
+    if (_previewIsExact) {
+      return 'معاينة حية: إطار فعلي من التصدير للآية $_fromVerse — النص والخلفية والشعار كما ستظهر في الفيديو.';
+    }
+    return 'جارٍ تحديث المعاينة الحية للآية $_fromVerse من التصدير الفعلي…';
   }
 
   Widget _buildPreview(ThemeData theme) {
@@ -258,27 +359,15 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
               icon: const Icon(Icons.fullscreen_rounded, size: 19),
               label: const Text('تكبير المعاينة'),
             ),
-            TextButton.icon(
-              onPressed: _canExpandPreview && !_isRenderingLivePreview
-                  ? _showLivePreview
-                  : null,
-              icon: _isRenderingLivePreview
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.photo_camera_outlined, size: 19),
-              label: const Text('معاينة حية'),
-            ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildPreviewFrame(ThemeData theme) {
+  Widget _buildPreviewFrame(ThemeData theme, {bool showBadge = true}) {
     final previewVerse = _safePreviewVerse();
+    final exact = _previewIsExact;
     return GoldCard(
       margin: EdgeInsets.zero,
       borderRadius: BorderRadius.circular(20),
@@ -290,61 +379,173 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
               constraints.maxWidth,
               constraints.maxHeight,
             );
-            final previewFont = _options.fontSize * previewShortSide / 1080;
+            // Same unit as the export renderer (1080 reference), so the
+            // instant widget approximation and the rendered frame agree
+            // on font, margins, panel padding/radius and branding size.
+            final unit = previewShortSide / 1080;
+            final previewFont = _options.fontSize * unit;
             final alignmentY = (_options.position * 2 - 1).clamp(-0.9, 0.9);
+            final panel = Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: _options.panelPadding.clamp(0, 96) * unit,
+                vertical: _options.panelPadding.clamp(0, 96) * unit * 0.75,
+              ),
+              decoration: _options.panelVisible
+                  ? BoxDecoration(
+                      color: _options.panelColor.withValues(
+                        alpha: _options.panelOpacity.clamp(0, 1),
+                      ),
+                      borderRadius: BorderRadius.circular(36 * unit),
+                    )
+                  : null,
+              child: QuranVideoCaptionPreview(
+                verse: previewVerse ?? '',
+                options: _options,
+                fontSize: previewFont,
+              ),
+            );
             return Stack(
               fit: StackFit.expand,
               children: [
-                _buildPreviewBackground(theme),
-                if (_hasPreviewBackground &&
-                    !_isPreparingBackgroundPreview &&
-                    previewVerse != null)
-                  Align(
-                    alignment: Alignment(0, alignmentY),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9,
-                        ),
-                        decoration: _options.showTextPanel
-                            ? BoxDecoration(
-                                color: Colors.black.withValues(
-                                  alpha: _options.panelOpacity,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                              )
-                            : null,
-                        child: QuranVideoCaptionPreview(
-                          verse: previewVerse,
-                          options: _options,
-                          fontSize: previewFont,
-                        ),
-                      ),
-                    ),
+                if (exact)
+                  Image.file(
+                    File(_livePreviewPath!),
+                    key: ValueKey(_livePreviewPath),
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stack) =>
+                        _buildPreviewBackground(theme),
                   )
-                else if (_hasPreviewBackground &&
-                    !_isPreparingBackgroundPreview)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'أدخل نطاق آيات صحيحًا لعرض النص الذي سيُصدَّر.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.white,
+                else ...[
+                  _buildPreviewBackground(theme),
+                  if (_hasPreviewBackground &&
+                      !_isPreparingBackgroundPreview &&
+                      previewVerse != null) ...[
+                    Align(
+                      alignment: Alignment(0, alignmentY),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 42 * unit),
+                        child: _options.panelFitToText
+                            ? IntrinsicWidth(child: panel)
+                            : SizedBox(width: double.infinity, child: panel),
+                      ),
+                    ),
+                    if (_options.showBranding) _buildBrandingPreview(unit),
+                  ] else if (_hasPreviewBackground &&
+                      !_isPreparingBackgroundPreview)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'أدخل نطاق آيات صحيحًا لعرض النص الذي سيُصدَّر.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: AppTokens.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                ],
                 if (_isPreparingBackgroundPreview)
                   const Center(
-                    child: CircularProgressIndicator(color: Colors.white),
+                    child: CircularProgressIndicator(color: AppTokens.white),
+                  ),
+                if (showBadge && _hasPreviewBackground && previewVerse != null)
+                  PositionedDirectional(
+                    top: 8,
+                    start: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTokens.warmBlack.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppTokens.goldFrame.withValues(alpha: 0.8),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_isRenderingLivePreview) ...[
+                            const SizedBox(
+                              width: 11,
+                              height: 11,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.6,
+                                color: AppTokens.goldLight,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            exact
+                                ? 'معاينة فعلية من التصدير'
+                                : 'جارٍ تحديث المعاينة…',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppTokens.goldLight,
+                              fontFamily: AppConsts.expoArabic,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+
+  /// Widget twin of the rendered branding pill (same proportions and
+  /// colours as QuranVideoCaptionOverlayRenderer.renderBranding);
+  /// shown only until the exact frame replaces the approximation.
+  Widget _buildBrandingPreview(double unit) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: 44 * unit),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 26 * unit,
+              vertical: 14 * unit,
+            ),
+            decoration: BoxDecoration(
+              color: AppTokens.warmBlack.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: AppTokens.goldFrame.withValues(alpha: 0.85),
+                width: math.max(1, 2 * unit),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/images/logo.png',
+                  width: 52 * unit,
+                  height: 52 * unit,
+                  fit: BoxFit.contain,
+                ),
+                SizedBox(width: 14 * unit),
+                Text(
+                  'صُنع بواسطة تطبيق عباد الرحمن',
+                  style: TextStyle(
+                    color: AppTokens.goldLight,
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 30 * unit,
+                    fontWeight: FontWeight.w600,
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -379,14 +580,16 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   Widget _emptyPreviewBackground(String message, ThemeData theme) {
     return ColoredBox(
-      color: const Color(0xFF111111),
+      color: AppTokens.cFF111111,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppTokens.white.withValues(alpha: 0.7),
+            ),
           ),
         ),
       ),
@@ -425,7 +628,10 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              SizedBox(width: previewWidth, child: _buildPreviewFrame(theme)),
+              SizedBox(
+                width: previewWidth,
+                child: _buildPreviewFrame(theme, showBadge: false),
+              ),
               const SizedBox(height: 8),
               Text(
                 'الآية $_fromVerse من سورة ${quranSurahs[_surahNumber - 1]} · النص والألوان والموضع كما ستظهر في الفيديو.',
@@ -478,6 +684,8 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   setState(() {
                     _backgroundType = selection.first;
                     _backgroundPath = null;
+                    _livePreviewPath = null;
+                    _renderedPreviewSignature = null;
                     _videoPreviewPath = null;
                     _isPreparingBackgroundPreview = false;
                     _result = null;
@@ -518,6 +726,8 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                         _backgroundPreviewRequest++;
                         setState(() {
                           _backgroundPath = null;
+                          _livePreviewPath = null;
+                          _renderedPreviewSignature = null;
                           _videoPreviewPath = null;
                           _isPreparingBackgroundPreview = false;
                           _result = null;
@@ -705,42 +915,56 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     QuranVideoDisplayMode.wordReveal => 'إظهار كلمة واحدة بالتتابع',
   };
 
+  Widget _controlGroupTitle(ThemeData theme, String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Text(
+        title,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontFamily: AppConsts.expoArabic,
+          fontWeight: FontWeight.bold,
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+
+  void _updateOptions(QuranVideoExportOptions options) {
+    setState(() {
+      _options = options;
+      _result = null;
+    });
+  }
+
   Widget _buildTextControls(ThemeData theme) {
+    final o = _options;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'حجم الخط: ${_options.fontSize}',
-          style: theme.textTheme.bodyMedium,
-        ),
+        _controlGroupTitle(theme, 'النص'),
+        Text('حجم الخط: ${o.fontSize}', style: theme.textTheme.bodyMedium),
         Slider(
           min: 28,
           max: 76,
           divisions: 24,
-          value: _options.fontSize.toDouble().clamp(28, 76),
-          label: _options.fontSize.toString(),
+          value: o.fontSize.toDouble().clamp(28, 76),
+          label: o.fontSize.toString(),
           onChanged: _isExporting
               ? null
-              : (value) => setState(() {
-                  _options = _options.copyWith(fontSize: value.round());
-                  _result = null;
-                }),
+              : (value) => _updateOptions(o.copyWith(fontSize: value.round())),
         ),
         Text(
-          'موضع النص: ${(100 * _options.position).round()}٪ من أعلى الإطار',
+          'موضع النص: ${(100 * o.position).round()}٪ من أعلى الإطار',
           style: theme.textTheme.bodyMedium,
         ),
         Slider(
           min: 0.22,
           max: 0.86,
           divisions: 32,
-          value: _options.position.clamp(0.22, 0.86),
+          value: o.position.clamp(0.22, 0.86),
           onChanged: _isExporting
               ? null
-              : (value) => setState(() {
-                  _options = _options.copyWith(position: value);
-                  _result = null;
-                }),
+              : (value) => _updateOptions(o.copyWith(position: value)),
         ),
         Wrap(
           spacing: 8,
@@ -751,11 +975,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   ? null
                   : () => _chooseColor(
                       title: 'لون النص',
-                      initialColor: _options.textColor,
+                      initialColor: o.textColor,
                       onSelected: (color) =>
                           _options = _options.copyWith(textColor: color),
                     ),
-              icon: _colorDot(_options.textColor),
+              icon: _colorDot(o.textColor),
               label: const Text('لون النص'),
             ),
             OutlinedButton.icon(
@@ -763,11 +987,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   ? null
                   : () => _chooseColor(
                       title: 'لون التظليل',
-                      initialColor: _options.highlightColor,
+                      initialColor: o.highlightColor,
                       onSelected: (color) =>
                           _options = _options.copyWith(highlightColor: color),
                     ),
-              icon: _colorDot(_options.highlightColor),
+              icon: _colorDot(o.highlightColor),
               label: const Text('لون التظليل'),
             ),
           ],
@@ -775,43 +999,95 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         MetallicSwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('تظليل الآية أو الكلمة النشطة'),
-          value: _options.showHighlight,
+          value: o.showHighlight,
           onChanged: _isExporting
               ? null
-              : (value) => setState(() {
-                  _options = _options.copyWith(showHighlight: value);
-                  _result = null;
-                }),
+              : (value) => _updateOptions(o.copyWith(showHighlight: value)),
         ),
+        const Divider(height: 20),
+        _controlGroupTitle(theme, 'خلفية الآية'),
         MetallicSwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('خلفية شبه شفافة أسفل النص'),
-          value: _options.showTextPanel,
+          title: const Text('خلفية خلف نص الآية'),
+          value: o.showTextPanel,
           onChanged: _isExporting
               ? null
-              : (value) => setState(() {
-                  _options = _options.copyWith(showTextPanel: value);
-                  _result = null;
-                }),
+              : (value) => _updateOptions(o.copyWith(showTextPanel: value)),
         ),
-        if (_options.showTextPanel) ...[
+        if (o.showTextPanel) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: _isExporting
+                  ? null
+                  : () => _chooseColor(
+                      title: 'لون خلفية الآية',
+                      initialColor: o.panelColor,
+                      onSelected: (color) =>
+                          _options = _options.copyWith(panelColor: color),
+                    ),
+              icon: _colorDot(o.panelColor),
+              label: const Text('لون الخلفية'),
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
-            'شفافية الخلفية: ${(100 * _options.panelOpacity).round()}٪',
-            style: theme.textTheme.bodySmall,
+            'شفافية الخلفية: ${(100 * o.panelOpacity).round()}٪',
+            style: theme.textTheme.bodyMedium,
           ),
           Slider(
-            min: 0.15,
-            max: 0.9,
-            divisions: 15,
-            value: _options.panelOpacity.clamp(0.15, 0.9),
+            min: 0,
+            max: 1,
+            divisions: 20,
+            value: o.panelOpacity.clamp(0, 1),
+            label: '${(100 * o.panelOpacity).round()}٪',
             onChanged: _isExporting
                 ? null
-                : (value) => setState(() {
-                    _options = _options.copyWith(panelOpacity: value);
-                    _result = null;
-                  }),
+                : (value) => _updateOptions(o.copyWith(panelOpacity: value)),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('بدون خلفية', style: theme.textTheme.bodySmall),
+              Text('خفيفة جدًا', style: theme.textTheme.bodySmall),
+              Text('كاملة', style: theme.textTheme.bodySmall),
+            ],
+          ),
+          MetallicSwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('عرض الخلفية على قدّ النص'),
+            subtitle: const Text('بدونها تمتد الخلفية بعرض الإطار كله'),
+            value: o.panelFitToText,
+            onChanged: _isExporting
+                ? null
+                : (value) => _updateOptions(o.copyWith(panelFitToText: value)),
+          ),
+          Text(
+            'الحشوة حول النص: ${o.panelPadding.round()}',
+            style: theme.textTheme.bodyMedium,
+          ),
+          Slider(
+            min: 0,
+            max: 72,
+            divisions: 18,
+            value: o.panelPadding.clamp(0, 72),
+            label: o.panelPadding.round().toString(),
+            onChanged: _isExporting
+                ? null
+                : (value) => _updateOptions(o.copyWith(panelPadding: value)),
           ),
         ],
+        const Divider(height: 20),
+        _controlGroupTitle(theme, 'الشعار'),
+        MetallicSwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('الشعار و«صُنع بواسطة تطبيق عباد الرحمن»'),
+          subtitle: const Text('يظهر أسفل الفيديو في المعاينة والتصدير'),
+          value: o.showBranding,
+          onChanged: _isExporting
+              ? null
+              : (value) => _updateOptions(o.copyWith(showBranding: value)),
+        ),
       ],
     );
   }
@@ -822,7 +1098,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     decoration: BoxDecoration(
       color: color,
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.black26),
+      border: Border.all(color: AppTokens.black.withValues(alpha: 0.26)),
     ),
   );
 
@@ -938,25 +1214,6 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (_isExporting && _livePreviewPath != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.file(
-                  File(_livePreviewPath!),
-                  height: 170,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stack) =>
-                      const SizedBox.shrink(),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'معاينة حية: إطار فعلي من الفيديو الجاري إنشاؤه بنفس حجم النص وموضعه وترتيبه.',
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-            ],
             if (_progress != null && _isExporting) ...[
               LinearProgressIndicator(value: _progress!.fraction),
               const SizedBox(height: 7),
@@ -1022,6 +1279,12 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _showResultDialog,
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: const Text('إظهار نافذة الحفظ والمشاركة'),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -1048,6 +1311,105 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  /// Share/save window after export. Barrier tap and system back do
+  /// NOT dismiss it; only the explicit close buttons do, and saving
+  /// or sharing leaves it open so the user can do both.
+  Future<void> _showResultDialog() async {
+    final result = _result;
+    if (result == null || !mounted) return;
+    final sizeMb = result.fileSizeBytes / (1024 * 1024);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => PopScope<Object?>(
+        canPop: false,
+        child: StatefulBuilder(
+          builder: (context, setDialogState) {
+            final theme = Theme.of(context);
+            return GoldAlertDialog(
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('الفيديو جاهز')),
+                  IconButton(
+                    tooltip: 'إغلاق',
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_livePreviewPath != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.file(
+                        File(_livePreviewPath!),
+                        height: 240,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stack) =>
+                            const SizedBox.shrink(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Text(
+                    '${_formatDuration(result.durationMs)} · ${sizeMb.toStringAsFixed(1)} MB · MP4',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'احفظه في المعرض أو شاركه؛ النافذة تبقى مفتوحة حتى تغلقها بنفسك.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('إغلاق'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          setDialogState(() {});
+                          await _saveToGallery();
+                          if (dialogContext.mounted) setDialogState(() {});
+                        },
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_rounded),
+                  label: const Text('حفظ في المعرض'),
+                ),
+                MetallicButton.icon(
+                  onPressed: () async {
+                    await _shareVideo();
+                    if (dialogContext.mounted) setDialogState(() {});
+                  },
+                  icon: const Icon(Icons.share_rounded),
+                  label: const Text('مشاركة'),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1114,68 +1476,6 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     }
   }
 
-  /// Renders one frame through the real export pipeline (background
-  /// scale/crop + caption image at the export size/position) and shows
-  /// it full-size, so size, word order and placement can be verified
-  /// before committing to a full encode.
-  Future<void> _showLivePreview() async {
-    final verse = _safePreviewVerse();
-    if (_backgroundPath == null || verse == null) return;
-    setState(() => _isRenderingLivePreview = true);
-    try {
-      final framePath = await _exportService.renderPreviewFrame(
-        backgroundPath: _backgroundPath!,
-        backgroundType: _backgroundType,
-        verseText: verse,
-        options: _options,
-      );
-      if (!mounted) return;
-      setState(() => _livePreviewPath = framePath);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => Dialog(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'معاينة حية من التصدير الفعلي',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'إغلاق المعاينة',
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: Image.file(File(framePath), fit: BoxFit.contain),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'الآية $_fromVerse كما ستظهر في الفيديو: نفس حجم النص وموضعه وترتيب كلماته.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    } catch (_) {
-      _showMessage('تعذر تجهيز المعاينة الحية. جرّب خلفية أخرى.');
-    } finally {
-      if (mounted) setState(() => _isRenderingLivePreview = false);
-    }
-  }
-
   Future<void> _startExport() async {
     final fromVerse = _fromVerse;
     final toVerse = _toVerse;
@@ -1198,6 +1498,15 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       _showMessage('التظليل كلمة بكلمة غير متاح لهذا القارئ.');
       return;
     }
+    // The main preview already shows a real export frame; if a change
+    // is still debouncing, render it now so what is on screen during
+    // the encode is exactly what is being encoded. Best effort only.
+    _previewDebounce?.cancel();
+    final signature = _previewSignature;
+    if (signature != null && signature != _renderedPreviewSignature) {
+      await _renderMainPreview(signature);
+      if (!mounted) return;
+    }
     setState(() {
       _isExporting = true;
       _progress = const QuranVideoExportProgress(
@@ -1206,20 +1515,6 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       );
       _result = null;
     });
-    // Actual export-pipeline frame shown while rendering; a preview
-    // failure must never block the export itself.
-    try {
-      final verse = _safePreviewVerse();
-      if (verse != null) {
-        final framePath = await _exportService.renderPreviewFrame(
-          backgroundPath: _backgroundPath!,
-          backgroundType: _backgroundType,
-          verseText: verse,
-          options: _options,
-        );
-        if (mounted) setState(() => _livePreviewPath = framePath);
-      }
-    } catch (_) {}
     try {
       final result = await _exportService.export(
         reciter: _reciter,
@@ -1235,7 +1530,9 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       );
       if (!mounted) return;
       setState(() => _result = result);
-      _showMessage('اكتمل إنشاء الفيديو. يمكنك حفظه أو مشاركته.');
+      // Persistent share/save window: stays until the user closes it
+      // explicitly (saving/sharing does not dismiss it).
+      await _showResultDialog();
     } on QuranVideoExportException catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (_) {

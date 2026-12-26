@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
@@ -89,13 +90,13 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
         firstDayOfMonth.weekday % 7; // Su=0, Mo=1... adjust for Grid
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
       appBar: AppBar(
         title: Text(
           "سجل الصيام",
           style: TextStyle(color: context.goldText, fontFamily: 'Cairo'),
         ),
-        backgroundColor: Colors.black,
+        backgroundColor: AppTokens.black,
         iconTheme: IconThemeData(color: context.goldText),
         actions: [
           IconButton(
@@ -136,7 +137,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                       IconButton(
                         icon: const Icon(
                           Icons.arrow_back_ios,
-                          color: Colors.white,
+                          color: AppTokens.white,
                         ),
                         onPressed: () {
                           setState(() {
@@ -153,7 +154,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           _focusedDay.month + _focusedDay.year * 12,
                         ),
                         style: TextStyle(
-                          color: const Color(0xFFE9CE85),
+                          color: AppTokens.goldBright,
                           fontSize: 20.sp,
                           fontWeight: FontWeight.bold,
                         ),
@@ -161,7 +162,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                       IconButton(
                         icon: const Icon(
                           Icons.arrow_forward_ios,
-                          color: Colors.white,
+                          color: AppTokens.white,
                         ),
                         onPressed: () {
                           setState(() {
@@ -192,7 +193,9 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                           .map(
                             (d) => Text(
                               d,
-                              style: const TextStyle(color: Color(0xFFF3E3B3)),
+                              style: const TextStyle(
+                                color: AppTokens.goldCream,
+                              ),
                             ),
                           )
                           .toList(),
@@ -228,14 +231,14 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: isFasted
-                                ? const Color(0xFFE9CE85)
+                                ? AppTokens.goldBright
                                 : (isFuture
-                                      ? Colors.black
-                                      : const Color(0xFF000000)),
+                                      ? AppTokens.black
+                                      : AppTokens.black),
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isFasted
-                                  ? Colors.transparent
+                                  ? AppTokens.transparent
                                   : const Color(
                                       0xFFE9CE85,
                                     ).withValues(alpha: 0.3),
@@ -246,10 +249,10 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                               "$dayNum",
                               style: TextStyle(
                                 color: isFasted
-                                    ? Colors.black
+                                    ? AppTokens.black
                                     : (isFuture
-                                          ? Colors.white54
-                                          : Colors.white),
+                                          ? AppTokens.white54
+                                          : AppTokens.white),
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -270,31 +273,34 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                         width: 16.w,
                         height: 16.h,
                         decoration: const BoxDecoration(
-                          color: Color(0xFFE9CE85),
+                          color: AppTokens.goldBright,
                           shape: BoxShape.circle,
                         ),
                       ),
                       SizedBox(width: 8.w),
-                      const Text("صمت", style: TextStyle(color: Colors.white)),
+                      const Text(
+                        "صمت",
+                        style: TextStyle(color: AppTokens.white),
+                      ),
                       SizedBox(width: 24.w),
                       Container(
                         width: 16.w,
                         height: 16.h,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF000000),
+                          color: AppTokens.black,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF856404)),
+                                ? AppTokens.goldCream
+                                : AppTokens.goldOnLight),
                           ),
                         ),
                       ),
                       SizedBox(width: 8.w),
                       const Text(
                         "لم أصم",
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: AppTokens.white),
                       ),
                     ],
                   ),

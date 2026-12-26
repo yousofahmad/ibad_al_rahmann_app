@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import '../core/app_colors.dart';
 
 /// GradientIcon
@@ -24,7 +25,7 @@ class GradientIcon extends StatelessWidget {
       shaderCallback: (bounds) {
         return AppColors.goldGradient.createShader(bounds);
       },
-      child: Icon(icon, size: size, color: Colors.white),
+      child: Icon(icon, size: size, color: AppTokens.white),
     );
   }
 }

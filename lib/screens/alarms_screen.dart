@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -14,7 +15,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
-const _gold = Color(0xFFE9CE85);
+const _gold = AppTokens.goldBright;
 
 class AlarmsScreen extends StatefulWidget {
   const AlarmsScreen({super.key});
@@ -174,8 +175,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
             ),
           ),
@@ -407,7 +408,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: context.goldText),
@@ -502,8 +503,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                   ),
                 ),
                 const Spacer(),
@@ -534,8 +535,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     fontFamily: AppConsts.cairo,
                     fontSize: 13.sp,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                   ),
                 ),
                 const Spacer(),
@@ -569,8 +570,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                         fontFamily: AppConsts.cairo,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                     const Spacer(),
@@ -757,8 +758,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                         fontSize: 12.sp,
                       ),
                     ),
@@ -812,8 +813,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                     style: TextStyle(
                       fontFamily: AppConsts.cairo,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                       fontSize: 12.sp,
                     ),
                   ),
@@ -938,8 +939,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                   ),
@@ -1067,8 +1068,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.cairo,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                   ),
@@ -1137,21 +1138,21 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           Icons.volume_up,
           'sound',
           current,
-          const Color(0xFFE9CE85),
+          AppTokens.goldBright,
           onChanged,
         ),
         _modeBtn(
           Icons.notifications_outlined,
           'silent_notif',
           current,
-          Colors.blueGrey,
+          AppTokens.blueGrey,
           onChanged,
         ),
         _modeBtn(
           Icons.block_outlined,
           'none',
           current,
-          const Color(0xFFC62828),
+          AppTokens.redDeep,
           onChanged,
         ),
       ],
@@ -1174,10 +1175,12 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
         height: 28,
         margin: const EdgeInsets.symmetric(horizontal: 2),
         decoration: BoxDecoration(
-          color: selected ? activeColor : Colors.transparent,
+          color: selected ? activeColor : AppTokens.transparent,
           shape: BoxShape.circle,
           border: Border.all(
-            color: selected ? activeColor : Colors.grey.withAlpha(70),
+            color: selected
+                ? activeColor
+                : AppTokens.greyMaterial.withAlpha(70),
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -1185,8 +1188,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           icon,
           size: 13,
           color: selected
-              ? (value == 'sound' ? const Color(0xFF0F1520) : Colors.white)
-              : const Color(0xFF757575),
+              ? (value == 'sound' ? AppTokens.inkOnGold : AppTokens.white)
+              : AppTokens.cFF7D6A45,
         ),
       ),
     );
@@ -1211,7 +1214,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : Colors.black87,
+            color: isDark ? AppTokens.white : AppTokens.black87,
           ),
         ),
         subtitle: Text(
@@ -1219,8 +1222,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12.sp,
           ),
         ),
@@ -1253,7 +1256,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : Colors.black87,
+                color: isDark ? AppTokens.white : AppTokens.black87,
               ),
             ),
             subtitle: Text(
@@ -1261,8 +1264,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
               ),
             ),
@@ -1298,7 +1301,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     required ValueChanged<int> onDays,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     return GoldCard(
       borderRadius: BorderRadius.circular(14.r),
@@ -1320,8 +1323,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12.sp,
               ),
             ),
@@ -1465,8 +1468,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12.sp,
           ),
         ),
@@ -1544,8 +1547,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.cairo,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
             fontSize: 12.sp,
           ),
         ),
@@ -1638,8 +1641,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           color: selected
               ? context.goldText
               : (Theme.of(context).brightness == Brightness.dark
-                    ? Colors.white70
-                    : Colors.black87),
+                    ? AppTokens.white70
+                    : AppTokens.black87),
         ),
       ),
       subtitle: Text(
@@ -1648,8 +1651,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           fontFamily: AppConsts.cairo,
           fontSize: 11.sp,
           color: (Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFFF3E3B3)
-              : const Color(0xFF856404)),
+              ? AppTokens.goldCream
+              : AppTokens.goldOnLight),
         ),
       ),
     );
@@ -1681,8 +1684,8 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
           Text(

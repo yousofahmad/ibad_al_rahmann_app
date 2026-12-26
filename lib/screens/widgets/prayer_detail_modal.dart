@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
@@ -91,7 +92,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -114,8 +115,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: isDark
-                          ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-                          : Colors.grey[300],
+                          ? AppTokens.goldBright.withValues(alpha: 0.3)
+                          : AppTokens.grey300,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -211,8 +212,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                               fontSize: 12,
                             ),
                           ),
@@ -268,8 +269,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                 MetallicButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE9CE85),
-                    foregroundColor: Colors.black,
+                    backgroundColor: AppTokens.goldBright,
+                    foregroundColor: AppTokens.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -320,8 +321,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                     fontSize: 14,
                   ),
                 ),
@@ -333,8 +334,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFF3E3B3)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldCream
+                        : AppTokens.goldOnLight),
                     fontSize: 14,
                   ),
                 ),
@@ -346,7 +347,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                   fontFamily: AppConsts.expoArabic,
                   color: isFuture
                       ? context.goldText
-                      : (isDark ? Colors.white : Colors.black),
+                      : (isDark ? AppTokens.white : AppTokens.black),
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                 ),
@@ -361,9 +362,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   /// Compact 3-icon mode selector: 🔔 sound | 🔕 silent | ✖ none
   Widget _buildModeSelector(String current, ValueChanged<String> onChanged) {
     final modes = [
-      ('sound', Icons.volume_up, const Color(0xFFE9CE85)),
-      ('silent_notif', Icons.notifications_outlined, Colors.blueGrey),
-      ('none', Icons.block_outlined, const Color(0xFFC62828)),
+      ('sound', Icons.volume_up, AppTokens.goldBright),
+      ('silent_notif', Icons.notifications_outlined, AppTokens.blueGrey),
+      ('none', Icons.block_outlined, AppTokens.redDeep),
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -377,10 +378,10 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
             height: 30,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             decoration: BoxDecoration(
-              color: selected ? m.$3 : Colors.transparent,
+              color: selected ? m.$3 : AppTokens.transparent,
               shape: BoxShape.circle,
               border: Border.all(
-                color: selected ? m.$3 : Colors.grey.withAlpha(80),
+                color: selected ? m.$3 : AppTokens.greyMaterial.withAlpha(80),
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -388,8 +389,8 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
               m.$2,
               size: 15,
               color: selected
-                  ? (m.$1 == 'sound' ? const Color(0xFF0F1520) : Colors.white)
-                  : const Color(0xFF757575),
+                  ? (m.$1 == 'sound' ? AppTokens.inkOnGold : AppTokens.white)
+                  : AppTokens.cFF7D6A45,
             ),
           ),
         );

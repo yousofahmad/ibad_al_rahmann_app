@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/widgets_ext.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
@@ -68,7 +69,7 @@ class _QiblahScreenState extends State<QiblahScreen> {
                             vertical: 8.h,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF171006),
+                            color: AppTokens.darkSurfaceWarm,
                             borderRadius: BorderRadius.circular(100),
                             border: Border.all(
                               color: MetallicGold.brightGold,
@@ -106,8 +107,8 @@ class _QiblahScreenState extends State<QiblahScreen> {
                 "يشير السهم إلى اتجاه القبلة. وللحصول على نتيجة دقيقة حرّك جهازك يمينًا أو يسارًا بشكل دائري.\nواحرص على أن يكون جهازك بعيدًا عن أي أجهزة إلكترونية أو مجال مغناطيسي حول الجهاز؛ حتى لا يؤثر ذلك في دقة البوصلة.",
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF2D69D)
-                      : const Color(0xFF5C4300),
+                      ? AppTokens.cFFF2D69D
+                      : AppTokens.cFF5C4300,
                   fontSize: 12.sp,
                   height: 1.5,
                   fontFamily: 'Cairo',

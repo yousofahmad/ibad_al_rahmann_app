@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -377,7 +378,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         children: [
           _sectionTitle('آية عند فتح القفل', Icons.lock_open_rounded),
           MetallicSwitchListTile(
-            tileColor: Colors.transparent,
+            tileColor: AppTokens.transparent,
             title: const Text('إظهار آية عند فتح القفل'),
             subtitle: const Text(
               'مستطيل في منتصف الشاشة فيه آية من وردك — لا يوقظ الشاشة '
@@ -393,7 +394,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           ),
           const OverlayPermissionTile(),
           MetallicSwitchListTile(
-            tileColor: Colors.transparent,
+            tileColor: AppTokens.transparent,
             title: const Text('نافذة زمنية'),
             subtitle: Text(
               _windowEnabled
@@ -458,8 +459,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
           SizedBox(height: 10.h),
@@ -633,8 +634,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 13.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
         ],
@@ -693,8 +694,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                           fontSize: 12.sp,
                           color:
                               (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFF3E3B3)
-                              : const Color(0xFF856404)),
+                              ? AppTokens.goldCream
+                              : AppTokens.goldOnLight),
                         ),
                       ),
                     ],
@@ -782,7 +783,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         children: [
           _sectionTitle('التفسير والتشغيل', Icons.settings_rounded),
           ListTile(
-            tileColor: Colors.transparent,
+            tileColor: AppTokens.transparent,
             leading: const Icon(Icons.help_outline_rounded),
             title: const Text('التفسير في النافذة'),
             subtitle: Text(
@@ -832,8 +833,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
           SizedBox(height: 8.h),
@@ -842,8 +843,8 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             style: TextStyle(
               fontSize: 12,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
         ],

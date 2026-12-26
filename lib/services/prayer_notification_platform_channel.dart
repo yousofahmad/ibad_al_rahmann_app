@@ -31,6 +31,14 @@ class PrayerNotificationServiceHelper {
           enabled ? 'updatePrayerNotification' : 'stopPrayerNotification',
         )
         .timeout(const Duration(seconds: 10));
+    // The unlock receiver's host follows the bar: turning the bar off
+    // must hand hosting to the dedicated unlock service (and vice
+    // versa) immediately, or ayah-on-unlock dies with the bar.
+    try {
+      await _channel.invokeMethod<void>('ensureUnlockHost', {
+        'reason': enabled ? 'bar_enabled' : 'bar_disabled',
+      });
+    } catch (_) {}
   }
 
   /// Start or update the persistent prayer notification

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -26,6 +27,15 @@ class AppLogger {
 
   static File? _logFile;
   static bool _initialized = false;
+
+  // Repeat collapsing (Hijri sync lines reached 1064 copies and
+  // rotated native lines out of the shared file): an identical
+  // tag+message inside the window is counted, not written; the count
+  // is flushed as one summary line before the next different line.
+  static String? _lastLogKey;
+  static DateTime? _lastLogAt;
+  static int _suppressedRepeats = 0;
+  static const Duration _repeatWindow = Duration(minutes: 10);
   static final _buffer = StringBuffer();
   static Timer? _flushTimer;
 
@@ -137,6 +147,21 @@ class AppLogger {
 
   /// Returns a note for the fresh log when a rotation happened, else null.
   static Future<String?> _rotateLogOnUpdate(Directory dir) async {
+    // Android: NativeLogger (MainApplication, before Dart starts) is
+    // the single rotation owner. When Dart also rotated — with its own
+    // stored-version key — it archived the FRESH file native had just
+    // started (rotation note + process-start lines) and the report
+    // lost exactly the native lines that prove the new build ran.
+    if (Platform.isAndroid) {
+      try {
+        final current = await _getInstalledVersionLabel();
+        if (current != 'unknown') {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_lastVersionKey, current);
+        }
+      } catch (_) {}
+      return null;
+    }
     try {
       final current = await _getInstalledVersionLabel();
       if (current == 'unknown') return null;
@@ -182,7 +207,24 @@ class AppLogger {
     final capped = safeMessage.length > _maxLineChars
         ? '${safeMessage.substring(0, _maxLineChars)}…[truncated]'
         : safeMessage;
-    final line = '[$ts] [$safeTag] $capped\n';
+    final dedupeKey = '$safeTag\u0000$capped';
+    if (dedupeKey == _lastLogKey &&
+        _lastLogAt != null &&
+        now.difference(_lastLogAt!) < _repeatWindow) {
+      _suppressedRepeats++;
+      _lastLogAt = now;
+      return;
+    }
+    var line = '';
+    if (_suppressedRepeats > 0) {
+      line +=
+          '[$ts] [LogDedupe] previous line repeated '
+          '${_suppressedRepeats + 1}x in total; repeats suppressed\n';
+      _suppressedRepeats = 0;
+    }
+    _lastLogKey = dedupeKey;
+    _lastLogAt = now;
+    line += '[$ts] [$safeTag] $capped\n';
 
     // دائماً اطبع في الـ console كذلك
     debugPrint('LOG [$safeTag] $safeMessage');
@@ -442,27 +484,38 @@ class AppLogger {
     try {
       final file = _logFile;
       if (file == null) return;
-
-      // Bounded rotation: keep only the newest ~250 KB, cut on a line
-      // boundary, reading just the tail instead of the whole file.
-      if (await file.exists() && await file.length() > _maxBytes) {
-        final raf = await file.open();
+      if (!await file.exists()) await file.create(recursive: true);
+      // Exclusive file lock shared with NativeLogger (Kotlin): the
+      // size-truncation below (read tail -> rewrite) must never race
+      // a native append, or the native lines appended between the
+      // tail read and the rewrite are wiped — one path to the
+      // "zero native lines" reports.
+      final raf = await file.open(mode: FileMode.append);
+      try {
+        await raf.lock(FileLock.exclusive);
         try {
           final length = await raf.length();
-          await raf.setPosition(length - _keepBytes);
-          var tail = utf8.decode(
-            await raf.read(_keepBytes),
-            allowMalformed: true,
-          );
-          final firstNewline = tail.indexOf('\n');
-          if (firstNewline >= 0) tail = tail.substring(firstNewline + 1);
-          await file.writeAsString('... [truncated] ...\n$tail');
+          if (length > _maxBytes) {
+            await raf.setPosition(length - _keepBytes);
+            var tail = utf8.decode(
+              await raf.read(_keepBytes),
+              allowMalformed: true,
+            );
+            final firstNewline = tail.indexOf('\n');
+            if (firstNewline >= 0) tail = tail.substring(firstNewline + 1);
+            await raf.truncate(0);
+            await raf.setPosition(0);
+            await raf.writeString('... [truncated] ...\n$tail');
+          }
+          await raf.setPosition(await raf.length());
+          await raf.writeString(content);
+          await raf.flush();
         } finally {
-          await raf.close();
+          await raf.unlock();
         }
+      } finally {
+        await raf.close();
       }
-
-      await file.writeAsString(content, mode: FileMode.append);
     } catch (e) {
       debugPrint('AppLogger._write error type: ${e.runtimeType}');
     }
@@ -625,6 +678,43 @@ class AppLogger {
     }
   }
 
+  /// Settings snapshot for the report header: the gates behind the
+  /// features reports usually ask about, so a log can be read without
+  /// guessing the user's configuration (unlock ayah/window, bar,
+  /// overlay permission, silence). Values only, no personal data.
+  static Future<String> _settingsSnapshot() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      bool b(String k, [bool d = false]) => prefs.getBool(k) ?? d;
+      Object? v(String k) => prefs.get(k);
+      var overlay = 'unknown';
+      try {
+        // Direct channel call: OverlayPermissionService imports
+        // AppLogger, so importing it here would be circular.
+        overlay =
+            '${await const MethodChannel('app.ibad_al_rahmann/native_notifications').invokeMethod<bool>('checkOverlayPermission') ?? false}';
+      } catch (_) {}
+      final lines = <String>[
+        'unlockAyahEnabled=${b('nekhtem_overlay_enabled')}',
+        'unlockAyahWindowEnabled=${b('nekhtem_overlay_window_enabled')} '
+            'windowStartMin=${v('nekhtem_overlay_window_start_min')} '
+            'windowEndMin=${v('nekhtem_overlay_window_end_min')}',
+        'unlockSalawatMode=${v('salah_unlock_mode') ?? 'none'}',
+        'persistentBarEnabled=${b('persistent_notification_enabled', true)}',
+        'overlayPermissionGranted=$overlay',
+        'prayerSilenceEnabled=${b('prayer_silence_enabled')} '
+            'beforeMin=${v('prayer_silence_before_minutes') ?? 5} '
+            'afterMin=${v('prayer_silence_after_minutes') ?? 30} '
+            'mode=${v('prayer_silence_mode') ?? 'silent'}',
+        'hijriSystem=${v('hijri_system') ?? 'umm_alqura'}',
+      ];
+      return lines.join('\n');
+    } catch (_) {
+      return 'settingsSnapshot=unavailable';
+    }
+  }
+
   /// يشارك ملف السجل الرئيسي الواحد
   static Future<void> shareLog() async {
     await _flushBuffer();
@@ -643,7 +733,8 @@ class AppLogger {
       combined += '═══════════ عباد الرحمن — سجل التطبيق ═══════════\n';
       combined += 'الوقت: ${DateTime.now()}\n\n';
       combined += 'الإصدار المثبت: $appVersion\n';
-      combined += 'البطارية وقت التقرير: $battery\n\n';
+      combined += 'البطارية وقت التقرير: $battery\n';
+      combined += '${await _settingsSnapshot()}\n\n';
 
       // The one main log (Flutter + native + notifications interleaved).
       combined += '────── سجل التطبيق ──────\n';
@@ -691,7 +782,8 @@ class AppLogger {
           'تاريخ التقرير: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now())}\n';
       combined += 'إصدار التطبيق: $appVersion\n';
       combined +=
-          'نظام التشغيل: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}\n\n';
+          'نظام التشغيل: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}\n';
+      combined += '${await _settingsSnapshot()}\n\n';
 
       combined += '────── سجل التطبيق ──────\n';
       if (flutterFile != null && await flutterFile.exists()) {

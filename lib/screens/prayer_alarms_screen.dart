@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -27,7 +28,7 @@ class PrayerAlarmsScreen extends StatefulWidget {
 class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   bool _isLoading = true;
   late SharedPreferences _prefs;
-  static const Color _gold = Color(0xFFE9CE85);
+  static const Color _gold = AppTokens.goldBright;
 
   final Map<String, bool> _fardEnabled = {
     'Fajr': false,
@@ -50,6 +51,21 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   bool _silenceNeedsPermission = false;
   int _silenceBeforeMinutes = 5;
   int _silenceAfterMinutes = 30;
+  String _silenceMode = 'silent';
+  bool _silenceRamadanEnabled = false;
+  int _silenceRamadanExtraMinutes = 60;
+  bool _silenceOccasionsEnabled = false;
+  int _silenceOccasionsExtraMinutes = 60;
+  static const _silencePrayers = [
+    ('fajr', 'الفجر'),
+    ('dhuhr', 'الظهر'),
+    ('asr', 'العصر'),
+    ('maghrib', 'المغرب'),
+    ('isha', 'العشاء'),
+  ];
+  final Map<String, bool> _silencePrayerEnabled = {};
+  final Map<String, int> _silencePrayerBefore = {};
+  final Map<String, int> _silencePrayerAfter = {};
 
   @override
   void initState() {
@@ -80,6 +96,25 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           _prefs.getInt('prayer_silence_before_minutes') ?? 5;
       _silenceAfterMinutes =
           _prefs.getInt('prayer_silence_after_minutes') ?? 30;
+      _silenceMode = _prefs.getString('prayer_silence_mode') ?? 'silent';
+      _silenceRamadanEnabled =
+          _prefs.getBool('prayer_silence_ramadan_enabled') ?? false;
+      _silenceRamadanExtraMinutes =
+          _prefs.getInt('prayer_silence_ramadan_isha_extra_minutes') ?? 60;
+      _silenceOccasionsEnabled =
+          _prefs.getBool('prayer_silence_occasions_enabled') ?? false;
+      _silenceOccasionsExtraMinutes =
+          _prefs.getInt('prayer_silence_occasions_extra_minutes') ?? 60;
+      for (final (key, _) in _silencePrayers) {
+        _silencePrayerEnabled[key] =
+            _prefs.getBool('prayer_silence_${key}_enabled') ?? true;
+        _silencePrayerBefore[key] =
+            _prefs.getInt('prayer_silence_${key}_before_minutes') ??
+            _silenceBeforeMinutes;
+        _silencePrayerAfter[key] =
+            _prefs.getInt('prayer_silence_${key}_after_minutes') ??
+            _silenceAfterMinutes;
+      }
       for (var key in _fardEnabled.keys) {
         final lower = key.toLowerCase();
         _adhanMode[key] =
@@ -176,6 +211,15 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     await _refreshSilenceStatus();
   }
 
+  Future<void> _saveSilenceSetting(Future<void> Function() write) async {
+    await write();
+    if (_prayerSilenceEnabled &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      await PrayerSilencePlatformChannel.reschedule();
+    }
+    await _refreshSilenceStatus();
+  }
+
   Future<void> _checkNotificationPermission() async {
     final status = await Permission.notification.status;
     if (status.isGranted) return;
@@ -203,8 +247,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               "لا، شكراً",
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
             ),
           ),
@@ -404,7 +448,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: context.goldText),
@@ -457,7 +501,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 _modeLegend(
                   Icons.notifications_outlined,
                   'صامت',
-                  Colors.blueGrey,
+                  AppTokens.blueGrey,
                 ),
                 SizedBox(width: 14.w),
                 _modeLegend(Icons.block_outlined, 'إيقاف', context.redText),
@@ -475,7 +519,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
 
   Widget _buildPrayerSilenceCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     return GoldCard(
       margin: EdgeInsets.only(bottom: 14.h),
       padding: EdgeInsets.all(14.w),
@@ -517,7 +561,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 11.sp,
               height: 1.45,
-              color: isDark ? const Color(0xFF757575) : Colors.grey[700],
+              color: isDark ? AppTokens.cFF7D6A45 : AppTokens.grey600,
             ),
           ),
           if (_prayerSilenceEnabled && !_silencePolicyGranted) ...[
@@ -567,10 +611,226 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 10.sp,
-                    color: Colors.orange,
+                    color: AppTokens.orangeBright,
                   ),
                 ),
               ),
+            Divider(height: 18.h),
+            Text(
+              'وضع الكتم',
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
+            ),
+            SizedBox(height: 6.h),
+            Wrap(
+              spacing: 8.w,
+              children: [
+                for (final (value, label) in const [
+                  ('silent', 'صامت'),
+                  ('vibrate', 'اهتزاز'),
+                  ('dnd_alarms', 'عدم إزعاج (المنبهات فقط)'),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _silenceMode == value,
+                    selectedColor: AppTokens.goldBright.withValues(alpha: 0.35),
+                    labelStyle: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 11.sp,
+                      color: textColor,
+                    ),
+                    onSelected: (_) {
+                      setState(() => _silenceMode = value);
+                      _saveSilenceSetting(
+                        () => _prefs.setString('prayer_silence_mode', value),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            Divider(height: 18.h),
+            Text(
+              'لكل صلاة على حدة',
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
+            ),
+            for (final (key, name) in _silencePrayers) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        fontSize: 12.sp,
+                        color: textColor,
+                      ),
+                    ),
+                  ),
+                  MetallicSwitch(
+                    value: _silencePrayerEnabled[key] ?? true,
+                    onChanged: (enabled) {
+                      setState(() => _silencePrayerEnabled[key] = enabled);
+                      _saveSilenceSetting(
+                        () => _prefs.setBool(
+                          'prayer_silence_${key}_enabled',
+                          enabled,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              if (_silencePrayerEnabled[key] ?? true)
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 6.h,
+                  children: [
+                    CompactMinutesPickerWidget(
+                      prefix: 'قبل بـ',
+                      initialValue:
+                          _silencePrayerBefore[key] ?? _silenceBeforeMinutes,
+                      min: 0,
+                      max: 180,
+                      step: 5,
+                      goldColor: _gold,
+                      onChanged: (minutes) {
+                        setState(() => _silencePrayerBefore[key] = minutes);
+                        _saveSilenceSetting(
+                          () => _prefs.setInt(
+                            'prayer_silence_${key}_before_minutes',
+                            minutes,
+                          ),
+                        );
+                      },
+                    ),
+                    CompactMinutesPickerWidget(
+                      prefix: 'بعد بـ',
+                      initialValue:
+                          _silencePrayerAfter[key] ?? _silenceAfterMinutes,
+                      min: 0,
+                      max: 180,
+                      step: 5,
+                      goldColor: _gold,
+                      onChanged: (minutes) {
+                        setState(() => _silencePrayerAfter[key] = minutes);
+                        _saveSilenceSetting(
+                          () => _prefs.setInt(
+                            'prayer_silence_${key}_after_minutes',
+                            minutes,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+            ],
+            Divider(height: 18.h),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'رمضان: إطالة صمت العشاء (التراويح)',
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 12.sp,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+                MetallicSwitch(
+                  value: _silenceRamadanEnabled,
+                  onChanged: (enabled) {
+                    setState(() => _silenceRamadanEnabled = enabled);
+                    _saveSilenceSetting(
+                      () => _prefs.setBool(
+                        'prayer_silence_ramadan_enabled',
+                        enabled,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            if (_silenceRamadanEnabled)
+              CompactMinutesPickerWidget(
+                prefix: 'إطالة إضافية بـ',
+                initialValue: _silenceRamadanExtraMinutes,
+                min: 0,
+                max: 240,
+                step: 15,
+                goldColor: _gold,
+                onChanged: (minutes) {
+                  setState(() => _silenceRamadanExtraMinutes = minutes);
+                  _saveSilenceSetting(
+                    () => _prefs.setInt(
+                      'prayer_silence_ramadan_isha_extra_minutes',
+                      minutes,
+                    ),
+                  );
+                },
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'المناسبات (العيدان وعرفة وعاشوراء): إطالة صمت الفجر',
+                    style: TextStyle(
+                      fontFamily: AppConsts.cairo,
+                      fontSize: 12.sp,
+                      color: textColor,
+                    ),
+                  ),
+                ),
+                MetallicSwitch(
+                  value: _silenceOccasionsEnabled,
+                  onChanged: (enabled) {
+                    setState(() => _silenceOccasionsEnabled = enabled);
+                    _saveSilenceSetting(
+                      () => _prefs.setBool(
+                        'prayer_silence_occasions_enabled',
+                        enabled,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            if (_silenceOccasionsEnabled)
+              CompactMinutesPickerWidget(
+                prefix: 'إطالة إضافية بـ',
+                initialValue: _silenceOccasionsExtraMinutes,
+                min: 0,
+                max: 240,
+                step: 15,
+                goldColor: _gold,
+                onChanged: (minutes) {
+                  setState(() => _silenceOccasionsExtraMinutes = minutes);
+                  _saveSilenceSetting(
+                    () => _prefs.setInt(
+                      'prayer_silence_occasions_extra_minutes',
+                      minutes,
+                    ),
+                  );
+                },
+              ),
+            Text(
+              'رمضان والمناسبات يتبعان نظام التاريخ الهجري المختار (دار الإفتاء في النظام المصري).',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: AppConsts.cairo,
+                fontSize: 10.sp,
+                color: isDark ? AppTokens.cFF7D6A45 : AppTokens.grey600,
+              ),
+            ),
           ],
         ],
       ),
@@ -593,10 +853,10 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
 
   Widget _buildSinglePrayerCard(String key, String name, IconData icon) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final divColor = isDark
-        ? const Color(0xFFE9CE85).withValues(alpha: 0.3)
-        : Colors.grey.withAlpha(30);
+        ? AppTokens.goldBright.withValues(alpha: 0.3)
+        : AppTokens.greyMaterial.withAlpha(30);
     final preEnabled = _preMode[key] != 'none';
     final iqamaEnabled = _iqamaMode[key] != 'none';
     final adhanEnabled = _adhanMode[key] != 'none';
@@ -769,8 +1029,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 icon,
                 size: 16.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
               SizedBox(width: 8.w),
               Text(
@@ -819,8 +1079,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       padding: EdgeInsets.all(2.w),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white10
-            : Colors.grey.withValues(alpha: 0.1),
+            ? AppTokens.white10
+            : AppTokens.greyMaterial.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
@@ -837,7 +1097,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             Icons.notifications_outlined,
             'silent_notif',
             currentMode,
-            Colors.blueGrey,
+            AppTokens.blueGrey,
             onChanged,
           ),
           _modeIconBtn(
@@ -868,13 +1128,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         decoration: BoxDecoration(
           color: isActive
               ? activeColor.withValues(alpha: 0.2)
-              : Colors.transparent,
+              : AppTokens.transparent,
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
           size: 16.sp,
-          color: isActive ? activeColor : const Color(0xFF757575),
+          color: isActive ? activeColor : AppTokens.cFF7D6A45,
         ),
       ),
     );
@@ -892,8 +1152,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             fontFamily: AppConsts.cairo,
             fontSize: 11.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFF3E3B3)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldCream
+                : AppTokens.goldOnLight),
           ),
         ),
       ],
@@ -958,8 +1218,8 @@ class _CompactMinutesPickerWidgetState
               fontFamily: AppConsts.cairo,
               fontSize: 12.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
           const Spacer(),

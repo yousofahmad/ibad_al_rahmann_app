@@ -10,13 +10,14 @@ import 'package:ibad_al_rahmann/core/helpers/background_resource_download_servic
 /// Downloads [url] to [destinationPath] and returns the downloaded path.
 /// Matches [BackgroundResourceDownloadService.downloadToPath]; injectable so
 /// cache behaviour can be tested without the native downloader.
-typedef QuranVideoAudioDownloader = Future<String> Function({
-  required String id,
-  required String url,
-  required String destinationPath,
-  required String displayName,
-  void Function(double progress)? onProgress,
-});
+typedef QuranVideoAudioDownloader =
+    Future<String> Function({
+      required String id,
+      required String url,
+      required String destinationPath,
+      required String displayName,
+      void Function(double progress)? onProgress,
+    });
 
 /// Resolves the persistent cache root directory. Injectable for tests.
 typedef QuranVideoAudioCacheRootResolver = Future<Directory> Function();

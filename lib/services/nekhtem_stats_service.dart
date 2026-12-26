@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:quran/quran.dart' as quran;
 
@@ -354,6 +355,20 @@ class NekhtemStatsService {
       // with empty text made every unlock skip (no_ayah_text).
       final (surah, ayah) = await getCurrentPosition();
       await savePosition(surah: surah, ayah: ayah);
+    }
+    // Start/stop the native unlock host now (bar service when the bar
+    // is on, dedicated unlock service when it is off) instead of
+    // waiting for the next process start — enabling the toggle and
+    // locking the phone must work on the very next unlock.
+    try {
+      await const MethodChannel(
+        'app.ibad_al_rahmann/native_notifications',
+      ).invokeMethod<void>('ensureUnlockHost', {
+        'reason': value ? 'ayah_enabled' : 'ayah_disabled',
+      });
+    } catch (_) {
+      // Background isolate without the channel: native triggers
+      // (process start / boot / midnight) re-evaluate the host.
     }
   }
 

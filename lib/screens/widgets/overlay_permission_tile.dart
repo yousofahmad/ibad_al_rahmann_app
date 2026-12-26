@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -77,7 +78,7 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
     return GoldCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: ListTile(
-        tileColor: Colors.transparent,
+        tileColor: AppTokens.transparent,
         leading: Icon(
           granted ? Icons.layers : Icons.layers_outlined,
           color: granted ? context.greenText : context.goldText,

@@ -1,5 +1,6 @@
 // Unified Notification Service
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:adhan/adhan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -223,6 +224,19 @@ class NotificationService {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool(_nativeRebuildRequestedKey, true);
         await _bumpNativeWorkNonce(prefs);
+        // scheduleAlarms in a background isolate: persist the batch
+        // HERE, in the failure handler, not only in the caller — if
+        // the isolate dies between the failed flush and the caller's
+        // persist, the alarms were silently lost (the recurring
+        // native_batch_flush_failed / MissingPlugin log lines).
+        // PendingNativeWorkFlusher replays it natively.
+        if (method == 'scheduleAlarms' && arguments is Map) {
+          final alarms = arguments['alarms'];
+          if (alarms is List && alarms.isNotEmpty) {
+            await prefs.setString(_pendingBatchKey, jsonEncode(alarms));
+            await _bumpNativeWorkNonce(prefs);
+          }
+        }
       } catch (_) {}
       if (method == 'cancelAlarms' && arguments is Map) {
         final ids = arguments['ids'];
@@ -382,8 +396,8 @@ class NotificationService {
                 style: TextStyle(
                   fontFamily: AppConsts.cairo,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
@@ -1205,10 +1219,18 @@ class NotificationService {
           // were never scheduled. Persist them for the next foreground
           // rebuild, which replays them (see _loadPendingBatch above).
           await _persistPendingBatch();
+          // Persisted copy is replayed by the native flusher; clear
+          // the in-memory batch so a second scheduleAll in this same
+          // isolate does not re-queue (and re-fail) the same alarms.
+          _batchAlarms.clear();
           AppLogger.logEvent(
             'NotificationService',
             'native_batch_flush_failed',
-            {'alarm_count': count, 'pending_batch_persisted': true},
+            {
+              'alarm_count': count,
+              'pending_batch_persisted': true,
+              'reason': 'native_channel_unavailable_background_isolate',
+            },
           );
         }
       }

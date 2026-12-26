@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'dart:async';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:flutter_compass_v2/flutter_compass_v2.dart';
@@ -402,12 +403,12 @@ class _QiblahCompassState extends State<QiblahCompass>
                               color: isAligned
                                   ? (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFF7E2A4)
-                                        : const Color(0xFF8A6414))
+                                        ? AppTokens.goldLight
+                                        : AppTokens.goldOnLight)
                                   : (Theme.of(context).brightness ==
                                             Brightness.dark
                                         ? MetallicGold.border
-                                        : const Color(0xFF856404)),
+                                        : AppTokens.goldOnLight),
                               size: 50.sp,
                               shadows: isAligned
                                   ? [
@@ -456,8 +457,8 @@ class _QiblahCompassState extends State<QiblahCompass>
                               color:
                                   Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF2D69D)
-                                  : const Color(0xFF5C4300),
+                                  ? AppTokens.cFFF2D69D
+                                  : AppTokens.cFF5C4300,
                             ),
                           ),
                         ),
@@ -500,17 +501,17 @@ extension _AccuracyBadge on _QiblahCompassState {
       icon = Icons.help_outline;
       needsCalibration = false;
     } else if (acc <= 15) {
-      color = const Color(0xFFE9CE85); // metallic gold: strong
+      color = AppTokens.goldBright; // metallic gold: strong
       label = 'دقة البوصلة: قوية';
       icon = Icons.gps_fixed;
       needsCalibration = false;
     } else if (acc <= 30) {
-      color = const Color(0xFFC9A84C); // deeper gold: medium
+      color = AppTokens.goldFrame; // deeper gold: medium
       label = 'دقة البوصلة: معتدلة';
       icon = Icons.gps_not_fixed;
       needsCalibration = true;
     } else {
-      color = const Color(0xFFEF5350); // red
+      color = AppTokens.cFFEF5350; // red
       label = 'دقة البوصلة: ضعيفة — تحتاج معايرة';
       icon = Icons.gps_off;
       needsCalibration = true;
@@ -538,7 +539,7 @@ extension _AccuracyBadge on _QiblahCompassState {
               children: [
                 Icon(
                   icon,
-                  color: dark ? color : const Color(0xFF856404),
+                  color: dark ? color : AppTokens.goldOnLight,
                   size: 16.sp,
                 ),
                 SizedBox(width: 6.w),
@@ -547,7 +548,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                   style: TextStyle(
                     fontFamily: 'Cairo',
                     fontSize: 12.sp,
-                    color: dark ? color : const Color(0xFF856404),
+                    color: dark ? color : AppTokens.goldOnLight,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -570,7 +571,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                     '∞',
                     style: TextStyle(
                       fontSize: 20.sp,
-                      color: dark ? color : const Color(0xFF856404),
+                      color: dark ? color : AppTokens.goldOnLight,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -581,7 +582,7 @@ extension _AccuracyBadge on _QiblahCompassState {
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11.sp,
-                        color: dark ? color : const Color(0xFF856404),
+                        color: dark ? color : AppTokens.goldOnLight,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -637,15 +638,13 @@ class _PermissionPanel extends StatelessWidget {
                       size: 64,
                       color: dark
                           ? MetallicGold.brightGold
-                          : const Color(0xFF8A6414),
+                          : AppTokens.goldOnLight,
                     ),
                     SizedBox(height: 16.h),
                     Text(
                       title,
                       style: AppStyles.style22u.copyWith(
-                        color: dark
-                            ? MetallicGold.cream
-                            : const Color(0xFF201500),
+                        color: dark ? MetallicGold.cream : AppTokens.warmBlack,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -653,9 +652,7 @@ class _PermissionPanel extends StatelessWidget {
                     Text(
                       message,
                       style: AppStyles.style16.copyWith(
-                        color: dark
-                            ? const Color(0xFFF2D69D)
-                            : const Color(0xFF5C4300),
+                        color: dark ? AppTokens.cFFF2D69D : AppTokens.cFF5C4300,
                       ),
                       textAlign: TextAlign.center,
                     ),

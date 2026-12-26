@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -97,9 +98,9 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget build(BuildContext context) {
     // Theme Colors
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF8F9FA);
-    final cardColor = isDark ? const Color(0xFF000000) : Colors.white;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF8F9FA;
+    final cardColor = isDark ? AppTokens.black : AppTokens.white;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final goldColor = context.goldText;
 
     return Scaffold(
@@ -110,16 +111,16 @@ class _StatsScreenState extends State<StatsScreen> {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             fontWeight: FontWeight.bold,
-            color: isDark ? goldColor : const Color(0xFF3E2723),
+            color: isDark ? goldColor : AppTokens.darkCardWarm,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
             Icons.arrow_back_ios,
-            color: isDark ? goldColor : Colors.black54,
+            color: isDark ? goldColor : AppTokens.black54,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -224,7 +225,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             children: [
                               Icon(
                                 Icons.history,
-                                color: const Color(0xFF0F1520),
+                                color: AppTokens.inkOnGold,
                                 size: 20.w,
                               ),
                               SizedBox(width: 8.w),
@@ -232,7 +233,7 @@ class _StatsScreenState extends State<StatsScreen> {
                                 "آخر 31 يوم",
                                 style: TextStyle(
                                   fontFamily: AppConsts.expoArabic,
-                                  color: const Color(0xFF0F1520),
+                                  color: AppTokens.inkOnGold,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14.sp,
                                 ),
@@ -420,7 +421,7 @@ class _StatsScreenState extends State<StatsScreen> {
                               fontFamily: AppConsts.expoArabic,
                               fontWeight: FontWeight.bold,
                               fontSize: 18.sp,
-                              color: const Color(0xFF0F1520),
+                              color: AppTokens.inkOnGold,
                             ),
                           ),
                         ),
@@ -466,7 +467,7 @@ class _StatsScreenState extends State<StatsScreen> {
                             fontFamily: AppConsts.expoArabic,
                             fontSize: 18.sp,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                            color: AppTokens.black,
                           ),
                         ),
                       ),

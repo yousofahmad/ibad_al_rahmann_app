@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
 
 class QuranVideoCaptionPreview extends StatelessWidget {
@@ -32,11 +33,11 @@ class QuranVideoCaptionPreview extends StatelessWidget {
           fontSize: fontSize,
           fontWeight: FontWeight.normal,
           height: 1.25,
-          shadows: options.showTextPanel
+          shadows: options.panelVisible
               ? null
               : [
                   Shadow(
-                    color: Colors.black87,
+                    color: AppTokens.black.withValues(alpha: 0.87),
                     blurRadius: fontSize * 0.08,
                     offset: const Offset(0, 1),
                   ),

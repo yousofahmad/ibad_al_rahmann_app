@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/cache_keys.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
@@ -72,7 +73,7 @@ class NekhtemOverlayThemeSync {
       'divider': scheme.outlineVariant,
       // Neutral light dim that suits both brightnesses: it darkens the
       // wallpaper behind the card without tinting it.
-      'scrim': const Color(0x5912100E),
+      'scrim': AppTokens.c5912100E,
     };
   }
 

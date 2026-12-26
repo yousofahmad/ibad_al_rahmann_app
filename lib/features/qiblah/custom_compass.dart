@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 
@@ -28,11 +29,11 @@ class CompassCustomPainter extends CustomPainter {
       Paint()
         ..shader = const LinearGradient(
           colors: [
-            Color(0xFFFCF6BA),
-            Color(0xFFBF953F),
-            Color(0xFFB38728),
-            Color(0xFFFBF5B7),
-            Color(0xFFAA771C),
+            AppTokens.goldPale,
+            AppTokens.goldMetal1,
+            AppTokens.goldDeep,
+            AppTokens.cFFFBF5B7,
+            AppTokens.goldMetal2,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -49,8 +50,12 @@ class CompassCustomPainter extends CustomPainter {
           center: const Alignment(0, -0.55),
           radius: 1.05,
           colors: dark
-              ? const [Color(0xFF33240E), Color(0xFF171006), Color(0xFF000000)]
-              : const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)],
+              ? const [
+                  AppTokens.cFF33240E,
+                  AppTokens.darkSurfaceWarm,
+                  AppTokens.black,
+                ]
+              : const [AppTokens.white, AppTokens.cream],
           stops: dark ? const [0, 0.55, 1] : const [0, 1],
         ).createShader(faceRect),
     );
@@ -59,7 +64,7 @@ class CompassCustomPainter extends CustomPainter {
       Offset.zero,
       radius * 0.62,
       Paint()
-        ..color = dark ? const Color(0xFFC9A84C) : const Color(0xFFB38728)
+        ..color = dark ? AppTokens.goldFrame : AppTokens.goldDeep
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
@@ -67,7 +72,7 @@ class CompassCustomPainter extends CustomPainter {
     canvas.rotate(-pi / 2);
 
     final minorTick = Paint()
-      ..color = dark ? const Color(0xFF9A7B34) : const Color(0xFFB38728)
+      ..color = dark ? AppTokens.cFF9A7B34 : AppTokens.goldDeep
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 16; i++) {
@@ -81,7 +86,7 @@ class CompassCustomPainter extends CustomPainter {
     }
 
     final cardinalTick = Paint()
-      ..color = dark ? const Color(0xFFE9CE85) : const Color(0xFF8A6414)
+      ..color = dark ? AppTokens.goldBright : AppTokens.goldOnLight
       ..strokeWidth = 8
       ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 3; i++) {
@@ -97,7 +102,7 @@ class CompassCustomPainter extends CustomPainter {
       Offset.fromDirection(rotation, radius * 0.60),
       Offset.fromDirection(rotation, radius * 0.92),
       Paint()
-        ..color = const Color(0x66C9A84C)
+        ..color = AppTokens.c66C9A84C
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 20
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
@@ -106,7 +111,7 @@ class CompassCustomPainter extends CustomPainter {
       Offset.fromDirection(rotation, radius * 0.60),
       Offset.fromDirection(rotation, radius * 0.92),
       Paint()
-        ..color = dark ? const Color(0xFFF7E2A4) : const Color(0xFF8A6414)
+        ..color = dark ? AppTokens.goldLight : AppTokens.goldOnLight
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 11,
     );

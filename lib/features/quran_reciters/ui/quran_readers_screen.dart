@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/logic/quran_readers_cubit.dart';
@@ -13,7 +14,7 @@ class QuranReadersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultBg = isDark ? Colors.black : Colors.white;
+    final defaultBg = isDark ? AppTokens.black : AppTokens.white;
     final primaryColor = context.goldText;
 
     return Scaffold(
@@ -29,7 +30,7 @@ class QuranReadersScreen extends StatelessWidget {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(

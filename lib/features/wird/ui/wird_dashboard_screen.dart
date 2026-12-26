@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -69,7 +70,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -96,8 +97,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 'إلغاء',
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
@@ -132,7 +133,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE9CE85),
+                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -172,7 +173,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           child: Text(
             label,
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -181,13 +182,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           child: TextField(
             controller: ctrl,
             keyboardType: TextInputType.number,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black),
+            style: TextStyle(color: isDark ? AppTokens.white : AppTokens.black),
             decoration: InputDecoration(
               suffixText: 'دقيقة',
               suffixStyle: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 fontSize: 12,
               ),
               isDense: true,
@@ -260,11 +261,11 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
@@ -279,7 +280,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           centerTitle: true,
           scrolledUnderElevation: 0,
@@ -563,7 +564,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       fontFamily: AppConsts.expoArabic,
                       fontWeight: FontWeight.bold,
                       fontSize: 16.sp,
-                      color: isDark ? Colors.white : Colors.black87,
+                      color: isDark ? AppTokens.white : AppTokens.black87,
                     ),
                   ),
                   SizedBox(height: 2.h),
@@ -573,8 +574,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                       fontFamily: AppConsts.cairo,
                       fontSize: 12.sp,
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                     ),
                   ),
                 ],
@@ -609,8 +610,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           const SizedBox(height: 30),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFD0A871),
-              foregroundColor: const Color(0xFF201500),
+              backgroundColor: AppTokens.cFFD0A871,
+              foregroundColor: AppTokens.warmBlack,
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(30),
@@ -627,7 +628,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF201500),
+                color: AppTokens.warmBlack,
               ),
             ),
           ),
@@ -641,7 +642,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 padding: const EdgeInsets.only(top: 16),
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFE9CE85)),
+                    side: const BorderSide(color: AppTokens.goldBright),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
                       vertical: 10,
@@ -702,7 +703,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           padding: const EdgeInsets.only(bottom: 16),
           child: GoldCard(
             emphasized: isLate,
-            glowColor: isLate ? Colors.redAccent : null,
+            glowColor: isLate ? AppTokens.redAccent : null,
             borderRadius: BorderRadius.circular(15),
             onTap: () {
               Navigator.push(
@@ -725,10 +726,10 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                         child: Container(
                           color:
                               (isLate
-                                      ? Colors.redAccent
+                                      ? AppTokens.redAccent
                                       : isAhead
-                                      ? Colors.green
-                                      : const Color(0xFFE9CE85))
+                                      ? AppTokens.greenBright
+                                      : AppTokens.goldBright)
                                   .withValues(alpha: isDark ? 0.15 : 0.1),
                         ),
                       ),
@@ -762,13 +763,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFC62828),
+                                  color: AppTokens.redDeep,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   "متأخر بمقدار $delayedWirds ورد",
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTokens.white,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -782,13 +783,13 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF2E7D32),
+                                  color: AppTokens.greenOnTime,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   "سابق بمقدار ${-delayedWirds} ورد",
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTokens.white,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                     fontFamily: AppConsts.cairo,
@@ -802,15 +803,16 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE9CE85)
-                                      .withValues(alpha: 0.2),
+                                  color: AppTokens.goldBright.withValues(
+                                    alpha: 0.2,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldBright
+                                        : AppTokens.goldOnLight),
                                   ),
                                 ),
                                 child: Text(
@@ -836,8 +838,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldCream
+                                    : AppTokens.goldOnLight),
                               ),
                             ),
                             Text(
@@ -889,8 +891,8 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFC62828),
-              foregroundColor: Colors.white,
+              backgroundColor: AppTokens.redDeep,
+              foregroundColor: AppTokens.white,
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -898,7 +900,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             },
             child: const Text(
               "نعم، متأكد",
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTokens.white),
             ),
           ),
         ],

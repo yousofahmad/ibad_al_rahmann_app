@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
@@ -46,30 +47,30 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) {
           final themes = [
             {
               'name': 'فحمي ذهبي',
-              'bg': const Color(0xFF000000),
-              'border': const Color(0xFFE9CE85),
-              'text': const Color(0xFFF0ECE1),
-              'accent': const Color(0xFFE9CE85),
+              'bg': AppTokens.black,
+              'border': AppTokens.goldBright,
+              'text': AppTokens.cFFF0ECE1,
+              'accent': AppTokens.goldBright,
             },
             {
               'name': 'عاجي فاتح',
-              'bg': const Color(0xFFFAF7F2),
-              'border': const Color(0xFFE9CE85),
-              'text': const Color(0xFF2C2523),
-              'accent': const Color(0xFF856404),
+              'bg': AppTokens.cFFFAF7F2,
+              'border': AppTokens.goldBright,
+              'text': AppTokens.cFF2C2523,
+              'accent': AppTokens.goldOnLight,
             },
             {
               'name': 'أسود دافئ',
-              'bg': const Color(0xFF171006),
-              'border': const Color(0xFFE9CE85),
-              'text': const Color(0xFFFFF6E3),
-              'accent': const Color(0xFFE9CE85),
+              'bg': AppTokens.darkSurfaceWarm,
+              'border': AppTokens.goldBright,
+              'text': AppTokens.cream,
+              'accent': AppTokens.goldBright,
             },
           ];
 
@@ -80,19 +81,17 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               maxHeight: MediaQuery.of(context).size.height * 0.9,
             ),
             decoration: BoxDecoration(
-              color: isDark ? Colors.black : const Color(0xFFFFF9EC),
+              color: isDark ? AppTokens.black : AppTokens.creamLight,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
               border: Border(
                 top: BorderSide(
-                  color: isDark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFFC9A84C),
+                  color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
                   width: 2,
                 ),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFC9A84C).withValues(alpha: 0.35),
+                  color: AppTokens.goldFrame.withValues(alpha: 0.35),
                   blurRadius: 24,
                   offset: const Offset(0, -4),
                 ),
@@ -107,7 +106,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                   height: 4.h,
                   margin: EdgeInsets.symmetric(vertical: 12.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFC9A84C).withValues(alpha: 0.7),
+                    color: AppTokens.goldFrame.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -123,8 +122,8 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
                           color: isDark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404),
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight,
                         ),
                       ),
                       // Theme selector chips
@@ -142,19 +141,19 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               ),
                               decoration: BoxDecoration(
                                 color: isSel
-                                    ? const Color(0xFFE9CE85)
+                                    ? AppTokens.goldBright
                                     : (isDark
                                           ? const Color(
                                               0xFFE9CE85,
                                             ).withValues(alpha: 0.3)
-                                          : Colors.black.withValues(
+                                          : AppTokens.black.withValues(
                                               alpha: 0.05,
                                             )),
                                 borderRadius: BorderRadius.circular(12.r),
                                 border: Border.all(
                                   color: isSel
-                                      ? const Color(0xFFE9CE85)
-                                      : Colors.transparent,
+                                      ? AppTokens.goldBright
+                                      : AppTokens.transparent,
                                 ),
                               ),
                               child: Text(
@@ -164,10 +163,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontSize: 11.sp,
                                   fontWeight: FontWeight.bold,
                                   color: isSel
-                                      ? Colors.black
+                                      ? AppTokens.black
                                       : (isDark
-                                            ? const Color(0xFFFFF6E3)
-                                            : const Color(0xFF5C430E)),
+                                            ? AppTokens.cream
+                                            : AppTokens.cFF5C430E),
                                 ),
                               ),
                             ),
@@ -212,7 +211,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
+                                color: AppTokens.black.withValues(alpha: 0.15),
                                 blurRadius: 15,
                                 offset: const Offset(0, 6),
                               ),
@@ -345,10 +344,10 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                     vertical: 12.h,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.black : const Color(0xFFFFF9EC),
+                    color: isDark ? AppTokens.black : AppTokens.creamLight,
                     border: Border(
                       top: BorderSide(
-                        color: const Color(0xFFC9A84C).withValues(alpha: 0.6),
+                        color: AppTokens.goldFrame.withValues(alpha: 0.6),
                       ),
                     ),
                   ),
@@ -358,7 +357,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             padding: EdgeInsets.symmetric(vertical: 12.h),
-                            side: const BorderSide(color: Color(0xFFE9CE85)),
+                            side: const BorderSide(color: AppTokens.goldBright),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14.r),
                             ),
@@ -406,7 +405,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       Expanded(
                         child: MetallicButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFE9CE85),
+                            backgroundColor: AppTokens.goldBright,
                             padding: EdgeInsets.symmetric(vertical: 12.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14.r),
@@ -466,15 +465,15 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF9F9F9);
-    final gold = isDark ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF9F9F9;
+    final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: bgColor,
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: true,
@@ -565,7 +564,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                           fontFamily: AppConsts.cairo,
                           fontSize: 13.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
+                          color: isDark ? AppTokens.white : AppTokens.black87,
                         ),
                       ),
                     ],
@@ -660,8 +659,8 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontSize: _fontSize.sp,
                                   height: 1.9,
                                   color: isDark
-                                      ? const Color(0xFFECECEC)
-                                      : const Color(0xFF1E1E1E),
+                                      ? AppTokens.cFFECECEC
+                                      : AppTokens.cFF1E1E1E,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

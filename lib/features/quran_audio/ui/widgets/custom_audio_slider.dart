@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
+import '../../../../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:just_audio/just_audio.dart';
 import '../../logic/quran_player/quran_player_cubit.dart';
@@ -62,26 +63,35 @@ class _CustomAudioSliderState extends State<CustomAudioSlider> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Slider(
-          min: 0,
-          max: max,
-          value: _isDragging
-              ? _dragValue
-              : (currentPosition.inSeconds.toDouble() > max
-                    ? max
-                    : currentPosition.inSeconds.toDouble()),
-          onChanged: (val) {
-            setState(() {
-              _isDragging = true;
-              _dragValue = val;
-            });
-          },
-          onChangeEnd: (val) {
-            _player?.seek(Duration(seconds: val.toInt()));
-            setState(() {
-              _isDragging = false;
-            });
-          },
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: AppTokens.goldBright,
+            inactiveTrackColor: AppTokens.goldFrame.withValues(alpha: 0.35),
+            thumbColor: AppTokens.goldLight,
+            overlayColor: AppTokens.goldFrame.withValues(alpha: 0.25),
+            trackHeight: 4,
+          ),
+          child: Slider(
+            min: 0,
+            max: max,
+            value: _isDragging
+                ? _dragValue
+                : (currentPosition.inSeconds.toDouble() > max
+                      ? max
+                      : currentPosition.inSeconds.toDouble()),
+            onChanged: (val) {
+              setState(() {
+                _isDragging = true;
+                _dragValue = val;
+              });
+            },
+            onChangeEnd: (val) {
+              _player?.seek(Duration(seconds: val.toInt()));
+              setState(() {
+                _isDragging = false;
+              });
+            },
+          ),
         ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 24.w),
@@ -93,6 +103,7 @@ class _CustomAudioSliderState extends State<CustomAudioSlider> {
                 style: const TextStyle(
                   fontFamily: AppConsts.uthmanic,
                   fontWeight: FontWeight.bold,
+                  color: AppTokens.goldCream,
                 ),
               ),
               Text(
@@ -100,6 +111,7 @@ class _CustomAudioSliderState extends State<CustomAudioSlider> {
                 style: const TextStyle(
                   fontFamily: AppConsts.uthmanic,
                   fontWeight: FontWeight.bold,
+                  color: AppTokens.goldCream,
                 ),
               ),
             ],

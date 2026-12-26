@@ -6,9 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 
 import '../../data/surah_list.dart';
+import '../audio_notification_prefs.dart';
 
 part 'quran_player_state.dart';
 
@@ -297,11 +297,9 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         await player.setAudioSource(
           AudioSource.uri(
             Uri.parse(url),
-            tag: MediaItem(
-              artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
-              id: '${reciter?.name} - $surahTitle',
-              title: surahTitle,
-              artist: reciter?.name ?? 'القارئ',
+            tag: AudioNotificationPrefs.mediaItem(
+              surahTitle: surahTitle,
+              reciterName: reciter?.name,
             ),
           ),
           preload: true,
@@ -311,11 +309,9 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         await player.setAudioSource(
           AudioSource.file(
             url,
-            tag: MediaItem(
-              artUri: Uri.parse('asset:///assets/images/gold_notif_audio.webp'),
-              id: '${reciter?.name} - $surahTitle',
-              title: surahTitle,
-              artist: reciter?.name ?? 'القارئ',
+            tag: AudioNotificationPrefs.mediaItem(
+              surahTitle: surahTitle,
+              reciterName: reciter?.name,
             ),
           ),
         );
@@ -563,6 +559,17 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         }
       });
     }
+  }
+
+  /// Stop playback and clear the current surah (mini-player / player
+  /// close button). Emits unshowed so every player surface hides.
+  Future<void> stopAndClear() async {
+    ++_playbackRequestId;
+    await _guarded('stop_and_clear', player.stop);
+    selectedSurah = null;
+    _loadedSurah = null;
+    sliderPosition = Duration.zero;
+    if (!isClosed) emit(QuranBottomSheetUnshowed());
   }
 
   @override

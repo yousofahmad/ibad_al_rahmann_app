@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../core/theme/app_tokens.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -37,12 +38,12 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   Color? _customBgColor;
 
   final List<Color> _presetColors = [
-    const Color(0xFF161B22), // Default Dark
-    Colors.white,
-    const Color(0xFFFCF9F2), // Warm Paper
-    const Color(0xFFE8F5E9), // Soft Green
-    const Color(0xFFE3F2FD), // Soft Blue
-    const Color(0xFFFFF3E0), // Soft Orange
+    AppTokens.cFF161B22, // Default Dark
+    AppTokens.white,
+    AppTokens.cFFFCF9F2, // Warm Paper
+    AppTokens.cFFE8F5E9, // Soft Green
+    AppTokens.cFFE3F2FD, // Soft Blue
+    AppTokens.cFFFFF3E0, // Soft Orange
   ];
 
   @override
@@ -185,7 +186,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         isSelected
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
-                        color: isSelected ? gold : const Color(0xFF757575),
+                        color: isSelected ? gold : AppTokens.cFF7D6A45,
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -204,8 +205,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                     color: isSelected
                                         ? gold
                                         : (isDark
-                                              ? Colors.white
-                                              : Colors.black87),
+                                              ? AppTokens.white
+                                              : AppTokens.black87),
                                   ),
                                 ),
                                 const Spacer(),
@@ -217,7 +218,9 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? gold.withValues(alpha: 0.2)
-                                        : Colors.grey.withValues(alpha: 0.15),
+                                        : AppTokens.greyMaterial.withValues(
+                                            alpha: 0.15,
+                                          ),
                                     borderRadius: BorderRadius.circular(6.r),
                                   ),
                                   child: Text(
@@ -228,7 +231,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                       fontWeight: FontWeight.bold,
                                       color: isSelected
                                           ? gold
-                                          : const Color(0xFF757575),
+                                          : AppTokens.cFF7D6A45,
                                     ),
                                   ),
                                 ),
@@ -241,8 +244,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                 fontFamily: 'Cairo',
                                 fontSize: 11.sp,
                                 color: isDark
-                                    ? Colors.grey[400]
-                                    : Colors.grey[600],
+                                    ? AppTokens.grey400
+                                    : AppTokens.grey600,
                               ),
                             ),
                           ],
@@ -265,7 +268,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       side: BorderSide(
-                        color: Colors.grey.withValues(alpha: 0.4),
+                        color: AppTokens.greyMaterial.withValues(alpha: 0.4),
                       ),
                     ),
                     onPressed: () => Navigator.pop(ctx),
@@ -276,8 +279,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         fontWeight: FontWeight.bold,
                         fontSize: 13.sp,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFF3E3B3)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldCream
+                            : AppTokens.goldOnLight),
                       ),
                     ),
                   ),
@@ -367,7 +370,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: goldColor),
         actions: [
@@ -463,8 +466,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: _customBgColor == color
-                                ? const Color(0xFFE9CE85)
-                                : Colors.grey.withValues(alpha: 0.3),
+                                ? AppTokens.goldBright
+                                : AppTokens.greyMaterial.withValues(alpha: 0.3),
                             width: _customBgColor == color ? 3.w : 1.w,
                           ),
                         ),
@@ -484,23 +487,23 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                       decoration: BoxDecoration(
                         gradient: const SweepGradient(
                           colors: [
-                            Colors.red,
-                            Colors.yellow,
-                            Colors.green,
-                            Colors.blue,
-                            Colors.purple,
-                            Colors.red,
+                            AppTokens.redBright,
+                            AppTokens.yellow,
+                            AppTokens.greenBright,
+                            AppTokens.blue,
+                            AppTokens.purple,
+                            AppTokens.redBright,
                           ],
                         ),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.grey.withValues(alpha: 0.3),
+                          color: AppTokens.greyMaterial.withValues(alpha: 0.3),
                           width: 1.w,
                         ),
                       ),
                       child: Icon(
                         Icons.colorize,
-                        color: Colors.white,
+                        color: AppTokens.white,
                         size: 20.sp,
                       ),
                     ),
@@ -524,7 +527,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
         ),
         content: SingleChildScrollView(
           child: ColorPicker(
-            pickerColor: _customBgColor ?? const Color(0xFF161B22),
+            pickerColor: _customBgColor ?? AppTokens.cFF161B22,
             onColorChanged: (color) {
               setState(() => _customBgColor = color);
             },
@@ -541,8 +544,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
               'تم',
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFE9CE85)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldBright
+                    : AppTokens.goldOnLight),
                 fontWeight: FontWeight.bold,
                 fontSize: 16.sp,
               ),
@@ -603,15 +606,14 @@ class _TaqwimPage extends StatelessWidget {
     final isFriday = date.weekday == DateTime.friday;
 
     // Use forced color if provided, otherwise theme-based default
-    final cardBg = forcedBgColor ?? (isDark ? Colors.black : Colors.white);
+    final cardBg =
+        forcedBgColor ?? (isDark ? AppTokens.black : AppTokens.white);
 
     // Smart text color adjustment based on background luminance
     final bool isLightBg = cardBg.computeLuminance() > 0.18;
-    final goldColor = isLightBg
-        ? const Color(0xFF856404)
-        : const Color(0xFFE9CE85);
-    final textColor = isLightBg ? Colors.black87 : Colors.white;
-    final subTextColor = isLightBg ? Colors.black54 : Colors.white70;
+    final goldColor = isLightBg ? AppTokens.goldOnLight : AppTokens.goldBright;
+    final textColor = isLightBg ? AppTokens.black87 : AppTokens.white;
+    final subTextColor = isLightBg ? AppTokens.black54 : AppTokens.white70;
 
     return AspectRatio(
       aspectRatio: 1 / 1.6, // Fixed professional ratio
@@ -628,7 +630,7 @@ class _TaqwimPage extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: isLightBg
-                  ? Colors.black.withAlpha(20)
+                  ? AppTokens.black.withAlpha(20)
                   : goldColor.withValues(alpha: 0.2),
               blurRadius: 20.r,
               spreadRadius: 2.r,
@@ -645,7 +647,7 @@ class _TaqwimPage extends StatelessWidget {
                 gradient: LinearGradient(
                   colors: [
                     goldColor.withValues(alpha: 0.8),
-                    const Color(0xFF8B6E3F),
+                    AppTokens.cFF8B6E3F,
                     goldColor.withValues(alpha: 0.8),
                   ],
                   begin: Alignment.topLeft,
@@ -660,7 +662,7 @@ class _TaqwimPage extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: AppConsts.motoNastaliq,
                       fontSize: 16,
-                      color: Colors.white,
+                      color: AppTokens.white,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -670,7 +672,7 @@ class _TaqwimPage extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppTokens.white,
                     ),
                   ),
                 ],
@@ -695,7 +697,7 @@ class _TaqwimPage extends StatelessWidget {
                             hijri?.hDay.toString() ?? '—',
                             hijri?.longMonthName ?? 'التاريخ الرسمي غير متاح',
                             hijri == null ? '' : '${hijri.hYear} هـ',
-                            isFriday ? Colors.redAccent : goldColor,
+                            isFriday ? AppTokens.redAccent : goldColor,
                             textColor,
                           ),
                           Container(
@@ -704,9 +706,9 @@ class _TaqwimPage extends StatelessWidget {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  Colors.transparent,
+                                  AppTokens.transparent,
                                   goldColor.withValues(alpha: 0.5),
-                                  Colors.transparent,
+                                  AppTokens.transparent,
                                 ],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
@@ -717,7 +719,7 @@ class _TaqwimPage extends StatelessWidget {
                             gregDay,
                             gregMonthYear,
                             "",
-                            isLightBg ? Colors.black87 : Colors.white,
+                            isLightBg ? AppTokens.black87 : AppTokens.white,
                             textColor,
                           ),
                         ],
@@ -867,10 +869,10 @@ class _TaqwimPage extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFFCF6BA),
-            Color(0xFFD9B96A),
-            Color(0xFFB38728),
-            Color(0xFFE9CE85),
+            AppTokens.goldPale,
+            AppTokens.cFFD9B96A,
+            AppTokens.goldDeep,
+            AppTokens.goldBright,
           ],
         ),
         boxShadow: [
@@ -892,11 +894,11 @@ class _TaqwimPage extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: isLightBg
-                        ? const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)]
+                        ? const [AppTokens.white, AppTokens.cream]
                         : const [
-                            Color(0xFF33240E),
-                            Color(0xFF171006),
-                            Color(0xFF000000),
+                            AppTokens.cFF33240E,
+                            AppTokens.darkSurfaceWarm,
+                            AppTokens.black,
                           ],
                   ),
                 ),
@@ -928,7 +930,7 @@ class _TaqwimPage extends StatelessWidget {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.bold,
-                      color: isLightBg ? const Color(0xFF856404) : goldColor,
+                      color: isLightBg ? AppTokens.goldOnLight : goldColor,
                     ),
                   ),
                 ],
@@ -974,10 +976,10 @@ class _WisdomSection extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFFCF6BA),
-            Color(0xFFD9B96A),
-            Color(0xFFB38728),
-            Color(0xFFE9CE85),
+            AppTokens.goldPale,
+            AppTokens.cFFD9B96A,
+            AppTokens.goldDeep,
+            AppTokens.goldBright,
           ],
         ),
       ),
@@ -989,11 +991,11 @@ class _WisdomSection extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isLightBg
-                ? const [Color(0xFFFFFFFF), Color(0xFFFFF6E3)]
+                ? const [AppTokens.white, AppTokens.cream]
                 : const [
-                    Color(0xFF33240E),
-                    Color(0xFF171006),
-                    Color(0xFF000000),
+                    AppTokens.cFF33240E,
+                    AppTokens.darkSurfaceWarm,
+                    AppTokens.black,
                   ],
           ),
           image: DecorationImage(
@@ -1015,8 +1017,8 @@ class _WisdomSection extends StatelessWidget {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 12.sp,
                   color: isLightBg
-                      ? Colors.black87
-                      : Colors.white.withValues(alpha: 0.9),
+                      ? AppTokens.black87
+                      : AppTokens.white.withValues(alpha: 0.9),
                   height: 1.6,
                   fontStyle: FontStyle.italic,
                 ),

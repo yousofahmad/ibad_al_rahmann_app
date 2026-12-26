@@ -1,28 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class WhatsNewDialog extends StatelessWidget {
-  const WhatsNewDialog({super.key});
+  const WhatsNewDialog({super.key, this.version = _contentVersion});
+
+  final String version;
 
   static const String _versionKey = 'last_seen_whats_new_version';
-  static const String _currentVersion = '1.2.0';
+
+  /// Content version of the notes below; used only as a fallback if
+  /// the platform version cannot be read. The gate itself compares
+  /// against the *installed* version so the dialog appears on first
+  /// install and on the first open of every new version, not only
+  /// from About (Yousef 2026-12-25).
+  static const String _contentVersion = '1.2.0';
+
+  static bool _showing = false;
+
+  static Future<String> _installedVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform().timeout(
+        const Duration(milliseconds: 300),
+      );
+      return info.version.isEmpty ? _contentVersion : info.version;
+    } catch (_) {
+      return _contentVersion;
+    }
+  }
 
   static Future<void> checkAndShow(BuildContext context) async {
+    if (_showing) return;
     final prefs = CacheHelper.prefs;
-    final lastSeen = prefs.getString(_versionKey);
-    if (lastSeen != _currentVersion) {
-      // Small delay after first render
+    final version = await _installedVersion();
+    // null (first install) and any older version both show.
+    if (prefs.getString(_versionKey) == version) return;
+    _showing = true;
+    try {
+      // Wait until the app is actually foregrounded (permission sheet /
+      // splash handover can leave lifecycle != resumed at first frame);
+      // give up after ~15s rather than presenting into a dead route.
+      for (var i = 0; i < 50; i++) {
+        if (!context.mounted) return;
+        final lifecycle = WidgetsBinding.instance.lifecycleState;
+        if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
+          break;
+        }
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
       await Future.delayed(const Duration(milliseconds: 800));
       if (!context.mounted) return;
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => const WhatsNewDialog(),
+        builder: (ctx) => WhatsNewDialog(version: version),
       );
-      await prefs.setString(_versionKey, _currentVersion);
+      // Mark seen only after the user actually saw and dismissed it.
+      await prefs.setString(_versionKey, version);
+    } finally {
+      _showing = false;
     }
   }
 
@@ -34,7 +74,7 @@ class WhatsNewDialog extends StatelessWidget {
 
     return Dialog(
       backgroundColor: AppSurface.card(scheme),
-      surfaceTintColor: Colors.transparent,
+      surfaceTintColor: AppTokens.transparent,
       insetPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.page,
         vertical: AppSpacing.section,
@@ -51,7 +91,7 @@ class WhatsNewDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _WhatsNewHeader(scheme: scheme),
+            _WhatsNewHeader(scheme: scheme, version: version),
             Divider(height: 1, thickness: 1, color: border.color),
             Flexible(
               flex: 3,
@@ -106,7 +146,11 @@ class WhatsNewDialog extends StatelessWidget {
                       label: Text(
                         'استكشف دليل مميزات التطبيق الشامل',
                         textAlign: TextAlign.center,
-                        style: AppText.labelLarge(Theme.of(context).brightness == Brightness.dark ? MetallicGold.brightGold : MetallicGold.frameTextLight),
+                        style: AppText.labelLarge(
+                          Theme.of(context).brightness == Brightness.dark
+                              ? MetallicGold.brightGold
+                              : MetallicGold.frameTextLight,
+                        ),
                       ),
                       onPressed: () {
                         Navigator.pop(context);
@@ -153,9 +197,10 @@ class WhatsNewDialog extends StatelessWidget {
 }
 
 class _WhatsNewHeader extends StatelessWidget {
-  const _WhatsNewHeader({required this.scheme});
+  const _WhatsNewHeader({required this.scheme, required this.version});
 
   final ColorScheme scheme;
+  final String version;
 
   @override
   Widget build(BuildContext context) {
@@ -187,12 +232,16 @@ class _WhatsNewHeader extends StatelessWidget {
                   header: true,
                   child: Text(
                     'ما الجديد في هذا التحديث',
-                    style: AppText.titleLarge(Theme.of(context).brightness == Brightness.dark ? MetallicGold.brightGold : MetallicGold.frameTextLight),
+                    style: AppText.titleLarge(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? MetallicGold.brightGold
+                          : MetallicGold.frameTextLight,
+                    ),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'الإصدار ${WhatsNewDialog._currentVersion}',
+                  'الإصدار $version',
                   style: AppText.bodySmall(scheme.onSurfaceVariant),
                 ),
               ],

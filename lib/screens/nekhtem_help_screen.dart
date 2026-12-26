@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -86,8 +87,8 @@ class NekhtemHelpScreen extends StatelessWidget {
                 fontSize: 16.sp,
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.white
-                    : Colors.black87,
+                    ? AppTokens.white
+                    : AppTokens.black87,
                 height: 1.7,
               ),
             ),
@@ -98,8 +99,8 @@ class NekhtemHelpScreen extends StatelessWidget {
               margin: EdgeInsets.only(bottom: 10.h),
               borderRadius: BorderRadius.circular(16.r),
               child: ExpansionTile(
-                backgroundColor: Colors.transparent,
-                collapsedBackgroundColor: Colors.transparent,
+                backgroundColor: AppTokens.transparent,
+                collapsedBackgroundColor: AppTokens.transparent,
                 title: Text(
                   faq.question,
                   style: TextStyle(

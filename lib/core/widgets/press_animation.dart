@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +27,7 @@ class PressAnimation extends StatefulWidget {
     this.enabled = true,
     this.borderRadius,
     this.glowColor,
-    this.sheenColor = Colors.white,
+    this.sheenColor = AppTokens.white,
     this.pressedScale = 0.95,
     this.haptic = true,
     this.sheenEnabled = true,
@@ -127,7 +128,7 @@ class _PressAnimationState extends State<PressAnimation>
               child: Stack(
                 fit: StackFit.passthrough,
                 children: [
-                  child!,
+                  child ?? widget.child,
                   if (_sheen.isAnimating || _sheen.value > 0)
                     Positioned.fill(
                       child: IgnorePointer(
@@ -226,6 +227,7 @@ class _SheenInk extends InteractiveInkFeature {
   final BorderRadius? borderRadius;
   late final AnimationController _controller;
   bool _confirmed = false;
+  bool _disposed = false;
 
   @override
   void confirm() {
@@ -242,6 +244,10 @@ class _SheenInk extends InteractiveInkFeature {
 
   @override
   void dispose() {
+    // The completion status listener also calls dispose(); a second
+    // AnimationController.dispose() throws, so guard it.
+    if (_disposed) return;
+    _disposed = true;
     _controller.dispose();
     super.dispose();
   }
@@ -270,9 +276,9 @@ class _SheenInk extends InteractiveInkFeature {
         begin: Alignment(sweep - 0.55, -0.7),
         end: Alignment(sweep + 0.55, 0.7),
         colors: [
-          Colors.white.withValues(alpha: 0),
-          Colors.white.withValues(alpha: bandAlpha),
-          Colors.white.withValues(alpha: 0),
+          AppTokens.white.withValues(alpha: 0),
+          AppTokens.white.withValues(alpha: bandAlpha),
+          AppTokens.white.withValues(alpha: 0),
         ],
       );
       canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));

@@ -1,8 +1,10 @@
 import 'dart:io';
+import '../../../core/theme/app_tokens.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/features/quran_video/models/quran_video_options.dart';
 import 'package:path/path.dart' as p;
@@ -76,6 +78,22 @@ class QuranVideoCaptionOverlay {
   final int captionCount;
 }
 
+/// Logo + «صُنع بواسطة تطبيق عباد الرحمن» pill, rendered once by
+/// Flutter and composited as its own FFmpeg overlay input so it stays
+/// visible between ayah cues and is pixel-identical in the live
+/// preview frame and the export.
+class QuranVideoBrandingOverlay {
+  const QuranVideoBrandingOverlay({
+    required this.path,
+    required this.x,
+    required this.y,
+  });
+
+  final String path;
+  final int x;
+  final int y;
+}
+
 class QuranVideoCaptionOverlayRenderer {
   const QuranVideoCaptionOverlayRenderer._();
 
@@ -107,8 +125,8 @@ class QuranVideoCaptionOverlayRenderer {
     await outputDirectory.create(recursive: true);
     final unit = _unit(options);
     final canvasWidth = canvasWidthFor(options);
-    final panelPaddingH = 36 * unit;
-    final panelPaddingV = 27 * unit;
+    final panelPaddingH = options.panelPadding.clamp(0, 96) * unit;
+    final panelPaddingV = panelPaddingH * 0.75;
     final textWidth = canvasWidth - 2 * panelPaddingH;
 
     final paragraphs = <ui.Paragraph?>[
@@ -149,16 +167,30 @@ class QuranVideoCaptionOverlayRenderer {
           'caption_${captionCount.toString().padLeft(4, '0')}.png',
         );
         await _writePng(path, canvasWidth, canvasHeight, (canvas) {
-          if (options.showTextPanel) {
+          if (options.panelVisible) {
             final panelHeight = paragraph.height + 2 * panelPaddingV;
             final panelTop = (canvasHeight - panelHeight) / 2;
+            // Fit-to-text: hug the longest shaped line (longestLine is
+            // the widest line after RTL wrapping) plus padding, centred;
+            // otherwise span the whole caption canvas as before.
+            final panelWidth = options.panelFitToText
+                ? math.min(
+                    canvasWidth.toDouble(),
+                    paragraph.longestLine + 2 * panelPaddingH,
+                  )
+                : canvasWidth.toDouble();
             canvas.drawRRect(
               RRect.fromRectAndRadius(
-                Rect.fromLTWH(0, panelTop, canvasWidth.toDouble(), panelHeight),
+                Rect.fromLTWH(
+                  (canvasWidth - panelWidth) / 2,
+                  panelTop,
+                  panelWidth,
+                  panelHeight,
+                ),
                 Radius.circular(36 * unit),
               ),
               Paint()
-                ..color = Colors.black.withValues(
+                ..color = options.panelColor.withValues(
                   alpha: options.panelOpacity.clamp(0, 1),
                 ),
             );
@@ -201,6 +233,129 @@ class QuranVideoCaptionOverlayRenderer {
     );
   }
 
+  /// Classy bottom-centre pill: translucent warm-black fill, thin
+  /// metallic-gold frame, the hollow gold logo, then the credit in
+  /// bright gold. Proportions are at the 1080 reference short side,
+  /// scaled by the same unit as the caption, so the widget preview,
+  /// the live preview frame and the export all agree.
+  static const String brandingText = 'صُنع بواسطة تطبيق عباد الرحمن';
+  static const double brandingFontSize = 30;
+  static const double brandingLogoSize = 52;
+  static const double brandingPaddingH = 26;
+  static const double brandingPaddingV = 14;
+  static const double brandingBottomMargin = 44;
+
+  static Future<QuranVideoBrandingOverlay?> renderBranding({
+    required QuranVideoExportOptions options,
+    required Directory outputDirectory,
+  }) async {
+    if (!options.showBranding) return null;
+    await outputDirectory.create(recursive: true);
+    final unit = _unit(options);
+    final fontSize = brandingFontSize * unit;
+    final paragraph =
+        (ui.ParagraphBuilder(
+                ui.ParagraphStyle(
+                  textAlign: TextAlign.center,
+                  textDirection: TextDirection.rtl,
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: fontSize,
+                  height: 1.3,
+                ),
+              )
+              ..pushStyle(
+                ui.TextStyle(
+                  color: AppTokens.goldLight,
+                  fontFamily: AppConsts.expoArabic,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                ),
+              )
+              ..addText(brandingText))
+            .build()
+          ..layout(ui.ParagraphConstraints(width: options.width.toDouble()));
+    // Re-layout at the shaped line's own width: with the frame width
+    // the centred text would start ~(frame-text)/2 into the pill and
+    // clip (seen in the render proof).
+    paragraph.layout(
+      ui.ParagraphConstraints(width: paragraph.longestLine.ceilToDouble()),
+    );
+    final logoSize = brandingLogoSize * unit;
+    final gap = 14 * unit;
+    final paddingH = brandingPaddingH * unit;
+    final paddingV = brandingPaddingV * unit;
+    final contentHeight = math.max(logoSize, paragraph.height);
+    final pillWidth = (paddingH * 2 + logoSize + gap + paragraph.longestLine)
+        .ceil();
+    final pillHeight = (paddingV * 2 + contentHeight).ceil();
+
+    ui.Image? logo;
+    try {
+      final data = await rootBundle.load('assets/images/logo.png');
+      final codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(),
+        targetWidth: (logoSize * 2).ceil(),
+        targetHeight: (logoSize * 2).ceil(),
+      );
+      logo = (await codec.getNextFrame()).image;
+    } catch (_) {
+      logo = null; // Credit text alone still brands the video.
+    }
+    final path = p.join(outputDirectory.path, 'branding.png');
+    try {
+      await _writePng(path, pillWidth, pillHeight, (canvas) {
+        final rect = Rect.fromLTWH(
+          0,
+          0,
+          pillWidth.toDouble(),
+          pillHeight.toDouble(),
+        );
+        final rrect = RRect.fromRectAndRadius(
+          rect.deflate(1.5 * unit),
+          Radius.circular(pillHeight / 2),
+        );
+        canvas.drawRRect(
+          rrect,
+          Paint()..color = AppTokens.warmBlack.withValues(alpha: 0.55),
+        );
+        canvas.drawRRect(
+          rrect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1, 2 * unit)
+            ..color = AppTokens.goldFrame.withValues(alpha: 0.85),
+        );
+        // RTL reading order: logo first at the right, credit to its left.
+        final logoTop = (pillHeight - logoSize) / 2;
+        if (logo != null) {
+          canvas.drawImageRect(
+            logo,
+            Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()),
+            Rect.fromLTWH(
+              pillWidth - paddingH - logoSize,
+              logoTop,
+              logoSize,
+              logoSize,
+            ),
+            Paint()..filterQuality = FilterQuality.high,
+          );
+        }
+        canvas.drawParagraph(
+          paragraph,
+          Offset(paddingH, (pillHeight - paragraph.height) / 2),
+        );
+      });
+    } finally {
+      logo?.dispose();
+    }
+    return QuranVideoBrandingOverlay(
+      path: path,
+      x: (options.width - pillWidth) ~/ 2,
+      y: options.height - (brandingBottomMargin * unit).round() - pillHeight,
+    );
+  }
+
   static ui.Paragraph? _buildParagraph(
     QuranVideoSubtitleCue cue,
     QuranVideoExportOptions options,
@@ -225,11 +380,11 @@ class QuranVideoCaptionOverlayRenderer {
           fontFamily: AppConsts.amiri,
           fontSize: fontSize,
           height: 1.25,
-          shadows: options.showTextPanel
+          shadows: options.panelVisible
               ? null
               : [
                   ui.Shadow(
-                    color: Colors.black87,
+                    color: AppTokens.black.withValues(alpha: 0.87),
                     blurRadius: fontSize * 0.08,
                     offset: const Offset(0, 1),
                   ),

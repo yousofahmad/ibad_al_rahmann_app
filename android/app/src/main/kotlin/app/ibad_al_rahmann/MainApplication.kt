@@ -42,10 +42,17 @@ class MainApplication : Application() {
         // and record the battery level at startup, so a later report can
         // tell a dead phone apart from an app bug.
         NativeLogger.rotateOnUpdateIfNeeded(this)
-        NativeLogger.log(this, "MainApplication: app started — ${BatteryInfo.summary(this)}")
+        NativeLogger.log(
+            this,
+            "MainApplication: app started version=${NativeLogger.installedVersionLabel(this)} " +
+                "— ${BatteryInfo.summary(this)}",
+        )
         NativeLogger.logEvent(
             this, "app_process_started",
-            mapOf("battery" to BatteryInfo.summary(this).removePrefix("Battery: ")),
+            mapOf(
+                "version" to NativeLogger.installedVersionLabel(this),
+                "battery" to BatteryInfo.summary(this).removePrefix("Battery: "),
+            ),
         )
         // Uncaught native crashes: record time + reason, then let the
         // previous handler do its normal job (crash dialog / process end).
@@ -89,6 +96,9 @@ class MainApplication : Application() {
         } catch (e: Exception) {
             NativeLogger.logFailure(this, "screen_unlock_receiver_register_failed", e)
         }
+        // This registration dies with the cached process; make sure a
+        // foreground host (bar service or unlock service) owns it.
+        ScreenUnlockService.ensureRunning(this, "app_process_start")
     }
 
     /**

@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/features/quran_audio/ui/widgets/audio_notification_settings_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -149,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         children: [
           Icon(
             isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: isSelected ? gold : const Color(0xFF757575),
+            color: isSelected ? gold : AppTokens.cFF7D6A45,
             size: 20.sp,
           ),
           SizedBox(width: 12.w),
@@ -163,7 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontFamily: AppConsts.cairo,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                   ),
                 ),
                 SizedBox(height: 2.h),
@@ -172,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 11.sp,
-                    color: isDark ? const Color(0xFF757575) : context.mutedText,
+                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
                   ),
                 ),
               ],
@@ -238,8 +240,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                     "إلغاء",
                     style: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                       fontSize: 14.sp,
                       fontFamily: AppConsts.cairo,
                     ),
@@ -276,7 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F5);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -286,8 +288,8 @@ class _SettingsScreenState extends State<SettingsScreen>
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             fontWeight: FontWeight.bold,
             fontSize: 22.sp,
           ),
@@ -295,7 +297,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         centerTitle: true,
         backgroundColor: bgColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
       ),
       body: ListView(
         padding: EdgeInsets.all(16.w),
@@ -325,6 +327,15 @@ class _SettingsScreenState extends State<SettingsScreen>
             "الإشعار الثابت ${_persistentNotification ? 'مفعّل' : 'مغلق'} • صوت الأذان ومواقيت الإقامة",
             FontAwesomeIcons.bell.data,
             onTap: () => _openGroup("التنبيهات والأذان", _notificationSettings),
+          ),
+          _buildEntryTile(
+            "إشعار تشغيل القرآن",
+            "عنوان الإشعار وصورته وأيقونته ولونه أثناء تشغيل التلاوة",
+            Icons.play_circle_outline_rounded,
+            onTap: () => _openGroup(
+              "إشعار تشغيل القرآن",
+              () => const [AudioNotificationSettingsSection()],
+            ),
           ),
           _buildEntryTile(
             "إعدادات متقدمة للتنبيهات",
@@ -551,8 +562,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.volume_down,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 size: 20.sp,
               ),
               Expanded(
@@ -575,8 +586,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.volume_up,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFE9CE85)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldBright
+                    : AppTokens.goldOnLight),
                 size: 20.sp,
               ),
             ],
@@ -602,8 +613,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                 fontFamily: AppConsts.cairo,
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
             ),
             SizedBox(height: 8.h),
@@ -667,7 +678,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         onTap: () async {
           showModalBottomSheet(
             context: context,
-            backgroundColor: isDark ? Colors.black : Colors.white,
+            backgroundColor: isDark ? AppTokens.black : AppTokens.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
             ),
@@ -966,9 +977,9 @@ class _SettingsScreenState extends State<SettingsScreen>
       margin: EdgeInsets.only(bottom: 10.h),
       borderRadius: BorderRadius.circular(14.r),
       child: Material(
-        color: Colors.transparent,
+        color: AppTokens.transparent,
         child: ListTile(
-          tileColor: Colors.transparent,
+          tileColor: AppTokens.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14.r),
           ),
@@ -976,14 +987,14 @@ class _SettingsScreenState extends State<SettingsScreen>
           leading: Icon(
             icon,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             size: 22.sp,
           ),
           title: Text(
             title,
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
+              color: isDark ? AppTokens.white : AppTokens.black87,
               fontFamily: 'Cairo',
               fontWeight: FontWeight.w500,
               fontSize: 15.sp,
@@ -992,7 +1003,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? const Color(0xFF757575) : context.mutedText,
+              color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1000,8 +1011,8 @@ class _SettingsScreenState extends State<SettingsScreen>
           trailing: Icon(
             isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             size: 22.sp,
           ),
           onTap: onTap,
@@ -1013,8 +1024,8 @@ class _SettingsScreenState extends State<SettingsScreen>
   // ── Contact bottom-sheet ────────────────────────────────────────────────
   void _showContactSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? const Color(0xFF000000) : Colors.white;
-    final textColor = isDark ? Colors.white : Colors.black87;
+    final sheetBg = isDark ? AppTokens.black : AppTokens.white;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final subColor = context.mutedText;
 
     showModalBottomSheet(
@@ -1035,7 +1046,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   width: 40.w,
                   height: 4.h,
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.4),
+                    color: AppTokens.greyMaterial.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -1047,8 +1058,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
                     color: (Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFFE9CE85)
-                        : const Color(0xFF856404)),
+                        ? AppTokens.goldBright
+                        : AppTokens.goldOnLight),
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -1065,9 +1076,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── WhatsApp ──────────────────────────────────────────
                 _contactTile(
                   icon: Icons.chat_rounded,
-                  iconColor: isDark
-                      ? const Color(0xFF25D366)
-                      : const Color(0xFF128C7E),
+                  iconColor: isDark ? AppTokens.cFF25D366 : AppTokens.cFF128C7E,
                   title: 'واتساب',
                   subtitle: '+201552323060',
                   textColor: textColor,
@@ -1188,8 +1197,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icons.arrow_forward_ios_rounded,
               size: 14.sp,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ],
         ),
@@ -1343,7 +1352,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primaryGold,
                 // Black on gold clears 4.5:1; white on gold does not.
-                foregroundColor: AppColors.black,
+                foregroundColor: AppTokens.black,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
@@ -1380,8 +1389,8 @@ class _SettingsScreenState extends State<SettingsScreen>
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
           ),
         ),
         content: Text(
@@ -1394,7 +1403,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             width: double.infinity,
             child: MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE9CE85),
+                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -1429,23 +1438,23 @@ class _SettingsScreenState extends State<SettingsScreen>
       margin: EdgeInsets.only(bottom: 8.h),
       borderRadius: BorderRadius.circular(12.r),
       child: Material(
-        color: Colors.transparent,
+        color: AppTokens.transparent,
         child: ListTile(
-          tileColor: Colors.transparent,
+          tileColor: AppTokens.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.r),
           ),
           leading: Icon(
             icon,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             size: 20.sp,
           ),
           title: Text(
             title,
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black87,
+              color: isDark ? AppTokens.white : AppTokens.black87,
               fontFamily: 'Cairo',
               fontWeight: FontWeight.bold,
               fontSize: 14.sp,
@@ -1454,7 +1463,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? const Color(0xFF757575) : context.mutedText,
+              color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1464,8 +1473,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               Icon(
                 Icons.arrow_forward_ios,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
                 size: 16.sp,
               ),
           onTap: onTap,
@@ -1502,7 +1511,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
@@ -1514,14 +1523,14 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
-                tileColor: Colors.transparent,
+                tileColor: AppTokens.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 title: Text(
                   entry.value,
                   style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                     fontFamily: 'Cairo',
                     fontSize: 14.sp,
                   ),
@@ -1547,7 +1556,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
@@ -1559,14 +1568,14 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
-                tileColor: Colors.transparent,
+                tileColor: AppTokens.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 title: Text(
                   entry.value,
                   style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                     fontFamily: 'Cairo',
                     fontSize: 14.sp,
                   ),
@@ -1594,7 +1603,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF000000) : Colors.white,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
@@ -1607,14 +1616,14 @@ class _SettingsScreenState extends State<SettingsScreen>
             return GoldCard(
               margin: EdgeInsets.only(bottom: 8.h),
               child: ListTile(
-                tileColor: Colors.transparent,
+                tileColor: AppTokens.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 title: Text(
                   option.label,
                   style: TextStyle(
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                     fontFamily: option.family,
                     fontSize: 18.sp,
                   ),
@@ -1622,7 +1631,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 subtitle: Text(
                   'بسم الله الرحمن الرحيم',
                   style: TextStyle(
-                    color: isDark ? const Color(0xFF757575) : context.mutedText,
+                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
                     fontFamily: option.family,
                     fontSize: 14.sp,
                   ),
@@ -1666,7 +1675,7 @@ class _SettingsGroupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF000000) : const Color(0xFFF5F5F5);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
@@ -1675,8 +1684,8 @@ class _SettingsGroupScreen extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
@@ -1684,7 +1693,7 @@ class _SettingsGroupScreen extends StatelessWidget {
         centerTitle: true,
         backgroundColor: bgColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
       ),
       body: AnimatedBuilder(
         animation: revision,
@@ -1729,9 +1738,7 @@ class _ExportSelectionBottomSheetState
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
-    final goldColor = isDark
-        ? const Color(0xFFE9CE85)
-        : const Color(0xFF856404);
+    final goldColor = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final allSelected = _selected.length == BackupCategory.values.length;
 
     final categories = [
@@ -1805,8 +1812,8 @@ class _ExportSelectionBottomSheetState
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFF3E3B3)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldCream
+                    : AppTokens.goldOnLight),
               ),
             ),
             SizedBox(height: 10.h),
@@ -1828,7 +1835,7 @@ class _ExportSelectionBottomSheetState
                       style: TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11.sp,
-                        color: isDark ? Colors.white70 : Colors.black87,
+                        color: isDark ? AppTokens.white70 : AppTokens.black87,
                       ),
                     ),
                   ),
@@ -1862,8 +1869,8 @@ class _ExportSelectionBottomSheetState
                         color: isChecked
                             ? goldColor
                             : (isDark
-                                  ? const Color(0xFFD8C9A3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                         size: 20.sp,
                       ),
                       SizedBox(width: 12.w),
@@ -1874,10 +1881,10 @@ class _ExportSelectionBottomSheetState
                             fontFamily: 'Cairo',
                             fontSize: 13.sp,
                             color: isChecked
-                                ? (isDark ? Colors.white : Colors.black87)
+                                ? (isDark ? AppTokens.white : AppTokens.black87)
                                 : (isDark
-                                      ? const Color(0xFFD8C9A3)
-                                      : const Color(0xFF5C430E)),
+                                      ? AppTokens.goldCream
+                                      : AppTokens.cFF5C430E),
                           ),
                         ),
                       ),
@@ -1905,7 +1912,7 @@ class _ExportSelectionBottomSheetState
                   child: MetallicButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: goldColor,
-                      foregroundColor: Colors.black87,
+                      foregroundColor: AppTokens.black87,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),

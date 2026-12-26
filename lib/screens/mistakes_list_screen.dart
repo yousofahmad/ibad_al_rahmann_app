@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
 import 'package:ibad_al_rahmann/core/helpers/mushaf_pagination.dart';
@@ -135,7 +136,10 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
     );
     final word = m.wordTextUnicode;
     if (word.isEmpty || !mistakeColorsTextOnly(m, splitWordGraphemes(word))) {
-      return Text(_wordDisplay(m), style: style.copyWith(color: Colors.red));
+      return Text(
+        _wordDisplay(m),
+        style: style.copyWith(color: AppTokens.redBright),
+      );
     }
     return Text.rich(
       TextSpan(style: style, children: buildMistakeSpans(word, [m])),
@@ -525,7 +529,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.14),
+                      color: AppTokens.redBright.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -533,8 +537,8 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
                       style: TextStyle(
                         fontFamily: 'cairo',
                         color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFFF5252)
-                            : const Color(0xFFC62828),
+                            ? AppTokens.cFFFF5252
+                            : AppTokens.redDeep,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                       ),

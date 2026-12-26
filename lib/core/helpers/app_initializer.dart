@@ -1,7 +1,7 @@
 import 'dart:async';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/di/di.dart';
@@ -32,7 +32,7 @@ class AppInitializer {
         androidNotificationChannelName: 'Audio playback',
         androidNotificationOngoing: true,
         androidNotificationIcon: 'drawable/ic_stat_audio',
-        notificationColor: const Color(0xFFC9A84C),
+        notificationColor: AppTokens.goldFrame,
       ),
     ]);
 
@@ -63,7 +63,7 @@ class AppInitializer {
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
+        statusBarColor: AppTokens.transparent,
         statusBarBrightness: Brightness.light,
         statusBarIconBrightness: Brightness.light,
       ),

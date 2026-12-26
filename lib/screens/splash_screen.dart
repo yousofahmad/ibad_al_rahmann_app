@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -23,6 +24,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   bool _initialized = false;
+  Future<void>? _imageReady;
 
   @override
   void didChangeDependencies() {
@@ -32,33 +34,40 @@ class _SplashScreenState extends State<SplashScreen> {
 
       final imageStopwatch = Stopwatch()..start();
       AppLogger.logEvent('Splash', 'image_precache_started');
-      unawaited(
-        precacheImage(
-              const AssetImage('assets/images/mosque_bottom.webp'),
-              context,
-            )
-            .then((_) {
-              imageStopwatch.stop();
-              AppLogger.logEvent('Splash', 'image_precache_finished', {
-                'outcome': 'success',
-                'elapsedMs': imageStopwatch.elapsedMilliseconds,
+      // The mosque image IS the splash (Yousef 2026-12-25: it never
+      // appeared). Wait for it to decode (asset now 1080px/67KB, was
+      // 2896px/2.6MB taking 5.66s) before removing the native splash
+      // or navigating, with a timeout so startup never hangs on it.
+      final precacheFuture =
+          precacheImage(
+                const AssetImage('assets/images/mosque_bottom.webp'),
+                context,
+              )
+              .then((_) {
+                imageStopwatch.stop();
+                AppLogger.logEvent('Splash', 'image_precache_finished', {
+                  'outcome': 'success',
+                  'elapsedMs': imageStopwatch.elapsedMilliseconds,
+                });
+              })
+              .timeout(const Duration(milliseconds: 2500))
+              .catchError((error) {
+                imageStopwatch.stop();
+                AppLogger.logEvent('Splash', 'image_precache_finished', {
+                  'outcome': 'failure',
+                  'elapsedMs': imageStopwatch.elapsedMilliseconds,
+                  'errorType': error.runtimeType,
+                });
+                debugPrint(
+                  'Splash image precache error type: ${error.runtimeType}',
+                );
               });
-            })
-            .catchError((error) {
-              imageStopwatch.stop();
-              AppLogger.logEvent('Splash', 'image_precache_finished', {
-                'outcome': 'failure',
-                'elapsedMs': imageStopwatch.elapsedMilliseconds,
-                'errorType': error.runtimeType,
-              });
-              debugPrint(
-                'Splash image precache error type: ${error.runtimeType}',
-              );
-            }),
-      );
 
-      // Do not keep the native splash up while the decorative image decodes.
-      FlutterNativeSplash.remove();
+      // Native splash stays until the image is ready (see above);
+      // _checkUser is chained after precache settles.
+      _imageReady = precacheFuture;
+      // Reveal the Flutter splash the moment its image is decoded.
+      unawaited(precacheFuture.then((_) => FlutterNativeSplash.remove()));
       unawaited(_checkUser());
     }
   }
@@ -66,8 +75,12 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _checkUser() async {
     NotificationService.nativeLog('SplashScreen._checkUser: started');
 
-    // Keep the ordinary splash visible briefly, but don't delay notification navigation.
-    final timerFuture = Future.delayed(const Duration(milliseconds: 800));
+    // Splash (with its image) stays visible at least 1.4s and until
+    // the image decoded; notification navigation is not delayed.
+    final timerFuture = Future.wait([
+      Future.delayed(const Duration(milliseconds: 1400)),
+      if (_imageReady != null) _imageReady!,
+    ]);
 
     final payloadFuture = NotificationService.checkLaunchPayload();
     final permissionFuture = Permission.notification.status;
@@ -141,7 +154,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTokens.black,
       body: Stack(
         children: [
           // 1. الخلفية
@@ -152,7 +165,7 @@ class _SplashScreenState extends State<SplashScreen> {
               'assets/images/mosque_bottom.webp',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
-                return Container(color: Colors.white);
+                return Container(color: AppTokens.white);
               },
             ),
           ),
@@ -168,11 +181,11 @@ class _SplashScreenState extends State<SplashScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFFBF953F),
-                  Color(0xFFFCF6BA),
-                  Color(0xFFB38728),
-                  Color(0xFFFBF5B7),
-                  Color(0xFFAA771C),
+                  AppTokens.goldMetal1,
+                  AppTokens.goldPale,
+                  AppTokens.goldDeep,
+                  AppTokens.cFFFBF5B7,
+                  AppTokens.goldMetal2,
                 ],
               ).createShader(bounds),
               child: const Text(
@@ -182,8 +195,8 @@ class _SplashScreenState extends State<SplashScreen> {
                   fontFamily: AppConsts.motoNastaliq,
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  shadows: [Shadow(color: Color(0xFF000000), blurRadius: 12)],
+                  color: AppTokens.white,
+                  shadows: [Shadow(color: AppTokens.black, blurRadius: 12)],
                 ),
               ),
             ),

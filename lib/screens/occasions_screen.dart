@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -96,7 +97,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     final goldColor = context.goldText;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF8F9FA),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF8F9FA,
       appBar: AppBar(
         title: Text(
           "المناسبات الإسلامية",
@@ -106,7 +107,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: goldColor),
@@ -132,7 +133,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     Color goldColor,
     bool isNext,
   ) {
-    final textColor = isDark ? Colors.white : Colors.black;
+    final textColor = isDark ? AppTokens.white : AppTokens.black;
 
     // Enforce gold color as the active color for this screen per user request
     final Color activeColor = goldColor;
@@ -142,10 +143,10 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
       alpha: isDark ? 0.25 : 0.15,
     );
     final Color emptyPartColor = isDark
-        ? Colors.white.withValues(alpha: 0.03)
-        : Colors.grey.withValues(alpha: 0.05);
+        ? AppTokens.white.withValues(alpha: 0.03)
+        : AppTokens.greyMaterial.withValues(alpha: 0.05);
 
-    final textGold = isDark ? activeColor : const Color(0xFF856404);
+    final textGold = isDark ? activeColor : AppTokens.goldOnLight;
     return GoldCard(
       margin: EdgeInsets.only(bottom: 16.h),
       borderRadius: BorderRadius.circular(20.r),
@@ -205,8 +206,8 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -231,8 +232,8 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                             ),
                             SizedBox(width: 6.w),
                             Text(
@@ -277,7 +278,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
                               : "باقي ${event.daysLeft} يوم",
                           style: TextStyle(
                             fontFamily: AppConsts.cairo,
-                            color: isNext ? const Color(0xFF0F1520) : textGold,
+                            color: isNext ? AppTokens.inkOnGold : textGold,
                             fontSize: 13.sp,
                             fontWeight: FontWeight.bold,
                           ),

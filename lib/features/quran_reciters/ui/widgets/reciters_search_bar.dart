@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
@@ -16,7 +17,7 @@ class RecitersSearchBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.black : Colors.white,
+        color: isDark ? AppTokens.black : AppTokens.white,
         borderRadius: BorderRadius.circular(100),
         border: Border.all(
           color: primaryColor.withValues(alpha: isDark ? 0.35 : 0.35),
@@ -24,7 +25,7 @@ class RecitersSearchBar extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withValues(alpha: 0.3)
+                ? AppTokens.black.withValues(alpha: 0.3)
                 : primaryColor.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
@@ -37,7 +38,7 @@ class RecitersSearchBar extends StatelessWidget {
         style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontSize: context.isLandscape ? 13.sp : 14.sp,
-          color: isDark ? Colors.white : Colors.black87,
+          color: isDark ? AppTokens.white : AppTokens.black87,
         ),
         controller: context.read<QuranReadersCubit>().searchController,
         onChanged: (value) {
@@ -48,7 +49,7 @@ class RecitersSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: context.isLandscape ? 12.sp : 13.sp,
-            color: isDark ? Colors.white60 : const Color(0xFF757575),
+            color: isDark ? AppTokens.white60 : AppTokens.cFF7D6A45,
           ),
           hintTextDirection: TextDirection.rtl,
           contentPadding: EdgeInsets.symmetric(

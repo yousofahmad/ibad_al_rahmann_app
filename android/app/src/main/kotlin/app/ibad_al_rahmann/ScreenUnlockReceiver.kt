@@ -83,6 +83,13 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         // a screen-on that finds the window alive cannot eat the safety net
         // for a later drop — the timed watchdog alarms cover that.
         try {
+            // An unlock is a natural self-heal point for a silence
+            // window whose end boundary was lost (throttled inside).
+            PrayerSilenceScheduler.reconcileIfNeeded(context, "screen_unlock")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error reconciling prayer silence: ${e.message}", e)
+        }
+        try {
             PrayerFocusOverlay.watchdogCheck(context)
         } catch (e: Exception) {
             Log.e(TAG, "Error checking pending overlay: ${e.message}", e)

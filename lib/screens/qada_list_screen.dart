@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -59,24 +60,22 @@ class _QadaListScreenState extends State<QadaListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF000000)
-          : const Color(0xFFF5F5F5),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
       appBar: AppBar(
         title: Text(
           "سجل القضاء",
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             fontWeight: FontWeight.bold,
             fontSize: 18.sp,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        backgroundColor: AppTokens.transparent,
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
         elevation: 0,
       ),
       body: Column(
@@ -95,7 +94,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       "عدد الأيام الفائتة: ${_missedDays.values.where((e) => e).length}",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
-                        color: isDark ? Colors.white : Colors.black,
+                        color: isDark ? AppTokens.white : AppTokens.black,
                         fontSize: 16.sp,
                         fontWeight: FontWeight.bold,
                       ),
@@ -105,8 +104,8 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: (Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFE9CE85)
-                            : const Color(0xFF856404)),
+                            ? AppTokens.goldBright
+                            : AppTokens.goldOnLight),
                         fontSize: 14.sp,
                       ),
                     ),
@@ -137,15 +136,15 @@ class _QadaListScreenState extends State<QadaListScreen> {
                   borderRadius: BorderRadius.circular(10.r),
                   emphasized: _missedDays[day] ?? false,
                   child: ListTile(
-                    tileColor: Colors.transparent,
+                    tileColor: AppTokens.transparent,
                     enabled: !isFuture,
                     title: Text(
                       "رمضان $day",
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: isFuture
-                            ? (isDark ? Colors.white54 : Colors.grey[400])
-                            : (isDark ? Colors.white : Colors.black),
+                            ? (isDark ? AppTokens.white54 : AppTokens.grey400)
+                            : (isDark ? AppTokens.white : AppTokens.black),
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
                       ),
@@ -155,7 +154,9 @@ class _QadaListScreenState extends State<QadaListScreen> {
                             "لم يأتِ بعد",
                             style: TextStyle(
                               fontFamily: AppConsts.expoArabic,
-                              color: isDark ? Colors.white54 : Colors.grey[800],
+                              color: isDark
+                                  ? AppTokens.white54
+                                  : AppTokens.grey800,
                               fontSize: 10.sp,
                             ),
                           )
@@ -166,11 +167,11 @@ class _QadaListScreenState extends State<QadaListScreen> {
                         value: _missedDays[day] ?? false,
                         fillColor: WidgetStateProperty.resolveWith((states) {
                           if (states.contains(WidgetState.selected)) {
-                            return const Color(0xFFE9CE85);
+                            return AppTokens.goldBright;
                           }
-                          return isDark ? Colors.white24 : Colors.black12;
+                          return isDark ? AppTokens.white24 : AppTokens.black12;
                         }),
-                        checkColor: Colors.black,
+                        checkColor: AppTokens.black,
                         onChanged: isFuture ? null : (v) => _toggleDay(day, v),
                         shape: const CircleBorder(),
                       ),

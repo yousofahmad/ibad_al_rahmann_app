@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -132,7 +133,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     final primaryColor = context.goldText;
 
     return Scaffold(
-      backgroundColor: isDark ? Colors.black : const Color(0xFFF9F9F9),
+      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF9F9F9,
       appBar: AppBar(
         title: Text(
           "وقت لله",
@@ -143,7 +144,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         iconTheme: IconThemeData(color: primaryColor),
       ),
@@ -186,7 +187,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                       fontSize: 48.sp,
                       fontWeight: FontWeight.bold,
                       fontFamily: AppConsts.expoArabic,
-                      color: isDark ? Colors.white : Colors.black,
+                      color: isDark ? AppTokens.white : AppTokens.black,
                     ),
                   ),
                 ],
@@ -200,8 +201,8 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                   fontSize: 14.sp,
                 ),
               ),
@@ -226,8 +227,8 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                     hintText: "أدخل الذكر الذي تريد تكراره",
                     hintStyle: TextStyle(
                       color: (Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFFF3E3B3)
-                          : const Color(0xFF856404)),
+                          ? AppTokens.goldCream
+                          : AppTokens.goldOnLight),
                       fontSize: 14.sp,
                     ),
                     filled: false,
@@ -289,7 +290,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                     fontFamily: AppConsts.expoArabic,
                     fontSize: 24.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black87,
+                    color: isDark ? AppTokens.white : AppTokens.black87,
                   ),
                 ),
               ),

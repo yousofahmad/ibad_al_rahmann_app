@@ -82,22 +82,17 @@ object SilentModePolicy {
      * is still running. The managed flag carries an expiry
      * (prayer_silence_managed_until_ms); a legacy flag without an
      * expiry, or one past it, is stale — it must never turn a later
-     * MANUAL silent into an audible adhan. Stale state is cleared.
+     * MANUAL silent into an audible adhan. Stale state is RESTORED
+     * (ringer/filter put back), not merely cleared: clearing alone
+     * left the phone silent forever after a lost end boundary
+     * (Fajr stuck past its window).
      */
     fun prayerSilenceManagedActive(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("prayer_silence_managed_ringer_mode", false)) return false
         val untilMs = prefs.getLong("prayer_silence_managed_until_ms", 0L)
         if (untilMs > nowMs) return true
-        prefs.edit()
-            .remove("prayer_silence_managed_ringer_mode")
-            .remove("prayer_silence_managed_until_ms")
-            .remove("prayer_silence_original_ringer_mode")
-            .apply()
-        NativeLogger.log(
-            context,
-            "SilentModePolicy: cleared stale prayer-silence managed flag (untilMs=$untilMs now=$nowMs)",
-        )
+        PrayerSilenceScheduler.restoreStaleManaged(context, "silent_mode_policy_check")
         return false
     }
 }

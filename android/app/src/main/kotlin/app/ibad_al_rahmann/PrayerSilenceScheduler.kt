@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.Build
 import java.text.SimpleDateFormat
@@ -12,7 +13,39 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** Schedules temporary phone-ringer silent windows around the five fard prayers. */
+/**
+ * Temporary quiet windows around the five fard prayers.
+ *
+ * Self-heal contract (Fajr stuck silent past its window, and the
+ * 2026-12-26 window cancelled before its 25 minutes elapsed):
+ * - Boundaries are registered BEFORE the previous set is cancelled
+ *   (alternating alarm-ID banks), so a reschedule — or a process
+ *   death mid-reschedule — can never lose the window-end alarm.
+ * - A managed window is never restored before its recorded end
+ *   unless the user changed the settings; a recomputation that finds
+ *   no active window (calculation failure, stale epochs) defers to
+ *   the recorded end and re-arms a boundary there.
+ * - Adhan/bypass audio never touches the ringer while a managed
+ *   window is active (AudioVolumeManager), so its restore can no
+ *   longer look like a manual change that cancels the window.
+ * - A stale managed flag (end passed, boundary lost) RESTORES the
+ *   ringer instead of just clearing the flag (SilentModePolicy used
+ *   to clear it and leave the phone silent forever).
+ * - Reconcile runs on app open/resume, persistent-bar tick, boot,
+ *   package/time changes, midnight and every boundary.
+ * - Manual silent/vibrate/DND chosen by the user is never claimed:
+ *   the window only applies from ringer NORMAL (silent/vibrate
+ *   modes) or interruption-filter ALL (DND mode), and a manual
+ *   change during a managed window is respected, never fought.
+ *
+ * Modes (opt-in, default silent — Yousef 2026-12-19 «صامت بس»):
+ * silent = ringer SILENT, vibrate = ringer VIBRATE,
+ * dnd_alarms = interruption filter ALARMS_ONLY. Per-prayer enable +
+ * own before/after minutes override the all-prayers values.
+ * Ramadan extends the Isha window (Taraweeh) and occasion days
+ * (Eid al-Fitr/Adha, Arafah, Ashura) extend Fajr, both opt-in and
+ * following the chosen Hijri system (Dar Al-Ifta snapshot wins).
+ */
 object PrayerSilenceScheduler {
     const val BOUNDARY_PAYLOAD = "prayer_silence_boundary"
 
@@ -21,15 +54,23 @@ object PrayerSilenceScheduler {
     private const val ENABLED_KEY = "flutter.prayer_silence_enabled"
     private const val BEFORE_KEY = "flutter.prayer_silence_before_minutes"
     private const val AFTER_KEY = "flutter.prayer_silence_after_minutes"
+    private const val MODE_KEY = "flutter.prayer_silence_mode"
+    private const val RAMADAN_ENABLED_KEY = "flutter.prayer_silence_ramadan_enabled"
+    private const val RAMADAN_EXTRA_KEY = "flutter.prayer_silence_ramadan_isha_extra_minutes"
+    private const val OCCASIONS_ENABLED_KEY = "flutter.prayer_silence_occasions_enabled"
+    private const val OCCASIONS_EXTRA_KEY = "flutter.prayer_silence_occasions_extra_minutes"
+
     private const val MANAGED_KEY = "prayer_silence_managed_ringer_mode"
     private const val MANAGED_UNTIL_KEY = "prayer_silence_managed_until_ms"
     private const val ORIGINAL_RINGER_MODE_KEY = "prayer_silence_original_ringer_mode"
+    private const val ORIGINAL_FILTER_KEY = "prayer_silence_original_filter"
     private const val MANAGED_KIND_KEY = "prayer_silence_managed_kind"
     private const val ORIGINAL_RING_VOLUME_KEY = "prayer_silence_original_ring_volume"
     private const val ORIGINAL_NOTIF_VOLUME_KEY = "prayer_silence_original_notif_volume"
     private const val MANAGED_PRAYER_KEY = "prayer_silence_managed_prayer"
     private const val LAST_FAILURE_WINDOW_KEY = "prayer_silence_last_failure_window"
     private const val LAST_SKIP_WINDOW_KEY = "prayer_silence_last_skip_window"
+    private const val ACTIVE_BANK_KEY = "prayer_silence_active_boundary_bank"
 
     // Read by BackgroundMethodChannelPlugin for the settings prompt, so public.
     const val NEEDS_PERMISSION_KEY = "prayer_silence_needs_permission"
@@ -38,66 +79,194 @@ object PrayerSilenceScheduler {
     private const val LEGACY_MANAGED_DND_KEY = "prayer_silence_managed_dnd"
     private const val LEGACY_ORIGINAL_FILTER_KEY = "prayer_silence_original_filter"
 
-    // Reserved for this feature; distinct request codes let every boundary be replaced safely.
+    // Two alternating banks: the new boundary set is registered in the
+    // idle bank first, only then is the old bank cancelled.
     private const val FIRST_ALARM_ID = 12000
     private const val MAX_BOUNDARY_ALARMS = 40
     private const val BOUNDARY_ACTION = "app.ibad_al_rahmann.action.PRAYER_SILENCE_BOUNDARY"
     private const val MINUTE_MS = 60_000L
     private const val TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000L
 
-    private data class Window(val startMs: Long, var endMs: Long, var prayer: String, val prayerMs: Long)
+    private val PRAYERS = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
-    /** Called from the prayer scheduler, settings bridge, and after a boundary fires. */
+    @Volatile private var lastReconcileMs: Long = 0L
+
+    private data class Window(
+        val startMs: Long,
+        var endMs: Long,
+        var prayer: String,
+        val prayerMs: Long,
+    )
+
+    private data class Config(
+        val enabled: Boolean,
+        val beforeMinutes: Int,
+        val afterMinutes: Int,
+        val mode: String,
+        val ramadanEnabled: Boolean,
+        val ramadanExtraMinutes: Int,
+        val occasionsEnabled: Boolean,
+        val occasionsExtraMinutes: Int,
+    )
+
+    private fun readConfig(fp: SharedPreferences): Config = Config(
+        enabled = fp.getBoolean(ENABLED_KEY, false),
+        beforeMinutes = safeInt(fp.all[BEFORE_KEY], 5).coerceIn(0, 180),
+        afterMinutes = safeInt(fp.all[AFTER_KEY], 30).coerceIn(0, 180),
+        mode = when (fp.getString(MODE_KEY, "silent")) {
+            "vibrate" -> "vibrate"
+            "dnd_alarms" -> "dnd_alarms"
+            else -> "silent"
+        },
+        ramadanEnabled = fp.getBoolean(RAMADAN_ENABLED_KEY, false),
+        ramadanExtraMinutes = safeInt(fp.all[RAMADAN_EXTRA_KEY], 60).coerceIn(0, 240),
+        occasionsEnabled = fp.getBoolean(OCCASIONS_ENABLED_KEY, false),
+        occasionsExtraMinutes = safeInt(fp.all[OCCASIONS_EXTRA_KEY], 60).coerceIn(0, 240),
+    )
+
+    /** True while an app-managed quiet window is still running. */
+    fun isManagedActive(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        return state.getBoolean(MANAGED_KEY, false) &&
+            state.getLong(MANAGED_UNTIL_KEY, 0L) > nowMs
+    }
+
+    fun managedUntilMs(context: Context): Long =
+        context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+            .getLong(MANAGED_UNTIL_KEY, 0L)
+
+    /**
+     * Restore a managed window whose end already passed (lost end
+     * boundary). Returns true when state was restored/cleared. This is
+     * the Fajr-stuck-silent repair: never just clear the flag.
+     */
     @Synchronized
-    fun schedule(context: Context) {
+    fun restoreStaleManaged(context: Context, reason: String): Boolean {
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        if (!state.getBoolean(MANAGED_KEY, false)) return false
+        val until = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (until > System.currentTimeMillis()) return false
+        NativeLogger.log(
+            context,
+            "PrayerSilence: event=silence_stale_managed_restoring reason=$reason " +
+                "until=${fmtTime(until)} prayer=${state.getString(MANAGED_PRAYER_KEY, "unknown")}",
+        )
+        restoreManaged(context, state, endReason = "stale_window_end_$reason")
+        return true
+    }
+
+    /** Throttled reconcile for frequent triggers (unlock, resume). */
+    fun reconcileIfNeeded(context: Context, reason: String) {
+        val now = System.currentTimeMillis()
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        val managedExpired = state.getBoolean(MANAGED_KEY, false) &&
+            state.getLong(MANAGED_UNTIL_KEY, 0L) <= now
+        if (!managedExpired && now - lastReconcileMs < 5 * 60_000L) return
+        schedule(context, reason)
+    }
+
+    fun schedule(context: Context) = schedule(context, "schedule")
+
+    /**
+     * Called from the prayer scheduler, settings bridge, boot/time/
+     * midnight reschedules, app resume, bar tick and after a boundary
+     * fires. [reason] starting with "settings" means the user just
+     * changed the configuration, so a managed window may end early.
+     */
+    @Synchronized
+    fun schedule(context: Context, reason: String) {
+        lastReconcileMs = System.currentTimeMillis()
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        cancelBoundaries(context, alarmManager)
         restoreLegacyDnd(context)
 
-        val flutterPrefs = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
-        val enabled = flutterPrefs.getBoolean(ENABLED_KEY, false)
-        val beforeMinutes = safeInt(flutterPrefs.all[BEFORE_KEY], 5).coerceIn(0, 180)
-        val afterMinutes = safeInt(flutterPrefs.all[AFTER_KEY], 30).coerceIn(0, 180)
-        if (!enabled || (beforeMinutes == 0 && afterMinutes == 0)) {
-            // Always leave a line: a report with zero PrayerSilence
-            // lines cannot tell "disabled" from "never scheduled"
-            // (2026-12-20 report).
+        val fp = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+        val config = readConfig(fp)
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+
+        if (!config.enabled ||
+            (config.beforeMinutes == 0 && config.afterMinutes == 0 &&
+                PRAYERS.none { prayerHasOwnWindow(fp, it) })
+        ) {
             NativeLogger.log(
                 context,
-                "PrayerSilence: event=silence_not_scheduled enabled=$enabled " +
-                    "before_minutes=$beforeMinutes after_minutes=$afterMinutes " +
+                "PrayerSilence: event=silence_not_scheduled reason=$reason " +
+                    "enabled=${config.enabled} before_minutes=${config.beforeMinutes} " +
+                    "after_minutes=${config.afterMinutes} mode=${config.mode} " +
                     "permission=${hasNotificationPolicyAccess(context)}",
             )
             reconcileRingerMode(context, null, endReason = "disabled_or_zero_window")
+            cancelBoundaries(context, alarmManager, bank = 0)
+            cancelBoundaries(context, alarmManager, bank = 1)
             return
         }
 
-        val now = System.currentTimeMillis()
-        val windows = buildMergedWindows(context, now, beforeMinutes, afterMinutes)
-        reconcileRingerMode(context, windows.firstOrNull { now >= it.startMs && now < it.endMs }, endReason = "window_end")
+        val windows = buildMergedWindows(context, now, fp, config)
+        val active = windows.firstOrNull { now >= it.startMs && now < it.endMs }
+        reconcileRingerMode(
+            context,
+            active,
+            endReason = if (reason.startsWith("settings")) {
+                "settings_changed"
+            } else {
+                "window_end"
+            },
+        )
 
+        // Boundaries: every window edge in the horizon, plus the
+        // recorded managed end (a deferred restore must still fire
+        // even if recomputation lost the window).
         val horizon = now + TWO_DAYS_MS
-        val boundaries = windows.flatMap { listOf(it.startMs, it.endMs) }
+        val boundarySet = sortedSetOf<Long>()
+        windows.forEach { boundarySet.add(it.startMs); boundarySet.add(it.endMs) }
+        val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (state.getBoolean(MANAGED_KEY, false) && managedUntil > now) {
+            boundarySet.add(managedUntil)
+        }
+        val boundaries = boundarySet
             .filter { it > now && it <= horizon }
-            .distinct()
-            .sorted()
             .take(MAX_BOUNDARY_ALARMS)
 
+        // Register-before-cancel: arm the new set in the idle bank,
+        // then cancel the old bank. A failure/kill in between leaves
+        // at least one complete set of boundaries armed.
+        val oldBank = state.getInt(ACTIVE_BANK_KEY, 0).coerceIn(0, 1)
+        val newBank = 1 - oldBank
         boundaries.forEachIndexed { index, triggerAt ->
-            scheduleBoundary(context, alarmManager, FIRST_ALARM_ID + index, triggerAt)
+            scheduleBoundary(
+                context, alarmManager,
+                FIRST_ALARM_ID + newBank * MAX_BOUNDARY_ALARMS + index,
+                triggerAt,
+            )
         }
+        state.edit().putInt(ACTIVE_BANK_KEY, newBank).apply()
+        cancelBoundaries(context, alarmManager, bank = oldBank)
+
         NativeLogger.log(
             context,
-            "PrayerSilence: event=silence_scheduled boundaries=${boundaries.size} " +
-                "before_minutes=$beforeMinutes after_minutes=$afterMinutes " +
+            "PrayerSilence: event=silence_scheduled reason=$reason " +
+                "boundaries=${boundaries.size} bank=$newBank mode=${config.mode} " +
+                "before_minutes=${config.beforeMinutes} after_minutes=${config.afterMinutes} " +
+                "ramadan=${config.ramadanEnabled} occasions=${config.occasionsEnabled} " +
                 "permission=${hasNotificationPolicyAccess(context)} " +
+                "active_window=${active?.prayer ?: "none"} " +
                 "next_boundary=${boundaries.firstOrNull()?.let { fmtTime(it) } ?: "none"}",
         )
     }
 
     fun onBoundary(context: Context) {
-        NativeLogger.log(context, "PrayerSilence: event=silence_boundary time=${fmtTime(System.currentTimeMillis())}")
-        schedule(context)
+        NativeLogger.log(
+            context,
+            "PrayerSilence: event=silence_boundary time=${fmtTime(System.currentTimeMillis())}",
+        )
+        schedule(context, "boundary")
+    }
+
+    private fun prayerHasOwnWindow(fp: SharedPreferences, prayer: String): Boolean {
+        if (!fp.getBoolean("flutter.prayer_silence_${prayer}_enabled", true)) return false
+        val before = safeInt(fp.all["flutter.prayer_silence_${prayer}_before_minutes"], -1)
+        val after = safeInt(fp.all["flutter.prayer_silence_${prayer}_after_minutes"], -1)
+        return before > 0 || after > 0
     }
 
     private fun modeName(mode: Int): String = when (mode) {
@@ -110,11 +279,43 @@ object PrayerSilenceScheduler {
     private fun fmtTime(ms: Long): String =
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(ms))
 
+    /**
+     * Hijri (day, month) for a civil date from the chosen system: the
+     * Dart-written snapshot first (Dar Al-Ifta wins in Egyptian mode),
+     * then the native helper. Null = unknown; extensions then simply
+     * do not apply and the log says so.
+     */
+    private fun hijriDayMonth(context: Context, date: Date): Pair<Int, Int>? {
+        val fp = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+        val key = "flutter.notification_hijri_" +
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
+        val parts = fp.getString(key, null)?.split(',')
+        val day = parts?.getOrNull(0)?.toIntOrNull()
+        val month = parts?.getOrNull(1)?.toIntOrNull()
+        if (day != null && month != null && day in 1..30 && month in 1..12) {
+            return day to month
+        }
+        val components = try {
+            HijriCalendarHelper.getHijriDateComponents(context, date)
+        } catch (_: Exception) {
+            null
+        } ?: return null
+        return components.first to components.second
+    }
+
+    private fun occasionName(day: Int, month: Int): String? = when {
+        month == 10 && day == 1 -> "eid_fitr"
+        month == 12 && day == 9 -> "arafah"
+        month == 12 && day == 10 -> "eid_adha"
+        month == 1 && day == 10 -> "ashura"
+        else -> null
+    }
+
     private fun buildMergedWindows(
         context: Context,
         now: Long,
-        beforeMinutes: Int,
-        afterMinutes: Int,
+        fp: SharedPreferences,
+        config: Config,
     ): List<Window> {
         val rawWindows = mutableListOf<Window>()
         val base = Calendar.getInstance().apply {
@@ -125,8 +326,7 @@ object PrayerSilenceScheduler {
             set(Calendar.MILLISECOND, 0)
         }
 
-        // Include yesterday to recognize a window crossing midnight, and several future days
-        // so all boundaries in the next 48 hours are covered, including late-night schedules.
+        // Yesterday (midnight-crossing windows) through +3 days.
         for (dayOffset in -1..3) {
             val dateCalendar = (base.clone() as Calendar).apply {
                 add(Calendar.DAY_OF_YEAR, dayOffset)
@@ -138,6 +338,21 @@ object PrayerSilenceScheduler {
                 null
             } ?: continue
 
+            val hijri = if (config.ramadanEnabled || config.occasionsEnabled) {
+                hijriDayMonth(context, dateCalendar.time)
+            } else {
+                null
+            }
+            if ((config.ramadanEnabled || config.occasionsEnabled) && hijri == null) {
+                NativeLogger.log(
+                    context,
+                    "PrayerSilence: event=hijri_unavailable_for_extension " +
+                        "date=${SimpleDateFormat("yyyy-MM-dd", Locale.US).format(dateCalendar.time)}",
+                )
+            }
+            val isRamadan = hijri?.second == 9
+            val occasion = hijri?.let { occasionName(it.first, it.second) }
+
             val prayerEpochs = listOf(
                 "fajr" to times.fajr.time,
                 "dhuhr" to times.dhuhr.time,
@@ -146,10 +361,32 @@ object PrayerSilenceScheduler {
                 "isha" to times.isha.time,
             )
             for ((prayerName, prayerEpoch) in prayerEpochs) {
+                if (!fp.getBoolean("flutter.prayer_silence_${prayerName}_enabled", true)) {
+                    continue
+                }
+                val ownBefore = safeInt(
+                    fp.all["flutter.prayer_silence_${prayerName}_before_minutes"], -1,
+                )
+                val ownAfter = safeInt(
+                    fp.all["flutter.prayer_silence_${prayerName}_after_minutes"], -1,
+                )
+                val before = (if (ownBefore >= 0) ownBefore else config.beforeMinutes)
+                    .coerceIn(0, 180)
+                var after = (if (ownAfter >= 0) ownAfter else config.afterMinutes)
+                    .coerceIn(0, 180)
+                var label = prayerName
+                if (config.ramadanEnabled && isRamadan && prayerName == "isha") {
+                    after += config.ramadanExtraMinutes
+                    label = "isha+ramadan_taraweeh"
+                }
+                if (config.occasionsEnabled && occasion != null && prayerName == "fajr") {
+                    after += config.occasionsExtraMinutes
+                    label = "fajr+$occasion"
+                }
                 val minuteAligned = prayerEpoch / MINUTE_MS * MINUTE_MS
-                val start = minuteAligned - beforeMinutes * MINUTE_MS
-                val end = minuteAligned + afterMinutes * MINUTE_MS
-                if (end > start) rawWindows.add(Window(start, end, prayerName, minuteAligned))
+                val start = minuteAligned - before * MINUTE_MS
+                val end = minuteAligned + after * MINUTE_MS
+                if (end > start) rawWindows.add(Window(start, end, label, minuteAligned))
             }
         }
 
@@ -169,25 +406,30 @@ object PrayerSilenceScheduler {
         return merged
     }
 
-    /** True when Android lets us set the true silent ringer mode. */
+    /** True when Android lets us set silent ringer / DND filter. */
     fun hasNotificationPolicyAccess(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .isNotificationPolicyAccessGranted
 
-    /**
-     * Yousef 2026-12-19: «مش عايز عدم ازعاج عايز صامت بس» — ringer
-     * silent ONLY, DND is never enabled. Android (API 24+) throws
-     * SecurityException "Not allowed to change Do Not Disturb state"
-     * from setRingerMode(SILENT) unless the user granted notification
-     * policy access in system settings; ACCESS_NOTIFICATION_POLICY in
-     * the manifest only makes the app eligible to ask. Yousef
-     * 2026-12-19 cancelled no-permission alternatives (stream muting
-     * is not true silent): policy access is requested officially when
-     * the user enables the feature, and NEEDS_PERMISSION_KEY drives
-     * the settings prompt/button instead of silent failure.
-     */
-    private fun reconcileRingerMode(context: Context, activeWindow: Window?, endReason: String) {
+    private fun stillInManagedState(
+        context: Context,
+        audioManager: AudioManager,
+        kind: String?,
+    ): Boolean = when (kind) {
+        "streams" -> audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0 &&
+            audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
+        "vibrate" -> audioManager.ringerMode == AudioManager.RINGER_MODE_VIBRATE
+        "dnd" -> SilentModePolicy.interruptionFilter(context) ==
+            NotificationManager.INTERRUPTION_FILTER_ALARMS
+        else -> audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT
+    }
+
+    private fun reconcileRingerMode(
+        context: Context,
+        activeWindow: Window?,
+        endReason: String,
+    ) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
         val managed = state.getBoolean(MANAGED_KEY, false)
@@ -195,22 +437,22 @@ object PrayerSilenceScheduler {
         val currentMode = audioManager.ringerMode
         val permission = hasNotificationPolicyAccess(context)
         val now = System.currentTimeMillis()
+        val fp = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+        val config = readConfig(fp)
 
         if (activeWindow != null) {
             val windowEndMs = activeWindow.endMs
             if (managed) {
-                // Respect a manual change made during a quiet window.
-                val stillMuted = when (kind) {
-                    "streams" -> audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0 &&
-                        audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
-                    else -> currentMode == AudioManager.RINGER_MODE_SILENT
-                }
-                if (!stillMuted) {
+                if (!stillInManagedState(context, audioManager, kind)) {
+                    // Respect a manual change during the window. (The
+                    // adhan-restore false positive is fixed at its
+                    // source: AudioVolumeManager no longer touches the
+                    // ringer while a managed window is active.)
                     NativeLogger.log(
                         context,
                         "PrayerSilence: event=silence_manual_change time=${fmtTime(now)} " +
                             "prayer=${state.getString(MANAGED_PRAYER_KEY, activeWindow.prayer)} " +
-                            "mode_now=${modeName(currentMode)} permission=$permission " +
+                            "kind=$kind mode_now=${modeName(currentMode)} permission=$permission " +
                             "action=respect_user_change_no_auto_restore",
                     )
                     clearManaged(state)
@@ -219,29 +461,59 @@ object PrayerSilenceScheduler {
                 }
                 return
             }
-            // Do not claim or later change a silent mode the user already selected.
-            if (currentMode == AudioManager.RINGER_MODE_SILENT) {
+            // Manual silent/vibrate/DND is the user's own choice:
+            // never claim it, never change it, never restore over it.
+            val manualQuiet = when (config.mode) {
+                "dnd_alarms" ->
+                    SilentModePolicy.interruptionFilter(context) !=
+                        NotificationManager.INTERRUPTION_FILTER_ALL
+                else -> currentMode != AudioManager.RINGER_MODE_NORMAL
+            }
+            if (manualQuiet) {
                 if (state.getLong(LAST_SKIP_WINDOW_KEY, -1L) != activeWindow.startMs) {
                     state.edit().putLong(LAST_SKIP_WINDOW_KEY, activeWindow.startMs).apply()
                     NativeLogger.log(
                         context,
                         "PrayerSilence: event=silence_skipped time=${fmtTime(now)} " +
-                            "prayer=${activeWindow.prayer} prayer_time=${fmtTime(activeWindow.prayerMs)} " +
+                            "prayer=${activeWindow.prayer} mode=${config.mode} " +
                             "window=${fmtTime(activeWindow.startMs)}..${fmtTime(windowEndMs)} " +
-                            "mode_before=${modeName(currentMode)} mode_after=${modeName(currentMode)} " +
-                            "permission=$permission reason=user_already_silent",
+                            "mode_before=${modeName(currentMode)} permission=$permission " +
+                            "reason=user_already_quiet_manual_unchanged",
                     )
                 }
                 return
             }
 
-            if (permission) {
+            val needsPolicy = config.mode != "vibrate"
+            if (!needsPolicy || permission) {
                 try {
-                    audioManager.ringerMode = AudioManager.RINGER_MODE_SILENT
+                    val originalFilter = SilentModePolicy.interruptionFilter(context)
+                    when (config.mode) {
+                        "vibrate" -> audioManager.ringerMode =
+                            AudioManager.RINGER_MODE_VIBRATE
+                        "dnd_alarms" -> {
+                            val nm = context.getSystemService(
+                                Context.NOTIFICATION_SERVICE,
+                            ) as NotificationManager
+                            nm.setInterruptionFilter(
+                                NotificationManager.INTERRUPTION_FILTER_ALARMS,
+                            )
+                        }
+                        else -> audioManager.ringerMode =
+                            AudioManager.RINGER_MODE_SILENT
+                    }
                     state.edit()
                         .putInt(ORIGINAL_RINGER_MODE_KEY, currentMode)
+                        .putInt(ORIGINAL_FILTER_KEY, originalFilter)
                         .putBoolean(MANAGED_KEY, true)
-                        .putString(MANAGED_KIND_KEY, "ringer")
+                        .putString(
+                            MANAGED_KIND_KEY,
+                            when (config.mode) {
+                                "vibrate" -> "vibrate"
+                                "dnd_alarms" -> "dnd"
+                                else -> "ringer"
+                            },
+                        )
                         .putString(MANAGED_PRAYER_KEY, activeWindow.prayer)
                         .putLong(MANAGED_UNTIL_KEY, windowEndMs)
                         .putBoolean(NEEDS_PERMISSION_KEY, false)
@@ -249,48 +521,71 @@ object PrayerSilenceScheduler {
                     NativeLogger.log(
                         context,
                         "PrayerSilence: event=silence_start time=${fmtTime(now)} " +
-                            "prayer=${activeWindow.prayer} prayer_time=${fmtTime(activeWindow.prayerMs)} " +
+                            "prayer=${activeWindow.prayer} " +
+                            "prayer_time=${fmtTime(activeWindow.prayerMs)} " +
                             "window=${fmtTime(activeWindow.startMs)}..${fmtTime(windowEndMs)} " +
-                            "mode_before=${modeName(currentMode)} " +
-                            "mode_after=${modeName(audioManager.ringerMode)} permission=true",
+                            "mode=${config.mode} mode_before=${modeName(currentMode)} " +
+                            "mode_after=${modeName(audioManager.ringerMode)} permission=$permission",
                     )
                     return
                 } catch (e: Exception) {
                     NativeLogger.log(
                         context,
                         "PrayerSilence: event=silence_failed time=${fmtTime(now)} " +
-                            "prayer=${activeWindow.prayer} mode_before=${modeName(currentMode)} " +
-                            "mode_after=${modeName(audioManager.ringerMode)} permission=$permission " +
-                            "reason=ringer_silent_rejected error=${e.javaClass.simpleName}: ${e.message}",
+                            "prayer=${activeWindow.prayer} mode=${config.mode} " +
+                            "mode_before=${modeName(currentMode)} permission=$permission " +
+                            "reason=apply_rejected error=${e.javaClass.simpleName}: ${e.message}",
                     )
                 }
             }
 
-            // No policy access: do not fake it with stream muting
-            // (Yousef 2026-12-19 cancelled no-permission alternatives).
-            // Surface the permission prompt/button instead of failing
-            // silently; DND is never enabled either way.
+            // No policy access: never fake it. Surface the prompt.
             state.edit().putBoolean(NEEDS_PERMISSION_KEY, true).apply()
             if (state.getLong(LAST_FAILURE_WINDOW_KEY, -1L) != activeWindow.startMs) {
                 state.edit().putLong(LAST_FAILURE_WINDOW_KEY, activeWindow.startMs).apply()
                 NativeLogger.log(
                     context,
                     "PrayerSilence: event=silence_failed time=${fmtTime(now)} " +
-                        "prayer=${activeWindow.prayer} prayer_time=${fmtTime(activeWindow.prayerMs)} " +
+                        "prayer=${activeWindow.prayer} mode=${config.mode} " +
                         "window=${fmtTime(activeWindow.startMs)}..${fmtTime(windowEndMs)} " +
-                        "mode_before=${modeName(currentMode)} mode_after=${modeName(currentMode)} " +
-                        "permission=false reason=notification_policy_access_not_granted",
+                        "mode_before=${modeName(currentMode)} permission=false " +
+                        "reason=notification_policy_access_not_granted",
                 )
             }
             return
         }
 
         if (!managed) return
+        // Respect the recorded window end: a recomputation that finds
+        // no active window must not end the silence early (Dec 26).
+        val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (managedUntil > now && endReason == "window_end") {
+            NativeLogger.log(
+                context,
+                "PrayerSilence: event=silence_restore_deferred time=${fmtTime(now)} " +
+                    "prayer=${state.getString(MANAGED_PRAYER_KEY, "unknown")} " +
+                    "managed_until=${fmtTime(managedUntil)} " +
+                    "reason=no_active_window_but_window_not_ended",
+            )
+            return
+        }
+        restoreManaged(context, state, endReason)
+    }
+
+    private fun restoreManaged(
+        context: Context,
+        state: SharedPreferences,
+        endReason: String,
+    ) {
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val kind = state.getString(MANAGED_KIND_KEY, null)
         val managedPrayer = state.getString(MANAGED_PRAYER_KEY, "unknown")
+        val permission = hasNotificationPolicyAccess(context)
+        val now = System.currentTimeMillis()
+        val currentMode = audioManager.ringerMode
         try {
             when (kind) {
                 "streams" -> {
-                    // Restore only volumes still at the muted value we set.
                     if (audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0) {
                         audioManager.setStreamVolume(
                             AudioManager.STREAM_RING,
@@ -303,67 +598,87 @@ object PrayerSilenceScheduler {
                             state.getInt(ORIGINAL_NOTIF_VOLUME_KEY, 1), 0,
                         )
                     }
-                    NativeLogger.log(
-                        context,
-                        "PrayerSilence: event=silence_end time=${fmtTime(now)} prayer=$managedPrayer " +
-                            "restored=ring_volume:${state.getInt(ORIGINAL_RING_VOLUME_KEY, 1)}," +
-                            "notif_volume:${state.getInt(ORIGINAL_NOTIF_VOLUME_KEY, 1)} " +
-                            "mode_now=${modeName(audioManager.ringerMode)} permission=$permission " +
-                            "reason=$endReason",
-                    )
+                }
+                "dnd" -> {
+                    // Only restore a filter still at our managed value;
+                    // a manual DND change during the window wins.
+                    if (SilentModePolicy.interruptionFilter(context) ==
+                        NotificationManager.INTERRUPTION_FILTER_ALARMS
+                    ) {
+                        val nm = context.getSystemService(
+                            Context.NOTIFICATION_SERVICE,
+                        ) as NotificationManager
+                        nm.setInterruptionFilter(
+                            state.getInt(
+                                ORIGINAL_FILTER_KEY,
+                                NotificationManager.INTERRUPTION_FILTER_ALL,
+                            ),
+                        )
+                    }
                 }
                 else -> {
                     val originalMode = state.getInt(
                         ORIGINAL_RINGER_MODE_KEY,
                         AudioManager.RINGER_MODE_NORMAL,
                     )
-                    if (audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT) {
+                    val managedMode = if (kind == "vibrate") {
+                        AudioManager.RINGER_MODE_VIBRATE
+                    } else {
+                        AudioManager.RINGER_MODE_SILENT
+                    }
+                    if (audioManager.ringerMode == managedMode) {
                         audioManager.ringerMode = originalMode
                     }
-                    NativeLogger.log(
-                        context,
-                        "PrayerSilence: event=silence_end time=${fmtTime(now)} prayer=$managedPrayer " +
-                            "mode_before=${modeName(currentMode)} " +
-                            "mode_after=${modeName(audioManager.ringerMode)} " +
-                            "restored_original=${modeName(originalMode)} permission=$permission " +
-                            "reason=$endReason",
-                    )
                 }
             }
+            NativeLogger.log(
+                context,
+                "PrayerSilence: event=silence_end time=${fmtTime(now)} " +
+                    "prayer=$managedPrayer kind=$kind " +
+                    "mode_before=${modeName(currentMode)} " +
+                    "mode_after=${modeName(audioManager.ringerMode)} " +
+                    "restored_original=${modeName(state.getInt(ORIGINAL_RINGER_MODE_KEY, AudioManager.RINGER_MODE_NORMAL))} " +
+                    "permission=$permission reason=$endReason",
+            )
             clearManaged(state)
         } catch (e: Exception) {
             NativeLogger.log(
                 context,
                 "PrayerSilence: event=silence_restore_failed time=${fmtTime(now)} " +
-                    "prayer=$managedPrayer mode_now=${modeName(audioManager.ringerMode)} " +
+                    "prayer=$managedPrayer kind=$kind " +
+                    "mode_now=${modeName(audioManager.ringerMode)} " +
                     "permission=$permission reason=$endReason " +
                     "error=${e.javaClass.simpleName}: ${e.message}",
             )
         }
     }
 
-    private fun clearManaged(state: android.content.SharedPreferences) {
+    private fun clearManaged(state: SharedPreferences) {
         state.edit()
             .remove(MANAGED_KEY)
             .remove(MANAGED_KIND_KEY)
             .remove(MANAGED_UNTIL_KEY)
             .remove(ORIGINAL_RINGER_MODE_KEY)
+            .remove(ORIGINAL_FILTER_KEY)
             .remove(ORIGINAL_RING_VOLUME_KEY)
             .remove(ORIGINAL_NOTIF_VOLUME_KEY)
             .remove(MANAGED_PRAYER_KEY)
             .apply()
     }
 
-    /** Undo a DND state managed by the preceding app version, when that access is still granted. */
+    /** Undo a DND state managed by the preceding app version. */
     private fun restoreLegacyDnd(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
         if (!state.getBoolean(LEGACY_MANAGED_DND_KEY, false)) return
-
         try {
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val manager = context.getSystemService(
+                Context.NOTIFICATION_SERVICE,
+            ) as NotificationManager
             if (!manager.isNotificationPolicyAccessGranted) return
-            if (manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALARMS) {
+            if (manager.currentInterruptionFilter ==
+                NotificationManager.INTERRUPTION_FILTER_ALARMS
+            ) {
                 val originalFilter = state.getInt(
                     LEGACY_ORIGINAL_FILTER_KEY,
                     NotificationManager.INTERRUPTION_FILTER_ALL,
@@ -371,7 +686,10 @@ object PrayerSilenceScheduler {
                 manager.setInterruptionFilter(originalFilter)
                 NativeLogger.log(context, "PrayerSilence: restored legacy DND filter $originalFilter")
             }
-            state.edit().remove(LEGACY_MANAGED_DND_KEY).remove(LEGACY_ORIGINAL_FILTER_KEY).apply()
+            state.edit()
+                .remove(LEGACY_MANAGED_DND_KEY)
+                .remove(LEGACY_ORIGINAL_FILTER_KEY)
+                .apply()
         } catch (e: Exception) {
             NativeLogger.log(context, "PrayerSilence: unable to restore legacy DND state: ${e.message}")
         }
@@ -390,30 +708,48 @@ object PrayerSilenceScheduler {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            // Alarm-clock exactness: a late end boundary is a phone
+            // left silent; a late start is a ringing phone in prayer.
+            val exactAvailable = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                alarmManager.canScheduleExactAlarms()
+            if (exactAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAt, pendingIntent),
+                    pendingIntent,
+                )
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent,
+                )
+                NativeLogger.log(
+                    context,
+                    "PrayerSilence: boundary $alarmId scheduled inexactly " +
+                        "(exact-alarm access unavailable)",
+                )
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
         } catch (e: SecurityException) {
-            // Keep the feature functional when exact-alarm special access is unavailable, while
-            // Android may deliver the fallback later than the requested minute.
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent,
+                    )
                 } else {
                     alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
                 }
             } catch (fallback: Exception) {
-                NativeLogger.log(context, "PrayerSilence: failed to schedule boundary: ${fallback.message}")
+                NativeLogger.log(
+                    context,
+                    "PrayerSilence: failed to schedule boundary: ${fallback.message}",
+                )
             }
         }
     }
 
-    private fun cancelBoundaries(context: Context, alarmManager: AlarmManager) {
-        for (alarmId in FIRST_ALARM_ID until FIRST_ALARM_ID + MAX_BOUNDARY_ALARMS) {
+    private fun cancelBoundaries(context: Context, alarmManager: AlarmManager, bank: Int) {
+        val first = FIRST_ALARM_ID + bank * MAX_BOUNDARY_ALARMS
+        for (alarmId in first until first + MAX_BOUNDARY_ALARMS) {
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
                 alarmId,
@@ -436,6 +772,7 @@ object PrayerSilenceScheduler {
         is Int -> value
         is Long -> value.toInt()
         is Float -> value.toInt()
+        is Double -> value.toInt()
         is String -> value.toIntOrNull() ?: default
         else -> default
     }

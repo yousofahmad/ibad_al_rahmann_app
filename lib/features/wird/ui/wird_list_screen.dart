@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -22,7 +23,7 @@ class WirdListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -35,10 +36,10 @@ class WirdListScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
       ),
       body: ValueListenableBuilder(
         valueListenable: Hive.box('appDataBox').listenable(),
@@ -64,7 +65,7 @@ class WirdListScreen extends StatelessWidget {
                           : "لا توجد أوراد قادمة",
                       style: TextStyle(
                         fontSize: 18,
-                        color: isDark ? Colors.white54 : Colors.black54,
+                        color: isDark ? AppTokens.white54 : AppTokens.black54,
                       ),
                     ),
                   );
@@ -125,8 +126,8 @@ class WirdListScreen extends StatelessWidget {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldCream
+                                        : AppTokens.goldOnLight),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -148,8 +149,8 @@ class WirdListScreen extends StatelessWidget {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFF3E3B3)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldCream
+                                        : AppTokens.goldOnLight),
                                     fontSize: 13,
                                   ),
                                 ),

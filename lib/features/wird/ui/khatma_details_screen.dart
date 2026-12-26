@@ -1,4 +1,5 @@
 import 'package:ibad_al_rahmann/features/wird/data/khatma_model.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
@@ -38,7 +39,9 @@ class KhatmaDetailsScreen extends StatelessWidget {
             child: const Text("إلغاء"),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.redAccent,
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               context.read<KhatmaCubit>().deleteKhatma(khatmaId);
@@ -46,7 +49,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
             },
             child: const Text(
               "نعم، متأكد",
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppTokens.white),
             ),
           ),
         ],
@@ -94,7 +97,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -121,8 +124,8 @@ class KhatmaDetailsScreen extends StatelessWidget {
                 'إلغاء',
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
               ),
             ),
@@ -157,7 +160,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE9CE85),
+                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -197,7 +200,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: isDark ? Colors.white : Colors.black,
+              color: isDark ? AppTokens.white : AppTokens.black,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -206,11 +209,11 @@ class KhatmaDetailsScreen extends StatelessWidget {
           child: TextField(
             controller: ctrl,
             keyboardType: TextInputType.number,
-            style: TextStyle(color: isDark ? Colors.white : Colors.black),
+            style: TextStyle(color: isDark ? AppTokens.white : AppTokens.black),
             decoration: InputDecoration(
               suffixText: 'دقيقة',
               suffixStyle: const TextStyle(
-                color: Color(0xFF757575),
+                color: AppTokens.cFF7D6A45,
                 fontSize: 12,
               ),
               isDense: true,
@@ -281,7 +284,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? Colors.black : const Color(0xFFF5F5F5);
+    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -295,10 +298,10 @@ class KhatmaDetailsScreen extends StatelessWidget {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
         actions: [
           BlocBuilder<KhatmaCubit, KhatmaState>(
             builder: (context, state) {

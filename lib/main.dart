@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/features/quran_audio/logic/audio_notification_prefs.dart';
 
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
 import 'package:flutter/material.dart';
@@ -169,9 +170,13 @@ Future<void> main() async {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'app.ibad_al_rahmann.audio',
         androidNotificationChannelName: 'Audio playback',
-        androidNotificationOngoing: true,
-        androidNotificationIcon: 'drawable/ic_stat_audio',
-        notificationColor: const Color(0xFFC9A84C),
+        // User customisation (settings > إشعار تشغيل القرآن); icon /
+        // ongoing / colour are init-time only, so they apply on the
+        // next app start. CacheHelper is ready by this point.
+        androidNotificationOngoing: AudioNotificationPrefs.keepWhilePaused,
+        androidStopForegroundOnPause: !AudioNotificationPrefs.keepWhilePaused,
+        androidNotificationIcon: AudioNotificationPrefs.iconDrawable,
+        notificationColor: AudioNotificationPrefs.color,
       );
       AppLogger.logEvent('QuranAudio', 'background_audio_initialized');
     } catch (error, stack) {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -65,11 +66,11 @@ class GoldMedallion extends StatelessWidget {
           colors: dark
               ? [
                   MetallicGold.brightGold.withValues(alpha: 0.22),
-                  Colors.transparent,
+                  AppTokens.transparent,
                 ]
               : [
                   MetallicGold.brightGold.withValues(alpha: 0.30),
-                  Colors.transparent,
+                  AppTokens.transparent,
                 ],
         ),
       ),
@@ -108,7 +109,7 @@ abstract final class GoldPopup {
       useRootNavigator: true,
       barrierDismissible: barrierDismissible,
       barrierLabel: title,
-      barrierColor: Colors.black.withValues(alpha: 0.62),
+      barrierColor: AppTokens.black.withValues(alpha: 0.62),
       transitionDuration: reduceMotion
           ? Duration.zero
           : const Duration(milliseconds: 260),
@@ -184,13 +185,13 @@ class _GoldPopupDialog<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = dark ? MetallicGold.cream : const Color(0xFF2A1D0B);
+    final titleColor = dark ? MetallicGold.cream : AppTokens.darkCardWarm;
     final messageColor = dark
         ? MetallicGold.cream.withValues(alpha: 0.78)
-        : const Color(0xFF5A4517);
+        : AppTokens.cFF5A4517;
     return Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
+      surfaceTintColor: AppTokens.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
       child: ConstrainedBox(
@@ -299,14 +300,14 @@ class GoldAlertDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = dark ? MetallicGold.cream : const Color(0xFF2A1D0B);
+    final titleColor = dark ? MetallicGold.cream : AppTokens.darkCardWarm;
     final contentColor = dark
         ? MetallicGold.cream.withValues(alpha: 0.88)
-        : const Color(0xFF3A2A10);
+        : AppTokens.cFF3A2A10;
     final media = MediaQuery.of(context);
     return Dialog(
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
+      surfaceTintColor: AppTokens.transparent,
       elevation: 0,
       insetPadding:
           insetPadding ??
@@ -537,7 +538,7 @@ class _GoldToastBarState extends State<_GoldToastBar>
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = dark ? MetallicGold.cream : const Color(0xFF2A1D0B);
+    final textColor = dark ? MetallicGold.cream : AppTokens.darkCardWarm;
     final curved = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,
@@ -556,7 +557,7 @@ class _GoldToastBarState extends State<_GoldToastBar>
               end: Offset.zero,
             ).animate(curved),
             child: Material(
-              color: Colors.transparent,
+              color: AppTokens.transparent,
               child: GoldCard(
                 borderRadius: BorderRadius.circular(16),
                 child: Padding(

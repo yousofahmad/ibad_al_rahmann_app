@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 
 /// Bright metallic-gold switch (Yousef 2026-12-21): the top style
 /// from the preview is the only switch style in the app. On = a
@@ -20,16 +21,16 @@ class MetallicSwitch extends StatelessWidget {
   /// Bright metallic stops — deliberately lighter than the button
   /// recipe's deep stops so no brownish line/track shows.
   static const List<Color> brightStops = [
-    Color(0xFFF7E2A4),
-    Color(0xFFFCF6BA),
-    Color(0xFFF0CD7E),
-    Color(0xFFFFF3C4),
-    Color(0xFFE9CE85),
+    AppTokens.goldLight,
+    AppTokens.goldPale,
+    AppTokens.goldMid,
+    AppTokens.cFFFFF3C4,
+    AppTokens.goldBright,
   ];
 
-  static const Color brightFrame = Color(0xFFF0CD7E);
-  static const Color brightGlow = Color(0xFFE9CE85);
-  static const Color darkThumb = Color(0xFF14100A);
+  static const Color brightFrame = AppTokens.goldMid;
+  static const Color brightGlow = AppTokens.goldBright;
+  static const Color darkThumb = AppTokens.cFF14100A;
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +64,11 @@ class MetallicSwitch extends StatelessWidget {
                     : null,
                 color: on
                     ? null
-                    : (dark ? Colors.black : const Color(0xFFFFF9EC)),
+                    : (dark ? AppTokens.black : AppTokens.creamLight),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: enabled
-                      ? (dark ? brightFrame : const Color(0xFFB38728))
+                      ? (dark ? brightFrame : AppTokens.goldDeep)
                       : brightFrame.withValues(alpha: 0.45),
                   width: 1.8,
                 ),
@@ -98,7 +99,7 @@ class MetallicSwitch extends StatelessWidget {
                             end: Alignment.bottomRight,
                           ),
                     color: !enabled
-                        ? const Color(0xFFD9C48F)
+                        ? AppTokens.cFFD9C48F
                         : value
                         ? darkThumb
                         : null,
@@ -107,7 +108,7 @@ class MetallicSwitch extends StatelessWidget {
                           ? brightFrame
                           : (dark
                                 ? darkThumb.withValues(alpha: 0.25)
-                                : const Color(0xFFB38728)),
+                                : AppTokens.goldDeep),
                       width: 1.2,
                     ),
                     boxShadow: [

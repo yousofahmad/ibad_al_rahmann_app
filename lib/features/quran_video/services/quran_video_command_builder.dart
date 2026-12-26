@@ -22,6 +22,9 @@ class QuranVideoCommandBuilder {
     required String captionConcatPath,
     required int captionX,
     required int captionY,
+    String? brandingPath,
+    int brandingX = 0,
+    int brandingY = 0,
     required String outputPath,
     required String videoEncoder,
     required QuranVideoExportOptions options,
@@ -73,6 +76,19 @@ class QuranVideoCommandBuilder {
     // the last cue instead of freezing it.
     arguments.addAll(['-f', 'concat', '-safe', '0', '-i', captionConcatPath]);
 
+    // Branding pill (logo + credit) as a still overlay input, present
+    // for the whole video incl. gaps between ayah cues.
+    if (brandingPath != null) {
+      arguments.addAll([
+        '-loop',
+        '1',
+        '-framerate',
+        '$frameRate',
+        '-i',
+        brandingPath,
+      ]);
+    }
+
     // Bilinear, not lanczos: this scale runs per-frame on CPU at up to
     // 1080x1920 before the hardware encoder, and lanczos was heavy enough
     // on mid-range phones to starve h264_mediacodec into a timeout
@@ -84,7 +100,8 @@ class QuranVideoCommandBuilder {
     final videoFilter =
         '[1:v:0]fps=$frameRate,scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
         'crop=$width:$height,setsar=1[bg];'
-        '[bg][2:v:0]overlay=$captionX:$captionY:eof_action=pass[v]';
+        '[bg][2:v:0]overlay=$captionX:$captionY:eof_action=pass'
+        '${brandingPath == null ? '[v]' : '[cap];[cap][3:v:0]overlay=$brandingX:$brandingY:eof_action=pass[v]'}';
     final audioFilter = audioKind == QuranVideoAudioKind.concatenatedVerses
         ? '[0:a:0]aresample=48000:async=1:first_pts=0,asetpts=PTS-STARTPTS[a]'
         : '[0:a:0]atrim=start=${_seconds(audioClipStartMs)}:end=${_seconds(audioClipEndMs)},'
@@ -160,6 +177,9 @@ class QuranVideoCommandBuilder {
     required String captionConcatPath,
     required int captionX,
     required int captionY,
+    String? brandingPath,
+    int brandingX = 0,
+    int brandingY = 0,
     required String outputPath,
     required QuranVideoExportOptions options,
   }) {
@@ -178,10 +198,12 @@ class QuranVideoCommandBuilder {
       '0',
       '-i',
       captionConcatPath,
+      if (brandingPath != null) ...['-i', brandingPath],
       '-filter_complex',
       '[0:v:0]scale=$width:$height:force_original_aspect_ratio=increase:flags=bilinear,'
           'crop=$width:$height,setsar=1[bg];'
-          '[bg][1:v:0]overlay=$captionX:$captionY:eof_action=pass[v]',
+          '[bg][1:v:0]overlay=$captionX:$captionY:eof_action=pass'
+          '${brandingPath == null ? '[v]' : '[cap];[cap][2:v:0]overlay=$brandingX:$brandingY:eof_action=pass[v]'}',
       '-map',
       '[v]',
       '-frames:v',

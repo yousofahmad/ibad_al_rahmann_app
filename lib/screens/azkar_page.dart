@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
@@ -88,8 +89,8 @@ class _AzkarPageState extends State<AzkarPage> {
   // New gold (Yousef 2026-12-20): bright metallic gold on dark,
   // darkened readable gold on light. Layout/format unchanged.
   Color get _goldColor => Theme.of(context).brightness == Brightness.dark
-      ? const Color(0xFFE9CE85)
-      : const Color(0xFF7A5A00);
+      ? AppTokens.goldBright
+      : AppTokens.goldOnLight;
   int _streakCount = 0;
   List<int> _currentCounts = [];
 
@@ -312,10 +313,10 @@ class _AzkarPageState extends State<AzkarPage> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        final textColor = isDark ? Colors.white : Colors.black87;
+        final textColor = isDark ? AppTokens.white : AppTokens.black87;
         return ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.6,
@@ -443,20 +444,20 @@ class _AzkarPageState extends State<AzkarPage> {
     if (_azkarList.isEmpty && !_isLoading) {
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppTokens.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+            icon: const Icon(Icons.arrow_back_ios, color: AppTokens.white),
             onPressed: () => Navigator.pop(context),
           ),
         ),
-        backgroundColor: Colors.black,
+        backgroundColor: AppTokens.black,
         body: const Center(
           child: Text(
             "لا توجد أذكار متاحة",
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
-              color: Colors.white,
+              color: AppTokens.white,
             ),
           ),
         ),
@@ -479,17 +480,17 @@ class _AzkarPageState extends State<AzkarPage> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_ios, color: AppTokens.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           widget.title,
           style: const TextStyle(
             fontFamily: AppConsts.expoArabic,
-            color: Colors.white,
+            color: AppTokens.white,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -500,14 +501,14 @@ class _AzkarPageState extends State<AzkarPage> {
               margin: EdgeInsets.symmetric(horizontal: 8.w),
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: AppTokens.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(15.r),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.local_fire_department,
-                    color: Colors.orange,
+                    color: AppTokens.orangeBright,
                     size: 20.sp,
                   ),
                   SizedBox(width: 4.w),
@@ -515,7 +516,7 @@ class _AzkarPageState extends State<AzkarPage> {
                     "$_streakCount",
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
-                      color: Colors.white,
+                      color: AppTokens.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 14.sp,
                     ),
@@ -525,7 +526,7 @@ class _AzkarPageState extends State<AzkarPage> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.text_increase, color: Colors.white),
+            icon: const Icon(Icons.text_increase, color: AppTokens.white),
             onPressed: () {
               setState(() {
                 if (_fontSize < 40) _fontSize += 2;
@@ -533,7 +534,7 @@ class _AzkarPageState extends State<AzkarPage> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.text_decrease, color: Colors.white),
+            icon: const Icon(Icons.text_decrease, color: AppTokens.white),
             onPressed: () {
               setState(() {
                 if (_fontSize > 14) _fontSize -= 2;
@@ -555,8 +556,8 @@ class _AzkarPageState extends State<AzkarPage> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Colors.black.withValues(alpha: 0.6),
-                Colors.black.withValues(alpha: 0.3),
+                AppTokens.black.withValues(alpha: 0.6),
+                AppTokens.black.withValues(alpha: 0.3),
               ],
             ),
           ),
@@ -573,8 +574,8 @@ class _AzkarPageState extends State<AzkarPage> {
                     SizedBox(height: MediaQuery.of(context).padding.top + 60.h),
                     LinearProgressIndicator(
                       value: (_currentIndex + 1) / _azkarList.length,
-                      backgroundColor: Colors.white30,
-                      color: const Color(0xFFE9CE85),
+                      backgroundColor: AppTokens.white30,
+                      color: AppTokens.goldBright,
                       minHeight: 4.h,
                     ),
                     Expanded(
@@ -658,7 +659,7 @@ class _AzkarPageState extends State<AzkarPage> {
                               },
                               icon: const Icon(
                                 Icons.arrow_back,
-                                color: Colors.white,
+                                color: AppTokens.white,
                               ),
                               label: Text(
                                 "إكمال الأذكار المتبقية",
@@ -666,11 +667,11 @@ class _AzkarPageState extends State<AzkarPage> {
                                   fontFamily: AppConsts.expoArabic,
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                                  color: AppTokens.white,
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red[800],
+                                backgroundColor: AppTokens.red800,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 30.w,
                                   vertical: 15.h,
@@ -809,8 +810,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                         style: TextStyle(
                                           fontFamily: AppConsts.expoArabic,
                                           color: isDark
-                                              ? const Color(0xFFFFF6E3)
-                                              : const Color(0xFF7A5A00),
+                                              ? AppTokens.cream
+                                              : AppTokens.goldOnLight,
                                           fontSize: 12.sp,
                                         ),
                                       ),
@@ -851,8 +852,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                       thumbColor: _goldColor,
                                       activeTrackColor: _goldColor,
                                       inactiveTrackColor: isDark
-                                          ? Colors.white24
-                                          : Colors.black26,
+                                          ? AppTokens.white24
+                                          : AppTokens.black26,
                                     ),
                                     child: Slider(
                                       min: 0,
@@ -882,8 +883,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                           fontFamily: AppConsts.expoArabic,
                                           fontSize: 12.sp,
                                           color: isDark
-                                              ? const Color(0xFFFFF6E3)
-                                              : const Color(0xFF7A5A00),
+                                              ? AppTokens.cream
+                                              : AppTokens.goldOnLight,
                                         ),
                                       ),
                                       Row(
@@ -892,8 +893,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                             icon: Icon(
                                               Icons.replay_10,
                                               color: isDark
-                                                  ? const Color(0xFFFFF6E3)
-                                                  : const Color(0xFF7A5A00),
+                                                  ? AppTokens.cream
+                                                  : AppTokens.goldOnLight,
                                               size: 24.sp,
                                             ),
                                             onPressed: () => _seekAudio(-10),
@@ -925,8 +926,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                             icon: Icon(
                                               Icons.forward_10,
                                               color: isDark
-                                                  ? const Color(0xFFFFF6E3)
-                                                  : const Color(0xFF7A5A00),
+                                                  ? AppTokens.cream
+                                                  : AppTokens.goldOnLight,
                                               size: 24.sp,
                                             ),
                                             onPressed: () => _seekAudio(10),
@@ -939,8 +940,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                           fontFamily: AppConsts.expoArabic,
                                           fontSize: 12.sp,
                                           color: isDark
-                                              ? const Color(0xFFFFF6E3)
-                                              : const Color(0xFF7A5A00),
+                                              ? AppTokens.cream
+                                              : AppTokens.goldOnLight,
                                         ),
                                       ),
                                     ],
@@ -986,7 +987,7 @@ class _AzkarPageState extends State<AzkarPage> {
             fontFamily: AppConsts.expoArabic,
             fontSize: (_fontSize - 6).clamp(13.0, 30.0).sp,
             height: 1.7,
-            color: isDark ? const Color(0xFFFFF6E3) : const Color(0xFF5C4300),
+            color: isDark ? AppTokens.cream : AppTokens.cFF5C4300,
           ),
         ),
       ],
@@ -1054,8 +1055,8 @@ class _AzkarPageState extends State<AzkarPage> {
                             fontSize: _fontSize.sp,
                             height: 1.8,
                             color: (isDark
-                                ? Colors.white
-                                : const Color(0xFF2D2D2D)),
+                                ? AppTokens.white
+                                : AppTokens.cFF2D2D2D),
                             fontWeight: FontWeight.w500,
                           ),
                         ),

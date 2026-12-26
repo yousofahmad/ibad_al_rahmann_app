@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
 
 extension ThemeExtensions on BuildContext {
   Color get primaryColor => Theme.of(this).colorScheme.primary;
@@ -27,20 +28,18 @@ extension ThemeExtensions on BuildContext {
   /// Bright gold stays correct for frames/glow/gradients and on
   /// fixed dark surfaces.
   Color get goldText =>
-      isDarkMode ? const Color(0xFFE9CE85) : const Color(0xFF856404);
+      isDarkMode ? AppTokens.goldBright : AppTokens.goldOnLight;
 
   /// Secondary/muted text that stays readable in both modes.
-  Color get mutedText =>
-      isDarkMode ? const Color(0xFFF3E3B3) : const Color(0xFF616161);
+  Color get mutedText => isDarkMode ? AppTokens.goldCream : AppTokens.cFF6B5A3E;
 
   /// Semantic text/icon colours, darkened in light mode so small
   /// text clears 4.5:1 on white/cream (rule 65).
-  Color get redText =>
-      isDarkMode ? const Color(0xFFFF5252) : const Color(0xFFC62828);
+  Color get redText => isDarkMode ? AppTokens.cFFFF5252 : AppTokens.redDeep;
   Color get greenText =>
-      isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF2E7D32);
+      isDarkMode ? AppTokens.cFF4CAF50 : AppTokens.greenOnTime;
   Color get orangeText =>
-      isDarkMode ? const Color(0xFFF57C00) : const Color(0xFFBF360C);
+      isDarkMode ? AppTokens.cFFF57C00 : AppTokens.orangeDeep;
 
   TextStyle get headlineLarge => Theme.of(this).textTheme.headlineLarge!;
   TextStyle get headlineMedium => Theme.of(this).textTheme.headlineMedium!;

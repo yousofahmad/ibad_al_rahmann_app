@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../core/theme/app_tokens.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
@@ -184,35 +185,50 @@ Future<void> driveAutoSyncTask() async {
           'reason': 'exception_${error.runtimeType}',
         });
       }
-      // الإشعار دايمًا شغال (نفس الـ id ‏99999‏ فبيتبدّل مكانه، مش بيتكدّس)
-      // وصامت (القناة playSound: false + ‏silent: true‏) — كل محاولة فاشلة
-      // بتحدّث نفس الإشعار، والنجاح بيبدّله بإشعار نجاح مرة واحدة.
-      await _showAutoSyncResult(
-        success,
-        failureReason: failureReason,
-        recoveryAttemptsRemaining: recoveryAttemptsRemaining,
-      );
+      // Silent retries first (5/15/60 min): the failure notification
+      // is shown ONLY when the ladder is exhausted or the native
+      // token failure needs user interaction — never per attempt.
+      var retriesExhausted = false;
       try {
         if (success) {
           await BackupService.scheduleAfterSuccessfulAutoSync();
         } else if (syncOutcome?.result ==
             SyncResult.authUnavailableBackground) {
-          // الجلسة مش هترجع لوحدها في الخلفية (google_sign_in 7.x بيمرر
-          // المصادقة الصامتة عبر Credential Manager، وده محتاج Activity —
-          // والـ background isolate مفيهوش)، بس بنفضل نحاول كل ساعة
-          // لحد الفجر زي أي فشل تاني: لو النت رجع أو الجلسة بقت متاحة
-          // المزامنة تنجح، والإشعار الصامت بيتحدّث مكانه كل مرة.
-          await BackupService.scheduleHourlyRetryForUnavailableAuth();
+          final outcome =
+              await BackupService.scheduleHourlyRetryForUnavailableAuth();
+          retriesExhausted = outcome.exhausted;
         } else {
-          await BackupService.scheduleRetryAfterFailedAutoSync();
+          final outcome =
+              await BackupService.scheduleRetryAfterFailedAutoSync();
+          retriesExhausted = outcome.exhausted;
         }
       } catch (e) {
+        // Scheduling the retry failed: treat as exhausted so the
+        // user is not left with a silently dead auto-sync.
+        retriesExhausted = true;
         AppLogger.logEvent('DriveAutoSync', 'reschedule_failed', {
           'reason': 'exception_${e.runtimeType}',
           'afterOutcome': success ? 'success' : 'failure',
           'finishedAt': finishedAt.toIso8601String(),
         });
         debugPrint('Drive auto-sync reschedule error type: ${e.runtimeType}');
+      }
+      final needsInteraction = BackupService.lastFailureNeedsInteraction;
+      if (success || retriesExhausted || needsInteraction) {
+        await _showAutoSyncResult(
+          success,
+          failureReason: failureReason,
+          recoveryAttemptsRemaining: recoveryAttemptsRemaining,
+          retriesExhausted: retriesExhausted,
+          needsInteraction: needsInteraction,
+        );
+      } else {
+        AppLogger.logEvent('DriveAutoSync', 'failure_notification_suppressed', {
+          'reason': 'silent_retry_pending',
+          'failureReason': failureReason,
+          'native_token_failure_reason':
+              BackupService.lastNativeTokenFailureReason,
+        });
       }
       AppLogger.logEvent('DriveAutoSync', 'task_finished', {
         'outcome': success ? 'success' : 'failure',
@@ -231,14 +247,18 @@ Future<void> _showAutoSyncResult(
   bool success, {
   String? failureReason,
   int? recoveryAttemptsRemaining,
+  bool retriesExhausted = false,
+  bool needsInteraction = false,
 }) async {
   final title = success ? 'المزامنة التلقائية ✓' : 'فشل المزامنة التلقائية';
   final body = success
       ? 'تمت مزامنة بياناتك مع جوجل درايف بنجاح.'
-      : failureReason?.startsWith('authentication_') == true
-      ? 'افتح النسخ الاحتياطي في التطبيق وأكمل تسجيل الدخول إلى Google Drive؛ المزامنة التلقائية لا تستطيع طلب تسجيل الدخول من الخلفية. وسنعيد المحاولة كل ساعة حتى الفجر.'
+      : needsInteraction || failureReason?.startsWith('authentication_') == true
+      ? 'افتح النسخ الاحتياطي في التطبيق وأكمل تسجيل الدخول إلى Google Drive؛ المزامنة التلقائية لا تستطيع طلب تسجيل الدخول من الخلفية.'
+      : retriesExhausted
+      ? 'تعذرت المزامنة بعد إعادة المحاولة بصمت (5 ثم 15 ثم 60 دقيقة)؛ ستعود المحاولة في الموعد اليومي التالي.'
       : recoveryAttemptsRemaining == null
-      ? 'تعذرت المزامنة؛ سنحاول مجددًا كل ساعة حتى الفجر.'
+      ? 'تعذرت المزامنة؛ سنعيد المحاولة بصمت بعد 5 ثم 15 ثم 60 دقيقة.'
       : recoveryAttemptsRemaining > 0
       ? 'تعذرت المزامنة بعد عودة الهاتف؛ سنحاول مجددًا بعد 30 دقيقة.'
       : 'تعذرت المزامنة بعد محاولات الاستعادة الأربع؛ ستعود إلى سياسة الإعادة المعتادة.';
@@ -280,7 +300,7 @@ Future<void> _showAutoSyncResult(
           'auto_sync_drive_v1',
           'مزامنة Google Drive',
           icon: smallIcon,
-          color: const Color(0xFFC9A84C),
+          color: AppTokens.goldFrame,
           largeIcon: withLargeIcon
               ? const DrawableResourceAndroidBitmap('ic_drive')
               : null,
@@ -396,6 +416,16 @@ class BackupService {
   static String? _lastAuthenticationFailureReason;
   static String? get lastAuthenticationFailureReason =>
       _lastAuthenticationFailureReason;
+
+  /// Native AccountManager token failure reason from the last auth
+  /// resolution (`interaction_required`, `network_error`, ...), so
+  /// the log and the notification gate can tell a transient failure
+  /// (silent retry) from one needing the user (notify now).
+  static String? _lastNativeTokenFailureReason;
+  static String? get lastNativeTokenFailureReason =>
+      _lastNativeTokenFailureReason;
+  static bool get lastFailureNeedsInteraction =>
+      _lastNativeTokenFailureReason == 'interaction_required';
 
   /// حماية من التهيئة المزدوجة: لو اتنين ندهوا في نفس اللحظة
   /// (فتح الإعدادات + المزامنة التلقائية)، التاني يستنى الأول بدل ما يهيّئ مرتين.
@@ -1116,7 +1146,7 @@ class BackupService {
   /// 3. المصادقة التفاعلية (allowUI=true بس): المستخدم يسجّل دخول Drive
   ///    من الإعدادات. لو كل ده فشل في الخلفية، المزامنة التلقائية لازم
   ///    تميّز الحالة دي (auth_unavailable_background) وتوقف إعادة المحاولة
-  ///    كل ساعة، وتسيب علم المزامنة المعلّقة لما المستخدم يفتح التطبيق.
+  ///    بصمت (5/15/60 دقيقة)، وتسيب علم المزامنة المعلّقة لما المستخدم يفتح التطبيق.
   static Future<_DriveSession?> _getDriveApi({
     bool allowUI = true,
     // Read-only verification must not persist anything: the interactive
@@ -1124,6 +1154,7 @@ class BackupService {
     bool persistSyncEmail = true,
   }) async {
     _lastAuthenticationFailureReason = null;
+    _lastNativeTokenFailureReason = null;
     AppLogger.logEvent('GoogleDrive', 'authentication_resolution_started', {
       'allowUI': allowUI,
       'cached_account_available': _cachedAccount != null,
@@ -1222,9 +1253,12 @@ class BackupService {
             nativeToken: nativeToken,
           );
         }
+        _lastNativeTokenFailureReason = DriveNativeAuth.lastFailureReason;
         AppLogger.logEvent('GoogleDrive', 'native_token_unavailable', {
           'allowUI': allowUI,
           'had_plugin_account': account != null,
+          'native_token_failure_reason': _lastNativeTokenFailureReason,
+          'interaction_required': lastFailureNeedsInteraction,
         });
       }
 
@@ -1983,21 +2017,23 @@ class BackupService {
   }
 
   /// بعد فشل المصادقة في الخلفية: علّم مزامنة معلّقة تتنفذ أول ما
-  /// التطبيق يتفتح، وكمّل إعادة المحاولة كل ساعة لحد الفجر زي أي فشل
+  /// التطبيق يتفتح، وكمّل إعادة المحاولة بصمت (5/15/60 دقيقة) زي أي فشل
   /// تاني (الإشعار الصامت بنفس الـ id بيتحدّث مكانه كل محاولة).
   /// ملحوظة: بنمسح محاولات الاستعادة بعد انقطاع الكهرباء المعلّقة،
   /// عشان ما تجدولش محاولة بعد 5 ثواني — المحاولة الساعية والتشغيل
   /// اليومي والمزامنة المعلّقة على الفتح بيغطّوا نفس الحالة.
-  static Future<void> scheduleHourlyRetryForUnavailableAuth() async {
+  static Future<({bool exhausted, DateTime? retryAt})>
+  scheduleHourlyRetryForUnavailableAuth() async {
     final prefs = CacheHelper.prefs;
     await prefs.remove(_autoSyncRecoveryAttemptsRemainingKey);
     await prefs.remove(_autoSyncRecoveryPendingKey);
     await prefs.remove('auto_sync_auth_notice_date');
     await prefs.setBool('auto_sync_pending_on_foreground_open', true);
-    AppLogger.logEvent('DriveAutoSync', 'hourly_retry_kept', {
+    AppLogger.logEvent('DriveAutoSync', 'silent_retry_kept', {
       'reason': 'auth_unavailable_background',
+      'native_token_failure_reason': _lastNativeTokenFailureReason,
     });
-    await scheduleRetryAfterFailedAutoSync();
+    return scheduleRetryAfterFailedAutoSync();
   }
 
   /// تنفّذ المزامنة المعلّقة لما التطبيق يتفتح (بعد فشل خلفي بسبب
@@ -2163,6 +2199,8 @@ class BackupService {
 
   static const int _autoSyncAlarmId = 888;
   static const String _autoSyncRetryUntilKey = 'auto_sync_retry_until';
+  static const String _autoSyncSilentRetryAttemptKey =
+      'auto_sync_silent_retry_attempt';
   static const String _autoSyncNextScheduledAtKey =
       'auto_sync_next_scheduled_for';
   static const String _autoSyncNextScheduledEpochMsKey =
@@ -2300,6 +2338,18 @@ class BackupService {
       }
       return current.add(const Duration(seconds: 5));
     }
+    // A pending silent retry (5/15/60 ladder) keeps its slot: app
+    // start re-scheduling must not clobber it with the daily run.
+    final silentAttempt = prefs.getInt(_autoSyncSilentRetryAttemptKey) ?? 0;
+    if (silentAttempt > 0) {
+      final scheduledAtValue = prefs.getString(_autoSyncNextScheduledAtKey);
+      final scheduledAt = scheduledAtValue == null
+          ? null
+          : DateTime.tryParse(scheduledAtValue);
+      if (scheduledAt != null && scheduledAt.isAfter(current)) {
+        return scheduledAt;
+      }
+    }
     final retryUntilValue = prefs.getString(_autoSyncRetryUntilKey);
     final retryUntil = retryUntilValue == null
         ? null
@@ -2342,54 +2392,6 @@ class BackupService {
     return fallbackToday.isAfter(now)
         ? fallbackToday
         : DateTime(now.year, now.month, now.day + 1, 23);
-  }
-
-  static Future<DateTime?> _fajrForNightOf(
-    DateTime scheduledAt, {
-    required DateTime now,
-  }) async {
-    final scheduledDate = DateTime(
-      scheduledAt.year,
-      scheduledAt.month,
-      scheduledAt.day,
-    );
-    final todayTimes = await PrayerService.getPrayerTimesForDateStatic(
-      scheduledDate,
-    );
-    if (todayTimes == null) return _nextFajrAfter(now);
-
-    final tomorrowDate = DateTime(
-      scheduledDate.year,
-      scheduledDate.month,
-      scheduledDate.day + 1,
-    );
-    final tomorrowTimes = await PrayerService.getPrayerTimesForDateStatic(
-      tomorrowDate,
-    );
-    final retryDeadline = BackupSyncSchedule.retryDeadline(
-      now: now,
-      scheduledAt: scheduledAt,
-      ishaOnScheduledDate: todayTimes.isha,
-      fajrOnScheduledDate: todayTimes.fajr,
-      fajrOnNextDate: tomorrowTimes?.fajr,
-    );
-    if (retryDeadline != null && retryDeadline.isAfter(now)) {
-      return retryDeadline;
-    }
-    return _nextFajrAfter(now);
-  }
-
-  static Future<DateTime?> _nextFajrAfter(DateTime now) async {
-    final todayTimes = await PrayerService.getPrayerTimesForDateStatic(now);
-    if (todayTimes != null && todayTimes.fajr.isAfter(now)) {
-      return todayTimes.fajr;
-    }
-
-    final tomorrowDate = DateTime(now.year, now.month, now.day + 1);
-    final tomorrowTimes = await PrayerService.getPrayerTimesForDateStatic(
-      tomorrowDate,
-    );
-    return tomorrowTimes?.fajr;
   }
 
   static Future<void> _scheduleAutoSyncAt(
@@ -2450,12 +2452,18 @@ class BackupService {
   static Future<void> scheduleAfterSuccessfulAutoSync() async {
     final prefs = CacheHelper.prefs;
     await prefs.remove(_autoSyncRetryUntilKey);
+    await prefs.remove(_autoSyncSilentRetryAttemptKey);
     await prefs.remove(_autoSyncRecoveryAttemptsRemainingKey);
     await prefs.remove(_autoSyncRecoveryPendingKey);
     await scheduleNextAutoSync(reason: 'after_successful_auto_sync');
   }
 
-  static Future<void> scheduleRetryAfterFailedAutoSync({DateTime? now}) async {
+  /// Silent retries at 5 / 15 / 60 minutes after a failed auto-sync.
+  /// Returns whether the ladder is exhausted (the caller then shows
+  /// the failure notification); while steps remain the retry is
+  /// silent — no notification per attempt.
+  static Future<({bool exhausted, DateTime? retryAt})>
+  scheduleRetryAfterFailedAutoSync({DateTime? now}) async {
     final current = now ?? DateTime.now();
     final prefs = CacheHelper.prefs;
     final recoveryRemaining =
@@ -2470,64 +2478,44 @@ class BackupService {
           'retryAt': recoveryRetry.toIso8601String(),
           'retryReason': 'power_recovery_attempt_failed',
           'attemptsRemaining': recoveryRemaining,
+          'silent': true,
         });
         await _scheduleAutoSyncAt(
           recoveryRetry,
           reason: 'failed_power_recovery_retry',
         );
-        return;
+        return (exhausted: false, retryAt: recoveryRetry);
       }
     }
     if (prefs.containsKey(_autoSyncRecoveryAttemptsRemainingKey)) {
       await prefs.remove(_autoSyncRecoveryAttemptsRemainingKey);
     }
 
-    final retryUntilValue = prefs.getString(_autoSyncRetryUntilKey);
-    final savedRetryUntil = retryUntilValue == null
-        ? null
-        : DateTime.tryParse(retryUntilValue);
-    DateTime? retryUntil;
-
-    if (retryUntilValue != null) {
-      if (savedRetryUntil != null && savedRetryUntil.isAfter(current)) {
-        retryUntil = savedRetryUntil;
-      }
-    } else {
-      final scheduledAtValue = prefs.getString(_autoSyncNextScheduledAtKey);
-      final scheduledAt = scheduledAtValue == null
-          ? null
-          : DateTime.tryParse(scheduledAtValue);
-      retryUntil = scheduledAt == null
-          ? await _nextFajrAfter(current)
-          : await _fajrForNightOf(scheduledAt, now: current);
-    }
-
-    if (retryUntil == null || !retryUntil.isAfter(current)) {
-      await prefs.remove(_autoSyncRetryUntilKey);
-      await scheduleNextAutoSync(reason: 'retry_window_unavailable');
-      return;
-    }
-
-    await prefs.setString(_autoSyncRetryUntilKey, retryUntil.toIso8601String());
-    final retryAt = BackupSyncSchedule.nextHourlyRetry(
+    final attempt = prefs.getInt(_autoSyncSilentRetryAttemptKey) ?? 0;
+    final retryAt = BackupSyncSchedule.nextSilentRetry(
       now: current,
-      fajr: retryUntil,
+      attempt: attempt,
     );
     if (retryAt == null) {
+      await prefs.remove(_autoSyncSilentRetryAttemptKey);
       await prefs.remove(_autoSyncRetryUntilKey);
-      await scheduleNextAutoSync(reason: 'hourly_retry_window_closed');
-      return;
+      AppLogger.logEvent('DriveAutoSync', 'silent_retries_exhausted', {
+        'attempts': attempt,
+        'ladder': '5/15/60min',
+      });
+      await scheduleNextAutoSync(reason: 'silent_retries_exhausted');
+      return (exhausted: true, retryAt: null);
     }
+    await prefs.setInt(_autoSyncSilentRetryAttemptKey, attempt + 1);
     AppLogger.logEvent('DriveAutoSync', 'retry_decided', {
       'retryAt': retryAt.toIso8601String(),
-      'retryUntil': retryUntil.toIso8601String(),
-      'retryReason': 'sync_failed_retry_hourly_until_fajr',
-      'recoveryAttemptsRemaining': recoveryRemaining,
+      'retryReason': 'silent_retry_ladder',
+      'attempt': attempt + 1,
+      'delayMinutes': BackupSyncSchedule.silentRetryDelay(attempt)!.inMinutes,
+      'silent': true,
     });
-    await _scheduleAutoSyncAt(
-      retryAt,
-      reason: 'hourly_retry_after_sync_failure',
-    );
+    await _scheduleAutoSyncAt(retryAt, reason: 'silent_retry_after_failure');
+    return (exhausted: false, retryAt: retryAt);
   }
 
   static Future<void> scheduleNextAutoSync({
@@ -2555,6 +2543,7 @@ class BackupService {
       });
       final prefs = CacheHelper.prefs;
       await prefs.remove(_autoSyncRetryUntilKey);
+      await prefs.remove(_autoSyncSilentRetryAttemptKey);
       await prefs.remove(_autoSyncNextScheduledAtKey);
       await prefs.remove(_autoSyncNextScheduledEpochMsKey);
       await prefs.remove(_autoSyncRecoveryPendingKey);

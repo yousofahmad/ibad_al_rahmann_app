@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 
 /// Design tokens for the unified app format (proposal §7, Stage 2c).
@@ -43,19 +44,20 @@ abstract final class AppSurface {
       scheme.brightness == Brightness.dark;
 
   /// Page background: pure black in dark, the theme scaffold in light.
-  static Color page(ThemeData theme) =>
-      _isDark(theme.colorScheme) ? Colors.black : theme.scaffoldBackgroundColor;
+  static Color page(ThemeData theme) => _isDark(theme.colorScheme)
+      ? AppTokens.black
+      : theme.scaffoldBackgroundColor;
 
   /// Bottom-sheet background: pure black in dark.
   static Color sheet(ColorScheme scheme) =>
-      _isDark(scheme) ? Colors.black : scheme.surfaceContainerLow;
+      _isDark(scheme) ? AppTokens.black : scheme.surfaceContainerLow;
 
   /// Card background: lifted warm inner tone in dark (#171006 —
   /// brighter inner glow per Yousef 2026-12-17, not gloomy pure
   /// black; page backgrounds stay pure black), white in light.
   /// Shared GoldCard adds the full inner gradient + glow.
   static Color card(ColorScheme scheme) =>
-      _isDark(scheme) ? const Color(0xFF171006) : Colors.white;
+      _isDark(scheme) ? AppTokens.darkSurfaceWarm : AppTokens.white;
 
   /// Tonal fill: warm black #171006 in dark (the container colour,
   /// cream onPrimaryContainer on top), pale gold in light. Never a
@@ -67,7 +69,7 @@ abstract final class AppSurface {
   /// never dark/orange). Solid fallback for the GoldCard gradient
   /// frame (#F7E2A4 → #E9CE85 → #D9B96A dark).
   static BorderSide border(ColorScheme scheme) => BorderSide(
-    color: _isDark(scheme) ? const Color(0xFFE9CE85) : const Color(0xFFC9A84C),
+    color: _isDark(scheme) ? AppTokens.goldBright : AppTokens.goldFrame,
     width: 1.5,
   );
 }

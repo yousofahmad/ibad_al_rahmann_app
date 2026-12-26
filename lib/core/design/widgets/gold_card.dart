@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 
@@ -27,31 +28,31 @@ abstract final class GoldCardStyle {
   // rich, dark looked plain/flat) — same Laz2a metallic family as
   // the buttons, so the frame itself carries light around the card.
   static const List<Color> darkFrame = [
-    Color(0xFFFCF6BA),
-    Color(0xFFF7E2A4),
-    Color(0xFFD9B96A),
-    Color(0xFFB38728),
-    Color(0xFFE9CE85),
+    AppTokens.goldPale,
+    AppTokens.goldLight,
+    AppTokens.cFFD9B96A,
+    AppTokens.goldDeep,
+    AppTokens.goldBright,
   ];
   static const List<Color> lightFrame = [
-    Color(0xFFE2C97E),
-    Color(0xFFC9A84C),
-    Color(0xFFB38728),
+    AppTokens.cFFE2C97E,
+    AppTokens.goldFrame,
+    AppTokens.goldDeep,
   ];
 
   /// Lifted warm inner gradient (brighter than the approved preview).
   static const List<Color> darkInner = [
-    Color(0xFF33240E),
-    Color(0xFF241806),
-    Color(0xFF0A0703),
-    Color(0xFF000000),
+    AppTokens.cFF33240E,
+    AppTokens.cFF241806,
+    AppTokens.cFF0A0703,
+    AppTokens.black,
   ];
-  static const List<Color> lightInner = [Color(0xFFFFFFFF), Color(0xFFFFF6E3)];
+  static const List<Color> lightInner = [AppTokens.white, AppTokens.cream];
 
   /// Solid fallbacks for theme roles that cannot carry a gradient.
-  static const Color darkOutline = Color(0xFFD9B96A);
-  static const Color lightOutline = Color(0xFFC9A84C);
-  static const Color darkSurface = Color(0xFF171006);
+  static const Color darkOutline = AppTokens.cFFD9B96A;
+  static const Color lightOutline = AppTokens.goldFrame;
+  static const Color darkSurface = AppTokens.darkSurfaceWarm;
 
   static LinearGradient frameGradient(bool dark) => LinearGradient(
     begin: Alignment.topLeft,
@@ -104,18 +105,18 @@ class GoldInnerGlow extends StatelessWidget {
                     glow.withValues(alpha: (dark ? 0.40 : 0.32) * i),
                     glow.withValues(alpha: (dark ? 0.26 : 0.18) * i),
                     glow.withValues(alpha: 0.08 * i),
-                    Colors.transparent,
+                    AppTokens.transparent,
                   ]
                 : dark
                 ? [
-                    const Color(0xFFF7E2A4).withValues(alpha: 0.40 * i),
-                    const Color(0xFFE9CE85).withValues(alpha: 0.26 * i),
-                    const Color(0xFFD9B96A).withValues(alpha: 0.08 * i),
-                    Colors.transparent,
+                    AppTokens.goldLight.withValues(alpha: 0.40 * i),
+                    AppTokens.goldBright.withValues(alpha: 0.26 * i),
+                    AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i),
+                    AppTokens.transparent,
                   ]
                 : [
-                    const Color(0xFFF7E2A4).withValues(alpha: 0.45 * i),
-                    Colors.transparent,
+                    AppTokens.goldLight.withValues(alpha: 0.45 * i),
+                    AppTokens.transparent,
                   ],
             stops: glow != null || dark
                 ? const [0, 0.35, 0.7, 1]
@@ -206,9 +207,9 @@ class GoldCard extends StatelessWidget {
                       center: const Alignment(0, 1.35),
                       radius: 1.1,
                       colors: [
-                        const Color(0xFFD9B96A).withValues(alpha: 0.20),
-                        const Color(0xFFB38728).withValues(alpha: 0.07),
-                        Colors.transparent,
+                        AppTokens.cFFD9B96A.withValues(alpha: 0.20),
+                        AppTokens.goldDeep.withValues(alpha: 0.07),
+                        AppTokens.transparent,
                       ],
                       stops: const [0, 0.5, 1],
                     ),
@@ -226,10 +227,10 @@ class GoldCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.transparent,
-                    (dark ? const Color(0xFFF7E2A4) : const Color(0xFFE2C97E))
+                    AppTokens.transparent,
+                    (dark ? AppTokens.goldLight : AppTokens.cFFE2C97E)
                         .withValues(alpha: dark ? 0.65 : 0.8),
-                    Colors.transparent,
+                    AppTokens.transparent,
                   ],
                 ),
               ),
@@ -245,11 +246,11 @@ class GoldCard extends StatelessWidget {
 
     if (onTap != null) {
       content = Material(
-        color: Colors.transparent,
+        color: AppTokens.transparent,
         child: InkWell(
           onTap: onTap,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
+          splashColor: AppTokens.transparent,
+          highlightColor: AppTokens.transparent,
           child: content,
         ),
       );
@@ -265,15 +266,15 @@ class GoldCard extends StatelessWidget {
                 BoxShadow(
                   color:
                       (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404))
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight)
                           .withValues(alpha: 0.10),
                   blurRadius: 10,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),
                 ),
                 BoxShadow(
-                  color: const Color(0xFFB38728).withValues(alpha: 0.06),
+                  color: AppTokens.goldDeep.withValues(alpha: 0.06),
                   blurRadius: 18,
                   spreadRadius: 0,
                   offset: const Offset(0, 6),
@@ -281,7 +282,7 @@ class GoldCard extends StatelessWidget {
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFFB38728).withValues(alpha: 0.08),
+                  color: AppTokens.goldDeep.withValues(alpha: 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -295,7 +296,7 @@ class GoldCard extends StatelessWidget {
     if (onTap == null) return card;
     return PressAnimation(
       borderRadius: radius,
-      glowColor: const Color(0xFFD9B96A),
+      glowColor: AppTokens.cFFD9B96A,
       pressedScale: 0.985,
       haptic: false,
       child: card,

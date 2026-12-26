@@ -203,7 +203,10 @@ class QuranVideoExportService {
         'font_size': options.fontSize,
         'position': options.position,
         'show_text_panel': options.showTextPanel,
+        'panel_opacity': options.panelOpacity,
+        'panel_fit_to_text': options.panelFitToText,
         'show_highlight': options.showHighlight,
+        'show_branding': options.showBranding,
       });
       _validateRequest(surahNumber, fromVerse, toVerse, backgroundPath);
       _setDiagnosticStage('prepare_audio_track');
@@ -327,6 +330,12 @@ class QuranVideoExportService {
             attemptOptions,
           ).round(),
         });
+        final branding = await QuranVideoCaptionOverlayRenderer.renderBranding(
+          options: attemptOptions,
+          outputDirectory: Directory(
+            p.join(workDirectory.path, 'captions_${index + 1}'),
+          ),
+        );
         _setDiagnosticStage('encode_attempt_${index + 1}');
         final arguments = QuranVideoCommandBuilder.build(
           audioKind: track.kind,
@@ -338,6 +347,9 @@ class QuranVideoExportService {
           captionConcatPath: captionOverlay.concatPath,
           captionX: captionOverlay.x,
           captionY: captionOverlay.y,
+          brandingPath: branding?.path,
+          brandingX: branding?.x ?? 0,
+          brandingY: branding?.y ?? 0,
           outputPath: outputPath,
           videoEncoder: encoder,
           options: attemptOptions,
@@ -610,6 +622,10 @@ class QuranVideoExportService {
       previewDirectory.path,
       'frame_${DateTime.now().microsecondsSinceEpoch}.png',
     );
+    final branding = await QuranVideoCaptionOverlayRenderer.renderBranding(
+      options: options,
+      outputDirectory: Directory(p.join(previewDirectory.path, 'captions')),
+    );
     final session = await FFmpegKit.executeWithArguments(
       QuranVideoCommandBuilder.buildPreviewFrame(
         backgroundType: backgroundType,
@@ -617,6 +633,9 @@ class QuranVideoExportService {
         captionConcatPath: overlay.concatPath,
         captionX: overlay.x,
         captionY: overlay.y,
+        brandingPath: branding?.path,
+        brandingX: branding?.x ?? 0,
+        brandingY: branding?.y ?? 0,
         outputPath: outputPath,
         options: options,
       ),

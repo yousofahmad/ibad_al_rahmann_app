@@ -1,4 +1,5 @@
 import 'package:flutter_svg/flutter_svg.dart';
+import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -80,7 +81,7 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
       ),
@@ -379,16 +380,16 @@ class _MoreScreenState extends State<MoreScreen> {
               fontFamily: 'Cairo',
               fontWeight: FontWeight.bold,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFE9CE85)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldBright
+                  : AppTokens.goldOnLight),
             ),
           ),
           SizedBox(height: 5.h),
           Text(
-            '• تنبيهات الصلاة على النبي مع ساعات الهدوء.\\n'
-            '• استمرار تشغيل القرآن في الخلفية وتظليل الكلمات.\\n'
-            '• توزيع أوراد الختمة على الصلوات تلقائياً.\\n'
-            '• تحسين شاشة (حاسب نفسك) ومنطق الختمة.\\n'
+            '• تنبيهات الصلاة على النبي مع ساعات الهدوء.\n'
+            '• استمرار تشغيل القرآن في الخلفية وتظليل الكلمات.\n'
+            '• توزيع أوراد الختمة على الصلوات تلقائياً.\n'
+            '• تحسين شاشة (حاسب نفسك) ومنطق الختمة.\n'
             '• حذف إشعارات الصلوات الفارغة وتنظيفها.',
             style: TextStyle(fontSize: 13.sp, fontFamily: 'Cairo', height: 1.5),
           ),
@@ -603,7 +604,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                 style: TextStyle(
                                   fontFamily: 'Cairo',
                                   fontSize: 13.sp,
-                                  color: isDark ? Colors.white : Colors.black87,
+                                  color: isDark
+                                      ? AppTokens.white
+                                      : AppTokens.black87,
                                 ),
                               ),
                               Text(
@@ -612,7 +615,9 @@ class _MoreScreenState extends State<MoreScreen> {
                                   fontFamily: 'Cairo',
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.bold,
-                                  color: isDark ? Colors.white : Colors.black87,
+                                  color: isDark
+                                      ? AppTokens.white
+                                      : AppTokens.black87,
                                 ),
                               ),
                               Text(
@@ -625,8 +630,8 @@ class _MoreScreenState extends State<MoreScreen> {
                                   color:
                                       (Theme.of(context).brightness ==
                                           Brightness.dark
-                                      ? const Color(0xFFF3E3B3)
-                                      : const Color(0xFF856404)),
+                                      ? AppTokens.goldCream
+                                      : AppTokens.goldOnLight),
                                 ),
                               ),
                             ],
@@ -646,8 +651,8 @@ class _MoreScreenState extends State<MoreScreen> {
                   fontFamily: 'Cairo',
                   fontSize: 11.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFF3E3B3)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldCream
+                      : AppTokens.goldOnLight),
                 ),
                 textDirection: TextDirection.rtl,
               ),
@@ -682,8 +687,8 @@ class _MoreScreenState extends State<MoreScreen> {
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
                 color: (Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFFE9CE85)
-                    : const Color(0xFF856404)),
+                    ? AppTokens.goldBright
+                    : AppTokens.goldOnLight),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -693,7 +698,7 @@ class _MoreScreenState extends State<MoreScreen> {
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 12.sp,
-                color: isDark ? Colors.white70 : Colors.black87,
+                color: isDark ? AppTokens.white70 : AppTokens.black87,
               ),
             ),
           ],
@@ -733,7 +738,7 @@ class _GatheredScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF000000) : null;
+    final bgColor = isDark ? AppTokens.black : null;
     return Scaffold(
       backgroundColor: bgColor ?? Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -742,16 +747,16 @@ class _GatheredScreen extends StatelessWidget {
           style: TextStyle(
             fontFamily: AppConsts.expoArabic,
             color: (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFFE9CE85)
-                : const Color(0xFF856404)),
+                ? AppTokens.goldBright
+                : AppTokens.goldOnLight),
             fontWeight: FontWeight.bold,
             fontSize: 20.sp,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTokens.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFE9CE85)),
+        iconTheme: const IconThemeData(color: AppTokens.goldBright),
       ),
       body: AnimatedBuilder(
         animation: revision,
@@ -1070,7 +1075,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             width: double.infinity,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFE9CE85)),
+                side: const BorderSide(color: AppTokens.goldBright),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.r),
                 ),
@@ -1089,8 +1094,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                   fontFamily: AppConsts.cairo,
                   fontSize: 12.sp,
                   color: (Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFFE9CE85)
-                      : const Color(0xFF856404)),
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1106,12 +1111,12 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _playingSound == previewKey
-                        ? Colors.red
-                        : const Color(0xFFE9CE85),
+                        ? AppTokens.redBright
+                        : AppTokens.goldBright,
                     side: BorderSide(
                       color: _playingSound == previewKey
-                          ? Colors.red
-                          : const Color(0xFFE9CE85),
+                          ? AppTokens.redBright
+                          : AppTokens.goldBright,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10.r),
@@ -1168,8 +1173,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
             style: TextStyle(
               fontFamily: AppConsts.cairo,
               color: (Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFFF3E3B3)
-                  : const Color(0xFF856404)),
+                  ? AppTokens.goldCream
+                  : AppTokens.goldOnLight),
             ),
           ),
           SizedBox(height: 4.h),
@@ -1193,7 +1198,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
   Widget build(BuildContext context) {
     bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Dialog(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTokens.transparent,
       elevation: 0,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -1209,8 +1214,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 decoration: BoxDecoration(
                   color:
                       (Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFFE9CE85)
-                              : const Color(0xFF856404))
+                              ? AppTokens.goldBright
+                              : AppTokens.goldOnLight)
                           .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(20.r),
@@ -1311,8 +1316,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldCream
+                                    : AppTokens.goldOnLight),
                               ),
                               border: InputBorder.none,
                             ),
@@ -1357,7 +1362,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       ],
                       Divider(
                         height: 40.h,
-                        color: Colors.grey.withValues(alpha: 0.2),
+                        color: AppTokens.greyMaterial.withValues(alpha: 0.2),
                       ),
                       // Section 2: Lock Screen
                       Row(
@@ -1428,8 +1433,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                 color:
                                     (Theme.of(context).brightness ==
                                         Brightness.dark
-                                    ? const Color(0xFFF3E3B3)
-                                    : const Color(0xFF856404)),
+                                    ? AppTokens.goldCream
+                                    : AppTokens.goldOnLight),
                                 size: 20,
                               ),
                               Expanded(
@@ -1458,8 +1463,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                                     color:
                                         (Theme.of(context).brightness ==
                                             Brightness.dark
-                                        ? const Color(0xFFE9CE85)
-                                        : const Color(0xFF856404)),
+                                        ? AppTokens.goldBright
+                                        : AppTokens.goldOnLight),
                                     fontWeight: FontWeight.bold,
                                   ),
                                   textAlign: TextAlign.right,
@@ -1475,8 +1480,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                               color:
                                   (Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? const Color(0xFFF3E3B3)
-                                  : const Color(0xFF856404)),
+                                  ? AppTokens.goldCream
+                                  : AppTokens.goldOnLight),
                             ),
                           ),
                         ],
@@ -1488,10 +1493,10 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.black : Colors.white,
+                  color: isDark ? AppTokens.black : AppTokens.white,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
+                      color: AppTokens.black.withValues(alpha: 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, -5),
                     ),
@@ -1511,8 +1516,8 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                             fontFamily: AppConsts.expoArabic,
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFFF3E3B3)
-                                : const Color(0xFF856404)),
+                                ? AppTokens.goldCream
+                                : AppTokens.goldOnLight),
                           ),
                         ),
                       ),
@@ -1522,7 +1527,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       flex: 2,
                       child: MetallicButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFE9CE85),
+                          backgroundColor: AppTokens.goldBright,
                           foregroundColor: MetallicGold.onGold,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12.r),

@@ -70,7 +70,8 @@ class FehresItemsListView extends StatelessWidget {
 
         return MushafCard(
           paperColor: paperColor,
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          // Full-width card to the line: no horizontal inset.
+          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
           color: isActive ? bgColor : null,
           borderColor: isActive ? primary : null,
           onTap: () {

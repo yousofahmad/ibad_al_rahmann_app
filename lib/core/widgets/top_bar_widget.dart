@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/app_navigator.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
 import 'package:ibad_al_rahmann/core/theme/app_styles.dart';
@@ -26,7 +27,7 @@ class TopBar extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFE9CE85), Color(0xFFC9A84C)],
+            colors: [AppTokens.goldBright, AppTokens.goldFrame],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -51,10 +52,7 @@ class TopBar extends StatelessWidget {
                     width: context.screenWidth * .6,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(100),
-                      border: Border.all(
-                        color: const Color(0xFF0F1520),
-                        width: 3,
-                      ),
+                      border: Border.all(color: AppTokens.inkOnGold, width: 3),
                     ),
                     child: Text(
                       label!,
@@ -62,7 +60,7 @@ class TopBar extends StatelessWidget {
                         fontSize: (context.isLandscape || context.isTablet)
                             ? 30.sp
                             : null,
-                        color: const Color(0xFF0F1520),
+                        color: AppTokens.inkOnGold,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -78,7 +76,7 @@ class TopBar extends StatelessWidget {
                     },
                     icon: Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: const Color(0xFF0F1520),
+                      color: AppTokens.inkOnGold,
                       size: context.isLandscape ? 18.w : 26.w,
                     ),
                   ),

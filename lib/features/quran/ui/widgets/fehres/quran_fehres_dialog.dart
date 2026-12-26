@@ -404,7 +404,8 @@ class _MetadataListTab extends StatelessWidget {
 
         return MushafCard(
           paperColor: paperColor,
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          // Full-width card to the line: no horizontal inset.
+          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
           color: isActive ? bgColor : null,
           borderColor: isActive ? primary : null,
           child: ListTile(
@@ -691,7 +692,8 @@ class _RubCard extends StatelessWidget {
       paperColor: paperColor,
       color: cardBg,
       borderColor: isActive ? primary : null,
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      // Full-width card to the line: no horizontal inset.
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),
@@ -1114,7 +1116,8 @@ class _HizbCard extends StatelessWidget {
       paperColor: paperColor,
       color: cardBg,
       borderColor: isActive ? primary : null,
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      // Full-width card to the line: no horizontal inset.
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),

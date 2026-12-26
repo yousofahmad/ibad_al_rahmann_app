@@ -293,9 +293,16 @@ class MainActivity: AudioServiceFragmentActivity() {
                     "resetting Flutter navigation to Home",
             )
         }
-        // Disable state restoration to ensure app starts fresh on Home
-        intent?.removeExtra("androidx.lifecycle.InstanceStateSavedStateRegistry.Key")
-        super.onCreate(null)
+        // Resume the last screen after a system kill (modern Android
+        // task restoration); only a Recents swipe resets to Home, via
+        // RecentsHomeResetPolicy above. Passing null unconditionally
+        // discarded the restored state on every recreation.
+        if (resetNavigationToHomeOnEngineAttach) {
+            intent?.removeExtra("androidx.lifecycle.InstanceStateSavedStateRegistry.Key")
+            super.onCreate(null)
+        } else {
+            super.onCreate(savedInstanceState)
+        }
         try {
             HijriSyncScheduler.onAppStarted(this)
         } catch (e: Exception) {
@@ -347,7 +354,10 @@ class MainActivity: AudioServiceFragmentActivity() {
                     else startService(svcIntent)
                 }
 
-                // Screen unlock receiver is now managed dynamically inside PrayerNotificationService
+                // Unlock host follows the bar (PrayerNotificationService
+                // when on, ScreenUnlockService when off).
+                ScreenUnlockService.ensureRunning(this, "app_open")
+                PrayerSilenceScheduler.reconcileIfNeeded(this, "app_open")
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -503,6 +513,17 @@ class MainActivity: AudioServiceFragmentActivity() {
         super.onResume()
         deliverHomeResetIfPending("onResume")
         NotificationDismissReceiver.cleanupEmptyGroupSummaries(this)
+        // Self-repair on every foreground return (throttled inside):
+        // a silence window whose end boundary was lost restores, and
+        // a killed unlock host restarts while we may start FGS.
+        Thread {
+            try {
+                PrayerSilenceScheduler.reconcileIfNeeded(this, "app_resume")
+                ScreenUnlockService.ensureRunning(this, "app_resume")
+            } catch (e: Exception) {
+                NativeLogger.logFailure(this, "resume_self_repair_failed", e)
+            }
+        }.start()
     }
 
     private fun cleanupOpenedNotification(notificationIntent: Intent?) {
