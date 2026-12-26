@@ -11,7 +11,7 @@ class AyahMarkerWidget extends StatelessWidget {
   final int ayahNumber;
 
   /// The overall size of the square container that holds the SVG + number.
-  /// Default 45 — compact while keeping the number clearly readable.
+  /// Default 40.5 — compact while keeping the number clearly readable.
   final double size;
 
   /// Colour of the Arabic numeral drawn on top of the SVG.
@@ -24,9 +24,9 @@ class AyahMarkerWidget extends StatelessWidget {
   const AyahMarkerWidget({
     super.key,
     required this.ayahNumber,
-    this.size = 45,
+    this.size = 40.5,
     this.numberColor = const Color(0xFF3E2723),
-    this.fontSize = 12.6,
+    this.fontSize = 11.3,
   });
 
   @override
@@ -52,7 +52,9 @@ class AyahMarkerWidget extends StatelessWidget {
               ayahNumber.toArabicNums,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: fontSize + 0.9, // keep the number proportional to the marker
+                fontSize:
+                    fontSize +
+                    0.9, // keep the number proportional to the marker
                 fontWeight: FontWeight.bold,
                 color: numberColor,
                 height: 1.0,
@@ -69,19 +71,19 @@ class AyahMarkerWidget extends StatelessWidget {
 /// Convenience factory that returns the [WidgetSpan] ready to be inserted
 /// into a [TextSpan] children list (used by mobile/tablet RichText views).
 ///
-/// [size] defaults to 45 — compact and clearly readable.
+/// [size] defaults to 40.5 — compact and clearly readable.
 WidgetSpan ayahMarkerSpan({
   required int ayahNumber,
-  double size = 45,
+  double size = 40.5,
   Color numberColor = const Color(0xFF3E2723),
-  double fontSize = 12.6,
+  double fontSize = 11.3,
   bool isDark = false,
 }) {
   return WidgetSpan(
     alignment: PlaceholderAlignment.middle,
     child: Padding(
       // A tiny breathing room so the marker doesn't touch adjacent glyphs.
-      padding: const EdgeInsets.symmetric(horizontal: 2.5),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: AyahMarkerWidget(
         ayahNumber: ayahNumber,
         size: size,

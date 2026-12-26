@@ -80,7 +80,7 @@ class MushafSettingsPanel extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: QuranColors.paperSurface(paperColor),
+      backgroundColor: Colors.transparent,
       builder: (_) => MushafSettingsPanel(
         quranCubit: quranCubit,
         themeCubit: themeCubit,
@@ -219,17 +219,56 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final callerTheme = widget.callerTheme;
-    if (callerTheme != null && Theme.of(context) != callerTheme) {
-      return Theme(
-        data: callerTheme,
-        child: Builder(builder: _buildPanel),
+    // Light/dark applies immediately, without closing the sheet:
+    // rebuild on every theme/paper change and derive the panel's
+    // own theme + paper from the live cubit state, not the values
+    // captured when the sheet opened.
+    Widget panel(BuildContext context) {
+      final themeCubit = widget.themeCubit;
+      final liveTheme = themeCubit == null
+          ? widget.callerTheme
+          : (themeCubit.state.mode == ThemeMode.dark
+                ? themeCubit.state.theme.dark
+                : themeCubit.state.theme.light);
+      final quranCubit = widget.quranCubit;
+      final livePaper = quranCubit == null
+          ? widget.paperColor
+          : (quranCubit.state.isKahfMode
+                    ? quranCubit.state.kahfPaperColor
+                    : quranCubit.state.isWirdMode
+                    ? quranCubit.state.wirdPaperColor
+                    : quranCubit.state.quranPaperColor) ??
+                widget.paperColor;
+      Widget content = _buildPanel(context, livePaper);
+      if (liveTheme != null) {
+        content = Theme(data: liveTheme, child: content);
+      }
+      return Container(
+        decoration: BoxDecoration(
+          color: QuranColors.paperSurface(livePaper),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: content,
       );
     }
-    return _buildPanel(context);
+
+    Widget listened = Builder(builder: panel);
+    if (widget.quranCubit != null) {
+      listened = BlocBuilder<QuranCubit, QuranState>(
+        bloc: widget.quranCubit,
+        builder: (context, _) => listened,
+      );
+    }
+    if (widget.themeCubit != null) {
+      listened = BlocBuilder<QuranThemeCubit, ThemeState>(
+        bloc: widget.themeCubit,
+        builder: (context, _) => listened,
+      );
+    }
+    return listened;
   }
 
-  Widget _buildPanel(BuildContext context) {
+  Widget _buildPanel(BuildContext context, Color? livePaper) {
     final theme = Theme.of(context);
     final accent = theme.primaryColor;
     return Directionality(
@@ -258,7 +297,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'الألوان',
               subtitle: 'لون المصحف الأساسي والهوامش',
               accent: accent,
-              paperColor: widget.paperColor,
+              paperColor: livePaper,
               onTap: _openColors,
             ),
             const SizedBox(height: 8),
@@ -267,12 +306,12 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'لون الورق',
               subtitle: 'لون خلفية الصفحة وهامشها',
               accent: accent,
-              paperColor: widget.paperColor,
+              paperColor: livePaper,
               onTap: _openPaperColor,
             ),
             const SizedBox(height: 8),
             MushafCard(
-              paperColor: widget.paperColor,
+              paperColor: livePaper,
               child: MetallicSwitchListTile(
                 secondary: Icon(
                   _isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
@@ -292,7 +331,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'تنسيقات المصحف',
               subtitle: 'تنزيل تنسيق مدعوم أو تفعيله',
               accent: accent,
-              paperColor: widget.paperColor,
+              paperColor: livePaper,
               onTap: _openFormats,
             ),
             const SizedBox(height: 8),
@@ -301,7 +340,7 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
               title: 'المصحف الشخصي',
               subtitle: _personalStateLabel,
               accent: accent,
-              paperColor: widget.paperColor,
+              paperColor: livePaper,
               onTap: _openPersonalMushaf,
             ),
           ],

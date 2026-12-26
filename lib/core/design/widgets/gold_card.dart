@@ -11,7 +11,7 @@ import 'package:ibad_al_rahmann/core/widgets/press_animation.dart';
 /// containers (#624000) he rejected. Dark: bright frame gradient
 /// #F7E2A4 → #E9CE85 → #D9B96A with complete (unclipped) corners,
 /// a soft gold outer glow, and a lifted warm inner gradient
-/// #2A1D0B → #171006 → #0A0703 with a stronger top-centre glow and
+/// #2A1D0B → #171006 → #0A0703 with a centre-top glow fading to the sides and downward and
 /// top sheen line, so the card separates from the pure-black page by
 /// its inner light, not the frame alone. Page backgrounds stay pure
 /// black; no grey fills anywhere. Light: frame a step deeper
@@ -76,9 +76,10 @@ abstract final class GoldCardStyle {
   );
 }
 
-/// Inner illumination shared by gold cards and secondary buttons
-/// (Yousef 2026-12-19): a warm top-centre radial light inside the
-/// surface, like the عبادة cards — no sheen sweep. [intensity]
+/// Inner illumination shared by gold cards and secondary buttons:
+/// strongest at the CENTRE-TOP, fading toward both side edges and
+/// gradually downward — exactly the Ramadan-alert cards in Yousef's
+/// screenshot (1000795497_4_tu4d.png). No sheen sweep. [intensity]
 /// scales it; secondary buttons raise it while pressed so the
 /// button lights up from inside.
 class GoldInnerGlow extends StatelessWidget {
@@ -107,26 +108,26 @@ class GoldInnerGlow extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: borderRadius,
           gradient: RadialGradient(
-            center: const Alignment(0, -1.4),
-            radius: 1.6,
+            center: const Alignment(0, -1.25),
+            radius: 1.35,
             colors: glow != null
                 ? [
-                    glow.withValues(alpha: (dark ? 0.52 : 0.40) * i),
+                    glow.withValues(alpha: (dark ? 0.55 : 0.42) * i),
                     glow.withValues(alpha: (dark ? 0.36 : 0.24) * i),
-                    glow.withValues(alpha: 0.14 * i),
+                    glow.withValues(alpha: 0.13 * i),
                     AppTokens.transparent,
                   ]
                 : dark
                 ? [
-                    AppTokens.goldLight.withValues(alpha: 0.55 * i),
+                    AppTokens.goldLight.withValues(alpha: 0.58 * i),
                     AppTokens.goldBright.withValues(alpha: 0.38 * i),
-                    AppTokens.cFFD9B96A.withValues(alpha: 0.14 * i),
+                    AppTokens.cFFD9B96A.withValues(alpha: 0.13 * i),
                     AppTokens.transparent,
                   ]
                 : [
-                    AppTokens.goldLight.withValues(alpha: 0.65 * i),
-                    AppTokens.cFFE2C97E.withValues(alpha: 0.35 * i),
-                    AppTokens.goldFrame.withValues(alpha: 0.12 * i),
+                    AppTokens.goldLight.withValues(alpha: 0.68 * i),
+                    AppTokens.cFFE2C97E.withValues(alpha: 0.34 * i),
+                    AppTokens.goldFrame.withValues(alpha: 0.11 * i),
                     AppTokens.transparent,
                   ],
             stops: const [0, 0.35, 0.7, 1],
@@ -191,7 +192,7 @@ class GoldCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Stronger top-centre gold glow: the inner light that lifts
+          // Centre-top gold glow, fading toward the side edges and downward: the inner light that lifts
           // the card off the pure-black page (brighter per Yousef).
           Positioned.fill(
             child: GoldInnerGlow(
@@ -200,32 +201,6 @@ class GoldCard extends StatelessWidget {
               color: glowColor,
             ),
           ),
-          // Warm bottom reflection (dark only): the light version's
-          // richness comes from light pooling in the surface; dark
-          // gets a faint gold reflection rising from the bottom edge
-          // over the pure-black base, so the card glows instead of
-          // sitting flat. Kept faint — text contrast is measured
-          // against the top glow, which is the brightest zone.
-          if (dark)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: innerRadius,
-                    gradient: RadialGradient(
-                      center: const Alignment(0, 1.35),
-                      radius: 1.1,
-                      colors: [
-                        AppTokens.cFFD9B96A.withValues(alpha: 0.28),
-                        AppTokens.goldDeep.withValues(alpha: 0.12),
-                        AppTokens.transparent,
-                      ],
-                      stops: const [0, 0.5, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           // Top sheen line just inside the frame.
           Positioned(
             top: 0,
@@ -238,7 +213,7 @@ class GoldCard extends StatelessWidget {
                   colors: [
                     AppTokens.transparent,
                     (dark ? AppTokens.goldLight : AppTokens.cFFE2C97E)
-                        .withValues(alpha: dark ? 0.65 : 0.8),
+                        .withValues(alpha: dark ? 0.7 : 0.85),
                     AppTokens.transparent,
                   ],
                 ),

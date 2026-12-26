@@ -1,9 +1,7 @@
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/easy_page_scroll_physics.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 
@@ -12,11 +10,15 @@ import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/core/services/intro_service.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 import 'package:ibad_al_rahmann/features/wird/bloc/khatma_cubit.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/features/wird/services/wird_completion_service.dart';
 import 'package:ibad_al_rahmann/features/wird/ui/delayed_completion_button.dart';
 
 import '../../../../../core/app_constants.dart';
 import '../menus/single_tap_menu.dart';
+import '../scroll/auto_scroll_control_overlay.dart';
+import '../scroll/auto_scroll_engine.dart';
+import '../scroll/mushaf_cutout_safe_area.dart';
 import 'selected_mushaf_page_widget.dart';
 
 class WirdQuranWidget extends StatefulWidget {
@@ -32,63 +34,65 @@ class WirdQuranWidget extends StatefulWidget {
 class _WirdQuranWidgetState extends State<WirdQuranWidget>
     with TickerProviderStateMixin {
   late PageController _controller;
-  late ScrollController _autoScrollController;
+  late final AutoScrollEngine _engine;
   int _currentIndex = 0;
   int _itemCount = 0;
   bool _showOverlays = true;
   bool _showMenu = false;
+  bool _showAutoScrollMenu = false;
   Timer? _hideMenuTimer;
-  double _cachedPageHeight = 800;
-  late Ticker _ticker;
-  double _lastElapsedMillis = 0;
   bool _wasAutoScrolling = false;
+  double _savedFraction = 0;
+  int _savedFractionPage = -1;
   // Proposal #21 (UX side of P1-10): disables the "الورد التالي" button
   // with a spinner while the completion write lands.
   bool _isSavingNextWird = false;
-  late AnimationController _autoScrollMenuController;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = (widget.targetStartPage ?? 1) - 1;
     _controller = PageController(initialPage: 0);
-    _autoScrollController = ScrollController();
-    _ticker = createTicker(_onTick);
-
-    _autoScrollMenuController = AnimationController(
+    _engine = AutoScrollEngine(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      onPageIndexChanged: (relative) {
+        final state = context.read<QuranCubit>().state;
+        final start = state.wirdStartPage ?? widget.targetStartPage ?? 1;
+        _currentIndex = relative + (start - 1);
+        context.read<QuranCubit>().onQuranPageChanged(_currentIndex);
+        if (mounted) setState(() {});
+      },
+      onFinished: () {
+        if (!mounted) return;
+        context.read<QuranCubit>().setAutoScrollFinished(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      onManualPause: () {
+        if (!mounted) return;
+        context.read<QuranCubit>().setAutoScrollPaused(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      isAudioPlaying: () => context.read<VersePlayerCubit>().isPlaying,
     );
-
-    // Resume an auto-scroll that was already on when this widget was built
-    // (mirrors FullQuranWidget).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // First entry to the wird/Kahf reader: explain all controls
-      // once (double-tap min/full, single-tap controls), never again.
       IntroService.showWirdIntroOnce(context);
       final state = context.read<QuranCubit>().state;
-      if (state.isAutoScrolling && !_ticker.isTicking) {
+      if (state.isAutoScrolling) {
         _wasAutoScrolling = true;
-        if (_cachedPageHeight == 0) {
-          _cachedPageHeight = MediaQuery.of(context).size.height * 0.9;
-        }
-        final relative = _relativeIndex(state);
-        if (_autoScrollController.hasClients) {
-          _autoScrollController.jumpTo(relative * _cachedPageHeight);
-        } else {
-          _autoScrollController.dispose();
-          _autoScrollController = ScrollController(
-            initialScrollOffset: relative * _cachedPageHeight,
-          );
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted &&
-              !_ticker.isTicking &&
-              !context.read<QuranCubit>().state.isAutoScrollPaused) {
-            _startAutoScroll();
-          }
+        _engine.secondsPerPage = state.autoScrollSecondsPerPage;
+        setState(() {
+          _showOverlays = false;
+          _showAutoScrollMenu = true;
         });
+        _engine.startAt(_relativeIndex(state));
+        if (state.isAutoScrollPaused) {
+          _engine.setPaused(true);
+        } else {
+          _startHideMenuTimer();
+        }
       }
     });
   }
@@ -102,62 +106,20 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
     );
   }
 
-  /// Ticker callback: drives auto-scroll from the elapsed delta (Rule 16),
-  /// so speed is frame-rate independent. Mirrors FullQuranWidget._onTick.
-  void _onTick(Duration elapsed) {
-    if (!mounted) return;
-    final state = context.read<QuranCubit>().state;
-    if (state.isAutoScrolling &&
-        !state.isAutoScrollPaused &&
-        _autoScrollController.hasClients) {
-      final double currentMillis = elapsed.inMicroseconds / 1000.0;
-      double deltaMillis = currentMillis - _lastElapsedMillis;
-      if (_lastElapsedMillis == 0 || deltaMillis > 100) deltaMillis = 16.6;
-      _lastElapsedMillis = currentMillis;
-
-      final double pixelsPerMs = 0.05 * state.autoScrollSpeed;
-      final double move = deltaMillis * pixelsPerMs;
-
-      final double currentOffset = _autoScrollController.offset;
-      final maxExtent = _autoScrollController.position.maxScrollExtent;
-
-      if (currentOffset < maxExtent) {
-        _autoScrollController.jumpTo(currentOffset + move);
-
-        if (_cachedPageHeight > 0 && _itemCount > 0) {
-          final int relative =
-              (_autoScrollController.offset / _cachedPageHeight).round().clamp(
-                0,
-                _itemCount - 1,
-              );
-          final int absolute =
-              relative +
-              ((state.wirdStartPage ?? widget.targetStartPage ?? 1) - 1);
-          if (absolute != _currentIndex) {
-            _currentIndex = absolute;
-            context.read<QuranCubit>().onQuranPageChanged(_currentIndex);
-          }
-        }
-      } else {
-        context.read<QuranCubit>().stopAutoScroll();
+  void _startHideMenuTimer() {
+    _hideMenuTimer?.cancel();
+    _hideMenuTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && !context.read<QuranCubit>().state.isAutoScrollPaused) {
+        setState(() => _showAutoScrollMenu = false);
       }
-    } else {
-      _lastElapsedMillis = elapsed.inMicroseconds / 1000.0;
-    }
-  }
-
-  void _startAutoScroll() {
-    _lastElapsedMillis = 0;
-    _ticker.start();
+    });
   }
 
   @override
   void dispose() {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _controller.dispose();
-    _autoScrollController.dispose();
-    _ticker.dispose();
-    _autoScrollMenuController.dispose();
+    _engine.dispose();
     _hideMenuTimer?.cancel();
     super.dispose();
   }
@@ -191,7 +153,6 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
     final hasAudioSession = context.select(
       (VersePlayerCubit cubit) => cubit.hasAudioSession,
     );
-    _cachedPageHeight = MediaQuery.of(context).size.height * 0.9;
 
     return MultiBlocListener(
       listeners: [
@@ -212,36 +173,39 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
         ),
         BlocListener<QuranCubit, QuranState>(
           listener: (context, state) {
+            _engine.secondsPerPage = state.autoScrollSecondsPerPage;
             if (state.isAutoScrolling != _wasAutoScrolling) {
               _wasAutoScrolling = state.isAutoScrolling;
               if (state.isAutoScrolling) {
-                if (_cachedPageHeight == 0) {
-                  _cachedPageHeight = MediaQuery.of(context).size.height * 0.9;
-                }
-                final relative = _relativeIndex(state);
-                if (!_ticker.isTicking) {
-                  if (_autoScrollController.hasClients) {
-                    _autoScrollController.jumpTo(relative * _cachedPageHeight);
-                  } else {
-                    _autoScrollController.dispose();
-                    _autoScrollController = ScrollController(
-                      initialScrollOffset: relative * _cachedPageHeight,
-                    );
-                  }
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && !_ticker.isTicking) _startAutoScroll();
-                  });
-                }
+                setState(() {
+                  _showOverlays = false;
+                  _showMenu = false;
+                  _showAutoScrollMenu = true;
+                });
+                _startHideMenuTimer();
+                _engine.startAt(
+                  _relativeIndex(state),
+                  fraction: _savedFractionPage == _currentIndex
+                      ? _savedFraction
+                      : 0,
+                );
               } else {
-                _ticker.stop();
+                _savedFraction = _engine.pageFraction;
+                _savedFractionPage = _currentIndex;
+                _engine.stop();
+                setState(() {
+                  _showAutoScrollMenu = false;
+                  _showOverlays = true;
+                });
                 final relative = _relativeIndex(state);
-                if (_controller.hasClients) {
-                  _controller.jumpToPage(relative);
-                } else {
-                  _controller.dispose();
-                  _controller = PageController(initialPage: relative);
-                }
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && _controller.hasClients) {
+                    _controller.jumpToPage(relative);
+                  }
+                });
               }
+            } else if (state.isAutoScrolling) {
+              _engine.setPaused(state.isAutoScrollPaused);
             }
             final pageIndex = state.currentPage;
             if (pageIndex == null || _itemCount <= 0) return;
@@ -256,14 +220,9 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
               final relative = pageIndex - (start - 1);
               if (!state.isAutoScrolling && _controller.hasClients) {
                 _controller.jumpToPage(relative);
-              } else if (state.isAutoScrolling &&
-                  _autoScrollController.hasClients) {
-                _autoScrollController.jumpTo(
-                  (relative * _cachedPageHeight).clamp(
-                    0.0,
-                    _autoScrollController.position.maxScrollExtent,
-                  ),
-                );
+              } else if (state.isAutoScrolling) {
+                _engine.startAt(relative);
+                if (state.isAutoScrollPaused) _engine.setPaused(true);
               }
             }
           },
@@ -295,18 +254,19 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
 
           return Scaffold(
             backgroundColor: scaffoldBg,
-            body: SafeArea(
-              bottom: false,
-              top: false,
-              left: isLandscape,
-              right: isLandscape,
+            body: MushafCutoutSafeArea(
               child: GestureDetector(
-                onTap: _toggleMenu,
-                onDoubleTap: () {
+                onTap: () {
                   if (state.isAutoScrolling) {
                     context.read<QuranCubit>().setAutoScrollPaused(true);
-                    _autoScrollMenuController.forward();
+                    setState(() => _showAutoScrollMenu = true);
+                    _hideMenuTimer?.cancel();
                   } else {
+                    _toggleMenu();
+                  }
+                },
+                onDoubleTap: () {
+                  if (!state.isAutoScrolling) {
                     context.read<QuranCubit>().changeLayout();
                   }
                 },
@@ -440,40 +400,58 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                     );
                                   },
                                 )
-                              : ListView.builder(
-                                  controller: _autoScrollController,
-                                  scrollDirection: Axis.vertical,
-                                  cacheExtent:
-                                      MediaQuery.of(context).size.height * 3.0,
-                                  physics: const ClampingScrollPhysics(),
-                                  itemCount: _itemCount,
-                                  // Rule 16: O(1) layout; must match the
-                                  // SizedBox height of each item below.
-                                  itemExtent: _cachedPageHeight,
-                                  itemBuilder: (context, index) {
-                                    final realPageIndex = index + (start - 1);
-                                    return SizedBox(
-                                      height: _cachedPageHeight,
-                                      child: SelectedMushafPageWidget(
-                                        key: ValueKey(
-                                          'vertical_${realPageIndex + 1}',
-                                        ),
-                                        pageNumber: realPageIndex + 1,
-                                        showHeader: isFullLayout,
-                                        showPageNumber: isFullLayout,
-                                        isZoomEnabled: false,
-                                        textColorOverride: textColor,
-                                        paperColorOverride: savedColor,
-                                        isSeamlessScroll: true,
-                                        isLandscape: isLandscape,
-                                        startSuraNumber: state.isKahfMode
-                                            ? 18
-                                            : null,
-                                        startAyah: state.isKahfMode ? 1 : null,
-                                        endSuraNumber: state.isKahfMode
-                                            ? 18
-                                            : null,
-                                        endAyah: state.isKahfMode ? 110 : null,
+                              : LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final extent = autoScrollPageExtent(
+                                      Size(
+                                        constraints.maxWidth,
+                                        constraints.maxHeight,
+                                      ),
+                                    );
+                                    _engine.configure(
+                                      extent: extent,
+                                      itemCount: _itemCount,
+                                    );
+                                    return _engine.wrap(
+                                      ListView.builder(
+                                        controller: _engine.controller,
+                                        scrollDirection: Axis.vertical,
+                                        cacheExtent: constraints.maxHeight * 2,
+                                        physics: const ClampingScrollPhysics(),
+                                        itemCount: _itemCount,
+                                        itemExtent: extent,
+                                        itemBuilder: (context, index) {
+                                          final realPageIndex =
+                                              index + (start - 1);
+                                          return SizedBox(
+                                            height: extent,
+                                            child: SelectedMushafPageWidget(
+                                              key: ValueKey(
+                                                'vertical_${realPageIndex + 1}',
+                                              ),
+                                              pageNumber: realPageIndex + 1,
+                                              showHeader: isFullLayout,
+                                              showPageNumber: isFullLayout,
+                                              isZoomEnabled: false,
+                                              textColorOverride: textColor,
+                                              paperColorOverride: savedColor,
+                                              isSeamlessScroll: true,
+                                              isLandscape: isLandscape,
+                                              startSuraNumber: state.isKahfMode
+                                                  ? 18
+                                                  : null,
+                                              startAyah: state.isKahfMode
+                                                  ? 1
+                                                  : null,
+                                              endSuraNumber: state.isKahfMode
+                                                  ? 18
+                                                  : null,
+                                              endAyah: state.isKahfMode
+                                                  ? 110
+                                                  : null,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     );
                                   },
@@ -576,150 +554,137 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                                               },
                                             ),
                                           ),
-                                          if (state.isWirdMode &&
-                                              state.khatmaId != null) ...[
-                                            const SizedBox(width: 10),
-                                            BlocBuilder<
-                                              KhatmaCubit,
-                                              KhatmaState
-                                            >(
-                                              builder: (context, khatmaState) {
-                                                final nextWird = context
-                                                    .read<KhatmaCubit>()
-                                                    .getNextWird(
-                                                      state.khatmaId!,
-                                                    );
-                                                if (nextWird == null) {
-                                                  return const SizedBox.shrink();
-                                                }
+                                          const SizedBox(width: 10),
+                                          BlocBuilder<KhatmaCubit, KhatmaState>(
+                                            builder: (context, khatmaState) {
+                                              final nextWird = context
+                                                  .read<KhatmaCubit>()
+                                                  .getNextWird(state.khatmaId!);
+                                              if (nextWird == null) {
+                                                return const SizedBox.shrink();
+                                              }
 
-                                                return Expanded(
-                                                  child: ElevatedButton(
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: Colors
-                                                          .white
-                                                          .withAlpha(40),
-                                                      foregroundColor: onBar,
-                                                      elevation: 0,
-                                                      shape: RoundedRectangleBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
-                                                            ),
-                                                        side: BorderSide(
-                                                          color: onBar,
-                                                          width: 1,
-                                                        ),
+                                              return Expanded(
+                                                child: ElevatedButton(
+                                                  style: ElevatedButton.styleFrom(
+                                                    backgroundColor: Colors
+                                                        .white
+                                                        .withAlpha(40),
+                                                    foregroundColor: onBar,
+                                                    elevation: 0,
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                      side: BorderSide(
+                                                        color: onBar,
+                                                        width: 1,
                                                       ),
                                                     ),
-                                                    onPressed: _isSavingNextWird
-                                                        ? null
-                                                        : () async {
-                                                            if (_isSavingNextWird) {
+                                                  ),
+                                                  onPressed: _isSavingNextWird
+                                                      ? null
+                                                      : () async {
+                                                          if (_isSavingNextWird) {
+                                                            return;
+                                                          }
+                                                          setState(
+                                                            () =>
+                                                                _isSavingNextWird =
+                                                                    true,
+                                                          );
+                                                          try {
+                                                            await WirdCompletionService.complete(
+                                                              context: context,
+                                                              isKahfMode: state
+                                                                  .isKahfMode,
+                                                              isWirdMode: state
+                                                                  .isWirdMode,
+                                                              khatmaId: state
+                                                                  .khatmaId,
+                                                              wirdIndex: state
+                                                                  .wirdIndex,
+                                                            );
+                                                            if (!context
+                                                                .mounted) {
                                                               return;
                                                             }
-                                                            setState(
-                                                              () =>
-                                                                  _isSavingNextWird =
-                                                                      true,
-                                                            );
-                                                            try {
-                                                              await WirdCompletionService.complete(
-                                                                context:
-                                                                    context,
-                                                                isKahfMode: state
-                                                                    .isKahfMode,
-                                                                isWirdMode: state
-                                                                    .isWirdMode,
-                                                                khatmaId: state
-                                                                    .khatmaId,
-                                                                wirdIndex: state
-                                                                    .wirdIndex,
-                                                              );
-                                                              if (!context
-                                                                  .mounted) {
-                                                                return;
-                                                              }
-                                                              context
-                                                                  .read<
-                                                                    QuranCubit
-                                                                  >()
-                                                                  .jumpToWird(
-                                                                    startPage:
-                                                                        nextWird
-                                                                            .startPage,
-                                                                    endPage:
-                                                                        nextWird
-                                                                            .endPage,
-                                                                    index: nextWird
-                                                                        .wirdIndex,
-                                                                  );
-                                                              _showTopNotification(
-                                                                context,
-                                                                'تقبل الله طاعتكم! تم الانتقال للورد التالي',
-                                                              );
-                                                            } finally {
-                                                              if (mounted) {
-                                                                setState(
-                                                                  () =>
-                                                                      _isSavingNextWird =
-                                                                          false,
+                                                            context
+                                                                .read<
+                                                                  QuranCubit
+                                                                >()
+                                                                .jumpToWird(
+                                                                  startPage:
+                                                                      nextWird
+                                                                          .startPage,
+                                                                  endPage: nextWird
+                                                                      .endPage,
+                                                                  index: nextWird
+                                                                      .wirdIndex,
                                                                 );
-                                                              }
+                                                            _showTopNotification(
+                                                              context,
+                                                              'تقبل الله طاعتكم! تم الانتقال للورد التالي',
+                                                            );
+                                                          } finally {
+                                                            if (mounted) {
+                                                              setState(
+                                                                () =>
+                                                                    _isSavingNextWird =
+                                                                        false,
+                                                              );
                                                             }
-                                                          },
-                                                    child: _isSavingNextWird
-                                                        ? Row(
-                                                            mainAxisSize:
-                                                                MainAxisSize
-                                                                    .min,
-                                                            mainAxisAlignment:
-                                                                MainAxisAlignment
-                                                                    .center,
-                                                            children: [
-                                                              SizedBox(
-                                                                width: 16,
-                                                                height: 16,
-                                                                child:
-                                                                    CircularProgressIndicator(
-                                                                      strokeWidth:
-                                                                          2,
-                                                                      color:
-                                                                          onBar,
-                                                                    ),
-                                                              ),
-                                                              const SizedBox(
-                                                                width: 8,
-                                                              ),
-                                                              const Text(
-                                                                'جارٍ الحفظ...',
-                                                                style: TextStyle(
-                                                                  fontFamily:
-                                                                      AppConsts
-                                                                          .cairo,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          )
-                                                        : const Text(
-                                                            'الورد التالي',
-                                                            style: TextStyle(
-                                                              fontFamily:
-                                                                  AppConsts
-                                                                      .cairo,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
+                                                          }
+                                                        },
+                                                  child: _isSavingNextWird
+                                                      ? Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          mainAxisAlignment:
+                                                              MainAxisAlignment
+                                                                  .center,
+                                                          children: [
+                                                            SizedBox(
+                                                              width: 16,
+                                                              height: 16,
+                                                              child:
+                                                                  CircularProgressIndicator(
+                                                                    strokeWidth:
+                                                                        2,
+                                                                    color:
+                                                                        onBar,
+                                                                  ),
                                                             ),
+                                                            const SizedBox(
+                                                              width: 8,
+                                                            ),
+                                                            const Text(
+                                                              'جارٍ الحفظ...',
+                                                              style: TextStyle(
+                                                                fontFamily:
+                                                                    AppConsts
+                                                                        .cairo,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        )
+                                                      : const Text(
+                                                          'الورد التالي',
+                                                          style: TextStyle(
+                                                            fontFamily:
+                                                                AppConsts.cairo,
+                                                            fontWeight:
+                                                                FontWeight.bold,
                                                           ),
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ],
+                                                        ),
+                                                ),
+                                              );
+                                            },
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -730,6 +695,63 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
                         ),
                       ],
                     ),
+                    if (state.isAutoScrolling && _showAutoScrollMenu)
+                      Positioned(
+                        bottom: 24,
+                        left: 0,
+                        right: 0,
+                        child: AutoScrollControlOverlay(
+                          paperColor: savedColor,
+                          currentPage: _currentIndex - (start - 1) + 1,
+                          totalPages: _itemCount,
+                          progress: _engine.progress,
+                          onInteraction: () {
+                            _hideMenuTimer?.cancel();
+                            if (!context
+                                .read<QuranCubit>()
+                                .state
+                                .isAutoScrollPaused) {
+                              _startHideMenuTimer();
+                            }
+                          },
+                          onPlay: () {
+                            context.read<QuranCubit>().setAutoScrollPaused(
+                              false,
+                            );
+                            _startHideMenuTimer();
+                          },
+                          onPause: () {
+                            context.read<QuranCubit>().setAutoScrollPaused(
+                              true,
+                            );
+                            _hideMenuTimer?.cancel();
+                          },
+                          onRestart: () {
+                            final cubit = context.read<QuranCubit>();
+                            cubit.setAutoScrollFinished(false);
+                            cubit.setAutoScrollPaused(false);
+                            _engine.restart();
+                            _startHideMenuTimer();
+                          },
+                          onCompletion: () async {
+                            await WirdCompletionService.complete(
+                              context: context,
+                              isKahfMode: state.isKahfMode,
+                              isWirdMode: state.isWirdMode,
+                              khatmaId: state.khatmaId,
+                              wirdIndex: state.wirdIndex,
+                            );
+                            if (context.mounted) {
+                              _showTopNotification(
+                                context,
+                                'تقبل الله طاعتكم! تم إتمام القراءة بنجاح',
+                              );
+                            }
+                          },
+                          onStop: () =>
+                              context.read<QuranCubit>().stopAutoScroll(),
+                        ),
+                      ),
                     // Single Tap Menu (PageActionBar)
                     if (_showMenu && !hasAudioSession)
                       Positioned.fill(

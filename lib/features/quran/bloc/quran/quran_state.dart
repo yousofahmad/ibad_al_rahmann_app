@@ -28,8 +28,14 @@ class QuranState {
   /// Color for the Kahf Mushaf pages.
   final Color? kahfPaperColor;
 
-  final double autoScrollSpeed;
+  /// Auto-scroll pace in seconds per page (3 fastest .. 90 slowest),
+  /// persisted across sessions and shared by every reader.
+  final double autoScrollSecondsPerPage;
   final bool isAutoScrollPaused;
+
+  /// Auto-scroll reached the last page; the control bar shows the
+  /// end state (restart / wird completion) instead of stopping silently.
+  final bool autoScrollFinished;
 
   /// Horizontal margin (in logical pixels) added to each Mushaf page side.
   final double quranPageMargin;
@@ -52,8 +58,9 @@ class QuranState {
     this.quranPaperColor,
     this.wirdPaperColor,
     this.kahfPaperColor,
-    this.autoScrollSpeed = 0.5,
+    this.autoScrollSecondsPerPage = 45,
     this.isAutoScrollPaused = false,
+    this.autoScrollFinished = false,
     this.highlightedSurah,
     this.highlightedAyah,
     this.quranPageMargin = 16.0,
@@ -81,8 +88,9 @@ class QuranState {
     bool clearWirdColor = false,
     Color? kahfPaperColor,
     bool clearKahfColor = false,
-    double? autoScrollSpeed,
+    double? autoScrollSecondsPerPage,
     bool? isAutoScrollPaused,
+    bool? autoScrollFinished,
     double? quranPageMargin,
     bool? isExporting,
   }) {
@@ -115,8 +123,10 @@ class QuranState {
       kahfPaperColor: clearKahfColor
           ? null
           : (kahfPaperColor ?? this.kahfPaperColor),
-      autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
+      autoScrollSecondsPerPage:
+          autoScrollSecondsPerPage ?? this.autoScrollSecondsPerPage,
       isAutoScrollPaused: isAutoScrollPaused ?? this.isAutoScrollPaused,
+      autoScrollFinished: autoScrollFinished ?? this.autoScrollFinished,
       quranPageMargin: quranPageMargin ?? this.quranPageMargin,
       isExporting: isExporting ?? this.isExporting,
     );

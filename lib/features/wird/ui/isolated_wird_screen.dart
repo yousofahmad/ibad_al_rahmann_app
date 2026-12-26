@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/scheduler.dart'; // For Ticker
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -25,6 +24,9 @@ import 'package:ibad_al_rahmann/features/wird/ui/khatma_stats_screen.dart';
 import 'package:ibad_al_rahmann/features/wird/ui/delayed_completion_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/int_extensions.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/core/selected_mushaf_page_widget.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/auto_scroll_control_overlay.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/auto_scroll_engine.dart';
+import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/mushaf_cutout_safe_area.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 
@@ -57,7 +59,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
     with TickerProviderStateMixin {
   late QuranCubit _localQuranCubit;
   late PageController _pageController;
-  late ScrollController _scrollController;
+  late final AutoScrollEngine _engine;
   int _currentIndex = 0;
   late int _itemCount;
   bool _showOverlays = true;
@@ -68,11 +70,12 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
   // accepting double taps during the awaited write.
   bool _isSavingNextWird = false;
 
-  // Auto-scroll logic
-  Ticker? _ticker;
-  double _lastWidth = 0;
-  double _lastElapsedMillis = 0;
+  // Auto-scroll logic (unified engine)
   bool _wasAutoScrolling = false;
+  bool _showAutoScrollMenu = false;
+  Timer? _hideMenuTimer;
+  double _savedFraction = 0;
+  int _savedFractionPage = -1;
 
   @override
   void initState() {
@@ -106,9 +109,27 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
       wirdIndex: widget.wirdIndex,
     );
     _pageController = PageController();
-    _scrollController = ScrollController();
-
-    _startTimer();
+    _engine = AutoScrollEngine(
+      vsync: this,
+      onPageIndexChanged: (index) {
+        _currentIndex = index;
+        _localQuranCubit.onQuranPageChanged(widget.targetStartPage + index - 1);
+        if (mounted) setState(() {});
+      },
+      onFinished: () {
+        if (!mounted) return;
+        _localQuranCubit.setAutoScrollFinished(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      onManualPause: () {
+        if (!mounted) return;
+        _localQuranCubit.setAutoScrollPaused(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      isAudioPlaying: () => context.read<VersePlayerCubit>().isPlaying,
+    );
 
     // If auto-scroll was already on when this screen was built, remember
     // it so the listener below only reacts to real transitions.
@@ -158,65 +179,20 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
     WakelockPlus.disable();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-    _ticker?.dispose();
+    _hideMenuTimer?.cancel();
+    _engine.dispose();
     _pageController.dispose();
-    _scrollController.dispose();
     _localQuranCubit.close();
     super.dispose();
   }
 
-  void _startTimer() {
-    _ticker?.dispose();
-    _ticker = createTicker(_onTick);
-    _ticker!.start();
-  }
-
-  /// Ticker callback: drives auto-scroll from the elapsed delta (Rule 16),
-  /// so speed is frame-rate independent. Mirrors FullQuranWidget._onTick.
-  void _onTick(Duration elapsed) {
-    if (!mounted) return;
-    final quranState = _localQuranCubit.state;
-    if (quranState.isAutoScrolling &&
-        !quranState.isAutoScrollPaused &&
-        _scrollController.hasClients) {
-      final double currentMillis = elapsed.inMicroseconds / 1000.0;
-      double deltaMillis = currentMillis - _lastElapsedMillis;
-      if (_lastElapsedMillis == 0 || deltaMillis > 100) deltaMillis = 16.6;
-      _lastElapsedMillis = currentMillis;
-
-      final double pixelsPerMs = 0.05 * quranState.autoScrollSpeed;
-      final double move = deltaMillis * pixelsPerMs;
-
-      final double currentOffset = _scrollController.offset;
-      final maxExtent = _scrollController.position.maxScrollExtent;
-
-      if (currentOffset < maxExtent) {
-        _scrollController.jumpTo(currentOffset + move);
-
-        // Sync the current page from the scroll offset.
-        final expectedHeight = _getPageHeight(context);
-        final int newIdx = (_scrollController.offset / expectedHeight)
-            .floor()
-            .clamp(0, _itemCount - 1);
-        if (newIdx != _currentIndex) {
-          _currentIndex = newIdx;
-          _localQuranCubit.onQuranPageChanged(
-            widget.targetStartPage + newIdx - 1,
-          );
-          setState(() {});
-        }
-      } else {
-        _localQuranCubit.stopAutoScroll();
+  void _startHideMenuTimer() {
+    _hideMenuTimer?.cancel();
+    _hideMenuTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && !_localQuranCubit.state.isAutoScrollPaused) {
+        setState(() => _showAutoScrollMenu = false);
       }
-    } else {
-      _lastElapsedMillis = elapsed.inMicroseconds / 1000.0;
-    }
-  }
-
-  double _getPageHeight(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final isLandscape = size.width > size.height;
-    return isLandscape ? size.width * 1.66 : size.width * 1.85;
+    });
   }
 
   void _onFinishWird() async {
@@ -387,7 +363,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
           showHeader: true,
           showPageNumber: true,
           paperColorOverride: bgColor,
-          textColorOverride: isActuallyDark ? AppTokens.white : AppTokens.black,
+          textColorOverride: isActuallyDark ? Colors.white : Colors.black,
           startSuraNumber: sSura,
           startAyah: sAyah,
           endSuraNumber: eSura,
@@ -409,6 +385,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
       ],
       child: BlocListener<QuranCubit, QuranState>(
         listener: (context, state) {
+          _engine.secondsPerPage = state.autoScrollSecondsPerPage;
           if (!_hasInitializedWirdPage && state.currentPage != null) {
             _hasInitializedWirdPage = true;
             final int relative =
@@ -419,15 +396,8 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
             _currentIndex = relative;
             if (state.isAutoScrolling) {
               _wasAutoScrolling = true;
-              final expectedHeight = _getPageHeight(context);
-              if (_scrollController.hasClients) {
-                _scrollController.jumpTo(relative * expectedHeight);
-              } else {
-                _scrollController.dispose();
-                _scrollController = ScrollController(
-                  initialScrollOffset: relative * expectedHeight,
-                );
-              }
+              _engine.startAt(relative);
+              if (state.isAutoScrollPaused) _engine.setPaused(true);
             } else if (_pageController.hasClients) {
               _pageController.jumpToPage(relative);
             }
@@ -435,23 +405,27 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
           if (state.isAutoScrolling != _wasAutoScrolling) {
             _wasAutoScrolling = state.isAutoScrolling;
             if (state.isAutoScrolling) {
-              final expectedHeight = _getPageHeight(context);
-              if (_scrollController.hasClients) {
-                _scrollController.jumpTo(_currentIndex * expectedHeight);
-              } else {
-                _scrollController.dispose();
-                _scrollController = ScrollController(
-                  initialScrollOffset: _currentIndex * expectedHeight,
-                );
-              }
+              setState(() => _showAutoScrollMenu = true);
+              _startHideMenuTimer();
+              _engine.startAt(
+                _currentIndex,
+                fraction: _savedFractionPage == _currentIndex
+                    ? _savedFraction
+                    : 0,
+              );
             } else {
-              if (_pageController.hasClients) {
-                _pageController.jumpToPage(_currentIndex);
-              } else {
-                _pageController.dispose();
-                _pageController = PageController(initialPage: _currentIndex);
-              }
+              _savedFraction = _engine.pageFraction;
+              _savedFractionPage = _currentIndex;
+              _engine.stop();
+              setState(() => _showAutoScrollMenu = false);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted && _pageController.hasClients) {
+                  _pageController.jumpToPage(_currentIndex);
+                }
+              });
             }
+          } else if (state.isAutoScrolling) {
+            _engine.setPaused(state.isAutoScrollPaused);
           }
           if (state.layout == QuranLayout.full && _showOverlays) {
             _toggleOverlays();
@@ -476,19 +450,6 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                 : appThemeState.theme.light;
 
             final isAutoScrolling = quranState.isAutoScrolling;
-
-            final currentWidth = MediaQuery.of(context).size.width;
-            if (_lastWidth != 0 &&
-                _lastWidth != currentWidth &&
-                isAutoScrolling) {
-              final expectedHeight = _getPageHeight(context);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (_scrollController.hasClients) {
-                  _scrollController.jumpTo(_currentIndex * expectedHeight);
-                }
-              });
-            }
-            _lastWidth = currentWidth;
 
             return Theme(
               data: themeData,
@@ -531,9 +492,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                     ),
                     child: Scaffold(
                       backgroundColor: bgColor,
-                      body: SafeArea(
-                        top: false,
-                        bottom: false,
+                      body: MushafCutoutSafeArea(
                         child: Stack(
                           children: [
                             // ── Mushaf Content ──
@@ -553,34 +512,53 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                               right: 0,
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: () => _toggleMenu(context),
+                                onTap: () {
+                                  if (isAutoScrolling) {
+                                    _localQuranCubit.setAutoScrollPaused(true);
+                                    setState(() => _showAutoScrollMenu = true);
+                                    _hideMenuTimer?.cancel();
+                                  } else {
+                                    _toggleMenu(context);
+                                  }
+                                },
                                 onDoubleTap: () {
-                                  _localQuranCubit.changeLayout();
+                                  if (!isAutoScrolling) {
+                                    _localQuranCubit.changeLayout();
+                                  }
                                 },
                                 child: isAutoScrolling
-                                    // Rule 16: auto-scroll needs a vertical
-                                    // list attached to _scrollController
-                                    // (the ticker scrolls it); the PageView
-                                    // above has no such controller attached.
-                                    ? ListView.builder(
-                                        controller: _scrollController,
-                                        scrollDirection: Axis.vertical,
-                                        cacheExtent:
-                                            MediaQuery.of(context).size.height *
-                                            3.0,
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        itemCount: _itemCount,
-                                        // Rule 16: O(1) layout; must match
-                                        // the SizedBox height below.
-                                        itemExtent: _getPageHeight(context),
-                                        itemBuilder: (context, index) {
-                                          return SizedBox(
-                                            height: _getPageHeight(context),
-                                            child: _buildPageWidget(
-                                              index,
-                                              bgColor,
-                                              isActuallyDark,
+                                    ? LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final extent = autoScrollPageExtent(
+                                            Size(
+                                              constraints.maxWidth,
+                                              constraints.maxHeight,
+                                            ),
+                                          );
+                                          _engine.configure(
+                                            extent: extent,
+                                            itemCount: _itemCount,
+                                          );
+                                          return _engine.wrap(
+                                            ListView.builder(
+                                              controller: _engine.controller,
+                                              scrollDirection: Axis.vertical,
+                                              cacheExtent:
+                                                  constraints.maxHeight * 2,
+                                              physics:
+                                                  const ClampingScrollPhysics(),
+                                              itemCount: _itemCount,
+                                              itemExtent: extent,
+                                              itemBuilder: (context, index) {
+                                                return SizedBox(
+                                                  height: extent,
+                                                  child: _buildPageWidget(
+                                                    index,
+                                                    bgColor,
+                                                    isActuallyDark,
+                                                  ),
+                                                );
+                                              },
                                             ),
                                           );
                                         },
@@ -635,9 +613,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                         color: barColor,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppTokens.black.withAlpha(
-                                              40,
-                                            ),
+                                            color: AppTokens.black.withAlpha(40),
                                             blurRadius: 10,
                                             offset: const Offset(0, 2),
                                           ),
@@ -751,9 +727,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                             ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppTokens.black.withAlpha(
-                                              40,
-                                            ),
+                                            color: AppTokens.black.withAlpha(40),
                                             blurRadius: 15,
                                             offset: const Offset(0, -4),
                                           ),
@@ -951,15 +925,52 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                               ),
                             ),
 
+                            if (isAutoScrolling && _showAutoScrollMenu)
+                              Positioned(
+                                bottom: 24,
+                                left: 0,
+                                right: 0,
+                                child: AutoScrollControlOverlay(
+                                  paperColor: bgColor,
+                                  currentPage: _currentIndex + 1,
+                                  totalPages: _itemCount,
+                                  progress: _engine.progress,
+                                  onInteraction: () {
+                                    _hideMenuTimer?.cancel();
+                                    if (!_localQuranCubit
+                                        .state
+                                        .isAutoScrollPaused) {
+                                      _startHideMenuTimer();
+                                    }
+                                  },
+                                  onPlay: () {
+                                    _localQuranCubit.setAutoScrollPaused(false);
+                                    _startHideMenuTimer();
+                                  },
+                                  onPause: () {
+                                    _localQuranCubit.setAutoScrollPaused(true);
+                                    _hideMenuTimer?.cancel();
+                                  },
+                                  onRestart: () {
+                                    _localQuranCubit.setAutoScrollFinished(
+                                      false,
+                                    );
+                                    _localQuranCubit.setAutoScrollPaused(false);
+                                    _engine.restart();
+                                    _startHideMenuTimer();
+                                  },
+                                  onCompletion: _onFinishWird,
+                                  onStop: () =>
+                                      _localQuranCubit.stopAutoScroll(),
+                                ),
+                              ),
                             // Single Tap Menu (PageActionBar)
                             if (_showMenu && !hasAudioSession)
                               Positioned.fill(
                                 child: GestureDetector(
                                   onTap: () => _toggleMenu(context),
                                   behavior: HitTestBehavior.translucent,
-                                  child: Container(
-                                    color: AppTokens.transparent,
-                                  ),
+                                  child: Container(color: Colors.transparent),
                                 ),
                               ),
                             if (_showMenu && !hasAudioSession)
@@ -985,7 +996,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                   value: _itemCount > 1
                                       ? (_currentIndex / (_itemCount - 1))
                                       : 1.0,
-                                  backgroundColor: AppTokens.transparent,
+                                  backgroundColor: Colors.transparent,
                                   valueColor: AlwaysStoppedAnimation(
                                     QuranColors.mushafGold(bgColor),
                                   ),

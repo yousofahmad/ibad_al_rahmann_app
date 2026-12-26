@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
+import 'package:ibad_al_rahmann/features/quran/bloc/quran/quran_cubit.dart';
 
 import '../widgets/fehres/quran_surah_list.dart';
 import 'mushaf_bars.dart';
@@ -16,8 +17,13 @@ class TabletQuranTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isAutoScrolling = context.select(
+      (QuranCubit cubit) => cubit.state.isAutoScrolling,
+    );
     return QuranTopBarShell(
       params: QuranTopBarParams.tablet,
+      isAutoScrolling: isAutoScrolling,
+      onToggleAutoScroll: () => context.read<QuranCubit>().toggleAutoScroll(),
       surahList: Builder(
         builder: (context) {
           final state = context.watch<ThemeCubit>().state;

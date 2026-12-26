@@ -11,6 +11,9 @@ import '../../../../core/helpers/extensions/screen_details.dart';
 
 import '../widgets/core/quran_pages_list.dart';
 import '../widgets/core/selected_mushaf_page_widget.dart';
+import '../widgets/scroll/auto_scroll_control_overlay.dart';
+import '../widgets/scroll/auto_scroll_engine.dart';
+import '../widgets/scroll/mushaf_cutout_safe_area.dart';
 import 'tablet_min_quran_bottom_section.dart';
 import 'tablet_quran_top_bar.dart';
 
@@ -25,9 +28,56 @@ class MinQuranTablet extends StatefulWidget {
   State<MinQuranTablet> createState() => _MinQuranTabletState();
 }
 
-class _MinQuranTabletState extends State<MinQuranTablet> {
+class _MinQuranTabletState extends State<MinQuranTablet>
+    with SingleTickerProviderStateMixin {
+  late final AutoScrollEngine _engine;
+  int _currentIndex = 0;
+  bool _wasAutoScrolling = false;
+  bool _showAutoScrollMenu = false;
+  Timer? _hideMenuTimer;
+  double _savedFraction = 0;
+  int _savedFractionPage = -1;
+
+  void _startHideMenuTimer() {
+    _hideMenuTimer?.cancel();
+    _hideMenuTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && !context.read<QuranCubit>().state.isAutoScrollPaused) {
+        setState(() => _showAutoScrollMenu = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _hideMenuTimer?.cancel();
+    _engine.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
+    _currentIndex = widget.currentPage ?? 0;
+    _engine = AutoScrollEngine(
+      vsync: this,
+      onPageIndexChanged: (index) {
+        _currentIndex = index;
+        context.read<QuranCubit>().onQuranPageChanged(index);
+        if (mounted) setState(() {});
+      },
+      onFinished: () {
+        if (!mounted) return;
+        context.read<QuranCubit>().setAutoScrollFinished(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      onManualPause: () {
+        if (!mounted) return;
+        context.read<QuranCubit>().setAutoScrollPaused(true);
+        setState(() => _showAutoScrollMenu = true);
+        _hideMenuTimer?.cancel();
+      },
+      isAudioPlaying: () => context.read<VersePlayerCubit>().isPlaying,
+    );
     if (widget.currentPage != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         context.read<QuranCubit>().initControllers(widget.currentPage!);
@@ -52,123 +102,259 @@ class _MinQuranTabletState extends State<MinQuranTablet> {
     }
   }
 
+  Widget _pageItem(BuildContext context, int index, ThemeMode mode) {
+    final quranState = context.watch<QuranCubit>().state;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color effectivePaperColor =
+        quranState.quranPaperColor ??
+        (isDark ? Colors.black : const Color(0xfffffdf5));
+    final isLight = effectivePaperColor.computeLuminance() > 0.15;
+    final textColor = isLight ? Colors.black : Colors.white;
+    return Container(
+      margin: EdgeInsets.only(
+        top: 15.h,
+        bottom: 15.h,
+        right: index.isEven ? 20.w : 0,
+        left: index.isOdd ? 20.w : 0,
+      ),
+      decoration: BoxDecoration(
+        color: effectivePaperColor,
+        borderRadius: borderRadius(index),
+        border: buildBorder(index, mode),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SelectedMushafPageWidget(
+        pageNumber: index + 1,
+        showHeader: false,
+        showPageNumber: false,
+        paperColorOverride: effectivePaperColor,
+        textColorOverride: textColor,
+        isLandscape:
+            MediaQuery.of(context).orientation == Orientation.landscape,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ThemeCubit, ThemeState>(
-      builder: (context, state) {
-        return Container(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: Column(
-            children: [
-              SafeArea(
-                bottom: false,
-                child: SizedBox(
-                  height: context.isLandscape ? 85 : 140.h,
-                  child: const TabletQuranTopBar(),
-                ),
-              ),
-              Expanded(
-                child: _TapListener(
-                  onSingleTap: () =>
-                      context.read<VersePlayerCubit>().toggleUiOnly(),
-                  onDoubleTap: () => context.read<QuranCubit>().changeLayout(),
-                  child: PageView.builder(
-                    physics: const EasyPageScrollPhysics(),
-                    allowImplicitScrolling: true,
-                    controller: context.read<QuranCubit>().minQuranController,
-                    itemCount: 604,
-                    onPageChanged: (value) =>
-                        context.read<QuranCubit>().onQuranPageChanged(value),
-                    itemBuilder: (context, index) {
-                      final quranState = context.watch<QuranCubit>().state;
-                      final isDark =
-                          Theme.of(context).brightness == Brightness.dark;
-                      final Color effectivePaperColor =
-                          quranState.quranPaperColor ??
-                          (isDark ? Colors.black : const Color(0xfffffdf5));
-                      final isLight =
-                          effectivePaperColor.computeLuminance() > 0.15;
-                      final textColor = isLight ? Colors.black : Colors.white;
-
-                      return Container(
-                        margin: EdgeInsets.only(
-                          top: 15.h,
-                          bottom: 15.h,
-                          right: index.isEven ? 20.w : 0,
-                          left: index.isOdd ? 20.w : 0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: effectivePaperColor,
-                          borderRadius: borderRadius(index),
-                          border: buildBorder(index, state.mode),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 15,
-                              offset: const Offset(0, 5),
-                            ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: SelectedMushafPageWidget(
-                          pageNumber: index + 1,
-                          showHeader: false,
-                          showPageNumber: false,
-                          paperColorOverride: effectivePaperColor,
-                          textColorOverride: textColor,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              SafeArea(
-                top: false,
-                child: Container(
-                  color: Colors.transparent,
-                  child: Builder(
-                    builder: (context) {
-                      final themeState = context.watch<ThemeCubit>().state;
-                      return Theme(
-                        data: themeState.mode == ThemeMode.dark
-                            ? themeState.theme.dark
-                            : themeState.theme.light,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Container(
-                              height: context.isLandscape ? 80 : 100.h,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 40,
-                              ),
-                              child: const TabletMinQuranBottomSection(),
-                            ),
-                            if (!context.isLandscape) SizedBox(height: 12.h),
-                            const SizedBox(
-                              height:
-                                  80, // Increased from 60 to accommodate the large star
-                              width: double.infinity,
-                              child: QuranPagesList(),
-                            ),
-                            if (!context.isLandscape) SizedBox(height: 20.h),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
+    return BlocListener<QuranCubit, QuranState>(
+      listener: (context, state) {
+        _engine.secondsPerPage = state.autoScrollSecondsPerPage;
+        if (state.currentPage != null) _currentIndex = state.currentPage!;
+        if (state.isAutoScrolling != _wasAutoScrolling) {
+          _wasAutoScrolling = state.isAutoScrolling;
+          if (state.isAutoScrolling) {
+            setState(() => _showAutoScrollMenu = true);
+            _startHideMenuTimer();
+            _engine.startAt(
+              _currentIndex,
+              fraction: _savedFractionPage == _currentIndex
+                  ? _savedFraction
+                  : 0,
+            );
+          } else {
+            _savedFraction = _engine.pageFraction;
+            _savedFractionPage = _currentIndex;
+            _engine.stop();
+            setState(() => _showAutoScrollMenu = false);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final controller = context.read<QuranCubit>().minQuranController;
+              if (mounted && controller.hasClients) {
+                controller.jumpToPage(_currentIndex);
+              }
+            });
+          }
+        } else if (state.isAutoScrolling) {
+          _engine.setPaused(state.isAutoScrollPaused);
+        }
       },
+      child: BlocBuilder<ThemeCubit, ThemeState>(
+        builder: (context, state) {
+          final quranState = context.watch<QuranCubit>().state;
+          return Container(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: MushafCutoutSafeArea(
+              child: Stack(
+                children: [
+                  Column(
+                    children: [
+                      SafeArea(
+                        bottom: false,
+                        child: SizedBox(
+                          height: context.isLandscape ? 85 : 140.h,
+                          child: const TabletQuranTopBar(),
+                        ),
+                      ),
+                      Expanded(
+                        child: _TapListener(
+                          onSingleTap: () {
+                            if (quranState.isAutoScrolling) {
+                              context.read<QuranCubit>().setAutoScrollPaused(
+                                true,
+                              );
+                              setState(() => _showAutoScrollMenu = true);
+                              _hideMenuTimer?.cancel();
+                            } else {
+                              context.read<VersePlayerCubit>().toggleUiOnly();
+                            }
+                          },
+                          onDoubleTap: () {
+                            if (!quranState.isAutoScrolling) {
+                              context.read<QuranCubit>().changeLayout();
+                            }
+                          },
+                          child: quranState.isAutoScrolling
+                              ? LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final extent = autoScrollPageExtent(
+                                      Size(
+                                        constraints.maxWidth,
+                                        constraints.maxHeight,
+                                      ),
+                                    );
+                                    _engine.configure(
+                                      extent: extent,
+                                      itemCount: 604,
+                                    );
+                                    return _engine.wrap(
+                                      ListView.builder(
+                                        controller: _engine.controller,
+                                        cacheExtent: constraints.maxHeight * 2,
+                                        physics: const ClampingScrollPhysics(),
+                                        itemCount: 604,
+                                        itemExtent: extent,
+                                        itemBuilder: (context, index) =>
+                                            SizedBox(
+                                              height: extent,
+                                              child: _pageItem(
+                                                context,
+                                                index,
+                                                state.mode,
+                                              ),
+                                            ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              : PageView.builder(
+                                  physics: const EasyPageScrollPhysics(),
+                                  allowImplicitScrolling: true,
+                                  controller: context
+                                      .read<QuranCubit>()
+                                      .minQuranController,
+                                  itemCount: 604,
+                                  onPageChanged: (value) {
+                                    _currentIndex = value;
+                                    context
+                                        .read<QuranCubit>()
+                                        .onQuranPageChanged(value);
+                                  },
+                                  itemBuilder: (context, index) =>
+                                      _pageItem(context, index, state.mode),
+                                ),
+                        ),
+                      ),
+                      SafeArea(
+                        top: false,
+                        child: Container(
+                          color: Colors.transparent,
+                          child: Builder(
+                            builder: (context) {
+                              final themeState = context
+                                  .watch<ThemeCubit>()
+                                  .state;
+                              return Theme(
+                                data: themeState.mode == ThemeMode.dark
+                                    ? themeState.theme.dark
+                                    : themeState.theme.light,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      height: context.isLandscape ? 80 : 100.h,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 40,
+                                      ),
+                                      child:
+                                          const TabletMinQuranBottomSection(),
+                                    ),
+                                    if (!context.isLandscape)
+                                      SizedBox(height: 12.h),
+                                    const SizedBox(
+                                      height:
+                                          80, // Increased from 60 to accommodate the large star
+                                      width: double.infinity,
+                                      child: QuranPagesList(),
+                                    ),
+                                    if (!context.isLandscape)
+                                      SizedBox(height: 20.h),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (quranState.isAutoScrolling && _showAutoScrollMenu)
+                    Positioned(
+                      bottom: 24,
+                      left: 0,
+                      right: 0,
+                      child: AutoScrollControlOverlay(
+                        paperColor: quranState.quranPaperColor,
+                        currentPage: _currentIndex + 1,
+                        totalPages: 604,
+                        progress: _engine.progress,
+                        onInteraction: () {
+                          _hideMenuTimer?.cancel();
+                          if (!context
+                              .read<QuranCubit>()
+                              .state
+                              .isAutoScrollPaused) {
+                            _startHideMenuTimer();
+                          }
+                        },
+                        onPlay: () {
+                          context.read<QuranCubit>().setAutoScrollPaused(false);
+                          _startHideMenuTimer();
+                        },
+                        onPause: () {
+                          context.read<QuranCubit>().setAutoScrollPaused(true);
+                          _hideMenuTimer?.cancel();
+                        },
+                        onRestart: () {
+                          final cubit = context.read<QuranCubit>();
+                          cubit.setAutoScrollFinished(false);
+                          cubit.setAutoScrollPaused(false);
+                          _engine.restart();
+                          _startHideMenuTimer();
+                        },
+                        onStop: () =>
+                            context.read<QuranCubit>().stopAutoScroll(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
   Border buildBorder(int index, ThemeMode mode) {
     Color borderColor = mode == ThemeMode.dark
-        ? Colors.white24
-        : Colors.black12;
+        ? Colors.grey.shade800
+        : Colors.grey.shade300;
 
     return Border(
       right: index.isOdd

@@ -913,10 +913,13 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
                         }
 
                         if (isLastWordOfAyah) {
-                          final double sizeMultiplier = isPage1or2 ? 1.08 : 1.8;
+                          // Modestly smaller marker + spacing (Yousef, screenshot review).
+                          final double sizeMultiplier = isPage1or2
+                              ? 0.98
+                              : 1.62;
                           final double fontMultiplier = isPage1or2
-                              ? 0.36
-                              : 0.405;
+                              ? 0.325
+                              : 0.365;
 
                           final double markerSize =
                               canvasFontSize * sizeMultiplier;
@@ -925,7 +928,7 @@ class _OptionalMushafPageWidgetState extends State<OptionalMushafPageWidget>
 
                           Widget marker = Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 3.0,
+                              horizontal: 2.0,
                             ),
                             child: Container(
                               decoration: BoxDecoration(

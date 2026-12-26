@@ -413,4 +413,10 @@
 - Splash mosque image is screen-sized (1080px) and the native splash is removed only when it has decoded; the splash stays visible at least 1.4s. Never hide the splash image behind a timer shorter than its decode.
 - One log truly unified Dart+Kotlin (same file), report carries build version + settings snapshot; every unlock-ayah entry/skip logged with reason.
 - What's-new shows on first install / first open of a new version, not only from About.
-- Mushaf: settings beside i, audio Mushaf in settings' old place and removed from single-tap (settings stays); paper rule 45 unchanged. Auto-scroll proposals pending Yousef's review — not implemented.
+- Mushaf: settings beside i, audio Mushaf in settings' old place and removed from single-tap (settings stays); paper rule 45 unchanged. 
+## 70. Unified Auto-Scroll + Camera Cutout Rule (Dec 27 2026)
+- Yousef approved all 14 auto-scroll proposals with defaults: one engine and one control bar in full Mushaf, wird/Kahf (both hosts) and tablet; phone mini has no auto-scroll icon. Single tap pauses and shows the bar; manual drag pauses and resumes from the exact offset; speed is seconds-per-page (3..90, logarithmic slider, step buttons, Arabic estimate), persisted across sessions; exact mid-page position is kept on pause/stop/restart and on resize; page + progress shown; clear end state with restart and wird completion; verse audio playing holds the scroll until it ends; ticker stops while paused.
+- Page fills the full available height in portrait and the full width in landscape (height follows the page ratio).
+- FIXED RULE, auto-scroll or not: in landscape every Mushaf reader insets content by the physical camera-cutout view padding on both sides (`MushafCutoutSafeArea`), so no text is ever eaten by the camera.
+- Single-tap menu sits at the TOP (as before); paper-colour palette is one compact strip generally (Mushaf, wird and Kahf, not wird only); Mushaf settings light/dark applies immediately without closing the sheet; ayah marker + spacing modestly smaller in both page renderers.
+- Card glow: strongest at centre-top, fading toward both side edges and downward (Ramadan-alert screenshot 1000795497_4_tu4d.png), through unified GoldCard/GoldInnerGlow on all cards; Mushaf keeps its own theme.

@@ -162,7 +162,7 @@ class QuranTopBarParams {
   final MushafBarDimension menuIconHeight;
   final MushafBarDimension backIconSize;
 
-  /// Phone-only auto-scroll toggle icon size; null = no such button.
+  /// Auto-scroll toggle icon size; null = no such button (phone mini).
   final MushafBarDimension? autoScrollIconSize;
   final MushafBarDimension gapBelowRow;
 
@@ -199,6 +199,7 @@ class QuranTopBarParams {
     horizontalPadding: MushafBarDimension(16, MushafBarUnit.raw),
     menuIconHeight: MushafBarDimension(45, MushafBarUnit.raw),
     backIconSize: MushafBarDimension(32, MushafBarUnit.raw),
+    autoScrollIconSize: MushafBarDimension(34, MushafBarUnit.raw),
     gapBelowRow: MushafBarDimension(0, MushafBarUnit.raw),
     groupTrailing: true,
     columnSpaceBetween: true,

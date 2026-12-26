@@ -12,6 +12,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'mobile_min_quran_bottom_section.dart';
 import 'mobile_quran_top_bar.dart';
 import '../widgets/core/selected_mushaf_page_widget.dart';
+import '../widgets/scroll/mushaf_cutout_safe_area.dart';
 
 class MinQuranMobile extends StatefulWidget {
   const MinQuranMobile({super.key, this.currentPage});
@@ -58,87 +59,93 @@ class _MinQuranMobileState extends State<MinQuranMobile> {
         behavior: HitTestBehavior.opaque,
         onTap: () => context.read<VersePlayerCubit>().toggleUiOnly(),
         onDoubleTap: () => context.read<QuranCubit>().changeLayout(),
-        child: Column(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: SizedBox(height: 140.h, child: const MobileQuranTopBar()),
-            ),
-            Expanded(
-              child: PageView.builder(
-                physics: const EasyPageScrollPhysics(),
-                allowImplicitScrolling: true,
-                controller: context.read<QuranCubit>().minQuranController,
-                itemCount: 604,
-                onPageChanged: (value) =>
-                    context.read<QuranCubit>().onQuranPageChanged(value),
-                itemBuilder: (context, index) {
-                  return BlocBuilder<QuranCubit, QuranState>(
-                    buildWhen: (p, c) => p.quranPaperColor != c.quranPaperColor,
-                    builder: (context, quranState) {
-                      final isDark =
-                          Theme.of(context).brightness == Brightness.dark;
-                      final Color effectivePaperColor =
-                          quranState.quranPaperColor ??
-                          (isDark ? Colors.black : const Color(0xfffffdf5));
-                      final isLight =
-                          effectivePaperColor.computeLuminance() > 0.15;
-                      final textColor = isLight ? Colors.black : Colors.white;
+        child: MushafCutoutSafeArea(
+          child: Column(
+            children: [
+              SafeArea(
+                bottom: false,
+                child: SizedBox(
+                  height: 140.h,
+                  child: const MobileQuranTopBar(),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  physics: const EasyPageScrollPhysics(),
+                  allowImplicitScrolling: true,
+                  controller: context.read<QuranCubit>().minQuranController,
+                  itemCount: 604,
+                  onPageChanged: (value) =>
+                      context.read<QuranCubit>().onQuranPageChanged(value),
+                  itemBuilder: (context, index) {
+                    return BlocBuilder<QuranCubit, QuranState>(
+                      buildWhen: (p, c) =>
+                          p.quranPaperColor != c.quranPaperColor,
+                      builder: (context, quranState) {
+                        final isDark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        final Color effectivePaperColor =
+                            quranState.quranPaperColor ??
+                            (isDark ? Colors.black : const Color(0xfffffdf5));
+                        final isLight =
+                            effectivePaperColor.computeLuminance() > 0.15;
+                        final textColor = isLight ? Colors.black : Colors.white;
 
-                      return Container(
-                        margin: EdgeInsets.only(
-                          top: 10.h,
-                          bottom: 10.h,
-                          right: index.isEven ? 12.w : 0,
-                          left: index.isOdd ? 12.w : 0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: effectivePaperColor,
-                          borderRadius: borderRadius(index),
-                          border: buildBorder(index),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: SelectedMushafPageWidget(
-                          pageNumber: index + 1,
-                          showHeader: false,
-                          showPageNumber: false,
-                          paperColorOverride: effectivePaperColor,
-                          textColorOverride: textColor,
-                        ),
-                      );
-                    },
-                  );
-                },
+                        return Container(
+                          margin: EdgeInsets.only(
+                            top: 10.h,
+                            bottom: 10.h,
+                            right: index.isEven ? 12.w : 0,
+                            left: index.isOdd ? 12.w : 0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: effectivePaperColor,
+                            borderRadius: borderRadius(index),
+                            border: buildBorder(index),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: SelectedMushafPageWidget(
+                            pageNumber: index + 1,
+                            showHeader: false,
+                            showPageNumber: false,
+                            paperColorOverride: effectivePaperColor,
+                            textColorOverride: textColor,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-            SafeArea(
-              top: false,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    height: 60.h,
-                    padding: EdgeInsets.symmetric(horizontal: 20.w),
-                    child: const MobileMinQuranBottomSection(),
-                  ),
-                  SizedBox(height: 6.h),
-                  SizedBox(
-                    height: 100.h,
-                    width: double.infinity,
-                    child: const QuranPagesList(),
-                  ),
-                  SizedBox(height: 10.h),
-                ],
+              SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      height: 60.h,
+                      padding: EdgeInsets.symmetric(horizontal: 20.w),
+                      child: const MobileMinQuranBottomSection(),
+                    ),
+                    SizedBox(height: 6.h),
+                    SizedBox(
+                      height: 100.h,
+                      width: double.infinity,
+                      child: const QuranPagesList(),
+                    ),
+                    SizedBox(height: 10.h),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

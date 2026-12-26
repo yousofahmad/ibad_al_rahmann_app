@@ -178,31 +178,40 @@ class PageActionBar extends StatefulWidget {
                                   ),
                                 ),
                               ),
-                              // Paper colours: 4 light (light mode) +
-                              // 3 dark (dark mode), clearly grouped.
-                              for (final group in [
-                                ('فاتح', QuranColors.lightPapers),
-                                ('غامق', QuranColors.darkPapers),
-                              ]) ...[
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
-                                  child: Text(
-                                    group.$1,
-                                    style: TextStyle(
-                                      fontFamily: 'cairo',
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: headerColorSubtle,
-                                    ),
-                                  ),
-                                ),
-                                Row(
+                              // Paper colours as one compact strip
+                              // (as before) on EVERY surface — Mushaf,
+                              // wird and Kahf alike: 4 light + 3 dark in a
+                              // single scrollable row, divider between.
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    for (final paper in group.$2) ...[
-                                      if (paper != group.$2.first)
-                                        const SizedBox(width: 12),
+                                    for (final paper
+                                        in QuranColors.lightPapers) ...[
+                                      if (paper !=
+                                          QuranColors.lightPapers.first)
+                                        const SizedBox(width: 10),
+                                      _ColorCircle(
+                                        color: paper,
+                                        label: QuranColors.paperName(paper),
+                                        isSelected:
+                                            currentColor.toARGB32() ==
+                                            paper.toARGB32(),
+                                        onTap: () => updateColorLocal(paper),
+                                        onHeaderColor: headerColor,
+                                      ),
+                                    ],
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      width: 1,
+                                      height: 30,
+                                      color: Colors.white30,
+                                    ),
+                                    for (final paper
+                                        in QuranColors.darkPapers) ...[
+                                      const SizedBox(width: 10),
                                       _ColorCircle(
                                         color: paper,
                                         label: QuranColors.paperName(paper),
@@ -215,8 +224,7 @@ class PageActionBar extends StatefulWidget {
                                     ],
                                   ],
                                 ),
-                                const SizedBox(height: 8),
-                              ],
+                              ),
                               // ليل/نهار — Mushaf light/dark toggle
                               // (Yousef 2026-12-18: «المصحف المفروض
                               // قايمة الالوان اللي بتغير لايت ودارك»).
@@ -224,7 +232,7 @@ class PageActionBar extends StatefulWidget {
                               // and paper colour overrides mode, so the
                               // toggle flips BOTH the persisted mode
                               // and the paper, or it would look broken.
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 6),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -364,7 +372,7 @@ class _PageActionBarState extends State<PageActionBar>
     _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _scaleAnim = CurvedAnimation(parent: _controller, curve: Curves.elasticOut);
     _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.3), // slides in from below (bottom bar)
+      begin: const Offset(0, -0.3), // slides in from above (top bar)
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
@@ -697,17 +705,15 @@ class _PageActionBarState extends State<PageActionBar>
         opacity: _fadeAnim,
         child: ScaleTransition(
           scale: _scaleAnim,
-          alignment: Alignment.bottomCenter,
+          alignment: Alignment.topCenter,
           child: Align(
-            alignment: Alignment.bottomCenter,
+            alignment: Alignment.topCenter,
             child: Container(
-              // Bottom action bar, above the safe area — not
-              // repeated at the top. No audio Mushaf here (Dec 25
-              // batch correction): single tap must not open it;
-              // it lives on the min-layout bottom circle now.
-              // Settings stays in this bar.
+              // Top action bar (as before). No audio Mushaf here:
+              // single tap must not open it; it lives on the
+              // min-layout bottom circle. Settings stays in this bar.
               margin: EdgeInsets.only(
-                bottom: MediaQuery.of(context).padding.bottom + 8,
+                top: MediaQuery.of(context).padding.top + 8,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(

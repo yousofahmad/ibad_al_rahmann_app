@@ -94,8 +94,9 @@ class QuranCubit extends Cubit<QuranState> {
         : oldPage.clamp(1, MushafPagination.pageCount);
     // Keep old entries for callers/tests, but make them ineligible for the new
     // format so an asynchronous old-format load can never overwrite new data.
-    _pageCacheRevisions
-      .removeWhere((page, revision) => revision != MushafPagination.revision);
+    _pageCacheRevisions.removeWhere(
+      (page, revision) => revision != MushafPagination.revision,
+    );
     if (!isClosed) {
       emit(state.copyWith(currentPage: newPage - 1));
     }
@@ -120,6 +121,7 @@ class QuranCubit extends Cubit<QuranState> {
   static const String _wirdColorKey = 'wird_paper_color';
   static const String _kahfColorKey = 'kahf_paper_color';
   static const String _quranMarginKey = 'quran_page_margin';
+  static const String _autoScrollSecondsKey = 'auto_scroll_seconds_per_page';
 
   /// Initialize cache and load the last page
   Future<void> _initializeCache() async {
@@ -172,6 +174,11 @@ class QuranCubit extends Cubit<QuranState> {
 
     final double savedMargin =
         (CacheHelper.prefs.getDouble(_quranMarginKey) ?? 16.0).clamp(0.0, 40.0);
+    final double savedAutoScrollSeconds =
+        (CacheHelper.prefs.getDouble(_autoScrollSecondsKey) ?? 45.0).clamp(
+          3.0,
+          90.0,
+        );
     final Color? qColorSaved = (quranColorVal != null && quranColorVal != -1)
         ? QuranColors.normalizePaper(Color(quranColorVal))
         : null;
@@ -212,6 +219,7 @@ class QuranCubit extends Cubit<QuranState> {
           wirdPaperColor: wColor,
           kahfPaperColor: kColor,
           quranPageMargin: savedMargin,
+          autoScrollSecondsPerPage: savedAutoScrollSeconds,
         ),
       );
     } else {
@@ -223,6 +231,7 @@ class QuranCubit extends Cubit<QuranState> {
           wirdPaperColor: wColor,
           kahfPaperColor: kColor,
           quranPageMargin: savedMargin,
+          autoScrollSecondsPerPage: savedAutoScrollSeconds,
         ),
       );
     }
@@ -573,8 +582,19 @@ class QuranCubit extends Cubit<QuranState> {
     emit(newState);
   }
 
-  void setAutoScrollSpeed(double speed) {
-    emit(state.copyWith(autoScrollSpeed: speed));
+  void setAutoScrollSecondsPerPage(double seconds) {
+    final clamped = seconds.clamp(3.0, 90.0);
+    CacheHelper.prefs.setDouble(_autoScrollSecondsKey, clamped);
+    emit(state.copyWith(autoScrollSecondsPerPage: clamped));
+  }
+
+  void setAutoScrollFinished(bool finished) {
+    emit(
+      state.copyWith(
+        autoScrollFinished: finished,
+        isAutoScrollPaused: finished ? true : state.isAutoScrollPaused,
+      ),
+    );
   }
 
   void setAutoScrollPaused(bool paused) {
@@ -585,12 +605,24 @@ class QuranCubit extends Cubit<QuranState> {
     if (state.isAutoScrolling) {
       stopAutoScroll();
     } else {
-      emit(state.copyWith(isAutoScrolling: true, isAutoScrollPaused: false));
+      emit(
+        state.copyWith(
+          isAutoScrolling: true,
+          isAutoScrollPaused: false,
+          autoScrollFinished: false,
+        ),
+      );
     }
   }
 
   void stopAutoScroll() {
-    emit(state.copyWith(isAutoScrolling: false, isAutoScrollPaused: false));
+    emit(
+      state.copyWith(
+        isAutoScrolling: false,
+        isAutoScrollPaused: false,
+        autoScrollFinished: false,
+      ),
+    );
   }
 
   /// Set color for regular Mushaf only (does NOT change app theme).
