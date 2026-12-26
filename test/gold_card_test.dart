@@ -80,7 +80,8 @@ void main() {
 
     test('dark inner glow brightest stop keeps text contrast', () {
       final brightest = GoldCardStyle.darkInner.first;
-      expect(brightest, const Color(0xFF33240E));
+      expect(brightest, const Color(0xFF4A3608));
+      expect(GoldCardStyle.frameWidth, 1.8);
       expect(_contrast(Colors.white, brightest), greaterThanOrEqualTo(4.5));
       expect(
         _contrast(AppImageCard.subtitleColor, brightest),

@@ -191,20 +191,6 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                       style: TextStyle(color: onPaper),
                     ),
                   ),
-                  if (hasTajweedFormat)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                        child: MushafSecondaryButton(
-                          label: 'دليل ألوان التجويد',
-                          icon: Icons.colorize_outlined,
-                          paperColor: widget.paperColor,
-                          onPressed: () =>
-                              unawaited(TajweedColorLegend.show(context)),
-                        ),
-                      ),
-                    ),
                   if (_refreshing)
                     LinearProgressIndicator(color: theme.primaryColor),
                   if (_error != null)
@@ -219,12 +205,20 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                     child: ListView.separated(
                       shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
+                      // First item (right/start in RTL) is the tajweed
+                      // colours section itself (Yousef 2026-12-27),
+                      // not a separate button above the list.
                       itemCount:
                           visibleFormats.length +
+                          (hasTajweedFormat ? 1 : 0) +
                           (!hasAdditionalFormats && !_refreshing ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
-                        if (index == visibleFormats.length) {
+                        if (hasTajweedFormat && index == 0) {
+                          return _buildTajweedColoursTile();
+                        }
+                        final formatIndex = index - (hasTajweedFormat ? 1 : 0);
+                        if (formatIndex == visibleFormats.length) {
                           return Padding(
                             padding: const EdgeInsets.all(16),
                             child: Text(
@@ -234,7 +228,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
                             ),
                           );
                         }
-                        return _buildFormatTile(visibleFormats[index]);
+                        return _buildFormatTile(visibleFormats[formatIndex]);
                       },
                     ),
                   ),
@@ -399,6 +393,30 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
             'التشكيل أو الحرف المخطئ نفسه باللون الأحمر.',
       _ => 'تنسيق إضافي للمصحف متوافق مع عرض التطبيق.',
     };
+  }
+
+  Widget _buildTajweedColoursTile() {
+    final theme = Theme.of(context);
+    final onPaper = QuranColors.onPaper(widget.paperColor);
+    return MushafCard(
+      paperColor: widget.paperColor,
+      child: ListTile(
+        leading: Icon(
+          Icons.colorize_outlined,
+          color: QuranColors.adjustedForText(
+            theme.primaryColor,
+            QuranColors.paperCard(widget.paperColor),
+          ),
+        ),
+        title: Text('ألوان التجويد', style: TextStyle(color: onPaper)),
+        subtitle: Text(
+          'دليل ألوان أحكام التجويد',
+          style: TextStyle(color: onPaper.withValues(alpha: 0.7)),
+        ),
+        trailing: Icon(Icons.chevron_left, color: onPaper),
+        onTap: () => unawaited(TajweedColorLegend.show(context)),
+      ),
+    );
   }
 
   Widget _buildFormatTile(MushafFormat format) {

@@ -543,7 +543,7 @@ class AppThemes {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.goldFrame, width: 1.5),
+        side: const BorderSide(color: AppTokens.goldFrame, width: 1.8),
       ),
     ),
     dialogTheme: const DialogThemeData(
@@ -551,7 +551,7 @@ class AppThemes {
       surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
-        side: BorderSide(color: AppTokens.goldFrame, width: 1.5),
+        side: BorderSide(color: AppTokens.goldFrame, width: 1.8),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -560,7 +560,7 @@ class AppThemes {
       modalBackgroundColor: AppTokens.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppTokens.goldFrame, width: 1.5),
+        side: BorderSide(color: AppTokens.goldFrame, width: 1.8),
       ),
     ),
     popupMenuTheme: _goldPopupMenuTheme(false),
@@ -691,7 +691,7 @@ class AppThemes {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppTokens.goldBright, width: 1.5),
+        side: const BorderSide(color: AppTokens.goldBright, width: 1.8),
       ),
     ),
     dialogTheme: const DialogThemeData(
@@ -699,7 +699,7 @@ class AppThemes {
       surfaceTintColor: AppTokens.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(24)),
-        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.8),
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -708,7 +708,7 @@ class AppThemes {
       modalBackgroundColor: AppTokens.black,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.8),
       ),
     ),
     drawerTheme: const DrawerThemeData(
@@ -792,7 +792,7 @@ class AppThemes {
       elevation: 6,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(16)),
-        side: BorderSide(color: AppTokens.goldBright, width: 1.5),
+        side: BorderSide(color: AppTokens.goldBright, width: 1.8),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
