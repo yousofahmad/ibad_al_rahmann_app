@@ -36,6 +36,10 @@ class MushafFormatPicker extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true,
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: Colors.black38,
       backgroundColor: QuranColors.paperSurface(paper),
       builder: (_) => MushafFormatPicker(paperColor: paper, mushafTheme: theme),
     );
@@ -246,6 +250,10 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      useRootNavigator: true,
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: Colors.black38,
       backgroundColor: QuranColors.paperSurface(widget.paperColor),
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);

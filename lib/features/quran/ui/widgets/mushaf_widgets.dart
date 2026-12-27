@@ -289,7 +289,7 @@ class MushafCard extends StatelessWidget {
         border: Border.all(color: glow.withValues(alpha: 0.45)),
         boxShadow: [
           BoxShadow(
-            color: glow.withValues(alpha: 0.06),
+            color: glow.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -307,8 +307,8 @@ class MushafCard extends StatelessWidget {
                       center: const Alignment(0, -1.15),
                       radius: 1.1,
                       colors: [
-                        glow.withValues(alpha: 0.38),
-                        glow.withValues(alpha: 0.18),
+                        glow.withValues(alpha: 0.24),
+                        glow.withValues(alpha: 0.11),
                         Colors.transparent,
                       ],
                       stops: const [0, 0.45, 1],

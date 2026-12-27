@@ -69,9 +69,17 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // Native splash stays until the image is ready (see above);
       // _checkUser is chained after precache settles.
-      _imageReady = precacheFuture;
-      // Reveal the Flutter splash the moment its image is decoded.
-      unawaited(precacheFuture.then((_) => FlutterNativeSplash.remove()));
+      // The visible-duration clock starts only after the native
+      // splash is removed and a frame with the decoded image has
+      // actually been presented. Starting it in didChangeDependencies
+      // let a slow first-install decode/startup consume the whole
+      // window behind the native splash, so the mosque splash could
+      // navigate away before the user ever saw it.
+      _imageReady = precacheFuture.then((_) async {
+        if (!mounted) return;
+        FlutterNativeSplash.remove();
+        await WidgetsBinding.instance.endOfFrame;
+      });
       unawaited(_checkUser());
     }
   }
@@ -79,12 +87,12 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _checkUser() async {
     NotificationService.nativeLog('SplashScreen._checkUser: started');
 
-    // Splash (with its image) stays visible at least 1.4s and until
-    // the image decoded; notification navigation is not delayed.
-    final timerFuture = Future.wait([
-      Future.delayed(const Duration(milliseconds: 1400)),
-      if (_imageReady != null) _imageReady!,
-    ]);
+    // Splash stays visible at least 1.4s AFTER reveal (see above);
+    // notification navigation is not delayed.
+    final timerFuture = () async {
+      if (_imageReady != null) await _imageReady;
+      await Future.delayed(const Duration(milliseconds: 1400));
+    }();
 
     final payloadFuture = NotificationService.checkLaunchPayload();
     final permissionFuture = Permission.notification.status;

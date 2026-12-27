@@ -41,10 +41,10 @@ class FehresItemsListView extends StatelessWidget {
     final defaultOnSurface = onSurface ?? QuranColors.onPaper(paperColor);
     final cardBg = QuranColors.paperCard(paperColor);
 
-    return ListView.separated(
+    // Rectangular corners, almost no gap, no middle divider line
+    // (Yousef 2026-12-28).
+    return ListView.builder(
       itemCount: surahs.length,
-      separatorBuilder: (context, index) =>
-          Divider(color: defaultOnSurface.withValues(alpha: 0.12), height: 1),
       itemBuilder: (context, index) {
         final bool isActive =
             surahs.length == 114 && cubit.currentSurahIndex == index;
@@ -71,7 +71,8 @@ class FehresItemsListView extends StatelessWidget {
         return MushafCard(
           paperColor: paperColor,
           // Full-width card to the line: no horizontal inset.
-          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
+          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0.5),
+          borderRadius: 0,
           color: isActive ? bgColor : null,
           borderColor: isActive ? primary : null,
           onTap: () {

@@ -200,6 +200,29 @@ class ScreenUnlockService : Service() {
                             "host=unlock_service ayah=$ayah salawat=$salawat bar=$bar",
                     )
                 } else {
+                    // Dec 28: bar enabled in prefs is NOT proof the bar
+                    // service is alive. The old code only logged
+                    // host=persistent_service and started nothing, so if
+                    // Samsung/OEM had killed PrayerNotificationService
+                    // (or it never started after reinstall) the dynamic
+                    // USER_PRESENT receiver died with the cached process
+                    // and unlock ayah silently never fired, with zero
+                    // native lines surviving Dart log rotation. Start
+                    // the bar host for real when an unlock feature is on.
+                    if (bar && (ayah || salawat) &&
+                        !PrayerNotificationService.barInstanceRunning) {
+                        val host = Intent(app, PrayerNotificationService::class.java)
+                            .setAction("SYNC")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            app.startForegroundService(host)
+                        } else {
+                            app.startService(host)
+                        }
+                        NativeLogger.log(
+                            app,
+                            "UnlockAyah event=bar_host_start_requested reason=$reason",
+                        )
+                    }
                     // Case 35 FGS stop-crash gate: never stopService()
                     // a possibly-pending foreground start, and never
                     // create the service just to stop it. Only a
@@ -215,7 +238,8 @@ class ScreenUnlockService : Service() {
                         app,
                         "UnlockAyah event=unlock_service_ensured reason=$reason host=" +
                             (if (bar) "persistent_service" else "none") +
-                            " ayah=$ayah salawat=$salawat bar=$bar",
+                            " ayah=$ayah salawat=$salawat bar=$bar " +
+                            "barRunning=${PrayerNotificationService.barInstanceRunning}",
                     )
                 }
             } catch (e: Exception) {

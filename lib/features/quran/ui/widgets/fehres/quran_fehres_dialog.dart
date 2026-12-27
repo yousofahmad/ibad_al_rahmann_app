@@ -381,10 +381,8 @@ class _MetadataListTab extends StatelessWidget {
     final primary = Theme.of(context).primaryColor;
     final Color activeTextColor = QuranColors.onAccent(primary);
 
-    return ListView.separated(
+    return ListView.builder(
       itemCount: items.length,
-      separatorBuilder: (_, __) =>
-          Divider(color: onSurface.withValues(alpha: 0.12), height: 1),
       itemBuilder: (context, index) {
         final item = items[index];
         final bool isActive = (index + 1) == activeJuz;
@@ -405,7 +403,8 @@ class _MetadataListTab extends StatelessWidget {
         return MushafCard(
           paperColor: paperColor,
           // Full-width card to the line: no horizontal inset.
-          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
+          margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0.5),
+          borderRadius: 0,
           color: isActive ? bgColor : null,
           borderColor: isActive ? primary : null,
           child: ListTile(
@@ -610,7 +609,7 @@ class _JuzHeader extends StatelessWidget {
     final primary = Theme.of(context).primaryColor;
     final isLightBg = QuranColors.isLightPaper(paperColor);
     return Container(
-      margin: const EdgeInsets.only(top: 8, bottom: 2),
+      margin: const EdgeInsets.only(top: 4, bottom: 0.5),
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
       decoration: BoxDecoration(
         color: QuranColors.juzHeaderTint(primary, isLightBg: isLightBg),
@@ -693,7 +692,8 @@ class _RubCard extends StatelessWidget {
       color: cardBg,
       borderColor: isActive ? primary : null,
       // Full-width card to the line: no horizontal inset.
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 3),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0.5),
+      borderRadius: 0,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),
@@ -1117,7 +1117,8 @@ class _HizbCard extends StatelessWidget {
       color: cardBg,
       borderColor: isActive ? primary : null,
       // Full-width card to the line: no horizontal inset.
-      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0.5),
+      borderRadius: 0,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       onTap: () =>
           _navigateToVerseKey(context, '${entry.surahNum}:${entry.verseNum}'),

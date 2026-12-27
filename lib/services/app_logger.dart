@@ -207,7 +207,12 @@ class AppLogger {
     final capped = safeMessage.length > _maxLineChars
         ? '${safeMessage.substring(0, _maxLineChars)}…[truncated]'
         : safeMessage;
-    final dedupeKey = '$safeTag\u0000$capped';
+    // Dec 28: notification_hijri_fallback emitted one line per civil
+    // date (hundreds), rotating every native UnlockAyah line out of
+    // the 500KB shared log. Collapse by event name for that flood.
+    final dedupeKey = capped.contains('event=notification_hijri_fallback')
+        ? '$safeTag\u0000notification_hijri_fallback'
+        : '$safeTag\u0000$capped';
     if (dedupeKey == _lastLogKey &&
         _lastLogAt != null &&
         now.difference(_lastLogAt!) < _repeatWindow) {
@@ -255,14 +260,29 @@ class AppLogger {
   }
 
   /// يكتب حدثًا بمفاتيح واضحة لتسهيل تتبع الجدولة والتنفيذ والنتائج.
+  static bool _loggingFailure = false;
+
+  static String _safeFieldValue(Object? value) {
+    try {
+      final text = value.toString();
+      return text.length > 300 ? '${text.substring(0, 300)}…[capped]' : text;
+    } catch (_) {
+      return '[unprintable ${value.runtimeType}]';
+    }
+  }
+
   static void logEvent(
     String tag,
     String event, [
     Map<String, Object?> fields = const {},
   ]) {
+    // Dec 28 log: StackOverflowError inside this interpolation, then
+    // the error handler logged it through here again. Cap every field
+    // before joining so a huge/recursive value cannot blow the stack
+    // or flood/rotate the shared log (native lines were rotated out).
     final details = fields.entries
         .where((entry) => entry.value != null)
-        .map((entry) => '${entry.key}=${entry.value}')
+        .map((entry) => '${entry.key}=${_safeFieldValue(entry.value)}')
         .join(' ');
     log(tag, 'event=$event${details.isEmpty ? '' : ' $details'}');
   }
@@ -301,19 +321,27 @@ class AppLogger {
     StackTrace? stack,
     Map<String, Object?> fields = const {},
   ]) {
-    final frames = stack
-        ?.toString()
-        .split('\n')
-        .where((line) => line.trim().isNotEmpty)
-        .take(5)
-        .join(' | ');
-    logEvent(tag, event, {
-      ...fields,
-      'outcome': 'failure',
-      'errorType': error.runtimeType,
-      'reason': error.toString(),
-      if (frames != null && frames.isNotEmpty) 'stack': frames,
-    });
+    if (_loggingFailure) return; // never recurse through the error handler
+    _loggingFailure = true;
+    try {
+      String frames = '';
+      try {
+        frames = (stack?.toString() ?? '')
+            .split('\n')
+            .where((line) => line.trim().isNotEmpty)
+            .take(5)
+            .join(' | ');
+      } catch (_) {}
+      logEvent(tag, event, {
+        ...fields,
+        'outcome': 'failure',
+        'errorType': error.runtimeType,
+        'reason': _safeFieldValue(error),
+        if (frames.isNotEmpty) 'stack': frames,
+      });
+    } finally {
+      _loggingFailure = false;
+    }
   }
 
   static void _installLifecycleObserver() {

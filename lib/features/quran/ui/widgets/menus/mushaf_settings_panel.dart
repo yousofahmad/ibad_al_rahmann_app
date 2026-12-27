@@ -80,6 +80,14 @@ class MushafSettingsPanel extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      // Root navigator + explicit barrier: opening from the
+      // single-tap bar (which dismisses itself immediately) could
+      // leave only the faded barrier on screen with the sheet
+      // route stranded under the reader.
+      useRootNavigator: true,
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: Colors.black38,
       backgroundColor: Colors.transparent,
       builder: (_) => MushafSettingsPanel(
         quranCubit: quranCubit,
@@ -106,17 +114,20 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
       widget.onSelectionChanged!('colors');
       return;
     }
-    final navigator = widget.navigator ?? Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     final themeCubit = widget.themeCubit;
     navigator.pop();
     if (themeCubit == null) return;
-    showDialog(
-      context: navigator.context,
-      builder: (_) => BlocProvider<QuranThemeCubit>.value(
-        value: themeCubit,
-        child: const QuranThemeSelectionDialog(),
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!navigator.mounted) return;
+      showDialog(
+        context: navigator.context,
+        builder: (_) => BlocProvider<QuranThemeCubit>.value(
+          value: themeCubit,
+          child: const QuranThemeSelectionDialog(),
+        ),
+      );
+    });
   }
 
   void _openPaperColor() {
@@ -124,17 +135,20 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
       widget.onSelectionChanged!('paper');
       return;
     }
-    final navigator = widget.navigator ?? Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     final quranCubit = widget.quranCubit;
     final themeCubit = widget.themeCubit;
     navigator.pop();
     if (quranCubit == null || themeCubit == null) return;
-    PageActionBar.showColorPaletteFor(
-      context: navigator.context,
-      quranCubit: quranCubit,
-      themeCubit: themeCubit,
-      theme: widget.callerTheme,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!navigator.mounted) return;
+      PageActionBar.showColorPaletteFor(
+        context: navigator.context,
+        quranCubit: quranCubit,
+        themeCubit: themeCubit,
+        theme: widget.callerTheme,
+      );
+    });
   }
 
   /// فاتح/غامق: flips BOTH the persisted Mushaf mode and the paper
@@ -177,13 +191,16 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
       widget.onSelectionChanged!('format');
       return;
     }
-    final navigator = widget.navigator ?? Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     navigator.pop();
-    MushafFormatPicker.show(
-      navigator.context,
-      mushafTheme: widget.callerTheme,
-      paperColor: widget.paperColor,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!navigator.mounted) return;
+      MushafFormatPicker.show(
+        navigator.context,
+        mushafTheme: widget.callerTheme,
+        paperColor: widget.paperColor,
+      );
+    });
   }
 
   void _openPersonalMushaf() {
@@ -191,11 +208,14 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
       widget.onSelectionChanged!('personal');
       return;
     }
-    final navigator = widget.navigator ?? Navigator.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
     navigator.pop();
-    navigator.push(
-      MaterialPageRoute(builder: (_) => const MushafModesScreen()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!navigator.mounted) return;
+      navigator.push(
+        MaterialPageRoute(builder: (_) => const MushafModesScreen()),
+      );
+    });
   }
 
   /// Current Personal Mushaf state for the row subtitle, e.g.
@@ -252,20 +272,30 @@ class _MushafSettingsPanelState extends State<MushafSettingsPanel> {
       );
     }
 
+    // Build a FRESH panel in every BlocBuilder callback. Returning
+    // one captured `listened` widget made Flutter short-circuit the
+    // update (identical widget), so light/dark and paper changes
+    // never repainted the open sheet.
     Widget listened = Builder(builder: panel);
     if (widget.quranCubit != null) {
       listened = BlocBuilder<QuranCubit, QuranState>(
         bloc: widget.quranCubit,
-        builder: (context, _) => listened,
+        builder: (context, _) => Builder(builder: panel),
       );
     }
     if (widget.themeCubit != null) {
+      final inner = listened;
       listened = BlocBuilder<QuranThemeCubit, ThemeState>(
         bloc: widget.themeCubit,
-        builder: (context, _) => listened,
+        builder: (context, _) => inner,
       );
     }
-    return listened;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
+      child: listened,
+    );
   }
 
   Widget _buildPanel(BuildContext context, Color? livePaper) {

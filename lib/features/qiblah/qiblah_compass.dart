@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_tokens.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:flutter_compass_v2/flutter_compass_v2.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -11,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:vibration/vibration.dart';
 
 import '../../core/helpers/alert_helper.dart';
+import '../../core/helpers/cache_helper.dart';
 import '../../core/theme/app_styles.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'custom_compass.dart';
@@ -43,6 +45,10 @@ class _QiblahCompassState extends State<QiblahCompass>
   // during the last probe — never assumed from permission/support.
   bool _sensorWorking = false;
   bool _probingSensor = false;
+  bool _refreshing = false;
+  int _streamGeneration = 0;
+  Stream<QiblahDirection>? _qiblahStream;
+  QiblahDirection? _lastDirection;
   String? _sensorMessage;
 
   // Accuracy (in degrees) from the raw compass sensor — null = unsupported
@@ -53,7 +59,7 @@ class _QiblahCompassState extends State<QiblahCompass>
   /// with a heading within 3s. Only then is it "working".
   Future<bool> _probeSensor() async {
     if (_probingSensor) return _sensorWorking;
-    _probingSensor = true;
+    if (mounted) setState(() => _probingSensor = true);
     try {
       final support = await FlutterQiblah.androidDeviceSensorSupport().timeout(
         const Duration(seconds: 3),
@@ -106,11 +112,141 @@ class _QiblahCompassState extends State<QiblahCompass>
       }
       return false;
     } finally {
-      _probingSensor = false;
+      if (mounted) {
+        setState(() => _probingSensor = false);
+      } else {
+        _probingSensor = false;
+      }
     }
   }
 
+  /// Own qiblah stream. flutter_qiblah's singleton closes its
+  /// position stream after the first fix and is never recreated,
+  /// so once it stalled the refresh button did nothing. Here every
+  /// refresh builds a fresh stream: last-known/saved coordinates
+  /// paint immediately, a fresh GPS fix (8s cap) then replaces them.
+  Stream<QiblahDirection> _createQiblahStream() {
+    late StreamController<QiblahDirection> controller;
+    StreamSubscription<CompassEvent>? compassSub;
+    double? offset;
+    CompassEvent? lastEvent;
+    void emit() {
+      final event = lastEvent;
+      final off = offset;
+      if (event?.heading == null || off == null || controller.isClosed) {
+        return;
+      }
+      final direction = QiblahDirection(
+        event!.heading! + (360 - off),
+        event.heading!,
+        off,
+      );
+      _lastDirection = direction;
+      controller.add(direction);
+    }
+
+    Future<void> resolvePosition() async {
+      void use(double lat, double lng) {
+        offset = _offsetFromNorth(lat, lng);
+        emit();
+      }
+
+      try {
+        final last = await Geolocator.getLastKnownPosition().timeout(
+          const Duration(seconds: 2),
+        );
+        if (last != null) use(last.latitude, last.longitude);
+      } catch (_) {}
+      if (offset == null) {
+        try {
+          final lat =
+              CacheHelper.prefs.getDouble('last_lat') ??
+              CacheHelper.prefs.getDouble('latitude');
+          final lng =
+              CacheHelper.prefs.getDouble('last_lng') ??
+              CacheHelper.prefs.getDouble('longitude');
+          if (lat != null && lng != null) use(lat, lng);
+        } catch (_) {}
+      }
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 8),
+          ),
+        );
+        use(pos.latitude, pos.longitude);
+      } catch (error) {
+        if (offset == null && !controller.isClosed) {
+          controller.addError(error);
+        }
+      }
+    }
+
+    controller = StreamController<QiblahDirection>(
+      onListen: () {
+        final events = FlutterCompass.events;
+        if (events == null) {
+          controller.addError(StateError('compass unavailable'));
+          return;
+        }
+        compassSub = events.listen((event) {
+          lastEvent = event;
+          emit();
+        }, onError: controller.addError);
+        unawaited(resolvePosition());
+      },
+      onCancel: () async {
+        await compassSub?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
+  static double _offsetFromNorth(double lat, double lng) {
+    const kaabaLat = 21.422487;
+    const kaabaLng = 39.826206;
+    double rad(double d) => d * math.pi / 180;
+    final la = rad(lat);
+    final lo = rad(lng);
+    final deLa = rad(kaabaLat);
+    final deLo = rad(kaabaLng);
+    var deg =
+        math.atan(
+          math.sin(deLo - lo) /
+              (math.cos(la) * math.tan(deLa) -
+                  math.sin(la) * math.cos(deLo - lo)),
+        ) *
+        180 /
+        math.pi;
+    if (la > deLa) {
+      if ((lo > deLo || lo < rad(-180) + deLo) && deg > 0 && deg <= 90) {
+        deg += 180;
+      } else if (lo <= deLo && lo >= rad(-180) + deLo && deg > -90 && deg < 0) {
+        deg += 180;
+      }
+    }
+    if (la < deLa) {
+      if ((lo > deLo || lo < rad(-180) + deLo) && deg > 0 && deg < 90) {
+        deg += 180;
+      }
+      if (lo <= deLo && lo >= rad(-180) + deLo && deg > -90 && deg <= 0) {
+        deg += 180;
+      }
+    }
+    return deg;
+  }
+
   Future<void> _refreshStatus() async {
+    if (_refreshing) return;
+    if (mounted) {
+      setState(() {
+        _refreshing = true;
+        _streamGeneration++;
+        _qiblahStream = _createQiblahStream();
+      });
+    }
+    FlutterQiblah().dispose();
     try {
       // Timeout prevents hanging forever on old Android OEM ROMs where
       // location APIs can block indefinitely.
@@ -140,6 +276,8 @@ class _QiblahCompassState extends State<QiblahCompass>
         serviceEnabled = false;
         hasPermission = false;
       });
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
 
@@ -220,18 +358,27 @@ class _QiblahCompassState extends State<QiblahCompass>
     _accuracySub = FlutterCompass.events?.listen((event) {
       if (!mounted) return;
       final acc = event.accuracy;
+      final working = event.heading != null;
+      final accChanged = acc != null && acc >= 0 && acc != _accuracy;
+      if (!accChanged && working == _sensorWorking && _sensorMessage == null) {
+        return;
+      }
       setState(() {
-        if (event.heading != null) {
+        if (working) {
           _sensorWorking = true;
           _sensorMessage = null;
         }
-        if (acc != null && acc >= 0) _accuracy = acc;
+        if (accChanged) _accuracy = acc;
       });
     });
   }
 
   Future<void> _initializePermissions() async {
-    final support = await FlutterQiblah.androidDeviceSensorSupport();
+    _qiblahStream = _createQiblahStream();
+    final support = await FlutterQiblah.androidDeviceSensorSupport().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => false,
+    );
     if (mounted) setState(() => _deviceSupport = support);
 
     await _refreshStatus();
@@ -274,7 +421,9 @@ class _QiblahCompassState extends State<QiblahCompass>
             message:
                 _sensorMessage ??
                 'هذا الجهاز لا يحتوي على مستشعرات البوصلة المطلوبة.',
-            primaryLabel: _probingSensor ? 'جارٍ الفحص…' : 'تحديث',
+            primaryLabel: (_refreshing || _probingSensor)
+                ? 'جارٍ الفحص…'
+                : 'تحديث',
             onPrimaryPressed: _refreshStatus,
           );
         }
@@ -319,17 +468,25 @@ class _QiblahCompassState extends State<QiblahCompass>
         }
 
         return SafeArea(
-          child: StreamBuilder(
-            stream: FlutterQiblah.qiblahStream,
+          child: StreamBuilder<QiblahDirection>(
+            key: ValueKey(_streamGeneration),
+            stream: _qiblahStream ??= _createQiblahStream(),
+            initialData: _lastDirection,
             builder: (context, snapshot) {
               if (snapshot.hasError || snapshot.data == null) {
+                final waiting =
+                    !snapshot.hasError &&
+                    snapshot.connectionState == ConnectionState.waiting;
                 return _PermissionPanel(
                   icon: Icons.explore_off,
-                  title: 'تعذر تحديد الاتجاه',
-                  message:
-                      _sensorMessage ??
-                      'حساس البوصلة لا يرسل قراءات الآن. حرّك الجهاز بشكل ∞ ثم اضغط تحديث.',
-                  primaryLabel: _probingSensor ? 'جارٍ الفحص…' : 'تحديث',
+                  title: waiting ? 'جارٍ تحديد الاتجاه…' : 'تعذر تحديد الاتجاه',
+                  message: waiting
+                      ? 'بنحدد موقعك ونقرأ حساس البوصلة، لحظات.'
+                      : (_sensorMessage ??
+                            'حساس البوصلة لا يرسل قراءات الآن. حرّك الجهاز بشكل ∞ ثم اضغط تحديث.'),
+                  primaryLabel: (_refreshing || _probingSensor)
+                      ? 'جارٍ الفحص…'
+                      : 'تحديث',
                   onPrimaryPressed: _refreshStatus,
                 );
               }
@@ -465,7 +622,9 @@ class _QiblahCompassState extends State<QiblahCompass>
                         IconButton(
                           icon: const Icon(Icons.refresh),
                           tooltip: 'تحديث وفحص الحساس',
-                          onPressed: _probingSensor ? null : _refreshStatus,
+                          onPressed: (_refreshing || _probingSensor)
+                              ? null
+                              : _refreshStatus,
                         ),
                       ],
                     ),

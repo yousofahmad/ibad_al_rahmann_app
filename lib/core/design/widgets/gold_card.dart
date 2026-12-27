@@ -81,7 +81,9 @@ abstract final class GoldCardStyle {
 /// gradually downward — exactly the Ramadan-alert cards in Yousef's
 /// screenshot (1000795497_4_tu4d.png). No sheen sweep. [intensity]
 /// scales it; secondary buttons raise it while pressed so the
-/// button lights up from inside.
+/// button lights up from inside. Lightened generally
+/// (Yousef 2026-12-28: nice but too strong, especially on large
+/// cards — reduce, never remove).
 class GoldInnerGlow extends StatelessWidget {
   const GoldInnerGlow({
     super.key,
@@ -109,25 +111,25 @@ class GoldInnerGlow extends StatelessWidget {
           borderRadius: borderRadius,
           gradient: RadialGradient(
             center: const Alignment(0, -1.25),
-            radius: 1.35,
+            radius: 1.15,
             colors: glow != null
                 ? [
-                    glow.withValues(alpha: (dark ? 0.55 : 0.42) * i),
-                    glow.withValues(alpha: (dark ? 0.36 : 0.24) * i),
-                    glow.withValues(alpha: 0.13 * i),
+                    glow.withValues(alpha: (dark ? 0.36 : 0.28) * i),
+                    glow.withValues(alpha: (dark ? 0.23 : 0.16) * i),
+                    glow.withValues(alpha: 0.08 * i),
                     AppTokens.transparent,
                   ]
                 : dark
                 ? [
-                    AppTokens.goldLight.withValues(alpha: 0.58 * i),
-                    AppTokens.goldBright.withValues(alpha: 0.38 * i),
-                    AppTokens.cFFD9B96A.withValues(alpha: 0.13 * i),
+                    AppTokens.goldLight.withValues(alpha: 0.25 * i),
+                    AppTokens.goldBright.withValues(alpha: 0.25 * i),
+                    AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i),
                     AppTokens.transparent,
                   ]
                 : [
-                    AppTokens.goldLight.withValues(alpha: 0.68 * i),
-                    AppTokens.cFFE2C97E.withValues(alpha: 0.34 * i),
-                    AppTokens.goldFrame.withValues(alpha: 0.11 * i),
+                    AppTokens.goldLight.withValues(alpha: 0.44 * i),
+                    AppTokens.cFFE2C97E.withValues(alpha: 0.22 * i),
+                    AppTokens.goldFrame.withValues(alpha: 0.07 * i),
                     AppTokens.transparent,
                   ],
             stops: const [0, 0.35, 0.7, 1],
@@ -197,7 +199,7 @@ class GoldCard extends StatelessWidget {
           Positioned.fill(
             child: GoldInnerGlow(
               borderRadius: innerRadius,
-              intensity: emphasized ? 1.8 : glowIntensity,
+              intensity: emphasized ? 1.35 : glowIntensity,
               color: glowColor,
             ),
           ),
