@@ -1,10 +1,8 @@
-# Flutter Wrapper
--keep class io.flutter.app.** { *; }
--keep class io.flutter.plugin.**  { *; }
--keep class io.flutter.util.**  { *; }
--keep class io.flutter.view.**  { *; }
--keep class io.flutter.**  { *; }
--keep class io.flutter.plugins.**  { *; }
+# Flutter: the embedding/plugin consumer rules keep what reflection
+# needs; a blanket -keep io.flutter.** defeats R8 shrinking (Play
+# optimization alert). Only the generated registrant is named here.
+-keep class io.flutter.plugins.GeneratedPluginRegistrant { *; }
+-keep class io.flutter.embedding.** { *; }
 
 # Alarm Manager Plus
 -keep class dev.fluttercommunity.plus.alarm_manager.** { *; }

@@ -230,11 +230,9 @@ class _QuranScreenState extends State<QuranScreen> {
                   data: themeData,
                   child: AnnotatedRegion<SystemUiOverlayStyle>(
                     value: SystemUiOverlayStyle(
-                      statusBarColor: Colors.transparent,
                       statusBarIconBrightness: isLight
                           ? Brightness.dark
                           : Brightness.light,
-                      systemNavigationBarColor: Colors.transparent,
                     ),
                     child: Container(
                       color: bgColor,

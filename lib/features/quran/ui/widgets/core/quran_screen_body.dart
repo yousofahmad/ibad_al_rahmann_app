@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:flutter/services.dart';
+
 import '../../../../../core/theme/theme_manager/theme_cubit.dart';
 import '../../../bloc/quran/quran_cubit.dart';
 import '../../layouts/min_quran_widget.dart';
@@ -26,8 +27,8 @@ class QuranScreenBody extends StatelessWidget {
             !state.isWirdMode &&
             !state.isKahfMode;
 
-        // For all modes, we use transparent status bar to allow the background to bleed through
-        Color targetStatusBarColor = Colors.transparent;
+        // Edge-to-edge: transparent bars, only icon brightness is set
+        // (statusBarColor is deprecated on Android 15+).
         Brightness targetIconBrightness = isDark
             ? Brightness.light
             : Brightness.dark;
@@ -55,9 +56,7 @@ class QuranScreenBody extends StatelessWidget {
           },
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle(
-              statusBarColor: targetStatusBarColor,
               statusBarIconBrightness: targetIconBrightness,
-              systemNavigationBarColor: Colors.transparent,
               systemNavigationBarIconBrightness: isDark
                   ? Brightness.light
                   : Brightness.dark,

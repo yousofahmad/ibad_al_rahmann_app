@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
 
 import 'package:flutter/services.dart';
@@ -57,14 +59,10 @@ class AppInitializer {
   }
 
   static Future<void> _handleFullScreen() async {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
-        statusBarColor: AppTokens.transparent,
         statusBarBrightness: Brightness.light,
         statusBarIconBrightness: Brightness.light,
       ),

@@ -109,10 +109,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
     // Add listener to prayer service to handle cases where it initializes late
     _prayerService.addListener(_loadPrayerTimes);
@@ -893,8 +890,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // 0: Home (Grid)
       AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
-          statusBarColor: AppTokens.transparent,
-          systemNavigationBarColor: AppTokens.transparent,
           statusBarIconBrightness:
               Theme.of(context).brightness == Brightness.dark
               ? Brightness.light

@@ -485,7 +485,6 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
 
                   return AnnotatedRegion<SystemUiOverlayStyle>(
                     value: SystemUiOverlayStyle(
-                      statusBarColor: AppTokens.transparent,
                       statusBarIconBrightness: isActuallyDark
                           ? Brightness.light
                           : Brightness.dark,

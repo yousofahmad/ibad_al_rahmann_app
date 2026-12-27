@@ -265,7 +265,6 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
-        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(

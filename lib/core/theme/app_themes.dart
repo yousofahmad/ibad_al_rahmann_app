@@ -518,7 +518,6 @@ class AppThemes {
       scrolledUnderElevation: 0,
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
@@ -641,7 +640,6 @@ class AppThemes {
       scrolledUnderElevation: 0,
       elevation: 0,
       systemOverlayStyle: SystemUiOverlayStyle(
-        statusBarColor: AppTokens.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
@@ -997,7 +995,6 @@ class AppThemes {
           scrolledUnderElevation: 0,
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: AppTokens.transparent,
             statusBarIconBrightness: onPrimary == AppTokens.white
                 ? Brightness.light
                 : Brightness.dark,

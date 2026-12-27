@@ -37,11 +37,9 @@ class MobileQuranTopBar extends StatelessWidget {
                 : state.theme.light,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
                 statusBarIconBrightness: state.mode == ThemeMode.dark
                     ? Brightness.light
                     : Brightness.dark,
-                systemNavigationBarColor: Colors.transparent,
               ),
               child: const QuranSurahList(),
             ),
