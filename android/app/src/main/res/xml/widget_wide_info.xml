@@ -8,6 +8,6 @@
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
     android:previewImage="@drawable/widget_wide_preview"
-    android:description="شريط مواقيت الصلاة"
+    android:description="@string/widget_wide_description"
     android:previewLayout="@layout/widget_wide"
     android:widgetCategory="home_screen" />

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_prayer_description">مواقيت الصلاة</string>
+    <string name="widget_dhikr_description">ذكر اليوم</string>
+    <string name="widget_large_description">مواقيت الصلاة والعد التنازلي</string>
+    <string name="widget_tasbih_description">المسبحة</string>
+    <string name="widget_wide_description">شريط مواقيت الصلاة</string>
+</resources>

@@ -7,6 +7,6 @@
     android:targetCellWidth="4"
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
-    android:description="مواقيت الصلاة"
+    android:description="@string/widget_prayer_description"
     android:previewLayout="@layout/prayer_widget"
     android:widgetCategory="home_screen" />
