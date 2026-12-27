@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -80,8 +82,9 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
       if (mounted) {
         GoldToast.show(context, 'تم تجهيز الصورة للمشاركة');
       }
-      // ignore: deprecated_member_use
-      await Share.shareXFiles([XFile(path)], text: 'من تطبيق عباد الرحمن');
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(path)], text: 'من تطبيق عباد الرحمن'),
+      );
     } catch (e) {
       if (mounted) {
         GoldToast.show(

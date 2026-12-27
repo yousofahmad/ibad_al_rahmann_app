@@ -168,8 +168,10 @@ Future<void> main() async {
   await _runStartupStep('just_audio_background', () async {
     try {
       await JustAudioBackground.init(
-        androidNotificationChannelId: 'app.ibad_al_rahmann.audio',
-        androidNotificationChannelName: 'Audio playback',
+        // Case 23: Arabic media channel name; new ID so Android
+        // does not keep the old English-named channel.
+        androidNotificationChannelId: 'app.ibad_al_rahmann.audio_v2',
+        androidNotificationChannelName: 'تشغيل القرآن',
         // User customisation (settings > إشعار تشغيل القرآن); icon /
         // ongoing / colour are init-time only, so they apply on the
         // next app start. CacheHelper is ready by this point.

@@ -79,6 +79,16 @@ class NotificationService {
 
   static bool _isBatching = false;
   static final List<Map<String, dynamic>> _batchAlarms = [];
+
+  /// Case 38: cancels collected during a rebuild. Dart no longer
+  /// fires direct cancelAlarms/scheduleAlarms calls while building
+  /// the batch (they raced the native prefs-watcher flush, which
+  /// could cancel freshly scheduled alarms or replay a stale
+  /// batch). Instead the rebuild persists cancels + batch together
+  /// and invokes ONE native apply (applyPendingNativeWork):
+  /// native cancels first, schedules the batch second, then runs
+  /// the prayer/azkar engines — atomically, in one place.
+  static final Set<int> _deferredCancelIds = {};
   static String? currentLogFilter;
   static final _scheduleRunner = NotificationScheduleRunner();
 
@@ -176,6 +186,23 @@ class NotificationService {
   static final Set<String> _nativeUnavailableLogged = {};
 
   static Future<bool> _invokeNative(String method, [dynamic arguments]) async {
+    // Case 38: during a rebuild, native work is deferred to the
+    // single native apply at the end (see _deferredCancelIds).
+    if (_isBatching && method == 'cancelAlarms' && arguments is Map) {
+      final ids = arguments['ids'];
+      if (ids is List) {
+        _deferredCancelIds.addAll(
+          ids.whereType<num>().map((e) => e.toInt()),
+        );
+      }
+      return true;
+    }
+    if (_isBatching &&
+        (method == 'startNativePrayerEngine' ||
+            method == 'rescheduleNativeAlarms')) {
+      // The native apply runs scheduleToday + scheduleAzkar itself.
+      return true;
+    }
     // cancelAlarms is called in loops; once it is known unavailable in
     // this isolate, further calls are no-ops. Other methods still try
     // (a foreground handler may appear later) but log only once each.
@@ -253,22 +280,6 @@ class NotificationService {
         'error_type': e.runtimeType.toString(),
       });
       return false;
-    }
-  }
-
-  static Future<void> _persistPendingBatch() async {
-    if (_batchAlarms.isEmpty) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
-      await prefs.setBool(_nativeRebuildRequestedKey, true);
-      await _bumpNativeWorkNonce(prefs);
-    } catch (e) {
-      AppLogger.logEvent(
-        'NotificationService',
-        'pending_batch_persist_failed',
-        {'error_type': e.runtimeType.toString()},
-      );
     }
   }
 
@@ -515,6 +526,7 @@ class NotificationService {
     currentLogFilter = logFilter;
     _isBatching = true;
     _batchAlarms.clear();
+    _deferredCancelIds.clear();
 
     try {
       // ── CRITICAL: Clear all old alarms ──────────────────────────────────────
@@ -545,7 +557,7 @@ class NotificationService {
       // We instruct the Kotlin side to schedule them using its NativeAzkarScheduler.
       if (isUserAction) {
         try {
-          await _platform.invokeMethod('rescheduleNativeAlarms', {});
+          await _invokeNative('rescheduleNativeAlarms', {});
         } catch (e) {
           AppLogger.logEvent(
             'NotificationService',
@@ -1197,42 +1209,53 @@ class NotificationService {
       // Flutter only acts as a configuration bridge — settings are already in FlutterSharedPreferences.
       await _invokeNative('startNativePrayerEngine');
 
-      if (_batchAlarms.isNotEmpty) {
+      // Case 38: persist cancels + batch together, bump the nonce
+      // once, then ONE native apply. No direct cancelAlarms /
+      // scheduleAlarms race with the prefs-watcher flush: native
+      // applies cancels first, batch second, engines last, and
+      // compare-removes only the values it applied. In a
+      // background isolate the invoke fails and the persisted work
+      // is flushed natively by the watcher — same contract, one
+      // applier either way.
+      {
         final count = _batchAlarms.length;
-        final flushed = await _invokeNative('scheduleAlarms', {
-          'alarms': _batchAlarms,
-        });
-        if (flushed) {
-          _batchAlarms.clear();
-          try {
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.remove(_pendingBatchKey);
-            await prefs.remove(_nativeRebuildRequestedKey);
-          } catch (_) {}
-          AppLogger.logEvent(
-            'NotificationService',
-            'native_batch_flush_succeeded',
-            {'alarm_count': count},
-          );
-        } else {
-          // Do NOT clear the batch: the isolate may die here and the alarms
-          // were never scheduled. Persist them for the next foreground
-          // rebuild, which replays them (see _loadPendingBatch above).
-          await _persistPendingBatch();
-          // Persisted copy is replayed by the native flusher; clear
-          // the in-memory batch so a second scheduleAll in this same
-          // isolate does not re-queue (and re-fail) the same alarms.
-          _batchAlarms.clear();
-          AppLogger.logEvent(
-            'NotificationService',
-            'native_batch_flush_failed',
-            {
-              'alarm_count': count,
-              'pending_batch_persisted': true,
-              'reason': 'native_channel_unavailable_background_isolate',
-            },
+        final cancelCount = _deferredCancelIds.length;
+        final prefs = await SharedPreferences.getInstance();
+        if (_deferredCancelIds.isNotEmpty) {
+          // Union with any cancels a previous undelivered rebuild
+          // persisted, so none are lost.
+          final existing = <int>{..._deferredCancelIds};
+          final raw = prefs.getString(_pendingCancelIdsKey);
+          if (raw != null && raw.isNotEmpty) {
+            try {
+              final decoded = jsonDecode(raw);
+              if (decoded is List) {
+                existing.addAll(
+                  decoded.whereType<num>().map((e) => e.toInt()),
+                );
+              }
+            } catch (_) {}
+          }
+          await prefs.setString(
+            _pendingCancelIdsKey,
+            jsonEncode(existing.toList()..sort()),
           );
         }
+        if (_batchAlarms.isNotEmpty) {
+          await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
+        }
+        await prefs.setBool(_nativeRebuildRequestedKey, true);
+        await _bumpNativeWorkNonce(prefs);
+        _batchAlarms.clear();
+        _deferredCancelIds.clear();
+        final applied = await _invokeNative('applyPendingNativeWork', {});
+        AppLogger.logEvent(
+          'NotificationService',
+          applied
+              ? 'native_rebuild_apply_succeeded'
+              : 'native_rebuild_apply_deferred_to_native_flusher',
+          {'alarm_count': count, 'cancel_count': cancelCount},
+        );
       }
 
       // Start/Sync the native foreground service to ensure persistent notification & widgets are updated

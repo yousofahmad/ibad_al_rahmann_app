@@ -17,6 +17,9 @@ import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_comman
 import 'package:ibad_al_rahmann/features/quran_video/services/quran_video_encoder_policy.dart';
 import 'package:ibad_al_rahmann/core/helpers/feature_resource_repository.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:quran/quran.dart' as quran;
@@ -31,10 +34,13 @@ class QuranVideoExportProgress {
   final String message;
 }
 
-typedef QuranVideoProgressCallback =
-    void Function(QuranVideoExportProgress progress);
-typedef QuranVideoDiagnosticSink =
-    void Function(String event, Map<String, Object?> fields);
+typedef QuranVideoProgressCallback = void Function(
+  QuranVideoExportProgress progress,
+);
+typedef QuranVideoDiagnosticSink = void Function(
+  String event,
+  Map<String, Object?> fields,
+);
 
 class QuranVideoExportResult {
   const QuranVideoExportResult({
@@ -104,6 +110,131 @@ class _PreparedAudioTrack {
 }
 
 class QuranVideoExportService {
+  /// Case 50: app-level singleton — leaving the creator screen must
+  /// not cancel the export. The screen only observes [progress]; the
+  /// explicit cancel button is the only thing that stops it.
+  static final QuranVideoExportService instance = QuranVideoExportService();
+
+  final ValueNotifier<QuranVideoExportProgress?> progress =
+      ValueNotifier<QuranVideoExportProgress?>(null);
+  QuranVideoExportResult? lastResult;
+  bool get isExporting => _isExporting;
+  int _lastNotifiedPercent = -1;
+
+  static const int _notificationId = 888001;
+  static const String _notificationChannelId = 'quran_video_export_v1';
+
+  Future<void> _showExportNotification({
+    required String title,
+    required String body,
+    int? percent,
+    bool ongoing = false,
+  }) async {
+    try {
+      final plugin = FlutterLocalNotificationsPlugin();
+      await plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('ic_stat_general'),
+        ),
+      );
+      final androidPlugin = plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _notificationChannelId,
+          'إنشاء فيديو القرآن',
+          description: 'تقدم إنشاء فيديو القرآن واكتماله',
+          importance: Importance.low,
+          playSound: false,
+          enableVibration: false,
+        ),
+      );
+      await plugin.show(
+        id: _notificationId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _notificationChannelId,
+            'إنشاء فيديو القرآن',
+            icon: 'ic_stat_general',
+            importance: Importance.low,
+            priority: Priority.low,
+            silent: true,
+            ongoing: ongoing,
+            autoCancel: !ongoing,
+            onlyAlertOnce: true,
+            showProgress: percent != null,
+            maxProgress: 100,
+            progress: percent ?? 0,
+          ),
+        ),
+        payload: 'quran_video',
+      );
+    } catch (_) {
+      // A notification failure must never affect the export itself.
+    }
+  }
+
+  void _notifyProgress(QuranVideoExportProgress value) {
+    final percent = (value.fraction.clamp(0, 1) * 100).round();
+    if (percent == _lastNotifiedPercent && percent < 100) return;
+    _lastNotifiedPercent = percent;
+    _updateExportFgs(value.message, percent);
+    unawaited(
+      _showExportNotification(
+        title: 'جارٍ إنشاء فيديو القرآن',
+        body: '${value.message} ($percent٪)',
+        percent: percent,
+        ongoing: percent < 100,
+      ),
+    );
+  }
+
+  /// Case 50: native foreground service host + progress
+  /// notification (VideoExportService.kt). The old
+  /// flutter_local_notifications progress post did not keep the
+  /// process alive; the FGS does. Start on export, update on
+  /// progress, stop in finally. Failures never affect the export.
+  static const MethodChannel _exportFgsChannel = MethodChannel(
+    'app.ibad_al_rahmann/native_notifications',
+  );
+  bool _exportFgsRunning = false;
+
+  Future<void> _startExportFgs() async {
+    try {
+      final started = await _exportFgsChannel.invokeMethod<bool>(
+        'videoExportStart',
+        {'message': 'جارٍ تجهيز التلاوة…', 'percent': 0},
+      );
+      _exportFgsRunning = started ?? false;
+    } catch (_) {
+      _exportFgsRunning = false;
+    }
+  }
+
+  void _updateExportFgs(String message, int percent) {
+    if (!_exportFgsRunning) return;
+    unawaited(
+      _exportFgsChannel
+          .invokeMethod<bool>('videoExportUpdate', {
+            'message': message,
+            'percent': percent,
+          })
+          .catchError((Object _) => false),
+    );
+  }
+
+  Future<void> _stopExportFgs() async {
+    if (!_exportFgsRunning) return;
+    _exportFgsRunning = false;
+    try {
+      await _exportFgsChannel.invokeMethod<bool>('videoExportStop');
+    } catch (_) {}
+  }
+
   QuranVideoExportService({
     QuranVideoDiagnosticSink? diagnosticSink,
     QuranVideoAudioCache? audioCache,
@@ -167,6 +298,14 @@ class QuranVideoExportService {
     }
     _isExporting = true;
     _cancelRequested = false;
+    _lastNotifiedPercent = -1;
+    void reportProgress(QuranVideoExportProgress value) {
+      progress.value = value;
+      _notifyProgress(value);
+      onProgress(value);
+    }
+
+    unawaited(_startExportFgs());
     final startedAt = DateTime.now();
     final stopwatch = Stopwatch()..start();
     final operationId = startedAt.microsecondsSinceEpoch.toString();
@@ -210,13 +349,13 @@ class QuranVideoExportService {
       });
       _validateRequest(surahNumber, fromVerse, toVerse, backgroundPath);
       _setDiagnosticStage('prepare_audio_track');
-      onProgress(
+      reportProgress(
         const QuranVideoExportProgress(
           fraction: 0.03,
           message: 'جارٍ تجهيز بيانات التلاوة…',
         ),
       );
-      onProgress(
+      reportProgress(
         const QuranVideoExportProgress(
           fraction: 0.04,
           message: 'جارٍ قراءة توقيت الآيات لهذا القارئ…',
@@ -238,7 +377,7 @@ class QuranVideoExportService {
         toVerse: toVerse,
         workDirectory: workDirectory,
         options: options,
-        onProgress: onProgress,
+        onProgress: reportProgress,
       );
       audioKind = track.kind.name;
       _logDiagnostic('audio_prepared', {
@@ -279,7 +418,7 @@ class QuranVideoExportService {
         'quran_${surahNumber}_$fromVerse-$toVerse-${DateTime.now().millisecondsSinceEpoch}.mp4',
       );
 
-      onProgress(
+      reportProgress(
         const QuranVideoExportProgress(
           fraction: 0.38,
           message: 'جارٍ إنشاء الفيديو ومزامنة الآيات…',
@@ -370,7 +509,7 @@ class QuranVideoExportService {
             arguments: arguments,
             encoder: encoder,
             durationMs: track.durationMs,
-            onProgress: onProgress,
+            onProgress: reportProgress,
           );
         } catch (error) {
           final cancelled =
@@ -395,7 +534,7 @@ class QuranVideoExportService {
               'to_encoder': encoders[index + 1],
               'reason': 'startup_failure',
             });
-            onProgress(
+            reportProgress(
               const QuranVideoExportProgress(
                 fraction: 0.38,
                 message: 'تعذر تشغيل محرك الترميز؛ جارٍ استخدام محرك بديل…',
@@ -434,7 +573,7 @@ class QuranVideoExportService {
             'from_encoder': encoder,
             'to_encoder': encoders[index + 1],
           });
-          onProgress(
+          reportProgress(
             const QuranVideoExportProgress(
               fraction: 0.38,
               message: 'محرك الترميز لم يستجب؛ جارٍ استخدام محرك بديل…',
@@ -480,18 +619,26 @@ class QuranVideoExportService {
         'finished_at': DateTime.now().toIso8601String(),
         'elapsed_ms': stopwatch.elapsedMilliseconds,
       });
-      onProgress(
+      reportProgress(
         const QuranVideoExportProgress(
           fraction: 1,
           message: 'اكتمل إنشاء الفيديو',
         ),
       );
       completedSuccessfully = true;
-      return QuranVideoExportResult(
+      final result = QuranVideoExportResult(
         path: outputPath,
         durationMs: track.durationMs,
         fileSizeBytes: fileSizeBytes,
       );
+      lastResult = result;
+      unawaited(
+        _showExportNotification(
+          title: 'اكتمل إنشاء فيديو القرآن',
+          body: 'الفيديو جاهز — افتح التطبيق لحفظه أو مشاركته',
+        ),
+      );
+      return result;
     } on BackgroundResourceDownloadException catch (error) {
       if (error.wasCancelled || _cancelRequested) {
         throw const QuranVideoExportException('تم إلغاء إنشاء الفيديو.');
@@ -543,6 +690,7 @@ class QuranVideoExportService {
         'حدث خطأ أثناء إنشاء الفيديو. راجع اتصال الإنترنت والمساحة المتاحة وحاول مرة أخرى.',
       );
     } finally {
+      unawaited(_stopExportFgs());
       _setDiagnosticStage('cleanup');
       _activeSessionId = null;
       _activeResourceDownloadId = null;
@@ -571,6 +719,19 @@ class QuranVideoExportService {
         'elapsed_ms': stopwatch.elapsedMilliseconds,
         'completed_successfully': completedSuccessfully,
       });
+      if (!completedSuccessfully && !_cancelRequested) {
+        unawaited(
+          _showExportNotification(
+            title: 'تعذر إنشاء فيديو القرآن',
+            body: 'حدث خطأ أثناء الإنشاء — افتح التطبيق للمحاولة مرة أخرى',
+          ),
+        );
+      }
+      if (_cancelRequested) {
+        unawaited(
+          FlutterLocalNotificationsPlugin().cancel(id: _notificationId),
+        );
+      }
       _heartbeatTimer?.cancel();
       _heartbeatTimer = null;
       _activeOperationId = null;
@@ -917,9 +1078,8 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        allTimings = await ReciterAudioHelper.getSegments(
-          reciter,
-        ).timeout(const Duration(seconds: 45));
+        allTimings = await ReciterAudioHelper.getSegments(reciter)
+            .timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'verse_timing',
@@ -993,9 +1153,8 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        surahAudio = await ReciterAudioHelper.getSurahs(
-          reciter,
-        ).timeout(const Duration(seconds: 45));
+        surahAudio = await ReciterAudioHelper.getSurahs(reciter)
+            .timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'surah_audio',

@@ -1,11 +1,18 @@
 import 'dart:io';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
+
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
+
 import '../services/wird_completion_service.dart';
+
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -24,6 +31,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:share_plus/share_plus.dart';
 import 'package:ibad_al_rahmann/core/helpers/fonts_helper.dart';
 import 'package:ibad_al_rahmann/features/quran/data/db_helper.dart';
+
 import '../bloc/khatma_cubit.dart';
 import '../services/wird_opened.dart';
 import '../../quran/bloc/quran/quran_cubit.dart';
@@ -36,6 +44,7 @@ import 'wird_list_screen.dart';
 import 'khatma_stats_screen.dart';
 import '../data/khatma_model.dart';
 import '../../../services/prayer_service.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
@@ -1035,10 +1044,11 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
         }
       } else {
         try {
-          // ignore: deprecated_member_use
-          await Share.shareXFiles(
-            capturedPaths.map((p) => XFile(p)).toList(),
-            text: 'ورد اليوم — من تطبيق عِبَادُ الرَّحْمَٰن 📖',
+          await SharePlus.instance.share(
+            ShareParams(
+              files: capturedPaths.map((p) => XFile(p)).toList(),
+              text: 'ورد اليوم — من تطبيق عِبَادُ الرَّحْمَٰن 📖',
+            ),
           );
           outcome = 'share_sheet_returned';
           reason = 'share_request_returned_without_error';

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../core/theme/app_tokens.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
@@ -405,6 +407,89 @@ enum _DriveAuthSource { plugin, native }
 enum BackupCategory { bookmarks, khatmas, prayers, tracker, settings }
 
 class BackupService {
+  // Case 44 (Yousef 2026-12-27): restore MERGES achievements/progress
+  // across devices — union for collections, max for counters, true-wins
+  // for done-flags. A backup must never erase progress earned on this
+  // device (no clearAll, no null-delete). Plain settings still overwrite.
+  static const List<String> _achievementKeyPrefixes = [
+    'accountability_',
+    'fasting_',
+    'sabah_',
+    'masaa_',
+    'daily_tracker_',
+    'prayer_streak_',
+    'azkar_',
+    'count_',
+    'streak_',
+    'salawat_count_',
+    'qada_',
+    'focus_log_',
+  ];
+
+  static bool _isAchievementKey(String key) =>
+      _achievementKeyPrefixes.any(key.startsWith);
+
+  /// Merged value for an achievement key, or [incoming] when there is
+  /// nothing local to protect. Never returns null for non-null input.
+  static Object _mergeAchievementValue(Object? local, Object incoming) {
+    if (local == null) return incoming;
+    if (local is bool && incoming is bool) return local || incoming;
+    if (local is num && incoming is num) {
+      return local > incoming ? local : incoming;
+    }
+    if (local is List && incoming is List) {
+      final merged = <String>[...local.map((e) => e.toString())];
+      for (final e in incoming) {
+        final v = e.toString();
+        if (!merged.contains(v)) merged.add(v);
+      }
+      return merged;
+    }
+    if (local is Map && incoming is Map) {
+      final merged = Map<String, dynamic>.from(
+        local.map((k, v) => MapEntry(k.toString(), v)),
+      );
+      for (final e in incoming.entries) {
+        final key = e.key.toString();
+        final cur = merged[key];
+        merged[key] = (cur != null && e.value != null)
+            ? _mergeAchievementValue(cur as Object, e.value as Object)
+            : (e.value ?? cur);
+      }
+      return merged;
+    }
+    if (local is String && incoming is String) {
+      // JSON-encoded progress maps/lists: union entries, max per key.
+      try {
+        final l = jsonDecode(local);
+        final i = jsonDecode(incoming);
+        if (l is Map && i is Map) {
+          final merged = Map<String, dynamic>.from(l);
+          for (final e in i.entries) {
+            final key = e.key.toString();
+            final cur = merged[key];
+            merged[key] = (cur is num && e.value is num)
+                ? (cur > e.value ? cur : e.value)
+                : (cur == true || e.value == true ? true : e.value);
+          }
+          return jsonEncode(merged);
+        }
+        if (l is List && i is List) {
+          final merged = <dynamic>[...l];
+          for (final e in i) {
+            if (!merged.contains(e)) merged.add(e);
+          }
+          return jsonEncode(merged);
+        }
+      } catch (_) {}
+      // Plain string progress: keep the non-empty / longer record.
+      if (incoming.isEmpty) return local;
+      if (local.isEmpty) return incoming;
+      return incoming.length >= local.length ? incoming : local;
+    }
+    return incoming;
+  }
+
   static const String _backupFileName = 'ibad_al_rahmann_backup.json';
   static const String _currentVersion = '1.2.0';
 
@@ -698,10 +783,12 @@ class BackupService {
       final fileName = getGeneratedBackupFileName();
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsString(jsonEncode(backupData));
-      // ignore: deprecated_member_use
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'نسخة احتياطية لإعدادات تطبيق عباد الرحمن');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'نسخة احتياطية لإعدادات تطبيق عباد الرحمن',
+        ),
+      );
       return true;
     } catch (e) {
       debugPrint('Export error: $e');
@@ -860,59 +947,66 @@ class BackupService {
         final value = entry.value;
         try {
           if (value == null) {
-            await prefs.remove(key);
+            // Case 44: a null in the backup never deletes local data.
+            skippedCount++;
+            currentItem++;
+            continue;
+          }
+          final effectiveValue = _isAchievementKey(key)
+              ? _mergeAchievementValue(prefs.get(key), value as Object)
+              : value;
+          if (effectiveValue == null) {
+            skippedCount++;
+            currentItem++;
+            continue;
+          } else if (effectiveValue is bool) {
+            await prefs.setBool(key, effectiveValue);
             currentItem++;
             if (currentItem % 10 == 0 || currentItem == totalItems) {
               final fraction = currentItem / totalItems;
               final mapped = startProgress + fraction * (1.0 - startProgress);
               onProgress?.call(mapped);
             }
-          } else if (value is bool) {
-            await prefs.setBool(key, value);
+          } else if (effectiveValue is String) {
+            await prefs.setString(key, effectiveValue);
             currentItem++;
             if (currentItem % 10 == 0 || currentItem == totalItems) {
               final fraction = currentItem / totalItems;
               final mapped = startProgress + fraction * (1.0 - startProgress);
               onProgress?.call(mapped);
             }
-          } else if (value is String) {
-            await prefs.setString(key, value);
+          } else if (effectiveValue is int) {
+            await prefs.setInt(key, effectiveValue);
             currentItem++;
             if (currentItem % 10 == 0 || currentItem == totalItems) {
               final fraction = currentItem / totalItems;
               final mapped = startProgress + fraction * (1.0 - startProgress);
               onProgress?.call(mapped);
             }
-          } else if (value is int) {
-            await prefs.setInt(key, value);
+          } else if (effectiveValue is double) {
+            await prefs.setDouble(key, effectiveValue);
             currentItem++;
             if (currentItem % 10 == 0 || currentItem == totalItems) {
               final fraction = currentItem / totalItems;
               final mapped = startProgress + fraction * (1.0 - startProgress);
               onProgress?.call(mapped);
             }
-          } else if (value is double) {
-            await prefs.setDouble(key, value);
-            currentItem++;
-            if (currentItem % 10 == 0 || currentItem == totalItems) {
-              final fraction = currentItem / totalItems;
-              final mapped = startProgress + fraction * (1.0 - startProgress);
-              onProgress?.call(mapped);
-            }
-          } else if (value is num) {
+          } else if (effectiveValue is num) {
             // JSON decode يرجع num — نقرر int أو double بناءً على القيمة
-            if (value == value.toInt()) {
-              await prefs.setInt(key, value.toInt());
+            if (effectiveValue == effectiveValue.toInt()) {
+              await prefs.setInt(key, effectiveValue.toInt());
             } else {
-              await prefs.setDouble(key, value.toDouble());
+              await prefs.setDouble(key, effectiveValue.toDouble());
             }
-          } else if (value is List) {
+          } else if (effectiveValue is List) {
             // نتأكد إن كل عناصر الـ List نصوص قبل الحفظ
-            final strList = value.map((e) => e?.toString() ?? '').toList();
+            final strList = effectiveValue
+                .map((e) => e?.toString() ?? '')
+                .toList();
             await prefs.setStringList(key, strList);
           } else {
             debugPrint(
-              'Restore: ⚠️ skipped key "$key" — unknown type ${value.runtimeType}',
+              'Restore: ⚠️ skipped key "$key" — unknown type ${effectiveValue.runtimeType}',
             );
             skippedCount++;
             continue;
@@ -944,7 +1038,8 @@ class BackupService {
         var cleared = false;
         try {
           if (!BookmarkService.box.isOpen) await BookmarkService.init();
-          await BookmarkService.clearAllBookmarks();
+          // Case 44: union — addBookmark is keyed by verse, so local
+          // bookmarks survive and backup ones merge in. No clearAll.
           cleared = true;
           final List<dynamic> bookmarksData = backupData['bookmarks'] as List;
           var restoredBookmarks = 0;
@@ -997,7 +1092,8 @@ class BackupService {
           if (!MushafMistakeService.isInitialized) {
             await MushafMistakeService.init();
           }
-          await MushafMistakeService.clearAll();
+          // Case 44: union — saveMistake is keyed by uniqueKey, so
+          // local mistakes survive the restore. No clearAll.
           final List<dynamic> mistakesData = backupData['mistakes'] as List;
           var restoredMistakes = 0;
           for (var mData in mistakesData) {
@@ -1059,8 +1155,52 @@ class BackupService {
             if (entry.key.startsWith('khatma_') ||
                 entry.key == 'completed_khatmas_list' ||
                 entry.key == 'manual_completed_khatmas_count') {
-              await appBox.put(entry.key, entry.value);
-              kCount++;
+              // Case 44: completed list unions, manual count takes the
+              // max, an in-progress khatma never rewinds.
+              final incoming = entry.value;
+              if (incoming == null) {
+                // null never deletes local progress
+              } else if (entry.key == 'manual_completed_khatmas_count') {
+                final local = appBox.get(entry.key);
+                final merged = _mergeAchievementValue(
+                  local is num ? local : null,
+                  incoming as Object,
+                );
+                await appBox.put(entry.key, merged);
+                kCount++;
+              } else if (entry.key == 'completed_khatmas_list') {
+                final local = appBox.get(entry.key);
+                final localList = local is String
+                    ? (jsonDecode(local) as List)
+                    : (local is List ? local : const []);
+                final incomingList = incoming is String
+                    ? (jsonDecode(incoming) as List)
+                    : (incoming is List ? incoming : const []);
+                final seen = <String>{};
+                final merged = <dynamic>[];
+                for (final e in [...localList, ...incomingList]) {
+                  if (seen.add(jsonEncode(e))) merged.add(e);
+                }
+                await appBox.put(
+                  entry.key,
+                  local is String || incoming is String
+                      ? jsonEncode(merged)
+                      : merged,
+                );
+                kCount++;
+              } else {
+                final local = appBox.get(entry.key);
+                await appBox.put(
+                  entry.key,
+                  local == null
+                      ? incoming
+                      : _mergeAchievementValue(
+                          local as Object,
+                          incoming as Object,
+                        ),
+                );
+                kCount++;
+              }
             }
             currentItem++;
             if (currentItem % 10 == 0 || currentItem == totalItems) {
@@ -1652,8 +1792,7 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground =>
-          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء الرفع: $e',
@@ -1767,26 +1906,22 @@ class BackupService {
             'لا توجد نسخة احتياطية على Google Drive بعد',
           );
         }
-        final response =
-            (await _driveRequest(
-                  session: session,
-                  operation: 'verify_download_backup',
-                  allowUI: true,
-                  request: (api) => api.files
-                      .get(
-                        remote.id,
-                        downloadOptions: drive.DownloadOptions.fullMedia,
-                      )
-                      .timeout(const Duration(minutes: 3)),
-                ))
-                as drive.Media;
+        final response = (await _driveRequest(
+          session: session,
+          operation: 'verify_download_backup',
+          allowUI: true,
+          request: (api) => api.files
+              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
+              .timeout(const Duration(minutes: 3)),
+        )) as drive.Media;
         final dataBytes = <int>[];
         await for (final chunk in response.stream) {
           dataBytes.addAll(chunk);
         }
-        final decoded =
-            await compute(jsonDecode, utf8.decode(dataBytes))
-                as Map<String, dynamic>;
+        final decoded = await compute(
+          jsonDecode,
+          utf8.decode(dataBytes),
+        ) as Map<String, dynamic>;
         if (!BackupPayloadValidator.isValid(decoded)) {
           return const BackupVerificationResult.failure(
             'النسخة الموجودة على Google Drive غير صالحة أو تالفة',
@@ -1866,19 +2001,14 @@ class BackupService {
         };
 
         operation = 'download_backup';
-        final response =
-            (await _driveRequest(
-                  session: session,
-                  operation: operation,
-                  allowUI: allowUI,
-                  request: (api) => api.files
-                      .get(
-                        remote.id,
-                        downloadOptions: drive.DownloadOptions.fullMedia,
-                      )
-                      .timeout(const Duration(minutes: 3)),
-                ))
-                as drive.Media;
+        final response = (await _driveRequest(
+          session: session,
+          operation: operation,
+          allowUI: allowUI,
+          request: (api) => api.files
+              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
+              .timeout(const Duration(minutes: 3)),
+        )) as drive.Media;
 
         final List<int> dataBytes = [];
         await for (var chunk in response.stream) {
@@ -1945,8 +2075,7 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground =>
-          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء التنزيل: $e',
@@ -2233,12 +2362,10 @@ class BackupService {
         scheduledEpoch <= now.millisecondsSinceEpoch) {
       await prefs.setBool(_autoSyncRecoveryPendingKey, true);
       AppLogger.logEvent('DriveAutoSync', 'missed_run_detected', {
-        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(
-          scheduledEpoch,
-        ).toIso8601String(),
-        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(
-          shutdownEpoch,
-        ).toIso8601String(),
+        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(scheduledEpoch)
+            .toIso8601String(),
+        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(shutdownEpoch)
+            .toIso8601String(),
         'detectedAt': now.toIso8601String(),
         'reason': 'scheduled_time_passed_while_device_powered_off',
       });

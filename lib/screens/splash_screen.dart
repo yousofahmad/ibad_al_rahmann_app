@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,9 @@ import '../services/app_logger.dart';
 import 'permissions_screen.dart';
 import 'onboarding_screen.dart';
 import 'home_screen.dart';
+import 'settings_screen.dart';
+import 'prayer_alarms_screen.dart';
+import '../services/resume_state_service.dart';
 
 import 'package:ibad_al_rahmann/main.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -142,13 +146,41 @@ class _SplashScreenState extends State<SplashScreen> {
     // C. Check Onboarding
     bool seen = prefs.getBool('seenOnboarding') ?? false;
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            seen ? const HomeScreen() : const OnboardingScreen(),
-      ),
+    if (!seen) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const OnboardingScreen()),
+      );
+      return;
+    }
+
+    // Case 51: cold resume restores the last home tab and, when the
+    // user left a whitelisted screen open, that screen above home.
+    // (Notification payloads took the fast path above and always win;
+    // the Recents-swipe reset is native/HomeNavigationReset only.)
+    final tab = ResumeStateService.lastHomeTab;
+    final screen = ResumeStateService.lastScreen;
+    ResumeStateService.logRestored(tab: tab, screen: screen);
+    final navigator = Navigator.of(context);
+    navigator.pushReplacement(
+      MaterialPageRoute(builder: (context) => HomeScreen(initialIndex: tab)),
     );
+    final restored = switch (screen) {
+      '/settings' => const SettingsScreen(),
+      '/prayer_alarms' => const PrayerAlarmsScreen(),
+      '/permissions' => const PermissionsScreen(),
+      _ => null,
+    };
+    if (restored != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        navigator.push(
+          MaterialPageRoute(
+            settings: RouteSettings(name: screen),
+            builder: (_) => restored,
+          ),
+        );
+      });
+    }
   }
 
   @override

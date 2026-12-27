@@ -156,6 +156,64 @@ object NekhtemOverlay {
 
     private var visualsView: View? = null
     private var controlsView: View? = null
+    // Cases 29/30: stored window params so the ayah windows can be
+    // re-added (re-raised) above a صلاتي window added after them,
+    // and the transparent-scrim state while صلاتي is underneath.
+    private var visualsParams: WindowManager.LayoutParams? = null
+    private var controlsParams: WindowManager.LayoutParams? = null
+    @Volatile private var scrimTransparentForSalati: Boolean = false
+
+    private fun normalScrimColor(): Int =
+        if (currentPalette.label == "light") currentPalette.scrim
+        else 0xB3000000.toInt()
+
+    /** Cases 29/30: while صلاتي is up underneath, the ayah scrim is
+     *  fully transparent; afterwards it returns to the normal dim. */
+    fun setScrimTransparentForSalati(context: Context, transparent: Boolean) {
+        scrimTransparentForSalati = transparent
+        mainHandler.post {
+            visualsView?.setBackgroundColor(
+                if (transparent) android.graphics.Color.TRANSPARENT
+                else normalScrimColor(),
+            )
+        }
+        NativeLogger.log(
+            context,
+            "OverlayCoordinator: ayah scrim transparent=$transparent (Salati underneath)",
+        )
+    }
+
+    /** Cases 29/30: re-add the ayah windows so they sit above a
+     *  صلاتي window that was added after them. No-op when the ayah
+     *  is not showing. Card state (tafsir open, play state) is kept:
+     *  the same views are re-attached, not rebuilt. */
+    fun bringAboveSalati(context: Context) {
+        mainHandler.post {
+            val visuals = visualsView ?: return@post
+            val controls = controlsView ?: return@post
+            val vParams = visualsParams ?: return@post
+            val cParams = controlsParams ?: return@post
+            if (!controls.isAttachedToWindow) return@post
+            try {
+                val wm = context.getSystemService(Context.WINDOW_SERVICE)
+                    as? WindowManager ?: return@post
+                try { wm.removeView(visuals) } catch (_: Exception) {}
+                try { wm.removeView(controls) } catch (_: Exception) {}
+                wm.addView(visuals, vParams)
+                wm.addView(controls, cParams)
+                NativeLogger.log(
+                    context,
+                    "OverlayCoordinator: ayah re-raised above Salati",
+                )
+            } catch (e: Exception) {
+                NativeLogger.log(
+                    context,
+                    "OverlayCoordinator: ayah re-raise failed " +
+                        "error=${e.javaClass.simpleName}: ${e.message}",
+                )
+            }
+        }
+    }
     private var lastShowTimestamp: Long = 0L
     private var lastShownPosition: String = ""
 
@@ -554,11 +612,8 @@ object NekhtemOverlay {
      */
     fun showOnUnlock(context: Context) {
         try {
-            // One overlay at a time: صلاتي first, ayah queued behind it.
-            if (PrayerFocusOverlay.isShowing()) {
-                OverlayCoordinator.markAyahPending(context)
-                return
-            }
+            // Cases 29/30: no parking queue — the ayah shows above
+            // صلاتي (transparent scrim) even while صلاتي is up.
             if (peekPendingOverlay(context) != null) {
                 watchdogCheck(context, 0)
                 return
@@ -699,8 +754,18 @@ object NekhtemOverlay {
                     // Dark scrim must actually dim the wallpaper: the
                     // theme scrim alone was so light on device that
                     // the card looked background-less (2026-12-19).
+                    // Cases 29/30: transparent while صلاتي is up
+                    // underneath, normal dim otherwise.
                     setBackgroundColor(
-                        if (palette.label == "light") palette.scrim else 0xB3000000.toInt(),
+                        if (scrimTransparentForSalati ||
+                            PrayerFocusOverlay.isShowing()
+                        ) {
+                            android.graphics.Color.TRANSPARENT
+                        } else if (palette.label == "light") {
+                            palette.scrim
+                        } else {
+                            0xB3000000.toInt()
+                        },
                     )
                 }
 
@@ -830,6 +895,7 @@ object NekhtemOverlay {
 
                 wm.addView(visualsLayout, visParams)
                 visualsView = visualsLayout
+                visualsParams = visParams
 
                 // NOT_TOUCH_MODAL: touches outside the card fall through to
                 // the app underneath; only the card itself takes touches.
@@ -848,6 +914,7 @@ object NekhtemOverlay {
                 }
                 wm.addView(controlsRoot, ctrlParams)
                 controlsView = controlsRoot
+                controlsParams = ctrlParams
 
                 // The window is up, but the record STAYS: it lives until the
                 // ayah is resolved, so the watchdog can re-show the window

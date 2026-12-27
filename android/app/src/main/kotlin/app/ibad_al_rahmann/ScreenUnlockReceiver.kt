@@ -37,6 +37,126 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
 
         private var mediaPlayer: MediaPlayer? = null
         private var originalVolume: Int? = null
+        // Case 4: restore only while current == this applied value.
+        private var appliedVolume: Int? = null
+        private var flipToMuteManager: FlipToMuteManager? = null
+
+        /** Case 24: unlock salawat always leaves a silent notification. */
+        const val UNLOCK_SALAWAT_NOTIFICATION_ID = 951
+
+        fun postUnlockSalawatNotification(context: Context, reason: String) {
+            try {
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE)
+                    as android.app.NotificationManager
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    nm.createNotificationChannel(
+                        android.app.NotificationChannel(
+                            "prayer_silent_channel_v1", "إشعارات صامتة",
+                            android.app.NotificationManager.IMPORTANCE_DEFAULT,
+                        ).apply {
+                            setSound(null, null)
+                            enableVibration(false)
+                        },
+                    )
+                }
+                val openIntent = Intent(context, MainActivity::class.java).apply {
+                    putExtra("payload", "home")
+                    putExtra("from_notification", true)
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                val pending = android.app.PendingIntent.getActivity(
+                    context, UNLOCK_SALAWAT_NOTIFICATION_ID, openIntent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                        android.app.PendingIntent.FLAG_IMMUTABLE,
+                )
+                val notification = androidx.core.app.NotificationCompat.Builder(
+                    context, "prayer_silent_channel_v1",
+                )
+                    .setSmallIcon(R.drawable.ic_stat_salawat)
+                    .setColor(PrayerNotificationService.NOTIFICATION_GOLD)
+                    .setContentTitle("اللهم صلِّ وسلِّم على نبينا محمد ﷺ")
+                    .setContentText("صلاة على النبي عند فتح القفل")
+                    .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+                    .setAutoCancel(true)
+                    .setSilent(true)
+                    .setContentIntent(pending)
+                    .build()
+                nm.notify(UNLOCK_SALAWAT_NOTIFICATION_ID, notification)
+                NativeLogger.log(
+                    context,
+                    "ScreenUnlockReceiver: silent notification posted " +
+                        "id=$UNLOCK_SALAWAT_NOTIFICATION_ID reason=$reason",
+                )
+            } catch (e: Exception) {
+                NativeLogger.log(
+                    context,
+                    "ScreenUnlockReceiver: silent notification failed " +
+                        "error=${e.javaClass.simpleName}: ${e.message}",
+                )
+            }
+        }
+
+        /** Case 25: flip-to-mute stops unlock salawat too. */
+        fun stopSalawat(context: Context, reason: String) {
+            val wasPlaying = activeStreamId != 0 || mediaPlayer != null
+            handler.removeCallbacksAndMessages(null)
+            flipToMuteManager?.stopListening()
+            flipToMuteManager = null
+            if (activeStreamId != 0 && soundPool != null) {
+                try { soundPool!!.stop(activeStreamId) } catch (_: Exception) {}
+                activeStreamId = 0
+            }
+            mediaPlayer?.let {
+                try {
+                    if (it.isPlaying) it.stop()
+                    it.release()
+                } catch (_: Exception) {}
+                mediaPlayer = null
+            }
+            restoreVolumeStatic(context)
+            if (wasPlaying) {
+                NativeLogger.log(
+                    context,
+                    "ScreenUnlockReceiver: salawat stopped reason=$reason",
+                )
+            }
+        }
+
+        private fun restoreVolumeStatic(context: Context) {
+            flipToMuteManager?.stopListening()
+            try {
+                val audioManager = context.getSystemService(Context.AUDIO_SERVICE)
+                    as? AudioManager
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    (activeFocusRequest as? android.media.AudioFocusRequest)?.let {
+                        audioManager?.abandonAudioFocusRequest(it)
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    audioManager?.abandonAudioFocus(null)
+                }
+                activeFocusRequest = null
+                val orig = originalVolume
+                val applied = appliedVolume
+                originalVolume = null
+                appliedVolume = null
+                if (orig != null && audioManager != null) {
+                    val current = audioManager.getStreamVolume(targetStream)
+                    // Case 4: only undo our own value.
+                    if (applied == null || current == applied) {
+                        audioManager.setStreamVolume(targetStream, orig, 0)
+                    } else {
+                        NativeLogger.log(
+                            context,
+                            "ScreenUnlockReceiver: volume restore skipped " +
+                                "current=$current applied=$applied original=$orig " +
+                                "reason=user_changed_during_playback",
+                        )
+                    }
+                }
+            } catch (_: Exception) {}
+        }
         private var targetStream: Int = AudioManager.STREAM_MUSIC
         private var activeFocusRequest: Any? = null
 
@@ -148,19 +268,35 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
 
         if (mode == "none") return
 
-        // Central silent policy: ringer silent/vibrate or DND blocks
-        // unless «تخطي الوضع الصامت» is on (same gate as adhan).
+        // Central silent policy (same gate as adhan): ringer
+        // silent/vibrate blocks unless override_silent_mode, DND
+        // blocks unless the separate override_dnd_mode (11/12),
+        // app-managed prayer silence lets it play (case 8), and an
+        // ongoing call means visual+vibrate only (case 19).
         val overrideSilent = prefs.getBoolean("flutter.override_silent_mode", false)
+        val overrideDnd = prefs.getBoolean("flutter.override_dnd_mode", false)
         val decision = SilentModePolicy.decide(
             "saly_3ala_mo7amad",
             SilentModePolicy.ringerMode(context),
             SilentModePolicy.interruptionFilter(context),
             overrideSilent,
+            prayerSilenceManagedActive =
+                SilentModePolicy.prayerSilenceManagedActive(context),
+            overrideDnd = overrideDnd,
+            inCall = SilentModePolicy.inCall(context),
         )
         if (decision != SilentModePolicy.Decision.PLAY) {
-            NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat reason=$decision overrideSilent=$overrideSilent")
+            NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat reason=$decision overrideSilent=$overrideSilent overrideDnd=$overrideDnd")
+            // Cases 14/24: vibrate in vibrate mode / in-call, and
+            // leave the silent notification even when suppressed.
+            AudioVibrationManager.vibrateIfAllowed(context)
+            postUnlockSalawatNotification(context, "suppressed_$decision")
+            lastPlayTime = now
             return
         }
+        // Case 14: vibrate mode vibrates even when an override lets
+        // the sound play; silent mode never vibrates.
+        AudioVibrationManager.vibrateIfAllowed(context)
 
         // Quiet hours for Salawat unlock — Rule 19: only when the toggle is ON.
         if (isInQuietHours(prefs)) {
@@ -173,6 +309,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         // every 5s, up to 3 min) instead of overlapping or vanishing.
         if (NotificationQueueManager.isAudioPlaying || PrayerFocusOverlay.isShowing()) {
             NativeLogger.log(context, "ScreenUnlockReceiver: salawat deferred (audioBusy=${NotificationQueueManager.isAudioPlaying} salati=${PrayerFocusOverlay.isShowing()})")
+            postUnlockSalawatNotification(context, "deferred_audio_busy")
             scheduleDeferredSalawat(context, mode, 0)
             return
         }
@@ -247,8 +384,44 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
     }
 
     private fun playSalawat(context: Context, mode: String) {
+        // Re-check the gate at actual play time: a deferred salawat
+        // must not sound if a call / DND / manual silent started
+        // while it waited (cases 11/12/19).
+        val gatePrefs = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        val gateDecision = SilentModePolicy.decide(
+            "saly_3ala_mo7amad",
+            SilentModePolicy.ringerMode(context),
+            SilentModePolicy.interruptionFilter(context),
+            gatePrefs.getBoolean("flutter.override_silent_mode", false),
+            prayerSilenceManagedActive =
+                SilentModePolicy.prayerSilenceManagedActive(context),
+            overrideDnd = gatePrefs.getBoolean("flutter.override_dnd_mode", false),
+            inCall = SilentModePolicy.inCall(context),
+        )
+        if (gateDecision != SilentModePolicy.Decision.PLAY) {
+            NativeLogger.log(
+                context,
+                "ScreenUnlockReceiver: salawat suppressed at play time reason=$gateDecision",
+            )
+            AudioVibrationManager.vibrateIfAllowed(context)
+            postUnlockSalawatNotification(context, "suppressed_at_play_$gateDecision")
+            return
+        }
         initSoundPool(context)
         releasePlayer(context)
+        // Case 24: never sound without a notification.
+        postUnlockSalawatNotification(context, "playing")
+        // Case 25: flip-to-mute applies to unlock salawat too.
+        try {
+            if (flipToMuteManager == null) {
+                flipToMuteManager = FlipToMuteManager(context.applicationContext)
+            }
+            flipToMuteManager?.startListening()
+        } catch (e: Exception) {
+            Log.w(TAG, "FlipToMute start failed: ${e.message}")
+        }
 
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val useCustomVolume = prefs.getBoolean("flutter.salah_unlock_use_custom_volume", false)
@@ -292,28 +465,32 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             Log.w(TAG, "AudioFocus request error: ${e.message}")
         }
 
-        val isHeadphones = audioManager?.isWiredHeadsetOn == true ||
-            audioManager?.isBluetoothA2dpOn == true ||
-            audioManager?.isBluetoothScoOn == true
-
         if (audioManager != null) {
             try {
                 val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
                 val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                // Case 18: the more-screen choice is explicit —
+                // useCustomVolume=true («علّيه مؤقتًا») raises the
+                // stream to the slider level for the salawat and
+                // restores it after; false («سيبه زي ما هو») leaves
+                // the phone volume exactly as it is. The old
+                // else-branch raised a low volume to 55% anyway,
+                // overriding the user's "leave it" choice.
                 if (useCustomVolume) {
                     originalVolume = currentVol
                     val targetVol = (maxVol * volumeRatio).toInt().coerceIn(1, maxVol)
+                    appliedVolume = targetVol
                     audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
-                } else if (!isHeadphones && currentVol < (maxVol * 0.45f).toInt()) {
-                    originalVolume = currentVol
-                    val targetVol = (maxVol * 0.55f).toInt().coerceIn(1, maxVol)
-                    audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                } else {
+                    originalVolume = null
+                    appliedVolume = null
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not adjust system volume: ${e.message}")
             }
         } else {
             originalVolume = null
+            appliedVolume = null
         }
 
         val customPath = prefs.getString("flutter.salah_unlock_custom_path", null)
@@ -325,7 +502,8 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 soundPool!!.stop(activeStreamId)
                 activeStreamId = 0
             }
-            val streamId = soundPool!!.play(soundId, volumeRatio, volumeRatio, 1, 0, 1.0f)
+            val playerVolume = if (useCustomVolume) volumeRatio else 1.0f
+            val streamId = soundPool!!.play(soundId, playerVolume, playerVolume, 1, 0, 1.0f)
             if (streamId != 0) {
                 activeStreamId = streamId
                 Log.d(TAG, "SoundPool played sound successfully: $mode (stream: $streamId)")
@@ -354,7 +532,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                             .build()
                     )
                     setDataSource(context, Uri.fromFile(File(customPath)))
-                    setVolume(volumeRatio, volumeRatio)
+                    setVolume(if (useCustomVolume) volumeRatio else 1.0f, if (useCustomVolume) volumeRatio else 1.0f)
                     prepare()
                 }
             } else {
@@ -362,7 +540,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 val resId = context.resources.getIdentifier(resName, "raw", context.packageName)
                 if (resId != 0) {
                     MediaPlayer.create(context, resId)?.apply {
-                        setVolume(volumeRatio, volumeRatio)
+                        setVolume(if (useCustomVolume) volumeRatio else 1.0f, if (useCustomVolume) volumeRatio else 1.0f)
                     }
                 } else null
             }
@@ -387,6 +565,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
     }
 
     private fun releasePlayer(context: Context) {
+        flipToMuteManager?.stopListening()
         handler.removeCallbacksAndMessages(null)
         if (activeStreamId != 0 && soundPool != null) {
             soundPool!!.stop(activeStreamId)
@@ -403,23 +582,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
     }
 
     private fun restoreVolume(context: Context) {
-        try {
-            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                (activeFocusRequest as? android.media.AudioFocusRequest)?.let {
-                    audioManager?.abandonAudioFocusRequest(it)
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                audioManager?.abandonAudioFocus(null)
-            }
-            activeFocusRequest = null
-
-            val orig = originalVolume
-            if (orig != null) {
-                originalVolume = null
-                audioManager?.setStreamVolume(targetStream, orig, 0)
-            }
-        } catch (_: Exception) {}
+        // Case 4 logic lives in the companion (shared with flip stop).
+        restoreVolumeStatic(context)
     }
 }

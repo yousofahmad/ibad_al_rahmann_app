@@ -205,7 +205,7 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         }
         val pendingIntent = PendingIntent.getBroadcast(context, 9992, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        try { alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent) } catch (e: Exception) { alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent) }
+        try { alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent) } catch (e: Exception) { alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent) }
     }
 
     private fun amPmMarker(epochMillis: Long): String {

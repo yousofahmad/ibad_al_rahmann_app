@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
+import 'package:ibad_al_rahmann/core/audio/quran_interruption_resume.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -30,7 +31,23 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       (_) {},
       onError: _onPlaybackError,
     );
+    // Case 17: pause on adhan focus loss, resume if was playing.
+    _interruptionResume.attach(
+      isPlaying: () => player.playing,
+      pause: () async {
+        await _guarded('interruption_pause', player.pause);
+        if (!isClosed) emit(QuranBottomSheetShowed());
+      },
+      resume: () async {
+        if (isClosed || _loadedSurah == null) return;
+        await _guarded('interruption_resume', player.play);
+        if (!isClosed) emit(QuranBottomSheetShowed());
+      },
+      log: (event) => AppLogger.log('QuranAudio', event),
+    );
   }
+  final _interruptionResume = QuranInterruptionResume();
+  Timer? _loadingTimer;
   final AudioPlayer player;
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<Duration>? _positionSubscription;
@@ -268,6 +285,30 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     _loadedSurah = null;
     currentReciterName = reciter?.name;
     _isLoadingSource = true;
+    _interruptionResume.cancelPendingResume();
+    // Case 31: a load that hangs (dead network/CDN) must not spin
+    // forever — after 45s (inside the 30-60s window) stop it and
+    // show a retry message. The request id is invalidated so a
+    // late completion cannot start playback on its own.
+    _loadingTimer?.cancel();
+    _loadingTimer = Timer(const Duration(seconds: 45), () {
+      if (isClosed || activeRequestId != _playbackRequestId) return;
+      if (!_isLoadingSource) return;
+      AppLogger.log(
+        'QuranAudio',
+        'event=load_timeout surah=$surahNum after_seconds=45 action=retry_message',
+      );
+      AppLogger.flushNow();
+      ++_playbackRequestId;
+      _loadedSurah = null;
+      unawaited(_guarded('load_timeout_stop', player.stop));
+      emit(
+        QuranPlayerFailure(
+          errMessage: 'التحميل أخد وقت طويل. تحقق من الإنترنت واضغط تشغيل للمحاولة مرة أخرى.',
+        ),
+      );
+      emit(QuranBottomSheetShowed());
+    });
     try {
       selectedSurah = surahNum;
       currentSegments = {};
@@ -357,6 +398,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       }
       return false;
     } finally {
+      _loadingTimer?.cancel();
+      _loadingTimer = null;
       _isLoadingSource = false;
     }
   }
@@ -456,6 +499,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     unawaited(
       _guarded('play_pause', () async {
         if (player.playing) {
+          _interruptionResume.cancelPendingResume();
           AppLogger.log("QuranAudio", "Paused surah $selectedSurah");
           await player.pause();
         } else {
@@ -564,6 +608,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   /// Stop playback and clear the current surah (mini-player / player
   /// close button). Emits unshowed so every player surface hides.
   Future<void> stopAndClear() async {
+    _interruptionResume.cancelPendingResume();
+    _loadingTimer?.cancel();
     ++_playbackRequestId;
     await _guarded('stop_and_clear', player.stop);
     selectedSurah = null;
@@ -576,6 +622,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   Future<void> close() async {
     AppLogger.log("QuranAudio", "Closing QuranPlayerCubit");
     ++_playbackRequestId;
+    _loadingTimer?.cancel();
+    await _interruptionResume.dispose();
     _playerStateSubscription?.cancel();
     _positionSubscription?.cancel();
     _playbackEventSubscription?.cancel();

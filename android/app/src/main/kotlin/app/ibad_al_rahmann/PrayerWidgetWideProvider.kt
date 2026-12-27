@@ -180,9 +180,9 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
         )
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
-            alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
         } catch (e: Exception) {
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
         }
     }
 

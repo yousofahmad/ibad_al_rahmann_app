@@ -2,21 +2,32 @@ package app.ibad_al_rahmann
 
 import android.content.Context
 import android.media.AudioManager
-import android.os.Build
 
 /**
- * مسئول عن إدارة مستويات الصوت وحالة الرنين للجهاز.
- * يقوم بحفظ الحالة قبل الأذان واسترجاعها بدقة بعد الانتهاء.
+ * مسئول عن إدارة مستويات الصوت للجهاز أثناء تشغيل الأذان/التنبيه.
+ *
+ * Cases 3/4 (conflicts audit):
+ * - applySettings NEVER flips the ringer mode. The old
+ *   bypassSilent flip to NORMAL (and its restore) raced the
+ *   prayer-silence reconcile and could cancel a managed window
+ *   early / fight a manual change. The player sounds on its
+ *   selected stream regardless of the ringer; SilentModePolicy
+ *   is the only gate.
+ * - restoreState puts a stream volume back ONLY when the current
+ *   value is still exactly the value this manager applied. If the
+ *   user changed the volume during playback, their value wins.
+ * - Speakerphone / audio mode are never touched (touching them
+ *   could disturb an ongoing call, case 19).
  */
 class AudioVolumeManager(private val context: Context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    
-    private var originalRingerMode: Int = AudioManager.RINGER_MODE_NORMAL
-    private var originalAlarmVolume: Int = 0
-    private var originalMusicVolume: Int = 0
-    private var originalRingVolume: Int = 0
-    private var originalSpeakerphoneOn: Boolean = false
-    private var originalMode: Int = AudioManager.MODE_NORMAL
+
+    /** Original volume per stream, captured before we change it. */
+    private val originalVolumes = mutableMapOf<Int, Int>()
+
+    /** Value we applied per stream; restore only if still current. */
+    private val appliedVolumes = mutableMapOf<Int, Int>()
+
     private var isStateCaptured = false
 
     /**
@@ -24,118 +35,101 @@ class AudioVolumeManager(private val context: Context) {
      */
     fun captureState() {
         if (isStateCaptured) return // لا تكرر الالتقاط إذا كان هناك صوت يعمل
-        
-        originalRingerMode = audioManager.ringerMode
-        originalAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-        originalMusicVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-        originalRingVolume = audioManager.getStreamVolume(AudioManager.STREAM_RING)
-        originalSpeakerphoneOn = audioManager.isSpeakerphoneOn
-        originalMode = audioManager.mode
+        originalVolumes.clear()
+        appliedVolumes.clear()
         isStateCaptured = true
     }
 
-    /**
-     * يطبق إعدادات المستخدم (تخطى الصامت + مستوى الصوت المخصص).
-     */
-    fun applySettings(targetVolumePercent: Int, bypassSilent: Boolean, forceSpeaker: Boolean) {
-        if (!isStateCaptured) captureState()
-
-        try {
-            // Never touch the ringer while a prayer-silence window the
-            // app itself applied is active: flipping it to NORMAL for
-            // the adhan and restoring afterwards made the next silence
-            // reconcile read it as a manual change and cancel the
-            // window early (2026-12-26, cancelled before 25 minutes).
-            // The adhan plays on the alarm stream regardless.
-            if (PrayerSilenceScheduler.isManagedActive(context)) {
-                NativeLogger.log(
-                    context,
-                    "AudioVolumeManager: ringer untouched during prayer-silence " +
-                        "window (bypassSilent=$bypassSilent)",
-                )
-            } else if (bypassSilent &&
-                audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
-            ) {
-                audioManager.ringerMode = AudioManager.RINGER_MODE_NORMAL
-            }
-        } catch (e: SecurityException) {
-            e.printStackTrace()
-        }
-
-        try {
-            if (forceSpeaker) {
-                // MODE_IN_COMMUNICATION forces audio to the earpiece on many phones!
-                // We MUST use MODE_NORMAL for the speaker.
-                // audioManager.mode = AudioManager.MODE_NORMAL
-                // audioManager.isSpeakerphoneOn = true is also not needed for STREAM_ALARM.
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
-        try {
-            if (targetVolumePercent >= 0) {
-                // تحويل النسبة المئوية إلى مستوى صوت فعلي
-                val maxAlarmVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-                val targetAlarmVol = if (targetVolumePercent > 0) (maxAlarmVol * (targetVolumePercent / 100.0)).toInt().coerceAtLeast(1) else 0
-                
-                val maxMusicVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                val targetMusicVol = (maxMusicVol * (targetVolumePercent / 100.0)).toInt()
-                
-                val maxRingVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_RING)
-                val targetRingVol = (maxRingVol * (targetVolumePercent / 100.0)).toInt()
-
-                // تطبيق الصوت على القنوات المعنية
-                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetAlarmVol, 0)
-                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetMusicVol, 0)
-                audioManager.setStreamVolume(AudioManager.STREAM_RING, targetRingVol, 0)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+    private fun rememberOriginal(stream: Int) {
+        if (!originalVolumes.containsKey(stream)) {
+            originalVolumes[stream] = audioManager.getStreamVolume(stream)
         }
     }
 
     /**
-     * يسترجع الحالة الأصلية للجهاز.
+     * Record a volume change made by the caller (e.g. the adhan
+     * zero-volume raise in PrayerNotificationService) so
+     * restoreState can put the original back — but only while the
+     * current value is still [appliedValue] (case 4).
+     */
+    fun noteAppliedVolume(stream: Int, originalValue: Int, appliedValue: Int) {
+        if (!isStateCaptured) captureState()
+        if (!originalVolumes.containsKey(stream)) {
+            originalVolumes[stream] = originalValue
+        }
+        appliedVolumes[stream] = appliedValue
+    }
+
+    /**
+     * يطبق إعدادات المستخدم (مستوى الصوت المخصص على القناة المختارة).
+     * [bypassSilent]/[forceSpeaker] are kept for call-site
+     * compatibility but deliberately do NOT touch the ringer or
+     * speakerphone here (case 3; speaker+headset routing is the
+     * player's preferred-device job, case 22).
+     */
+    fun applySettings(
+        targetVolumePercent: Int,
+        bypassSilent: Boolean,
+        forceSpeaker: Boolean,
+        stream: Int = AudioManager.STREAM_ALARM,
+    ) {
+        if (!isStateCaptured) captureState()
+        if (targetVolumePercent < 0) return
+        try {
+            val maxVol = audioManager.getStreamMaxVolume(stream)
+            val targetVol = if (targetVolumePercent > 0) {
+                (maxVol * (targetVolumePercent / 100.0)).toInt().coerceIn(1, maxVol)
+            } else {
+                0
+            }
+            rememberOriginal(stream)
+            audioManager.setStreamVolume(stream, targetVol, 0)
+            appliedVolumes[stream] = targetVol
+            NativeLogger.log(
+                context,
+                "AudioVolumeManager: applied custom volume stream=$stream " +
+                    "percent=$targetVolumePercent value=$targetVol/$maxVol " +
+                    "bypassSilent=$bypassSilent forceSpeaker=$forceSpeaker ringerUntouched=true",
+            )
+        } catch (e: Exception) {
+            NativeLogger.log(
+                context,
+                "AudioVolumeManager: applySettings failed stream=$stream " +
+                    "error=${e.javaClass.simpleName}: ${e.message}",
+            )
+        }
+    }
+
+    /**
+     * يسترجع الحالة الأصلية — فقط للقيم التي ما زالت كما طبّقناها.
      */
     fun restoreState() {
         if (!isStateCaptured) return
-
-        try {
-            audioManager.isSpeakerphoneOn = false
-            audioManager.mode = AudioManager.MODE_NORMAL
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-
-        try {
-            // استرجاع مستوى الصوت أولاً
-            audioManager.setStreamVolume(AudioManager.STREAM_ALARM, originalAlarmVolume, 0)
-            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, originalMusicVolume, 0)
-            audioManager.setStreamVolume(AudioManager.STREAM_RING, originalRingVolume, 0)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        
-        try {
-            // Restore the ringer only outside a managed silence
-            // window: the captured mode may predate the window (a
-            // pre-adhan sound captured NORMAL, silence then started),
-            // and writing it back would cancel the window early.
-            if (PrayerSilenceScheduler.isManagedActive(context)) {
+        for ((stream, appliedValue) in appliedVolumes) {
+            try {
+                val current = audioManager.getStreamVolume(stream)
+                val original = originalVolumes[stream]
+                if (original != null && current == appliedValue) {
+                    audioManager.setStreamVolume(stream, original, 0)
+                } else if (original != null) {
+                    // User changed it during playback: their value wins.
+                    NativeLogger.log(
+                        context,
+                        "AudioVolumeManager: restore skipped stream=$stream " +
+                            "current=$current applied=$appliedValue original=$original " +
+                            "reason=user_changed_during_playback",
+                    )
+                }
+            } catch (e: Exception) {
                 NativeLogger.log(
                     context,
-                    "AudioVolumeManager: ringer restore skipped during " +
-                        "prayer-silence window until=" +
-                        PrayerSilenceScheduler.managedUntilMs(context),
+                    "AudioVolumeManager: restore failed stream=$stream " +
+                        "error=${e.javaClass.simpleName}: ${e.message}",
                 )
-            } else {
-                audioManager.ringerMode = originalRingerMode
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
         }
-
+        originalVolumes.clear()
+        appliedVolumes.clear()
         isStateCaptured = false
     }
 }

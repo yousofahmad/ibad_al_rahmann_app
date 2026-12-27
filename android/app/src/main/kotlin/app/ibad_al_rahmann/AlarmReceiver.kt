@@ -31,6 +31,46 @@ class AlarmReceiver : BroadcastReceiver() {
         val alarmIdForLog = intent.getIntExtra("notification_id", -1)
         android.util.Log.d("PrayerApp", "AlarmReceiver triggered with action: $action, alarmId: $alarmIdForLog")
 
+        // Case 40: Fajr fired from the direct-boot snapshot while
+        // the user is still locked (CE storage unavailable). Play
+        // the adhan sound + notification now from the snapshot
+        // extras only; صلاتي is reconciled on BOOT_COMPLETED
+        // (first unlock) below. Never fire it late: the snapshot
+        // arm already refuses past epochs, and the epoch-drift
+        // guard applies here too.
+        if (intent.getBooleanExtra(DirectBootFajr.EXTRA_DIRECT_BOOT, false)) {
+            val userManager = context.getSystemService(Context.USER_SERVICE)
+                as? android.os.UserManager
+            val unlocked = Build.VERSION.SDK_INT < Build.VERSION_CODES.N ||
+                userManager?.isUserUnlocked == true
+            if (!unlocked) {
+                val epochMs = intent.getLongExtra("scheduled_epoch", 0L)
+                if (epochMs > 0L &&
+                    kotlin.math.abs(System.currentTimeMillis() - epochMs) > 10 * 60 * 1000L
+                ) {
+                    android.util.Log.w(
+                        "DirectBootFajr",
+                        "locked Fajr drift too large epoch=$epochMs — not firing late",
+                    )
+                    return
+                }
+                android.util.Log.i("DirectBootFajr", "Fajr firing while locked (direct boot)")
+                showNotification(
+                    context,
+                    intent.getIntExtra("alarm_id", 100),
+                    intent.getStringExtra("title") ?: "أذان الفجر",
+                    intent.getStringExtra("body") ?: "",
+                    intent.getStringExtra("sound_name") ?: "nafis",
+                    "prayer",
+                    null,
+                    intent.getStringExtra("custom_sound_name"),
+                )
+                return
+            }
+            // Unlocked already: fall through to the normal adhan
+            // path (overlay arming, chaining, widgets).
+        }
+
         if (action == Intent.ACTION_SHUTDOWN) {
             NativeLogger.logEvent(
                 context, "device_shutdown",
@@ -114,6 +154,25 @@ class AlarmReceiver : BroadcastReceiver() {
                 WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
                 WidgetUpdateHelper.scheduleMidnightRefresh(context)
             }
+            // Case 40 reconcile on first unlock: if the direct-boot
+            // Fajr epoch passed within the last hour (it fired while
+            // locked, or the phone was off), show صلاتي now — show()
+            // itself skips when already prayed / feature disabled.
+            // The full reschedule above already re-armed Fajr from
+            // real data, replacing the snapshot alarm.
+            bootStep("direct_boot_reconcile") {
+                val snapshotEpoch = context.createDeviceProtectedStorageContext()
+                    .getSharedPreferences("direct_boot_fajr", Context.MODE_PRIVATE)
+                    .getLong("epoch_ms", 0L)
+                val ageMs = System.currentTimeMillis() - snapshotEpoch
+                if (snapshotEpoch > 0L && ageMs in 0..(60 * 60 * 1000L)) {
+                    NativeLogger.log(
+                        context,
+                        "DirectBootFajr: reconcile on unlock — Fajr epoch=$snapshotEpoch ageMs=$ageMs, showing Salati",
+                    )
+                    PrayerFocusOverlay.show(context, "الفجر", 100)
+                }
+            }
             NativeLogger.logEvent(
                 context, "boot_reschedule_finished",
                 mapOf(
@@ -169,11 +228,32 @@ class AlarmReceiver : BroadcastReceiver() {
             action == "android.intent.action.TIME_SET") {
             NativeLogger.logEvent(context, "reschedule_triggered", mapOf("trigger" to "time_or_timezone_changed"))
             try {
+                // Case 41 travel: a timezone change means the stored
+                // epochs AND the saved coordinates may both be for
+                // the old place. Full rebuild, in order: refresh
+                // location from the last known fix (auto mode only),
+                // regenerate the 30-day cache, re-arm every alarm
+                // family, widgets + midnight, silence, unlock host.
+                // Stored-epoch-only refresh (the old path) kept
+                // firing at the old city's times.
+                val locationUpdated = refreshLocationFromLastKnown(context)
+                try {
+                    NativePrayerManager.generateThirtyDayCache(context)
+                } catch (e: Exception) {
+                    NativeLogger.log(context, "Timezone change: 30-day cache regen failed: ${e.message}")
+                }
+                rescheduleAllAlarms(context)
                 refreshFromStoredEpochs(context)
                 PendingNativeWorkFlusher.flush(context, "time_or_timezone_changed")
                 rescheduleAzkar(context)
                 PrayerSilenceScheduler.schedule(context, "time_or_timezone_changed")
                 ScreenUnlockService.ensureRunning(context, "time_or_timezone_changed")
+                WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
+                WidgetUpdateHelper.scheduleMidnightRefresh(context)
+                NativeLogger.log(
+                    context,
+                    "Timezone change: full rebuild done locationUpdated=$locationUpdated tz=${java.util.TimeZone.getDefault().id}",
+                )
                 NativeLogger.logEvent(
                     context, "reschedule_finished",
                     mapOf("trigger" to "time_or_timezone_changed", "outcome" to "success"),
@@ -1467,6 +1547,107 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    /**
+     * Case 41: on timezone change (travel), adopt the system's last
+     * known location when the user is in auto-location mode (no
+     * manual city) and location permission is granted. Only a fix
+     * newer than the saved one and >1 km away replaces the saved
+     * coordinates; anything else leaves them untouched. Doubles are
+     * written as raw Long bits, the format Flutter's
+     * shared_preferences uses on Android, so Dart reads them back
+     * as the same doubles. Returns true when coordinates changed.
+     */
+    private fun refreshLocationFromLastKnown(context: Context): Boolean {
+        return try {
+            val flutterPrefs = context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            )
+            if (!flutterPrefs.getString("flutter.active_city_id", null).isNullOrEmpty()) {
+                NativeLogger.log(context, "Timezone change: manual city active — location untouched")
+                return false
+            }
+            val fineGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarseGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fineGranted && !coarseGranted) {
+                NativeLogger.log(context, "Timezone change: no location permission — saved coordinates kept")
+                return false
+            }
+            val locationManager = context.getSystemService(Context.LOCATION_SERVICE)
+                as? android.location.LocationManager ?: return false
+            val providers = listOf(
+                android.location.LocationManager.GPS_PROVIDER,
+                android.location.LocationManager.NETWORK_PROVIDER,
+                android.location.LocationManager.PASSIVE_PROVIDER,
+            )
+            var best: android.location.Location? = null
+            for (provider in providers) {
+                try {
+                    val fix = locationManager.getLastKnownLocation(provider) ?: continue
+                    val currentBest = best
+                    if (currentBest == null || fix.time > currentBest.time) best = fix
+                } catch (_: SecurityException) {
+                } catch (_: IllegalArgumentException) {
+                }
+            }
+            val fix = best ?: run {
+                NativeLogger.log(context, "Timezone change: no last known location — saved coordinates kept")
+                return false
+            }
+            val savedMs = when (val v = flutterPrefs.all["flutter.last_gps_update_ms"]) {
+                is Long -> v
+                is Int -> v.toLong()
+                else -> 0L
+            }
+            if (fix.time <= savedMs) {
+                NativeLogger.log(context, "Timezone change: last known fix not newer than saved — kept")
+                return false
+            }
+            fun savedDouble(key: String): Double = when (val v = flutterPrefs.all[key]) {
+                is Long -> Double.fromBits(v)
+                is Float -> v.toDouble()
+                is Double -> v
+                is String -> v.removePrefix(
+                    "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu",
+                ).toDoubleOrNull() ?: 0.0
+                else -> 0.0
+            }
+            val oldLat = savedDouble("flutter.latitude")
+            val oldLng = savedDouble("flutter.longitude")
+            if (oldLat != 0.0 || oldLng != 0.0) {
+                val distance = FloatArray(1)
+                android.location.Location.distanceBetween(
+                    oldLat, oldLng, fix.latitude, fix.longitude, distance,
+                )
+                if (distance[0] < 1000f) {
+                    NativeLogger.log(
+                        context,
+                        "Timezone change: last known fix within 1km — coordinates kept",
+                    )
+                    return false
+                }
+            }
+            flutterPrefs.edit()
+                .putLong("flutter.latitude", java.lang.Double.doubleToRawLongBits(fix.latitude))
+                .putLong("flutter.longitude", java.lang.Double.doubleToRawLongBits(fix.longitude))
+                .putLong("flutter.last_lat", java.lang.Double.doubleToRawLongBits(fix.latitude))
+                .putLong("flutter.last_lng", java.lang.Double.doubleToRawLongBits(fix.longitude))
+                .putLong("flutter.last_gps_update_ms", fix.time)
+                .apply()
+            NativeLogger.log(
+                context,
+                "Timezone change: coordinates updated from last known fix provider=${fix.provider}",
+            )
+            true
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Timezone change: location refresh failed: ${e.javaClass.simpleName}: ${e.message}")
+            false
+        }
+    }
+
     private fun refreshFromStoredEpochs(context: Context) {
         NativePrayerScheduler.scheduleToday(context)
         NativeAzkarScheduler.scheduleAzkar(context)
@@ -1509,8 +1690,11 @@ class AlarmReceiver : BroadcastReceiver() {
         // Absolute return for none/null — ensures no ghost notifications
         if (cleanSoundName == "none" || cleanSoundName == "null") return
 
-        val svcIntent = Intent(context, PrayerNotificationService::class.java).apply {
-            action = "PLAY_SOUND"
+        // Case 16/24: every fired sound goes through the priority
+        // queue (adhan > pre/iqama > others, visual first when
+        // queued, re-post at sound start). This path used to start
+        // the service directly, so the queue never ran at all.
+        val queueIntent = Intent().apply {
             putExtra("notification_id", notifId)
             putExtra("title", title)
             putExtra("body", content)
@@ -1519,12 +1703,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (customSoundName != null) putExtra("custom_sound_name", customSoundName)
             if (audioPath != null) putExtra("audio_path", audioPath)
         }
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { context.startForegroundService(svcIntent) } catch (e: Exception) { e.printStackTrace(); try { context.startService(svcIntent) } catch (e2: Exception) {} }
-        } else {
-            context.startService(svcIntent)
-        }
+        NotificationQueueManager.processNotification(context, queueIntent)
     }
 
     companion object {
@@ -1534,8 +1713,8 @@ class AlarmReceiver : BroadcastReceiver() {
             // Absolute return for none/null — ensures no ghost notifications
             if (cleanSoundName == "none" || cleanSoundName == "null") return
 
-            val svcIntent = Intent(context, PrayerNotificationService::class.java).apply {
-                action = "PLAY_SOUND"
+            // Same queue as the fire path (case 16): no bypass.
+            val queueIntent = Intent().apply {
                 putExtra("notification_id", notifId)
                 putExtra("title", title)
                 putExtra("body", content)
@@ -1544,12 +1723,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (customSoundName != null) putExtra("custom_sound_name", customSoundName)
                 if (audioPath != null) putExtra("audio_path", audioPath)
             }
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                try { context.startForegroundService(svcIntent) } catch (e: Exception) { e.printStackTrace(); try { context.startService(svcIntent) } catch (e2: Exception) {} }
-            } else {
-                context.startService(svcIntent)
-            }
+            NotificationQueueManager.processNotification(context, queueIntent)
         }
 
         fun forceUpdateAllWidgets(context: Context) {

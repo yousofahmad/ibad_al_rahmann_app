@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -9,8 +11,10 @@ import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_silence_platform_channel.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import 'muezzin_selection_screen.dart';
 import 'non_adhan_sound_picker_screen.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -49,10 +53,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   bool _prayerSilenceEnabled = false;
   bool _silencePolicyGranted = true;
   bool _silenceNeedsPermission = false;
+  bool _silenceManagedActive = false;
+  int _silenceManagedUntilMs = 0;
   int _silenceBeforeMinutes = 5;
   int _silenceAfterMinutes = 30;
   String _silenceMode = 'silent';
   bool _silenceRamadanEnabled = false;
+  bool _silenceRamadanTillFajr = false;
   int _silenceRamadanExtraMinutes = 60;
   bool _silenceOccasionsEnabled = false;
   int _silenceOccasionsExtraMinutes = 60;
@@ -101,6 +108,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           _prefs.getBool('prayer_silence_ramadan_enabled') ?? false;
       _silenceRamadanExtraMinutes =
           _prefs.getInt('prayer_silence_ramadan_isha_extra_minutes') ?? 60;
+      _silenceRamadanTillFajr =
+          _prefs.getBool('prayer_silence_ramadan_till_fajr') ?? false;
       _silenceOccasionsEnabled =
           _prefs.getBool('prayer_silence_occasions_enabled') ?? false;
       _silenceOccasionsExtraMinutes =
@@ -152,6 +161,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       setState(() {
         _silencePolicyGranted = status.policyGranted;
         _silenceNeedsPermission = status.needsPermission;
+        _silenceManagedActive = status.managedActive;
+        _silenceManagedUntilMs = status.managedUntilMs;
       });
     } catch (_) {}
   }
@@ -167,6 +178,33 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       // no request; true silent ringer needs one system grant, so
       // offer it once here with a direct button (صامت بس، مش عدم
       // إزعاج — granting access does not turn DND on).
+      // Case 5: silence boundaries are exact alarms — without the
+      // exact-alarm grant the end boundary can be deferred and the
+      // phone stays silent. Prompt for it when enabling, deep-
+      // linked to this app's entry via permission_handler.
+      if (enabled && mounted) {
+        final exactStatus = await Permission.scheduleExactAlarm.status;
+        if (!exactStatus.isGranted && mounted) {
+          final open = await GoldPopup.show<bool>(
+            context,
+            title: 'الصامت محتاج إذن المنبهات الدقيقة',
+            message:
+                'عشان الصامت يبدأ وينتهي في مواعيده بالظبط حوالين الصلاة، '
+                'فعّل إذن «المنبهات والتذكيرات» لعباد الرحمن من إعدادات النظام.',
+            variant: GoldPopupVariant.info,
+            icon: Icons.alarm_rounded,
+            primaryLabel: 'افتح الإعدادات',
+            secondaryLabel: 'تمام كده',
+          );
+          if (open == true) {
+            await Permission.scheduleExactAlarm.request();
+            if (mounted) {
+              await PrayerSilencePlatformChannel.reschedule();
+              await _refreshSilenceStatus();
+            }
+          }
+        }
+      }
       if (enabled && mounted && !_silencePolicyGranted) {
         final open = await GoldPopup.show<bool>(
           context,
@@ -517,6 +555,14 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     );
   }
 
+  String _formatClock(int epochMs) {
+    final time = DateTime.fromMillisecondsSinceEpoch(epochMs);
+    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+    final minute = time.minute.toString().padLeft(2, '0');
+    final marker = time.hour >= 12 ? 'م' : 'ص';
+    return '$hour:$minute $marker';
+  }
+
   Widget _buildPrayerSilenceCard() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? AppTokens.white : AppTokens.black87;
@@ -573,6 +619,24 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               icon: const Icon(Icons.volume_off_rounded),
               onPressed: () async {
                 await PrayerSilencePlatformChannel.openNotificationPolicySettings();
+              },
+            ),
+          ],
+          if (_prayerSilenceEnabled && _silenceManagedActive) ...[
+            SizedBox(height: 10.h),
+            // Case 1: end the current managed silence now. Native
+            // restores the ringer and remembers this window as
+            // cancelled; the next prayer's window still applies.
+            MetallicOutlinedButton.icon(
+              label: Text(
+                _silenceManagedUntilMs > 0
+                    ? 'إنهاء الصامت الآن (حتى ${_formatClock(_silenceManagedUntilMs)})'
+                    : 'إنهاء الصامت الآن',
+              ),
+              icon: const Icon(Icons.volume_up_rounded),
+              onPressed: () async {
+                await PrayerSilencePlatformChannel.endSilenceNow();
+                await _refreshSilenceStatus();
               },
             ),
           ],
@@ -760,24 +824,55 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 ),
               ],
             ),
-            if (_silenceRamadanEnabled)
-              CompactMinutesPickerWidget(
-                prefix: 'إطالة إضافية بـ',
-                initialValue: _silenceRamadanExtraMinutes,
-                min: 0,
-                max: 240,
-                step: 15,
-                goldColor: _gold,
-                onChanged: (minutes) {
-                  setState(() => _silenceRamadanExtraMinutes = minutes);
-                  _saveSilenceSetting(
-                    () => _prefs.setInt(
-                      'prayer_silence_ramadan_isha_extra_minutes',
-                      minutes,
+            if (_silenceRamadanEnabled) ...[
+              // Case 9: whole-night qiyam — silence Isha/Taraweeh all
+              // the way to Fajr, or pick a duration with no 4h cap.
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'لحد الفجر (قيام الليل كله)',
+                      style: TextStyle(
+                        fontFamily: AppConsts.cairo,
+                        fontSize: 12.sp,
+                        color: textColor,
+                      ),
                     ),
-                  );
-                },
+                  ),
+                  MetallicSwitch(
+                    value: _silenceRamadanTillFajr,
+                    onChanged: (enabled) {
+                      setState(() => _silenceRamadanTillFajr = enabled);
+                      _saveSilenceSetting(
+                        () => _prefs.setBool(
+                          'prayer_silence_ramadan_till_fajr',
+                          enabled,
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
+              if (!_silenceRamadanTillFajr)
+                CompactMinutesPickerWidget(
+                  prefix: 'إطالة إضافية بـ',
+                  initialValue: _silenceRamadanExtraMinutes,
+                  min: 0,
+                  // Case 9: no cap — up to 12 hours for long qiyam.
+                  max: 720,
+                  step: 15,
+                  goldColor: _gold,
+                  onChanged: (minutes) {
+                    setState(() => _silenceRamadanExtraMinutes = minutes);
+                    _saveSilenceSetting(
+                      () => _prefs.setInt(
+                        'prayer_silence_ramadan_isha_extra_minutes',
+                        minutes,
+                      ),
+                    );
+                  },
+                ),
+            ],
             Row(
               children: [
                 Expanded(

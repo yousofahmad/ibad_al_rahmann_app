@@ -829,6 +829,15 @@ class PrayerService extends ChangeNotifier {
       logFinished('skipped', reason: 'refresh_already_in_progress');
       return;
     }
+    // Case 42: never move an imminent adhan — defer past it.
+    if (trigger == 'before_prayer' && _adhanCutoffActive(expectedPrayerAt)) {
+      await _deferLocationRefreshPastAdhan(expectedPrayerAt!);
+      logFinished(
+        'skipped',
+        reason: 'adhan_cutoff_deferred_past_prayer',
+      );
+      return;
+    }
     _locationRefreshInProgress = true;
     try {
       // Background (before-prayer alarm) GPS needs the "always"
@@ -969,7 +978,18 @@ class PrayerService extends ChangeNotifier {
         }
       }
 
-      if (shouldReschedule) {
+      if (shouldReschedule &&
+          trigger == 'before_prayer' &&
+          _adhanCutoffActive(expectedPrayerAt)) {
+        // Coordinates are saved above for the NEXT prayer; this
+        // adhan keeps its armed time. Rebuild after it fires.
+        await _deferLocationRefreshPastAdhan(expectedPrayerAt!);
+        AppLogger.logEvent('PrayerLocationRefresh', 'adhan_cutoff', {
+          'trigger': trigger,
+          'expected_prayer': prayerName,
+          'outcome': 'coordinates_saved_rebuild_deferred_past_adhan',
+        });
+      } else if (shouldReschedule) {
         await scheduleNotifications(
           isUserAction: false,
           scheduleLocationRefresh: false,
@@ -1083,7 +1103,51 @@ class PrayerService extends ChangeNotifier {
   }
 
   static const int _prayerLocationRefreshAlarmId = 724618;
-  static const Duration _locationRefreshLeadTime = Duration(minutes: 10);
+
+  /// Case 42: refresh 20 minutes before the earliest pre-alert
+  /// (pre-prayer sound `time_pre_*`, default 15, or the Salati
+  /// pre-adhan reminder), i.e. inside the 15-30 minute window
+  /// before the pre-alert — not 10 minutes before the adhan,
+  /// which was after the pre-alert had already fired with the
+  /// old location.
+  Duration get _locationRefreshLeadTime {
+    final prefs = CacheHelper.prefs;
+    var preAlertMinutes = prefs.getInt('pre_adhan_reminder_minutes') ?? 0;
+    for (final name in const ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']) {
+      final minutes = prefs.getInt('time_pre_$name') ?? 15;
+      if (minutes > preAlertMinutes) preAlertMinutes = minutes;
+    }
+    return Duration(minutes: preAlertMinutes + 20);
+  }
+
+  /// Case 42 late cutoff: inside 10 minutes of the expected adhan
+  /// (or after it), a location rebuild must never move that adhan.
+  /// The refresh is deferred until just after the prayer instead.
+  bool _adhanCutoffActive(DateTime? expectedPrayerAt) {
+    if (expectedPrayerAt == null) return false;
+    final now = DateTime.now();
+    // Window: [adhan-10m, adhan+2m]. After that the adhan has
+    // fired and the deferred refresh must run, not defer again.
+    return !now.isBefore(
+          expectedPrayerAt.subtract(const Duration(minutes: 10)),
+        ) &&
+        now.isBefore(expectedPrayerAt.add(const Duration(minutes: 2)));
+  }
+
+  Future<void> _deferLocationRefreshPastAdhan(
+    DateTime expectedPrayerAt,
+  ) async {
+    try {
+      await AndroidAlarmManager.oneShotAt(
+        expectedPrayerAt.add(const Duration(minutes: 3)),
+        _prayerLocationRefreshAlarmId,
+        prayerLocationRefreshCallback,
+        exact: false,
+        wakeup: true,
+        rescheduleOnReboot: true,
+      );
+    } catch (_) {}
+  }
 
   Future<void> _scheduleNextLocationRefresh({required String trigger}) async {
     final requestedAt = DateTime.now();

@@ -19,12 +19,24 @@ void main() {
   });
 
   test('unlock receivers are not exported and FSI is checked', () {
+    // Case 35: ONE unlock-receiver owner — MainApplication only.
+    const appPath =
+        'android/app/src/main/kotlin/app/ibad_al_rahmann/MainApplication.kt';
+    expect(read(appPath), contains('RECEIVER_NOT_EXPORTED'), reason: appPath);
+    expect(
+      read(appPath),
+      isNot(contains('RECEIVER_EXPORTED')),
+      reason: appPath,
+    );
     for (final path in [
-      'android/app/src/main/kotlin/app/ibad_al_rahmann/MainApplication.kt',
       'android/app/src/main/kotlin/app/ibad_al_rahmann/PrayerNotificationService.kt',
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/ScreenUnlockService.kt',
     ]) {
-      expect(read(path), contains('RECEIVER_NOT_EXPORTED'), reason: path);
-      expect(read(path), isNot(contains('RECEIVER_EXPORTED')), reason: path);
+      expect(
+        read(path),
+        isNot(contains('registerReceiver')),
+        reason: '$path must not register its own unlock receiver',
+      );
     }
     final plugin = read(
       'android/app/src/main/kotlin/app/ibad_al_rahmann/BackgroundMethodChannelPlugin.kt',

@@ -22,21 +22,38 @@ object AudioVibrationManager {
         soundName: String,
         overrideSilent: Boolean = false,
         prayerSilenceManagedActive: Boolean = false,
+        overrideDnd: Boolean = false,
     ): SilentModePolicy.Decision {
         val ringerMode = SilentModePolicy.ringerMode(context)
         val filter = SilentModePolicy.interruptionFilter(context)
         val decision = SilentModePolicy.decide(
-            soundName, ringerMode, filter, overrideSilent, prayerSilenceManagedActive,
+            soundName, ringerMode, filter, overrideSilent,
+            prayerSilenceManagedActive, overrideDnd,
+            inCall = SilentModePolicy.inCall(context),
         )
-        // Vibration only where the phone itself allows it: vibrate
-        // mode yes, ringer-silent / DND-NONE never.
-        val clean = soundName.replace(".mp3", "").lowercase().trim()
-        if (decision != SilentModePolicy.Decision.PLAY && clean != "ruqyah" &&
-            ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE && SilentModePolicy.vibrationAllowed(ringerMode, filter)
+        // Case 14: vibrate mode vibrates for EVERYTHING — including
+        // sound=none/ruqyah and sounds that still play via an
+        // override — and case 19: in-call is visual + vibration.
+        // Ringer-silent / DND-NONE never vibrate (vibrationAllowed).
+        val shouldVibrate = SilentModePolicy.vibrationAllowed(ringerMode, filter) &&
+            (ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE ||
+                decision == SilentModePolicy.Decision.IN_CALL)
+        if (shouldVibrate) triggerVibration(context)
+        return decision
+    }
+
+    /**
+     * Vibration for paths that never reach evaluate (sound=none
+     * early return, unlock salawat): same case-14/19 rule.
+     */
+    fun vibrateIfAllowed(context: Context, inCall: Boolean = SilentModePolicy.inCall(context)) {
+        val ringerMode = SilentModePolicy.ringerMode(context)
+        val filter = SilentModePolicy.interruptionFilter(context)
+        if (SilentModePolicy.vibrationAllowed(ringerMode, filter) &&
+            (ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE || inCall)
         ) {
             triggerVibration(context)
         }
-        return decision
     }
 
     private fun triggerVibration(context: Context) {

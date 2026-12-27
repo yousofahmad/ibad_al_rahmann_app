@@ -1,5 +1,7 @@
 import 'dart:io';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
@@ -18,6 +20,11 @@ import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/theme/theme_manager/theme_cubit.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:ibad_al_rahmann/services/fcm_service.dart';
+import 'package:ibad_al_rahmann/services/prayer_silence_platform_channel.dart';
 
 import 'package:ibad_al_rahmann/core/helpers/azkar_font_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -57,6 +64,10 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _isPersistentSwitchLoading = false;
   bool _flipToMute = false;
   bool _overrideSilent = false;
+  bool _overrideDnd = false;
+  bool _announcements = true;
+  int _quranVideosCount = 0;
+  int _quranVideosBytes = 0;
   bool _useCustomVolume = false;
   int _customVolume = 100;
   String _audioStream = 'alarm';
@@ -82,6 +93,176 @@ class _SettingsScreenState extends State<SettingsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadSettings();
+    _loadQuranVideosStats();
+  }
+
+  /// Case 47: exported Quran videos live in documents/quran_videos
+  /// and are NOT part of any backup — show size/count + cleanup.
+  Future<void> _loadQuranVideosStats() async {
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/quran_videos');
+      var count = 0;
+      var bytes = 0;
+      if (await dir.exists()) {
+        await for (final entity in dir.list()) {
+          if (entity is File && entity.path.endsWith('.mp4')) {
+            count++;
+            bytes += await entity.length();
+          }
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _quranVideosCount = count;
+          _quranVideosBytes = bytes;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _deleteQuranVideos() async {
+    final confirmed = await GoldPopup.confirm(
+      context,
+      title: 'حذف فيديوهات القرآن؟',
+      message:
+          'هيتم حذف $_quranVideosCount فيديو (${(_quranVideosBytes / (1024 * 1024)).toStringAsFixed(1)} ميجا) من ذاكرة التطبيق. الفيديوهات دي مش بتتحفظ في النسخة الاحتياطية، واللي حفظته في المعرض مش هيتأثر.',
+      confirmLabel: 'احذف',
+      cancelLabel: 'إلغاء',
+      icon: Icons.delete_outline_rounded,
+    );
+    if (confirmed != true) return;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/quran_videos');
+      if (await dir.exists()) {
+        await for (final entity in dir.list()) {
+          if (entity is File && entity.path.endsWith('.mp4')) {
+            await entity.delete();
+          }
+        }
+      }
+      await _loadQuranVideosStats();
+      if (mounted) {
+        GoldToast.show(context, 'اتحذفت الفيديوهات من ذاكرة التطبيق');
+      }
+    } catch (_) {
+      if (mounted) {
+        GoldToast.show(
+          context,
+          'تعذر حذف الفيديوهات',
+          variant: GoldPopupVariant.error,
+        );
+      }
+    }
+  }
+
+  /// Case 18: OEM battery guidance — some manufacturers kill the
+  /// app in the background despite exact alarms. Show the exact
+  /// steps for this phone's maker and deep-link to the app's own
+  /// settings entry (never the general list).
+  Future<void> _showOemBatteryGuidance() async {
+    var manufacturer = '';
+    try {
+      if (Platform.isAndroid) {
+        manufacturer = (await DeviceInfoPlugin().androidInfo).manufacturer;
+      }
+    } catch (_) {}
+    final m = manufacturer.toLowerCase();
+    final steps = switch (m) {
+      'samsung' => 'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
+      'xiaomi' || 'redmi' || 'poco' => 'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
+      'huawei' || 'honor' => 'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
+      'oppo' || 'realme' || 'oneplus' || 'vivo' => 'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+      _ => 'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
+    };
+    if (!mounted) return;
+    final open = await GoldPopup.show<bool>(
+      context,
+      title: 'البطارية ممكن توقف الأذان',
+      message:
+          'بعض الشركات بتقفل التطبيقات في الخلفية لتوفير البطارية، وده ممكن يأخر الأذان أو يمنعه.\n\n$steps',
+      variant: GoldPopupVariant.info,
+      icon: Icons.battery_alert_rounded,
+      primaryLabel: 'افتح إعدادات التطبيق',
+      secondaryLabel: 'تمام',
+    );
+    if (open == true) await openAppSettings();
+  }
+
+  /// Case 39: after a restore, walk missing permissions one by one —
+  /// a GoldPopup per missing permission, sequentially, each deep-
+  /// linking to this app's own entry / the exact system page.
+  Future<void> _showMissingPermissionsAfterRestore() async {
+    final missing = <(String, String, IconData, Future<void> Function())>[];
+    try {
+      if (!await Permission.notification.isGranted) {
+        missing.add((
+          'إذن الإشعارات ناقص',
+          'النسخة المستعادة فيها تنبيهات مفعّلة، بس إذن الإشعارات مش ممنوح على الجهاز ده — الأذان والتنبيهات مش هتوصل من غيره.',
+          Icons.notifications_off_rounded,
+          () async {
+            final status = await Permission.notification.request();
+            if (status.isPermanentlyDenied) await openAppSettings();
+          },
+        ));
+      }
+      if (!await Permission.scheduleExactAlarm.isGranted) {
+        missing.add((
+          'إذن المنبهات الدقيقة ناقص',
+          'من غير إذن المنبهات الدقيقة الأذان ممكن يتأخر عن معاده. فعّله لعباد الرحمن من إعدادات النظام.',
+          Icons.alarm_rounded,
+          () async {
+            final status = await Permission.scheduleExactAlarm.request();
+            if (!status.isGranted) await openAppSettings();
+          },
+        ));
+      }
+      final prefs = CacheHelper.prefs;
+      if ((prefs.getBool('prayer_silence_enabled') ?? false) ||
+          (prefs.getBool('override_dnd_mode') ?? false)) {
+        try {
+          final status = await PrayerSilencePlatformChannel.status();
+          if (!status.policyGranted) {
+            missing.add((
+              'إذن الصامت / عدم الإزعاج ناقص',
+              'إعداداتك المستعادة فيها صامت تلقائي أو تجاوز لعدم الإزعاج، وده محتاج إذن «الوصول إلى عدم الإزعاج» مرة واحدة على الجهاز ده.',
+              Icons.volume_off_rounded,
+              () =>
+                  PrayerSilencePlatformChannel.openNotificationPolicySettings(),
+            ));
+          }
+        } catch (_) {}
+      }
+      if (!await Permission.systemAlertWindow.isGranted &&
+          (prefs.getBool('prayer_focus_enabled') ?? false)) {
+        missing.add((
+          'إذن الظهور فوق التطبيقات ناقص',
+          'صلاتي مفعّلة في النسخة المستعادة، وشاشتها محتاجة إذن الظهور فوق التطبيقات على الجهاز ده.',
+          Icons.layers_rounded,
+          () async {
+            final status = await Permission.systemAlertWindow.request();
+            if (!status.isGranted) await openAppSettings();
+          },
+        ));
+      }
+    } catch (_) {}
+    for (final (title, message, icon, action) in missing) {
+      if (!mounted) return;
+      AppLogger.logEvent('Permissions', 'restore_missing_permission', {
+        'title': title,
+      });
+      final open = await GoldPopup.show<bool>(
+        context,
+        title: title,
+        message: message,
+        variant: GoldPopupVariant.info,
+        icon: icon,
+        primaryLabel: 'فعّل الإذن',
+        secondaryLabel: 'بعدين',
+      );
+      if (open == true) await action();
+    }
   }
 
   Future<void> _loadSettings() async {
@@ -96,6 +277,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         _autoSyncDrive = prefs.getBool('auto_sync_drive') ?? false;
         _flipToMute = prefs.getBool('flip_to_mute') ?? false;
         _overrideSilent = prefs.getBool('override_silent_mode') ?? false;
+        _overrideDnd = prefs.getBool('override_dnd_mode') ?? false;
+        _announcements = prefs.getBool('announcements_enabled') ?? true;
         _useCustomVolume = prefs.getBool('use_custom_notif_volume') ?? false;
         _customVolume = prefs.getInt('custom_notif_volume_level') ?? 100;
         _audioStream = prefs.getString('audio_stream_channel') ?? 'alarm';
@@ -477,9 +660,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(
-                      val,
-                    ).timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(val)
+                        .timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -519,7 +701,30 @@ class _SettingsScreenState extends State<SettingsScreen>
         FontAwesomeIcons.bell.data,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const PrayerAlarmsScreen()),
+          MaterialPageRoute(
+            settings: const RouteSettings(name: '/prayer_alarms'),
+            builder: (_) => const PrayerAlarmsScreen(),
+          ),
+        ),
+      ),
+      // Case 18: OEM battery guidance tile.
+      _buildListTile(
+        "إعدادات البطارية لجهازك",
+        "خطوات منع الهاتف من إيقاف الأذان في الخلفية حسب شركة جهازك",
+        Icons.battery_alert_rounded,
+        onTap: _showOemBatteryGuidance,
+      ),
+      // Case 45: general announcements opt-out (simple default tone).
+      _buildListTile(
+        "إعلانات عامة",
+        "إشعارات عامة من التطبيق (تحديثات ومناسبات) بنغمة عادية",
+        Icons.campaign_rounded,
+        trailing: MetallicSwitch(
+          value: _announcements,
+          onChanged: (val) async {
+            setState(() => _announcements = val);
+            await FCMService.setAnnouncementsEnabled(val);
+          },
         ),
       ),
     ];
@@ -538,6 +743,40 @@ class _SettingsScreenState extends State<SettingsScreen>
             final prefs = CacheHelper.prefs;
             await prefs.setBool('override_silent_mode', val);
             setState(() => _overrideSilent = val);
+          },
+        ),
+      ),
+      // Case 12: separate bypass-DND option (pref override_dnd_mode),
+      // independent of bypass-silent above.
+      _buildListTile(
+        "تخطي وضع عدم الإزعاج",
+        "تشغيل صوت الأذان والتنبيهات حتى لو كان عدم الإزعاج مفعّلاً",
+        Icons.do_not_disturb_on_rounded,
+        trailing: MetallicSwitch(
+          value: _overrideDnd,
+          onChanged: (val) async {
+            final prefs = CacheHelper.prefs;
+            await prefs.setBool('override_dnd_mode', val);
+            setState(() => _overrideDnd = val);
+            if (val && mounted) {
+              try {
+                final status = await PrayerSilencePlatformChannel.status();
+                if (!status.policyGranted && mounted) {
+                  final open = await GoldPopup.show<bool>(
+                    context,
+                    title: 'تخطي عدم الإزعاج محتاج إذن مرة واحدة',
+                    message: 'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
+                    variant: GoldPopupVariant.info,
+                    icon: Icons.do_not_disturb_on_rounded,
+                    primaryLabel: 'افتح الإعدادات',
+                    secondaryLabel: 'تمام كده',
+                  );
+                  if (open == true) {
+                    await PrayerSilencePlatformChannel.openNotificationPolicySettings();
+                  }
+                }
+              } catch (_) {}
+            }
           },
         ),
       ),
@@ -711,7 +950,8 @@ class _SettingsScreenState extends State<SettingsScreen>
               variant: GoldPopupVariant.info,
             );
             _loadSettings();
-            _showRestartDialog();
+            await _showMissingPermissionsAfterRestore();
+            if (mounted) _showRestartDialog();
           } else {
             GoldToast.show(
               context,
@@ -851,7 +1091,8 @@ class _SettingsScreenState extends State<SettingsScreen>
           if (success) {
             GoldToast.show(context, 'تمت استعادة البيانات من جوجل درايف بنجاح');
             _loadSettings();
-            _showRestartDialog();
+            await _showMissingPermissionsAfterRestore();
+            if (mounted) _showRestartDialog();
           } else {
             GoldToast.show(
               context,
@@ -892,6 +1133,21 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
       ),
 
+      // Case 47: exported videos cleanup + not-in-backup notice.
+      _buildListTile(
+        "فيديوهات القرآن المُصدّرة",
+        _quranVideosCount == 0
+            ? "مفيش فيديوهات محفوظة في ذاكرة التطبيق • الفيديوهات مش بتتحفظ في النسخة الاحتياطية"
+            : "$_quranVideosCount فيديو • ${(_quranVideosBytes / (1024 * 1024)).toStringAsFixed(1)} ميجا • الفيديوهات مش بتتحفظ في النسخة الاحتياطية — احفظ اللي يهمك في المعرض",
+        Icons.movie_outlined,
+        trailing: _quranVideosCount == 0
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: _deleteQuranVideos,
+              ),
+        onTap: _quranVideosCount == 0 ? null : _deleteQuranVideos,
+      ),
       _buildListTile(
         "تشخيص المزامنة",
         "عرض تقرير شامل عن حالة مزامنة Google Drive وآخر الأخطاء",

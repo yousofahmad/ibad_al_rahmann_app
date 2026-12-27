@@ -296,7 +296,11 @@ object PrayerFocusOverlay {
         minutesBefore: Int = 0,
         armedMs: Long = System.currentTimeMillis(),
     ): Long {
-        if (isScreenInteractive(context)) return 0L
+        // Case 33: arm while the screen is off OR the keyguard is
+        // locked. A locked phone must not get the صلاتي window over
+        // the lock screen; it waits armed and shows on USER_PRESENT
+        // (the adhan sound itself is never delayed by this).
+        if (isScreenInteractive(context) && !isKeyguardLocked(context)) return 0L
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).edit()
             .putBoolean(PENDING_OVERLAY_KEY, true)
             .putString(PENDING_OVERLAY_PRAYER_KEY, prayerName)
@@ -475,6 +479,16 @@ object PrayerFocusOverlay {
             )
             return
         }
+        // Case 33: still locked — stay armed, show on USER_PRESENT.
+        // (ScreenUnlockReceiver calls watchdogCheck on unlock; the
+        // SCREEN_ON call while locked lands here and does nothing.)
+        if (keyguardLocked && !isShowing()) {
+            NativeLogger.log(
+                context,
+                PrayerFocusOverlayDiagnostics.watchdogChecked(pending.prayerName, pending.alarmId, attempt, false, screenInteractive, keyguardLocked, "awaiting_unlock"),
+            )
+            return
+        }
         val windowAttached = visualsView?.isAttachedToWindow == true &&
             controlsView?.isAttachedToWindow == true
         if (windowAttached) {
@@ -523,12 +537,11 @@ object PrayerFocusOverlay {
         }
         liveTimer?.cancel()
         liveTimer = null
-        // Queued unlock ayah goes next — one overlay at a time.
-        // Internal replacement dismisses (show()/achievement about to
-        // put a new window up) must NOT release it: it fired while
-        // isShowing() was momentarily false, so the ayah window went
-        // up UNDER the new صلاتي window — two overlays stacked,
-        // confirm row duplicated at the bottom (Yousef 2026-12-23).
+        // Cases 29/30: no parking queue — closing صلاتي only
+        // restores the ayah scrim. Internal replacement dismisses
+        // (show()/achievement about to put a new window up) must NOT
+        // restore it yet; the new window re-raises the ayah above
+        // itself with the scrim still transparent.
         if (releaseQueuedAyah) OverlayCoordinator.onSalatiClosed(context)
     }
 
@@ -619,6 +632,11 @@ object PrayerFocusOverlay {
         // re-shown (see the header comment above).
         val preAdhanArmedAt = armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis())
         if (preAdhanArmedAt != 0L) scheduleWatchdog(context, prayerName, alarmId)
+        // Case 33: locked — stay armed, show on USER_PRESENT.
+        if (isKeyguardLocked(context)) {
+            NativeLogger.log(context, "PrayerFocus: pre-adhan overlay armed while locked (prayer=$prayerName) — will show on unlock")
+            return
+        }
         Handler(Looper.getMainLooper()).post {
             try {
                 dismiss(context, releaseQueuedAyah = false)
@@ -755,6 +773,8 @@ object PrayerFocusOverlay {
 
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
+                // Cases 29/30: ayah stays above صلاتي, scrim transparent.
+                OverlayCoordinator.onSalatiWindowAdded(context)
 
                 // The window is up, but the record STAYS: it lives until the
                 // prayer is resolved, so the watchdog can re-show the window
@@ -781,7 +801,7 @@ object PrayerFocusOverlay {
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
-                if (preAdhanArmedAt != 0L && !isScreenInteractive(context)) {
+                if (preAdhanArmedAt != 0L && (!isScreenInteractive(context) || isKeyguardLocked(context))) {
                     armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, preAdhanArmedAt)
                 }
             }
@@ -847,6 +867,13 @@ object PrayerFocusOverlay {
         // the screen.
         val showArmedAt = if (isPreview) 0L else armPendingOverlay(context, "prayer_focus", prayerName, alarmId, 0, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis())
         if (!isPreview && showArmedAt != 0L && scheduleWatchdogAlarms) scheduleWatchdog(context, prayerName, alarmId)
+        // Case 33: locked — صلاتي stays armed and shows on
+        // USER_PRESENT; the adhan sound plays immediately regardless
+        // (AlarmReceiver starts it independently of this overlay).
+        if (!isPreview && isKeyguardLocked(context)) {
+            NativeLogger.log(context, "PrayerFocus: overlay armed while locked (prayer=$prayerName id=$alarmId) — will show on unlock, adhan sound unaffected")
+            return
+        }
 
         Handler(Looper.getMainLooper()).post {
             try {
@@ -1152,6 +1179,8 @@ object PrayerFocusOverlay {
 
                 wm.addView(controlsLayout, ctrlParams)
                 controlsView = controlsLayout
+                // Cases 29/30: ayah stays above صلاتي, scrim transparent.
+                OverlayCoordinator.onSalatiWindowAdded(context)
 
                 // The window is up, but the record STAYS: it lives until the
                 // prayer is resolved, so the watchdog can re-show the window
@@ -1179,7 +1208,7 @@ object PrayerFocusOverlay {
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
-                if (showArmedAt != 0L && !isScreenInteractive(context)) {
+                if (showArmedAt != 0L && (!isScreenInteractive(context) || isKeyguardLocked(context))) {
                     armPendingOverlay(context, "prayer_focus", prayerName, alarmId, 0, showArmedAt)
                 }
             }
@@ -1536,6 +1565,8 @@ object PrayerFocusOverlay {
         
         wm.addView(root, params)
         visualsView = root
+        // Cases 29/30: ayah above the achievement window too.
+        OverlayCoordinator.onSalatiWindowAdded(context)
     }
 
     private fun onSnooze(context: Context, prayerName: String, alarmId: Int, snoozeMinsParam: Int? = null) {

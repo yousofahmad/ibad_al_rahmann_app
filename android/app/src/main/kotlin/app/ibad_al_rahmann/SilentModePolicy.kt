@@ -16,23 +16,29 @@ import android.os.Build
  * explicit and central — the alarm stream is not a gate.
  *
  * Matrix (app-silent sound always wins, even over bypass):
- * - overrideSilent ON  -> play (that is what the toggle means).
+ * - in a phone call -> no sound (visual + vibration only, case 19),
+ *   even over both overrides: never blast into a call.
+ * - DND NONE or PRIORITY_ONLY -> no sound unless the SEPARATE
+ *   override_dnd_mode toggle is ON (cases 11/12). The silent
+ *   override does NOT cross DND, and the DND override does NOT
+ *   cross ringer silent/vibrate. DND ALARMS_ONLY -> play: the
+ *   user explicitly allowed alarms. ALL/UNKNOWN -> play.
+ * - overrideSilent ON  -> play despite ringer silent/vibrate.
  * - prayer-silence-managed window ACTIVE (the app itself silenced
- *   the ringer around the prayer; adhan/iqama/pre-adhan only,
- *   caller-scoped) -> play despite ringer silent, but a manual
- *   DND (NONE / PRIORITY_ONLY) is still honoured.
+ *   the ringer around the prayer) -> EVERY app sound plays despite
+ *   the app-set ringer (case 8, not adhan-only); a manual DND is
+ *   still honoured unless override_dnd_mode is ON.
  * - ringer SILENT or VIBRATE -> no sound.
- * - DND NONE or PRIORITY_ONLY -> no sound. DND ALARMS_ONLY ->
- *   play: the user explicitly allowed alarms. ALL/UNKNOWN -> play.
  * - otherwise -> play.
  *
  * The notification itself is always posted by callers; this only
- * decides audio. Vibration: allowed in vibrate mode, never in
- * ringer-silent or DND-NONE.
+ * decides audio. Vibration (case 14): vibrate mode vibrates for
+ * everything (including sound=none/ruqyah and unlock salawat),
+ * ringer-silent and DND-NONE never vibrate.
  */
 object SilentModePolicy {
 
-    enum class Decision { PLAY, APP_SILENT, RINGER_SILENT, RINGER_VIBRATE, DND }
+    enum class Decision { PLAY, APP_SILENT, RINGER_SILENT, RINGER_VIBRATE, DND, IN_CALL }
 
     fun decide(
         soundName: String,
@@ -40,6 +46,8 @@ object SilentModePolicy {
         interruptionFilter: Int,
         overrideSilent: Boolean,
         prayerSilenceManagedActive: Boolean = false,
+        overrideDnd: Boolean = false,
+        inCall: Boolean = false,
     ): Decision {
         val clean = soundName.replace(".mp3", "").lowercase().trim()
         if (clean.isEmpty() || clean == "none" || clean == "null" ||
@@ -47,12 +55,13 @@ object SilentModePolicy {
         ) {
             return Decision.APP_SILENT
         }
-        if (overrideSilent) return Decision.PLAY
+        if (inCall) return Decision.IN_CALL
 
         val dndBlocks = interruptionFilter == NotificationManager.INTERRUPTION_FILTER_NONE ||
             interruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
-        if (dndBlocks) return Decision.DND
+        if (dndBlocks && !overrideDnd) return Decision.DND
 
+        if (overrideSilent) return Decision.PLAY
         if (prayerSilenceManagedActive) return Decision.PLAY
 
         return when (ringerMode) {
@@ -65,6 +74,13 @@ object SilentModePolicy {
     fun vibrationAllowed(ringerMode: Int, interruptionFilter: Int): Boolean =
         ringerMode != AudioManager.RINGER_MODE_SILENT &&
             interruptionFilter != NotificationManager.INTERRUPTION_FILTER_NONE
+
+    /** Cellular (MODE_IN_CALL) or VoIP (MODE_IN_COMMUNICATION) call. */
+    fun inCall(context: Context): Boolean {
+        val mode = (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+        return mode == AudioManager.MODE_IN_CALL ||
+            mode == AudioManager.MODE_IN_COMMUNICATION
+    }
 
     fun ringerMode(context: Context): Int =
         (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).ringerMode

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:ibad_al_rahmann/core/audio/quran_interruption_resume.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/feature_resource_repository.dart';
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
@@ -48,7 +49,21 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
       (_) {},
       onError: _onPlaybackError,
     );
+    // Case 17: pause on adhan focus loss, resume if was playing.
+    _interruptionResume.attach(
+      isPlaying: () => player.playing,
+      pause: () async {
+        await _guarded('interruption_pause', player.pause);
+        _emitPlayback();
+      },
+      resume: () async {
+        if (isClosed || !_sourceReady || currnetVerse == null) return;
+        _play(_loadGeneration);
+      },
+      log: (event) => AppLogger.log('VersePlayer', event),
+    );
   }
+  final _interruptionResume = QuranInterruptionResume();
 
   final AudioPlayer player;
   final Future<Map<String, VerseTiming>> Function(ReciterAudioModel)
@@ -1150,6 +1165,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     if (!_sourceReady || state.errorMessage != null) {
       unawaited(initVerse(autoPlay: true));
     } else if (player.playing) {
+      _interruptionResume.cancelPendingResume();
       unawaited(_guarded('pause', player.pause));
     } else {
       _play(_loadGeneration);
@@ -1161,6 +1177,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   /// Unlike [hide], keeps the session and current verse so the overlay
   /// player can play again without a full teardown.
   Future<void> stopPlayback() async {
+    _interruptionResume.cancelPendingResume();
     _loadGeneration++;
     await _guarded('stop_playback', player.stop);
     _emitPlayback(loading: false, clearError: true);
@@ -1169,6 +1186,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   void show() => showPlayer();
 
   void hide() {
+    _interruptionResume.cancelPendingResume();
     _loadGeneration++;
     _hideTimer?.cancel();
     _hideTimer = null;
@@ -1239,6 +1257,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     );
     _loadGeneration++;
     _hideTimer?.cancel();
+    await _interruptionResume.dispose();
     await playerStateSubscription?.cancel();
     await positionSubscription?.cancel();
     await _playbackEventSubscription?.cancel();

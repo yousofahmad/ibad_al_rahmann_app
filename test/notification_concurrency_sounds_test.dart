@@ -7,14 +7,18 @@ const kt = 'android/app/src/main/kotlin/app/ibad_al_rahmann';
 
 void main() {
   group('overlay concurrency (Salati / ayah / salawat)', () {
-    test('one overlay at a time, ayah queued behind Salati', () {
+    test('ayah above Salati with transparent scrim, no parking queue', () {
+      // Cases 29/30 (2026-12-27): the unlock ayah sits ABOVE
+      // صلاتي; the parking queue is gone.
       final coord = read('$kt/OverlayCoordinator.kt');
-      expect(coord, contains('markAyahPending'));
       expect(coord, contains('onSalatiClosed'));
-      expect(coord, contains('NekhtemOverlay.showOnUnlock'));
+      expect(coord, contains('onSalatiWindowAdded'));
+      expect(coord, contains('NekhtemOverlay.bringAboveSalati'));
+      expect(coord, contains('setScrimTransparentForSalati'));
+      expect(coord, isNot(contains('NekhtemOverlay.showOnUnlock')));
       final nekhtem = read('$kt/NekhtemOverlay.kt');
       expect(nekhtem, contains('PrayerFocusOverlay.isShowing()'));
-      expect(nekhtem, contains('OverlayCoordinator.markAyahPending'));
+      expect(nekhtem, isNot(contains('OverlayCoordinator.markAyahPending')));
       final salati = read('$kt/PrayerFocusOverlay.kt');
       expect(salati, contains('fun isShowing()'));
       expect(salati, contains('OverlayCoordinator.onSalatiShowing'));
@@ -32,7 +36,7 @@ void main() {
     test('non-adhan queued, adhan preempts and re-queues interrupted', () {
       final q = read('$kt/NotificationQueueManager.kt');
       expect(q, contains('enqueueLocked(context, request)'));
-      expect(q, contains('currentRequest?.let { enqueueLocked(context, it) }'));
+      expect(q, contains('enqueueLocked(context, current.copy(timestamp = System.currentTimeMillis()))'));
       expect(q, contains('10 * 60 * 1000L')); // stale expiry
       // No separate STOP racing the adhan PLAY.
       expect(q, isNot(contains('stopCurrentAudio')));

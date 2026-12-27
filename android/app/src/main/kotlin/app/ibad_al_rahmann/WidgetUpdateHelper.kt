@@ -124,6 +124,9 @@ object WidgetUpdateHelper {
             // 9999 -> onPrayerAlarmFired) is what rolls the
             // dhikr-of-the-day over to the new day.
             val providers = arrayOf(
+                // Case 37: the small widget was missing here, so it
+                // never got the midnight/prayer refresh broadcasts.
+                PrayerWidgetProvider::class.java,
                 PrayerWidgetLargeProvider::class.java,
                 PrayerWidgetWideProvider::class.java,
                 TasbihWidgetProvider::class.java,
@@ -158,12 +161,18 @@ object WidgetUpdateHelper {
         )
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         
+        // Case 37: quiet, non-wakeup rescue — RTC (not RTC_WAKEUP),
+        // inexact. The widget refreshes when the device next wakes;
+        // only the midnight rebuild (scheduleMidnightRefresh, which
+        // arms tomorrow's Fajr) keeps its AlarmClock.
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) throw SecurityException("exact_alarm_denied")
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-        } catch (e: SecurityException) {
-            NativeLogger.log(context, "Widget refresh exact denied; inexact fallback")
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+            } else {
+                alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Widget refresh schedule failed: ${e.javaClass.simpleName}")
         }
     }
 

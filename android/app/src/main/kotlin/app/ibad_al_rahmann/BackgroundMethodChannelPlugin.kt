@@ -344,12 +344,18 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     }
                 }
                 "stopPrayerNotification" -> {
-                    val intent = Intent(context, PrayerNotificationService::class.java).apply {
-                        action = "STOP_PRAYER_NOTIFICATION"
-                    }
-                    // STOP must not create/promote a foreground service just to stop it.
-                    // The running service handles cancellation of its refresh alarm.
-                    try {
+                    // Case 35/36 stop gate: only a RUNNING bar
+                    // instance gets the STOP (promote-then-stop in
+                    // onStartCommand). Never create the bar service
+                    // just to stop it, and never touch the separate
+                    // AdhanSoundService — bar off cannot kill adhan.
+                    if (!PrayerNotificationService.barInstanceRunning) {
+                        NativeLogger.log(context, "stopPrayerNotification: bar not running — no-op")
+                        result.success(null)
+                    } else try {
+                        val intent = Intent(context, PrayerNotificationService::class.java).apply {
+                            action = "STOP_PRAYER_NOTIFICATION"
+                        }
                         context.startService(intent)
                         result.success(null)
                     } catch (e: Exception) {
@@ -438,6 +444,10 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                             "needsPermission" to state.getBoolean(
                                 PrayerSilenceScheduler.NEEDS_PERMISSION_KEY, false,
                             ),
+                            "managedActive" to
+                                PrayerSilenceScheduler.isManagedActive(context),
+                            "managedUntilMs" to
+                                PrayerSilenceScheduler.managedUntilMs(context),
                         ),
                     )
                 }
@@ -472,6 +482,23 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         NativeLogger.log(context, "openNotificationPolicySettings failed: ${e.message}")
                         result.success(false)
                     }
+                }
+                "endSilenceNow" -> {
+                    // Case 1: end the current managed silence now and
+                    // persist the cancelled-window marker so this
+                    // window is not re-applied. Runs off the platform
+                    // thread (window recomputation).
+                    Thread {
+                        val ended = try {
+                            PrayerSilenceScheduler.endSilenceNow(context)
+                        } catch (e: Exception) {
+                            NativeLogger.log(context, "endSilenceNow failed: ${e.message}")
+                            false
+                        }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(ended)
+                        }
+                    }.start()
                 }
                 "schedulePrayerSilence" -> {
                     Thread {
@@ -583,6 +610,65 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         call.argument<String>("reason") ?: "dart_request",
                     )
                     result.success(null)
+                }
+                // Case 50: video export FGS (start/update/stop).
+                "videoExportStart" -> {
+                    try {
+                        VideoExportService.start(
+                            context,
+                            call.argument<String>("message") ?: "جارٍ إنشاء فيديو القرآن",
+                            (call.argument<Any>("percent") as? Number)?.toInt() ?: 0,
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(context, "video_export_start_failed", e)
+                        result.success(false)
+                    }
+                }
+                "videoExportUpdate" -> {
+                    try {
+                        VideoExportService.update(
+                            context,
+                            call.argument<String>("message") ?: "جارٍ إنشاء فيديو القرآن",
+                            (call.argument<Any>("percent") as? Number)?.toInt() ?: 0,
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(context, "video_export_update_failed", e)
+                        result.success(false)
+                    }
+                }
+                "videoExportStop" -> {
+                    try {
+                        VideoExportService.stop(context)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(context, "video_export_stop_failed", e)
+                        result.success(false)
+                    }
+                }
+                // Case 38: single native apply for a Dart rebuild —
+                // Dart persists cancels+batch, native applies both
+                // atomically (cancels first, batch second, then the
+                // prayer/azkar engines) instead of Dart racing direct
+                // cancelAlarms/scheduleAlarms calls against the
+                // prefs-watcher flush.
+                "applyPendingNativeWork" -> {
+                    Thread {
+                        val applied = try {
+                            PendingNativeWorkFlusher.flushBlocking(
+                                context, "dart_rebuild_apply",
+                            )
+                        } catch (e: Exception) {
+                            NativeLogger.logFailure(
+                                context, "apply_pending_native_work_failed", e,
+                            )
+                            false
+                        }
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(applied)
+                        }
+                    }.start()
                 }
                 else -> result.notImplemented()
             }

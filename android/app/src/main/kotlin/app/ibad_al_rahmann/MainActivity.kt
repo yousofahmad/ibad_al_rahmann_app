@@ -323,9 +323,9 @@ class MainActivity: AudioServiceFragmentActivity() {
 
         val stopSound = intent?.getBooleanExtra("stop_sound_on_open", true) ?: true
         if (stopSound && (launchPayload == "prayer" || launchPayload == "jumuah")) {
-            val stopIntent = Intent(this, PrayerNotificationService::class.java).apply { action = "STOP_SOUND" }
+            val stopIntent = Intent(this, AdhanSoundService::class.java).apply { action = "STOP_SOUND" }
             startService(stopIntent)
-            NativeLogger.log(this, "MainActivity: Sent STOP_SOUND to PrayerNotificationService")
+            NativeLogger.log(this, "MainActivity: Sent STOP_SOUND to AdhanSoundService")
         }
 
         handleMigrationCleanup()
@@ -556,7 +556,7 @@ class MainActivity: AudioServiceFragmentActivity() {
         if (target != null) {
             val stopSound = intent.getBooleanExtra("stop_sound_on_open", true)
             if (stopSound && (target == "prayer" || target == "jumuah")) {
-                val stopIntent = Intent(this, PrayerNotificationService::class.java).apply { action = "STOP_SOUND" }
+                val stopIntent = Intent(this, AdhanSoundService::class.java).apply { action = "STOP_SOUND" }
                 startService(stopIntent)
             }
             // Deliver with retry — if channel is null now, queue it for when it becomes ready

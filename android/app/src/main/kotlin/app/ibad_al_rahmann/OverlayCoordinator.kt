@@ -1,58 +1,48 @@
 package app.ibad_al_rahmann
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 
 /**
- * Yousef 2026-12-20: صلاتي + آية عند فتح القفل + الصلاة على النبي عند
- * الفتح must all work together without conflict. Priority order:
- * صلاتي (prayer) first, then the unlock ayah, then the salawat sound.
- * Only ONE overlay window is up at a time: if صلاتي is showing, the
- * ayah waits (persisted, so process death cannot lose it) and appears
- * when صلاتي closes; if the ayah is up and صلاتي arrives, صلاتي takes
- * the screen and the ayah is re-queued behind it.
+ * Cases 29/30 (Yousef 2026-12-27, correcting 2026-12-20): the unlock
+ * ayah sits ABOVE صلاتي, not parked behind it. There is no parking
+ * queue any more: when both are up, the ayah card is the top window
+ * and its full-screen scrim goes transparent so صلاتي stays visible
+ * and usable underneath; when صلاتي closes, the ayah scrim returns
+ * to its normal dim. The ayah is never dismissed or deferred
+ * because صلاتي arrived, and صلاتي is never blocked by the ayah.
  */
 object OverlayCoordinator {
     private const val PREFS = "overlay_coordinator"
     private const val KEY_PENDING_AYAH = "pending_ayah_after_salati"
 
+    /** Legacy parking-queue entry point: now a no-op that only
+     *  clears any stale parked flag from older builds. */
     fun markAyahPending(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_PENDING_AYAH, true).apply()
-        NativeLogger.log(context, "OverlayCoordinator: ayah queued behind Salati")
-    }
-
-    fun hasPendingAyah(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_PENDING_AYAH, false)
-
-    private fun clearPendingAyah(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().remove(KEY_PENDING_AYAH).apply()
+        NativeLogger.log(
+            context,
+            "OverlayCoordinator: parking queue removed (case 29) — ayah stays above Salati",
+        )
     }
 
-    /** صلاتي is taking the screen: park the ayah behind it if it is up. */
+    fun hasPendingAyah(context: Context): Boolean = false
+
+    /** صلاتي is about to show: ayah (if up) goes transparent-scrim. */
     fun onSalatiShowing(context: Context) {
-        if (NekhtemOverlay.isShowing()) {
-            markAyahPending(context)
-            NekhtemOverlay.dismiss(context)
-            NativeLogger.log(context, "OverlayCoordinator: ayah parked, Salati has priority")
-        }
+        NekhtemOverlay.setScrimTransparentForSalati(context, true)
     }
 
-    /** صلاتي closed: show the queued ayah next (one at a time). */
+    /** صلاتي window actually added: re-raise the ayah above it
+     *  (same overlay layer — last added is on top). */
+    fun onSalatiWindowAdded(context: Context) {
+        NekhtemOverlay.setScrimTransparentForSalati(context, true)
+        NekhtemOverlay.bringAboveSalati(context)
+    }
+
+    /** صلاتي closed: restore the ayah's normal scrim. Nothing is
+     *  queued, so nothing is shown here. */
     fun onSalatiClosed(context: Context) {
-        if (!hasPendingAyah(context)) return
-        clearPendingAyah(context)
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!PrayerFocusOverlay.isShowing()) {
-                NativeLogger.log(context, "OverlayCoordinator: showing queued ayah after Salati")
-                NekhtemOverlay.showOnUnlock(context)
-            } else {
-                // Another Salati came up meanwhile — stay queued.
-                markAyahPending(context)
-            }
-        }, 400L)
+        NekhtemOverlay.setScrimTransparentForSalati(context, false)
     }
 }

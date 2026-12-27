@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -14,6 +16,8 @@ import 'package:ibad_al_rahmann/features/share_cards/services/share_cards_servic
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:gal/gal.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -101,11 +105,43 @@ class _RamadanScreenState extends State<RamadanScreen> {
         destinationPath: path,
         displayName: 'بطاقة رمضانية للمشاركة',
       );
-      // ignore: deprecated_member_use
-      await Share.shareXFiles([
-        XFile(path),
-      ], text: 'رمضان كريم من تطبيق عباد الرحمن');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(path)],
+          text: 'رمضان كريم من تطبيق عباد الرحمن',
+        ),
+      );
     } catch (_) {}
+  }
+
+  /// Case 48: save the Ramadan card to the gallery (album عباد الرحمن),
+  /// not only share it.
+  Future<void> _saveCardToGallery(String url) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final path = '${tempDir.path}/ramadan_card_${url.hashCode}.jpg';
+      await BackgroundResourceDownloadService.instance.downloadToPath(
+        id: 'ramadan-save:${url.hashCode}',
+        url: url,
+        destinationPath: path,
+        displayName: 'بطاقة رمضانية',
+      );
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        await Gal.requestAccess(toAlbum: true);
+      }
+      await Gal.putImage(path, album: 'عباد الرحمن');
+      if (mounted) {
+        GoldToast.show(context, 'اتحفظت البطاقة في المعرض');
+      }
+    } catch (_) {
+      if (mounted) {
+        GoldToast.show(
+          context,
+          'تعذر حفظ البطاقة في المعرض',
+          variant: GoldPopupVariant.error,
+        );
+      }
+    }
   }
 
   @override
@@ -285,20 +321,49 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                     padding: EdgeInsets.all(6.w),
                                     child: Row(
                                       mainAxisAlignment:
-                                          MainAxisAlignment.center,
+                                          MainAxisAlignment.spaceEvenly,
                                       children: [
-                                        Icon(
-                                          Icons.share,
-                                          color: AppTokens.white,
-                                          size: 14.sp,
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.share,
+                                              color: AppTokens.white,
+                                              size: 14.sp,
+                                            ),
+                                            SizedBox(width: 4.w),
+                                            Text(
+                                              "مشاركة",
+                                              style: TextStyle(
+                                                color: AppTokens.white,
+                                                fontSize: 10.sp,
+                                                fontFamily: 'Cairo',
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        SizedBox(width: 4.w),
-                                        Text(
-                                          "مشاركة",
-                                          style: TextStyle(
-                                            color: AppTokens.white,
-                                            fontSize: 10.sp,
-                                            fontFamily: 'Cairo',
+                                        // Case 48: save-to-gallery button.
+                                        GestureDetector(
+                                          onTap: () =>
+                                              _saveCardToGallery(fullUrl),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.download_rounded,
+                                                color: AppTokens.white,
+                                                size: 14.sp,
+                                              ),
+                                              SizedBox(width: 4.w),
+                                              Text(
+                                                "حفظ",
+                                                style: TextStyle(
+                                                  color: AppTokens.white,
+                                                  fontSize: 10.sp,
+                                                  fontFamily: 'Cairo',
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],

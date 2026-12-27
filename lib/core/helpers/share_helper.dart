@@ -141,10 +141,12 @@ class ShareHelper {
       }
 
       debugPrint('🟢 ShareHelper: Invoking Share for $filePath');
-      // ignore: deprecated_member_use
-      await Share.shareXFiles([
-        XFile(filePath),
-      ], text: 'من تطبيق عِبَادُ الرَّحْمَٰن 📖');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(filePath)],
+          text: 'من تطبيق عِبَادُ الرَّحْمَٰن 📖',
+        ),
+      );
     } catch (e) {
       debugPrint('🔴 ShareHelper: Share error: $e');
       if (!context.mounted) return;
@@ -237,10 +239,11 @@ class ShareHelper {
         return;
       }
 
-      // ignore: deprecated_member_use
-      await Share.shareXFiles(
-        paths.map((p) => XFile(p)).toList(),
-        text: 'ورد اليوم — من تطبيق عِبَادُ الرَّحْمَٰن 📖',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: paths.map((p) => XFile(p)).toList(),
+          text: 'ورد اليوم — من تطبيق عِبَادُ الرَّحْمَٰن 📖',
+        ),
       );
     } catch (e) {
       if (!context.mounted) return;

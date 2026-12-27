@@ -26,13 +26,57 @@ class SilentModePolicyTest {
     }
 
     @Test
-    fun bypassOnPlaysEvenSilentAndDnd() {
+    fun bypassOnPlaysEvenSilentButNotDnd() {
+        // Cases 11/12: silent override and DND override are separate.
         for (sound in sounds) {
             assertEquals(SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, all, true))
+            assertEquals(SilentModePolicy.Decision.DND,
                 SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, none, true))
-            assertEquals(SilentModePolicy.Decision.PLAY,
+            assertEquals(SilentModePolicy.Decision.DND,
                 SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_VIBRATE, priority, true))
         }
+    }
+
+    @Test
+    fun dndOverridePlaysThroughDndButNotRingerSilent() {
+        for (sound in sounds) {
+            assertEquals(SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_NORMAL, none, false,
+                    overrideDnd = true))
+            assertEquals(SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_NORMAL, priority, false,
+                    overrideDnd = true))
+            // DND override alone does not cross ringer silent/vibrate.
+            assertEquals(SilentModePolicy.Decision.RINGER_SILENT,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, none, false,
+                    overrideDnd = true))
+            assertEquals(SilentModePolicy.Decision.RINGER_VIBRATE,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_VIBRATE, priority, false,
+                    overrideDnd = true))
+            // Both overrides together cross both gates.
+            assertEquals(SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, none, true,
+                    overrideDnd = true))
+        }
+    }
+
+    @Test
+    fun inCallNeverPlaysEvenWithOverrides() {
+        // Case 19: visual + vibration only during a call.
+        for (sound in sounds) {
+            assertEquals(SilentModePolicy.Decision.IN_CALL,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_NORMAL, all, true,
+                    overrideDnd = true, inCall = true))
+            assertEquals(SilentModePolicy.Decision.IN_CALL,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, all, false,
+                    prayerSilenceManagedActive = true, inCall = true))
+        }
+        // App-silent still wins over in-call (no vibration either:
+        // evaluate only vibrates for IN_CALL / vibrate mode).
+        assertEquals(SilentModePolicy.Decision.APP_SILENT,
+            SilentModePolicy.decide("ruqyah", AudioManager.RINGER_MODE_NORMAL, all, true,
+                inCall = true))
     }
 
     @Test
@@ -60,14 +104,23 @@ class SilentModePolicyTest {
     }
 
     @Test
-    fun prayerSilenceWindowPlaysAdhanButManualDndStillBlocks() {
-        assertEquals(SilentModePolicy.Decision.PLAY,
-            SilentModePolicy.decide("nafis", AudioManager.RINGER_MODE_SILENT, all, false, true))
-        assertEquals(SilentModePolicy.Decision.DND,
-            SilentModePolicy.decide("nafis", AudioManager.RINGER_MODE_SILENT, none, false, true))
-        // Window over / stale flag: manual silent honoured again.
-        assertEquals(SilentModePolicy.Decision.RINGER_SILENT,
-            SilentModePolicy.decide("nafis", AudioManager.RINGER_MODE_SILENT, all, false, false))
+    fun prayerSilenceWindowPlaysEveryAppSoundButManualDndStillBlocks() {
+        // Case 8: not adhan-only — every app sound plays in-window.
+        for (sound in sounds) {
+            assertEquals(sound, SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, all, false, true))
+            assertEquals(sound, SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_VIBRATE, alarms, false, true))
+            assertEquals(sound, SilentModePolicy.Decision.DND,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, none, false, true))
+            // ...unless the separate DND override is on.
+            assertEquals(sound, SilentModePolicy.Decision.PLAY,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, none, false, true,
+                    overrideDnd = true))
+            // Window over / stale flag: manual silent honoured again.
+            assertEquals(sound, SilentModePolicy.Decision.RINGER_SILENT,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, all, false, false))
+        }
     }
 
     @Test

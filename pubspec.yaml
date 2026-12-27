@@ -58,6 +58,7 @@ dependencies:
   path_provider: ^2.1.5
   dio: ^5.9.0
   just_audio: ^0.10.5
+  audio_session: ^0.2.2  # Case 17: adhan focus-loss pause/resume for Quran players
   archive: ^4.0.7
   
   # 👇 Dependencies for Transferred Features (Quran, etc.)

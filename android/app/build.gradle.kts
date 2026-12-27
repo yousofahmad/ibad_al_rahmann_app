@@ -66,6 +66,16 @@ android {
         }
     }
 
+    // Case 53: 16 KB page-size compliance — keep native libs
+    // uncompressed + 16 KB zip-aligned in the bundle (AGP default
+    // on modern versions; pinned explicitly). See
+    // docs/android-16kb-page-size.md for the AAB verification.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
     configurations.all {
         resolutionStrategy {
             force("androidx.work:work-runtime:2.10.0")

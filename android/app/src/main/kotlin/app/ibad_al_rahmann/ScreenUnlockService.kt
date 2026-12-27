@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -37,27 +36,19 @@ import androidx.core.app.NotificationCompat
  */
 class ScreenUnlockService : Service() {
 
-    private var receiver: ScreenUnlockReceiver? = null
-
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
+        // Case 35: single owner — MainApplication registers the
+        // unlock receiver once per process. This service only keeps
+        // the process alive (foreground host) while the bar is off;
+        // it does not register its own copy.
         try {
             ScreenUnlockReceiver.initSoundPool(this)
-            val r = ScreenUnlockReceiver()
-            receiver = r
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_USER_PRESENT)
-                addAction(Intent.ACTION_SCREEN_ON)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(r, filter)
-            }
-            NativeLogger.log(this, "UnlockAyah event=receiver_registered source=unlock_service")
         } catch (e: Exception) {
-            NativeLogger.logFailure(this, "unlock_service_receiver_register_failed", e)
+            NativeLogger.logFailure(this, "unlock_service_soundpool_failed", e)
         }
+        NativeLogger.log(this, "UnlockAyah event=host_service_created source=unlock_service")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -78,7 +69,12 @@ class ScreenUnlockService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!unlockFeatureEnabled(this) || persistentBarEnabled(this)) {
+        // Case 35 stop gate: explicit STOP (sent only when running,
+        // see ensureRunning) — promotion above already happened, so
+        // this is promote-then-stop, never a bare stopSelf before
+        // startForeground.
+        if (intent?.action == ACTION_STOP ||
+            !unlockFeatureEnabled(this) || persistentBarEnabled(this)) {
             NativeLogger.log(
                 this,
                 "UnlockAyah event=unlock_service_stopping reason=" +
@@ -108,11 +104,8 @@ class ScreenUnlockService : Service() {
     }
 
     override fun onDestroy() {
-        receiver?.let {
-            try { unregisterReceiver(it) } catch (_: Exception) {}
-            receiver = null
-            NativeLogger.log(this, "UnlockAyah event=receiver_unregistered source=unlock_service")
-        }
+        isRunning = false
+        NativeLogger.log(this, "UnlockAyah event=host_service_destroyed source=unlock_service")
         super.onDestroy()
     }
 
@@ -158,6 +151,10 @@ class ScreenUnlockService : Service() {
 
     companion object {
         const val NOTIFICATION_ID = 778
+        const val ACTION_STOP = "app.ibad_al_rahmann.STOP_UNLOCK_HOST"
+
+        /** Case 35: stop is only sent to a running instance. */
+        @Volatile var isRunning: Boolean = false
 
         fun persistentBarEnabled(context: Context): Boolean =
             context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -203,7 +200,17 @@ class ScreenUnlockService : Service() {
                             "host=unlock_service ayah=$ayah salawat=$salawat bar=$bar",
                     )
                 } else {
-                    app.stopService(Intent(app, ScreenUnlockService::class.java))
+                    // Case 35 FGS stop-crash gate: never stopService()
+                    // a possibly-pending foreground start, and never
+                    // create the service just to stop it. Only a
+                    // running instance gets the STOP intent, which it
+                    // handles promote-then-stop in onStartCommand.
+                    if (isRunning) {
+                        app.startService(
+                            Intent(app, ScreenUnlockService::class.java)
+                                .setAction(ACTION_STOP),
+                        )
+                    }
                     NativeLogger.log(
                         app,
                         "UnlockAyah event=unlock_service_ensured reason=$reason host=" +
@@ -223,8 +230,12 @@ class ScreenUnlockService : Service() {
         }
 
         fun stop(context: Context) {
+            if (!isRunning) return
             try {
-                context.stopService(Intent(context, ScreenUnlockService::class.java))
+                context.startService(
+                    Intent(context, ScreenUnlockService::class.java)
+                        .setAction(ACTION_STOP),
+                )
             } catch (_: Exception) {}
         }
     }

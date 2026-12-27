@@ -120,6 +120,18 @@
             </intent-filter>
         </receiver>
 
+        <!-- Case 40: Direct Boot — arm the Fajr snapshot alarm on
+             LOCKED_BOOT_COMPLETED, before first unlock. Device-
+             protected storage only; full reconcile on BOOT_COMPLETED. -->
+        <receiver android:name=".DirectBootReceiver"
+            android:enabled="true"
+            android:exported="false"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Isolated Hijri date sync: independent from prayer-alarm receivers. -->
         <receiver android:name=".HijriSyncReceiver"
             android:enabled="true"
@@ -184,18 +196,37 @@
                 android:value="Prayer times countdown and details for user convenience."/>
         </service>
 
+        <!-- Case 36: adhan/notification sound player, split from the
+             persistent bar so turning the bar off can never kill a
+             playing adhan (and sound-end never removes the bar). -->
+        <service android:name=".AdhanSoundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Plays the adhan and prayer notification sounds at their scheduled times."/>
+        </service>
+
         <!-- Unlock ayah/salawat host: USER_PRESENT/SCREEN_ON cannot be
              received from the manifest (implicit-broadcast limits since
              Android 8 — the old manifest ScreenUnlockReceiver never
              fired). The receiver is registered dynamically by
-             PrayerNotificationService when the persistent bar is on,
-             and by this foreground service when the bar is off, so a
-             living process always hosts it while a feature is enabled. -->
+             MainApplication once per process (single owner, case 35);
+             PrayerNotificationService (bar on) or this foreground
+             service (bar off) only keep that process alive. -->
         <service android:name=".ScreenUnlockService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Shows the ayah-on-unlock overlay and unlock salawat the user enabled."/>
+        </service>
+
+        <!-- Case 50: Quran video export foreground host + progress
+             notification, driven from Dart over the method channel. -->
+        <service android:name=".VideoExportService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the user-started Quran video export running with a progress notification."/>
         </service>
 
         <!-- Flutter Overlay Window Service (Bubble) -->

@@ -53,6 +53,35 @@ object PendingNativeWorkFlusher {
             !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
     }
 
+    /**
+     * Case 38: blocking apply for the Dart rebuild path. If the
+     * prefs-watcher flush is already running, wait for it (bounded)
+     * and then flush again if newer work was persisted meanwhile —
+     * the Dart caller must not report failure while its batch is
+     * being applied by the watcher, and must not race it with
+     * direct cancel/schedule calls.
+     */
+    fun flushBlocking(context: Context, trigger: String): Boolean {
+        val deadlineMs = System.currentTimeMillis() + 10_000L
+        while (true) {
+            if (flush(context, trigger)) return true
+            if (!hasPendingWork(context)) return true
+            if (System.currentTimeMillis() >= deadlineMs) {
+                NativeLogger.log(
+                    context,
+                    "PendingNativeWorkFlusher: flushBlocking timed out trigger=$trigger",
+                )
+                return false
+            }
+            try {
+                Thread.sleep(100L)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
+            }
+        }
+    }
+
     /** Returns true when pending work was found and applied. */
     fun flush(context: Context, trigger: String): Boolean {
         if (!hasPendingWork(context)) return false

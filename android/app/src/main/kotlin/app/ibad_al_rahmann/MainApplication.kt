@@ -78,6 +78,11 @@ class MainApplication : Application() {
             } catch (e: Exception) { NativeLogger.logFailure(this@MainApplication, "epoch_patch_failed", e) }
         }.start()
 
+        // Case 35: SINGLE OWNER of the unlock receiver — registered
+        // here, once per process. PrayerNotificationService (bar on)
+        // and ScreenUnlockService (bar off) are only foreground
+        // hosts keeping this process alive; neither registers its
+        // own copy any more.
         // Register ScreenUnlockReceiver dynamically so it receives USER_PRESENT reliably
         try {
             ScreenUnlockReceiver.initSoundPool(this)

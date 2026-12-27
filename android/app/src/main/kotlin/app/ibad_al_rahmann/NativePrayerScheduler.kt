@@ -923,6 +923,10 @@ object NativePrayerScheduler {
             alarmManager.cancel(legacyPi)
         } catch (e: Exception) {}
 
+        // Case 40: keep the device-protected Fajr snapshot current
+        // so a reboot before first unlock can still arm Fajr.
+        DirectBootFajr.snapshot(context, id, epochMs, title, body, soundName, customSoundName)
+
         // Persist so the boot-reschedule chain knows this alarm was active.
         // Hour/minute (and date) are persisted too: rescheduleAllAlarms
         // rebuilds from these fields, and without them prayer alarms came
@@ -950,6 +954,9 @@ object NativePrayerScheduler {
     }
 
     private fun cancelSingleAlarm(context: Context, alarmManager: AlarmManager, id: Int) {
+        // Case 40: a cancelled/disabled Fajr must not fire from the
+        // direct-boot snapshot after a reboot.
+        DirectBootFajr.clearIfMatches(context, id)
         try {
             val intent = Intent(context, AlarmReceiver::class.java)
             val pi = PendingIntent.getBroadcast(

@@ -81,12 +81,17 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
             wasFaceUp = false // Disarm so it doesn't re-trigger
             try {
                 // Stop audio in PrayerNotificationService
-                val stopAdhanIntent = Intent(context, PrayerNotificationService::class.java).apply {
+                val stopAdhanIntent = Intent(context, AdhanSoundService::class.java).apply {
                     action = "STOP_SOUND"
                 }
                 // Explicit flip-to-mute stop: startService only, never
                 // startForegroundService for a STOP (rule 43).
                 try { context.startService(stopAdhanIntent) } catch (e: Exception) { e.printStackTrace() }
+
+                // Case 25: flip mutes unlock salawat too.
+                try {
+                    ScreenUnlockReceiver.stopSalawat(context, "flip_to_mute")
+                } catch (e: Exception) { e.printStackTrace() }
 
                 // Also broadcast to NotificationDismissReceiver for any legacy stop handlers
                 val stopGeneralIntent = Intent(context, NotificationDismissReceiver::class.java).apply {

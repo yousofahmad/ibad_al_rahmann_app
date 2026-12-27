@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
+
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -38,7 +41,9 @@ class QuranVideoCreatorScreen extends StatefulWidget {
 }
 
 class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
-  final QuranVideoExportService _exportService = QuranVideoExportService();
+  // Case 50: app-level singleton — leaving this screen never cancels.
+  final QuranVideoExportService _exportService =
+      QuranVideoExportService.instance;
   final QuranVideoBackgroundPreviewService _backgroundPreviewService =
       const QuranVideoBackgroundPreviewService();
   final TextEditingController _fromVerseController = TextEditingController(
@@ -104,6 +109,12 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       (candidate) => candidate.id == widget.initialReciter.id,
       orElse: () => widget.initialReciter,
     );
+    // Case 50: re-entering while an export runs (or after it finished
+    // in the background) shows its live progress / result again.
+    _isExporting = _exportService.isExporting;
+    _progress = _exportService.progress.value;
+    _result = _exportService.lastResult;
+    _exportService.progress.addListener(_onExportProgressChanged);
     _surahNumber = (widget.initialSurah ?? 1).clamp(1, 114);
     _toVerseController.text = quran
         .getVerseCount(_surahNumber)
@@ -111,14 +122,26 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         .toString();
   }
 
+  void _onExportProgressChanged() {
+    if (!mounted) return;
+    setState(() {
+      _progress = _exportService.progress.value;
+      _isExporting = _exportService.isExporting;
+      _result = _exportService.lastResult ?? _result;
+    });
+  }
+
   @override
   void dispose() {
+    _exportService.progress.removeListener(_onExportProgressChanged);
     _previewDebounce?.cancel();
     ReciterAudioHelper.availableRecitersNotifier.removeListener(
       _onReciterCatalogChanged,
     );
     _backgroundPreviewRequest++;
-    if (_isExporting) unawaited(_exportService.cancel());
+    // Case 50: no cancel on leave — export continues in the
+    // background with a progress notification; only the explicit
+    // cancel button stops it.
     _fromVerseController.dispose();
     _toVerseController.dispose();
     super.dispose();
@@ -224,13 +247,14 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     return PopScope<Object?>(
-      canPop: !_isExporting,
+      // Case 50: leaving mid-export is allowed; it keeps running.
+      canPop: true,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('منشئ فيديو القرآن'),
           centerTitle: true,
           leading: IconButton(
-            onPressed: _isExporting ? null : () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
           ),
         ),

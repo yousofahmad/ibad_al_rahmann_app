@@ -37,6 +37,20 @@ import java.util.Locale
  *   the window only applies from ringer NORMAL (silent/vibrate
  *   modes) or interruption-filter ALL (DND mode), and a manual
  *   change during a managed window is respected, never fought.
+ * - Case 1: a manual change (or endSilenceNow) persists a
+ *   cancelled-window marker, so the next reconcile does not
+ *   re-silence the same window the user just cancelled. The
+ *   marker is per-window: the next prayer's window still applies.
+ * - Case 5: besides the boundary bank, a redundant end alarm
+ *   (end+1s and end+5min, own IDs) and a 15-minute periodic
+ *   WorkManager reconcile repair a lost end boundary.
+ * - Case 7: windows are NOT merged and before/after minutes have
+ *   no native 180 cap; overlapping windows stay separate, the
+ *   latest-starting non-cancelled one owns the managed state.
+ * - Case 9: Ramadan Taraweeh extension is uncapped, and with
+ *   flutter.prayer_silence_ramadan_till_fajr (the key the Dart UI
+ *   writes) the Isha window runs until
+ *   the next Fajr (whole-night qiyam option).
  *
  * Modes (opt-in, default silent — Yousef 2026-12-19 «صامت بس»):
  * silent = ringer SILENT, vibrate = ringer VIBRATE,
@@ -57,6 +71,8 @@ object PrayerSilenceScheduler {
     private const val MODE_KEY = "flutter.prayer_silence_mode"
     private const val RAMADAN_ENABLED_KEY = "flutter.prayer_silence_ramadan_enabled"
     private const val RAMADAN_EXTRA_KEY = "flutter.prayer_silence_ramadan_isha_extra_minutes"
+    private const val RAMADAN_TILL_FAJR_KEY =
+        "flutter.prayer_silence_ramadan_till_fajr"
     private const val OCCASIONS_ENABLED_KEY = "flutter.prayer_silence_occasions_enabled"
     private const val OCCASIONS_EXTRA_KEY = "flutter.prayer_silence_occasions_extra_minutes"
 
@@ -71,6 +87,11 @@ object PrayerSilenceScheduler {
     private const val LAST_FAILURE_WINDOW_KEY = "prayer_silence_last_failure_window"
     private const val LAST_SKIP_WINDOW_KEY = "prayer_silence_last_skip_window"
     private const val ACTIVE_BANK_KEY = "prayer_silence_active_boundary_bank"
+    private const val MANAGED_START_KEY = "prayer_silence_managed_start_ms"
+    private const val CANCELLED_START_KEY = "prayer_silence_cancelled_window_start_ms"
+    private const val CANCELLED_END_KEY = "prayer_silence_cancelled_window_end_ms"
+    private const val CANCELLED_PRAYER_KEY = "prayer_silence_cancelled_window_prayer"
+    private const val CANCELLED_WINDOWS_KEY = "prayer_silence_cancelled_windows"
 
     // Read by BackgroundMethodChannelPlugin for the settings prompt, so public.
     const val NEEDS_PERMISSION_KEY = "prayer_silence_needs_permission"
@@ -83,6 +104,9 @@ object PrayerSilenceScheduler {
     // idle bank first, only then is the old bank cancelled.
     private const val FIRST_ALARM_ID = 12000
     private const val MAX_BOUNDARY_ALARMS = 40
+    // Case 5 redundant end alarms, outside both boundary banks.
+    private const val REDUNDANT_END_ALARM_ID = 12200
+    private const val REDUNDANT_END_LATE_ALARM_ID = 12201
     private const val BOUNDARY_ACTION = "app.ibad_al_rahmann.action.PRAYER_SILENCE_BOUNDARY"
     private const val MINUTE_MS = 60_000L
     private const val TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000L
@@ -105,23 +129,27 @@ object PrayerSilenceScheduler {
         val mode: String,
         val ramadanEnabled: Boolean,
         val ramadanExtraMinutes: Int,
+        val ramadanTillFajr: Boolean,
         val occasionsEnabled: Boolean,
         val occasionsExtraMinutes: Int,
     )
 
     private fun readConfig(fp: SharedPreferences): Config = Config(
         enabled = fp.getBoolean(ENABLED_KEY, false),
-        beforeMinutes = safeInt(fp.all[BEFORE_KEY], 5).coerceIn(0, 180),
-        afterMinutes = safeInt(fp.all[AFTER_KEY], 30).coerceIn(0, 180),
+        // Case 7: no native 180 cap (Dart UI limits are its own).
+        beforeMinutes = safeInt(fp.all[BEFORE_KEY], 5).coerceAtLeast(0),
+        afterMinutes = safeInt(fp.all[AFTER_KEY], 30).coerceAtLeast(0),
         mode = when (fp.getString(MODE_KEY, "silent")) {
             "vibrate" -> "vibrate"
             "dnd_alarms" -> "dnd_alarms"
             else -> "silent"
         },
         ramadanEnabled = fp.getBoolean(RAMADAN_ENABLED_KEY, false),
-        ramadanExtraMinutes = safeInt(fp.all[RAMADAN_EXTRA_KEY], 60).coerceIn(0, 240),
+        // Case 9: Taraweeh extension uncapped.
+        ramadanExtraMinutes = safeInt(fp.all[RAMADAN_EXTRA_KEY], 60).coerceAtLeast(0),
+        ramadanTillFajr = fp.getBoolean(RAMADAN_TILL_FAJR_KEY, false),
         occasionsEnabled = fp.getBoolean(OCCASIONS_ENABLED_KEY, false),
-        occasionsExtraMinutes = safeInt(fp.all[OCCASIONS_EXTRA_KEY], 60).coerceIn(0, 240),
+        occasionsExtraMinutes = safeInt(fp.all[OCCASIONS_EXTRA_KEY], 60).coerceAtLeast(0),
     )
 
     /** True while an app-managed quiet window is still running. */
@@ -134,6 +162,99 @@ object PrayerSilenceScheduler {
     fun managedUntilMs(context: Context): Long =
         context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
             .getLong(MANAGED_UNTIL_KEY, 0L)
+
+    /**
+     * Persist the case-1 marker: this exact window stays cancelled.
+     * A set, not a single slot: overlapping unmerged windows (case 7)
+     * can each be cancelled without cancelling the next prayer.
+     */
+    private fun markWindowCancelled(
+        state: SharedPreferences,
+        startMs: Long,
+        endMs: Long,
+        prayer: String?,
+    ) {
+        val now = System.currentTimeMillis()
+        if (endMs <= now) return
+        val kept = (state.getStringSet(CANCELLED_WINDOWS_KEY, emptySet()) ?: emptySet())
+            .filter { entry ->
+                val end = entry.substringAfter('_', "0").toLongOrNull() ?: 0L
+                end > now
+            }
+            .toMutableSet()
+        kept.add("${startMs}_$endMs")
+        state.edit()
+            .putStringSet(CANCELLED_WINDOWS_KEY, kept)
+            .putLong(CANCELLED_START_KEY, startMs)
+            .putLong(CANCELLED_END_KEY, endMs)
+            .putString(CANCELLED_PRAYER_KEY, prayer ?: "unknown")
+            .apply()
+    }
+
+    private fun isWindowCancelled(state: SharedPreferences, window: Window): Boolean {
+        if (window.endMs <= System.currentTimeMillis()) return false
+        val cancelled = state.getStringSet(CANCELLED_WINDOWS_KEY, emptySet())
+            ?: emptySet()
+        return "${window.startMs}_${window.endMs}" in cancelled
+    }
+
+    /**
+     * Case 1: user ends the current silence now (settings button /
+     * prompt). Restores only if the phone is still in the app-set
+     * state (case 4, inside restoreManaged), persists the
+     * cancelled-window marker so reconcile does not re-apply this
+     * window, and re-arms boundaries for the next windows.
+     * Returns true when a managed/active window was ended.
+     */
+    @Synchronized
+    fun endSilenceNow(context: Context): Boolean {
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val fp = context.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE)
+        val config = readConfig(fp)
+        val activeCandidates = if (config.enabled) {
+            buildWindows(context, now, fp, config)
+                .filter { now >= it.startMs && now < it.endMs }
+        } else {
+            emptyList()
+        }
+        val active = activeCandidates.maxByOrNull { it.startMs }
+        val managed = state.getBoolean(MANAGED_KEY, false)
+        val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (!managed && active == null) {
+            NativeLogger.log(
+                context,
+                "PrayerSilence: event=silence_end_now_noop time=${fmtTime(now)} " +
+                    "reason=no_managed_or_active_window",
+            )
+            return false
+        }
+        // Marker first: even if restore throws, this window must not
+        // be re-applied by the reconcile below.
+        val markerStart = active?.startMs
+            ?: state.getLong(MANAGED_START_KEY, now)
+        val markerEnd = active?.endMs ?: managedUntil
+        markWindowCancelled(
+            state, markerStart, markerEnd,
+            active?.prayer ?: state.getString(MANAGED_PRAYER_KEY, "unknown"),
+        )
+        // Overlapping unmerged windows active right now are part of
+        // the silence the user is ending; mark each (case 7).
+        for (candidate in activeCandidates) {
+            markWindowCancelled(state, candidate.startMs, candidate.endMs, candidate.prayer)
+        }
+        if (managed) {
+            restoreManaged(context, state, endReason = "user_end_now")
+        }
+        NativeLogger.log(
+            context,
+            "PrayerSilence: event=silence_end_now time=${fmtTime(now)} " +
+                "prayer=${active?.prayer ?: state.getString(CANCELLED_PRAYER_KEY, "unknown")} " +
+                "window=${fmtTime(markerStart)}..${fmtTime(markerEnd)} managed=$managed",
+        )
+        schedule(context, "end_silence_now")
+        return true
+    }
 
     /**
      * Restore a managed window whose end already passed (lost end
@@ -186,7 +307,10 @@ object PrayerSilenceScheduler {
 
         if (!config.enabled ||
             (config.beforeMinutes == 0 && config.afterMinutes == 0 &&
-                PRAYERS.none { prayerHasOwnWindow(fp, it) })
+                PRAYERS.none { prayerHasOwnWindow(fp, it) } &&
+                !(config.ramadanEnabled &&
+                    (config.ramadanExtraMinutes > 0 || config.ramadanTillFajr)) &&
+                !(config.occasionsEnabled && config.occasionsExtraMinutes > 0))
         ) {
             NativeLogger.log(
                 context,
@@ -198,18 +322,39 @@ object PrayerSilenceScheduler {
             reconcileRingerMode(context, null, endReason = "disabled_or_zero_window")
             cancelBoundaries(context, alarmManager, bank = 0)
             cancelBoundaries(context, alarmManager, bank = 1)
+            cancelRedundantEndAlarms(context, alarmManager)
+            PrayerSilenceReconcileWorker.cancel(context)
             return
         }
 
-        val windows = buildMergedWindows(context, now, fp, config)
-        val active = windows.firstOrNull { now >= it.startMs && now < it.endMs }
+        val windows = buildWindows(context, now, fp, config)
+        // Case 7: unmerged windows — the latest-starting active
+        // window that the user did not cancel owns the state.
+        val activeCandidates = windows.filter { now >= it.startMs && now < it.endMs }
+        val active = activeCandidates
+            .filterNot { isWindowCancelled(state, it) }
+            .maxByOrNull { it.startMs }
+        val allActiveCancelled = active == null && activeCandidates.isNotEmpty()
+        if (allActiveCancelled) {
+            val cancelledWindow = activeCandidates.maxByOrNull { it.startMs }
+            if (cancelledWindow != null &&
+                state.getLong(LAST_SKIP_WINDOW_KEY, -1L) != cancelledWindow.startMs
+            ) {
+                state.edit().putLong(LAST_SKIP_WINDOW_KEY, cancelledWindow.startMs).apply()
+                NativeLogger.log(
+                    context,
+                    "PrayerSilence: event=silence_window_cancelled_respected time=${fmtTime(now)} " +
+                        "prayer=${cancelledWindow.prayer} reason=manual_cancel_marker",
+                )
+            }
+        }
         reconcileRingerMode(
             context,
             active,
-            endReason = if (reason.startsWith("settings")) {
-                "settings_changed"
-            } else {
-                "window_end"
+            endReason = when {
+                allActiveCancelled -> "manual_cancelled_window"
+                reason.startsWith("settings") -> "settings_changed"
+                else -> "window_end"
             },
         )
 
@@ -241,6 +386,23 @@ object PrayerSilenceScheduler {
         }
         state.edit().putInt(ACTIVE_BANK_KEY, newBank).apply()
         cancelBoundaries(context, alarmManager, bank = oldBank)
+
+        // Case 5: redundant end alarms + periodic reconcile, so a
+        // single lost boundary can never leave the phone silent.
+        val managedUntilAfter = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (state.getBoolean(MANAGED_KEY, false) && managedUntilAfter > now) {
+            scheduleBoundary(
+                context, alarmManager, REDUNDANT_END_ALARM_ID,
+                managedUntilAfter + 1_000L,
+            )
+            scheduleBoundary(
+                context, alarmManager, REDUNDANT_END_LATE_ALARM_ID,
+                managedUntilAfter + 5 * MINUTE_MS,
+            )
+        } else {
+            cancelRedundantEndAlarms(context, alarmManager)
+        }
+        PrayerSilenceReconcileWorker.enqueue(context)
 
         NativeLogger.log(
             context,
@@ -311,7 +473,7 @@ object PrayerSilenceScheduler {
         else -> null
     }
 
-    private fun buildMergedWindows(
+    private fun buildWindows(
         context: Context,
         now: Long,
         fp: SharedPreferences,
@@ -370,14 +532,34 @@ object PrayerSilenceScheduler {
                 val ownAfter = safeInt(
                     fp.all["flutter.prayer_silence_${prayerName}_after_minutes"], -1,
                 )
+                // Case 7: no native 180 cap on per-prayer values.
                 val before = (if (ownBefore >= 0) ownBefore else config.beforeMinutes)
-                    .coerceIn(0, 180)
+                    .coerceAtLeast(0)
                 var after = (if (ownAfter >= 0) ownAfter else config.afterMinutes)
-                    .coerceIn(0, 180)
+                    .coerceAtLeast(0)
                 var label = prayerName
+                var tillFajrEndMs: Long? = null
                 if (config.ramadanEnabled && isRamadan && prayerName == "isha") {
+                    // Case 9: uncapped extra, or whole night till Fajr.
                     after += config.ramadanExtraMinutes
                     label = "isha+ramadan_taraweeh"
+                    if (config.ramadanTillFajr) {
+                        tillFajrEndMs = try {
+                            val nextDay = (dateCalendar.clone() as Calendar).apply {
+                                add(Calendar.DAY_OF_YEAR, 1)
+                            }
+                            NativePrayerManager
+                                .calculatePrayerTimes(context, nextDay.time)
+                                ?.fajr?.time
+                        } catch (e: Exception) {
+                            NativeLogger.log(
+                                context,
+                                "PrayerSilence: till-Fajr calculation failed: ${e.message}",
+                            )
+                            null
+                        }
+                        if (tillFajrEndMs != null) label = "isha+ramadan_till_fajr"
+                    }
                 }
                 if (config.occasionsEnabled && occasion != null && prayerName == "fajr") {
                     after += config.occasionsExtraMinutes
@@ -385,25 +567,15 @@ object PrayerSilenceScheduler {
                 }
                 val minuteAligned = prayerEpoch / MINUTE_MS * MINUTE_MS
                 val start = minuteAligned - before * MINUTE_MS
-                val end = minuteAligned + after * MINUTE_MS
+                val end = tillFajrEndMs ?: (minuteAligned + after * MINUTE_MS)
                 if (end > start) rawWindows.add(Window(start, end, label, minuteAligned))
             }
         }
 
-        val sorted = rawWindows.sortedBy { it.startMs }
-        val merged = mutableListOf<Window>()
-        for (window in sorted) {
-            val last = merged.lastOrNull()
-            if (last == null || window.startMs > last.endMs) {
-                merged.add(Window(window.startMs, window.endMs, window.prayer, window.prayerMs))
-            } else {
-                if (window.endMs > last.endMs) last.endMs = window.endMs
-                if (!last.prayer.split("+").contains(window.prayer)) {
-                    last.prayer = "${last.prayer}+${window.prayer}"
-                }
-            }
-        }
-        return merged
+        // Case 7: windows stay UNMERGED. Overlapping windows each
+        // keep their own boundaries and cancel marker; reconcile
+        // picks the latest-starting non-cancelled active window.
+        return rawWindows.sortedBy { it.startMs }
     }
 
     /** True when Android lets us set silent ringer / DND filter. */
@@ -455,9 +627,32 @@ object PrayerSilenceScheduler {
                             "kind=$kind mode_now=${modeName(currentMode)} permission=$permission " +
                             "action=respect_user_change_no_auto_restore",
                     )
+                    // Case 1: persist the cancelled marker for the
+                    // window the user just cancelled (managed start
+                    // may differ from the now-active overlapping
+                    // window; cancelling covers both identities).
+                    // Mark both the managed identity and the
+                    // now-active overlapping window, so neither can
+                    // immediately re-silence (case 1 + 7).
+                    val managedStart = state.getLong(MANAGED_START_KEY, -1L)
+                    val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
+                    if (managedStart > 0L && managedUntil > now) {
+                        markWindowCancelled(
+                            state, managedStart, managedUntil,
+                            state.getString(MANAGED_PRAYER_KEY, activeWindow.prayer),
+                        )
+                    }
+                    markWindowCancelled(
+                        state, activeWindow.startMs, activeWindow.endMs,
+                        activeWindow.prayer,
+                    )
                     clearManaged(state)
                 } else {
-                    state.edit().putLong(MANAGED_UNTIL_KEY, windowEndMs).apply()
+                    state.edit()
+                        .putLong(MANAGED_START_KEY, activeWindow.startMs)
+                        .putLong(MANAGED_UNTIL_KEY, windowEndMs)
+                        .putString(MANAGED_PRAYER_KEY, activeWindow.prayer)
+                        .apply()
                 }
                 return
             }
@@ -515,6 +710,7 @@ object PrayerSilenceScheduler {
                             },
                         )
                         .putString(MANAGED_PRAYER_KEY, activeWindow.prayer)
+                        .putLong(MANAGED_START_KEY, activeWindow.startMs)
                         .putLong(MANAGED_UNTIL_KEY, windowEndMs)
                         .putBoolean(NEEDS_PERMISSION_KEY, false)
                         .apply()
@@ -560,6 +756,8 @@ object PrayerSilenceScheduler {
         // no active window must not end the silence early (Dec 26).
         val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
         if (managedUntil > now && endReason == "window_end") {
+            // (manual_cancelled_window / settings_changed fall
+            // through to restoreManaged below.)
             NativeLogger.log(
                 context,
                 "PrayerSilence: event=silence_restore_deferred time=${fmtTime(now)} " +
@@ -663,7 +861,21 @@ object PrayerSilenceScheduler {
             .remove(ORIGINAL_RING_VOLUME_KEY)
             .remove(ORIGINAL_NOTIF_VOLUME_KEY)
             .remove(MANAGED_PRAYER_KEY)
+            .remove(MANAGED_START_KEY)
             .apply()
+    }
+
+    private fun cancelRedundantEndAlarms(context: Context, alarmManager: AlarmManager) {
+        for (alarmId in listOf(REDUNDANT_END_ALARM_ID, REDUNDANT_END_LATE_ALARM_ID)) {
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                alarmId,
+                boundaryIntent(context, alarmId),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            ) ?: continue
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
     }
 
     /** Undo a DND state managed by the preceding app version. */

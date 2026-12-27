@@ -26,12 +26,29 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 
-class PrayerNotificationService : Service() {
+/**
+ * Persistent prayer bar service (777). Case 36: sound playback lives
+ * in [AdhanSoundService], a separate foreground-service instance
+ * sharing this implementation; [isSoundService] separates the two
+ * roles so bar-off can never kill the adhan and sound-end can never
+ * remove the bar.
+ */
+open class PrayerNotificationService : Service() {
+
+    /** Role switch: false = persistent bar, true = adhan sound. */
+    protected open val isSoundService: Boolean = false
+
+    private var lastStartId: Int = -1
 
     private var mediaPlayer: MediaPlayer? = null
+    // Case 22: second player pinned to the built-in speaker while
+    // the primary is pinned to the headset (force_speaker = both).
+    private var secondaryPlayer: MediaPlayer? = null
+    private var primaryPrepared = false
+    private var secondaryPrepared = false
+    private var secondaryFailed = false
     private lateinit var audioVolumeManager: AudioVolumeManager
     private var flipToMuteManager: FlipToMuteManager? = null
-    private var screenUnlockReceiver: ScreenUnlockReceiver? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: Any? = null
     private val syncExecutor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -70,32 +87,18 @@ class PrayerNotificationService : Service() {
         super.onCreate()
         audioVolumeManager = AudioVolumeManager(this)
         flipToMuteManager = FlipToMuteManager(this)
-        // «آية عند فتح القفل» + unlock salawat trigger (Yousef
-        // 2026-12-23, not working, zero unlock lines in his log):
-        // USER_PRESENT/SCREEN_ON cannot be received from the
-        // manifest since Android 8, and MainApplication's dynamic
-        // registration dies when Samsung kills the cached process.
-        // This foreground service is what keeps the process (and
-        // therefore a dynamic receiver) alive — MainActivity's
-        // comment already said the receiver is "managed dynamically
-        // inside PrayerNotificationService", but it never was.
-        // ScreenUnlockReceiver dedupes the double registration.
-        try {
-            val receiver = ScreenUnlockReceiver()
-            screenUnlockReceiver = receiver
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_USER_PRESENT)
-                addAction(Intent.ACTION_SCREEN_ON)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(receiver, filter)
-            }
-            NativeLogger.log(this, "UnlockAyah event=receiver_registered source=persistent_service")
-        } catch (e: Exception) {
-            NativeLogger.log(this, "UnlockAyah event=receiver_register_failed source=persistent_service error=${e.javaClass.simpleName}: ${e.message}")
-        }
+        if (isSoundService) soundInstanceRunning = true else barInstanceRunning = true
+        // Case 35: the unlock receiver has ONE owner —
+        // MainApplication registers it once per process. This
+        // service (and ScreenUnlockService) only keep the process
+        // alive as foreground hosts; they no longer register their
+        // own copies (three registrations deduped by timestamp was
+        // the old, fragile arrangement).
+        NativeLogger.log(
+            this,
+            "UnlockAyah event=host_service_created role=" +
+                if (isSoundService) "adhan_sound" else "persistent_bar",
+        )
     }
 
 
@@ -136,9 +139,76 @@ class PrayerNotificationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: "SYNC"
+        lastStartId = startId
+
+        // Case 36 role routing. Sound service: only PLAY/STOP_SOUND.
+        // Bar actions arriving here (stale sender) are ignored and
+        // must never stop a playing adhan; if this instance was
+        // foreground-started for one and nothing is playing,
+        // promote-then-stop satisfies the FGS contract (case 35).
+        if (isSoundService) {
+            when (action) {
+                "PLAY_SOUND" -> handlePlaySound(intent)
+                "STOP_SOUND" -> handleStopSound(intent)
+                else -> {
+                    NativeLogger.log(
+                        this,
+                        "AdhanSoundService: ignoring bar action=$action " +
+                            "playing=${mediaPlayer != null}",
+                    )
+                    if (mediaPlayer == null && secondaryPlayer == null) {
+                        promoteThenStop(startId)
+                        return START_NOT_STICKY
+                    }
+                }
+            }
+            return START_STICKY
+        }
+        // Bar service: forward sound intents to AdhanSoundService.
+        if (action == "PLAY_SOUND" || action == "STOP_SOUND") {
+            val forward = Intent(intent!!).setClass(this, AdhanSoundService::class.java)
+            try {
+                if (action == "PLAY_SOUND" &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ) {
+                    startForegroundService(forward)
+                } else {
+                    startService(forward)
+                }
+                NativeLogger.log(
+                    this,
+                    "PrayerNotificationService: forwarded $action to AdhanSoundService",
+                )
+            } catch (e: Exception) {
+                NativeLogger.logFailure(this, "adhan_sound_forward_failed", e)
+            }
+            // FGS contract for THIS instance if it was foreground-
+            // started for the sound: bar on -> promote 777 via sync;
+            // bar off -> promote-then-stop (case 35), never a bare
+            // stopSelf before promotion.
+            if (isPersistentNotificationEnabled()) {
+                if (!isForegroundPromoted) {
+                    startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false))
+                }
+                enqueueSync(startId)
+                refreshHandler.removeCallbacks(refreshRunnable)
+                refreshHandler.postDelayed(refreshRunnable, 15 * 60 * 1000)
+                return START_STICKY
+            }
+            promoteThenStop(startId)
+            return START_NOT_STICKY
+        }
 
         if (action == "STOP_PRAYER_NOTIFICATION" ||
             ((action == "SYNC" || action == "UPDATE_PRAYER_NOTIFICATION") && !isPersistentNotificationEnabled())) {
+            // Case 35 FGS stop-crash gate: if this instance was
+            // foreground-started but never promoted (bar toggled off
+            // in the same breath), promote first, then stop —
+            // stopSelf before startForeground crashes the process
+            // (ForegroundServiceDidNotStartInTime).
+            if (!isForegroundPromoted) {
+                startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false))
+            }
             syncGeneration.incrementAndGet()
             refreshHandler.removeCallbacks(refreshRunnable)
             cancelNextUpdateAlarm()
@@ -169,20 +239,7 @@ class PrayerNotificationService : Service() {
 
         when (action) {
             "PLAY_SOUND" -> handlePlaySound(intent)
-            "STOP_SOUND" -> {
-                // Targeted stop (dismiss/action for one alarm) only
-                // stops that alarm's sound; an untargeted stop (flip
-                // to mute, app open) stops whatever is playing.
-                val targetId = intent?.getIntExtra("notification_id", -1) ?: -1
-                if (targetId != -1 && activeAlarmId != -1 && targetId != activeAlarmId) {
-                    NativeLogger.log(
-                        this,
-                        "STOP_SOUND ignored: target=$targetId active=$activeAlarmId",
-                    )
-                } else {
-                    stopAudio(reason = "explicit_stop", continueQueue = false)
-                }
-            }
+            "STOP_SOUND" -> handleStopSound(intent)
             "UPDATE_PRAYER_NOTIFICATION" -> handleUpdateIntent(intent!!)
             else -> {
                 // Promote before native prayer calculations; do not spend the FGS
@@ -198,6 +255,77 @@ class PrayerNotificationService : Service() {
         refreshHandler.postDelayed(refreshRunnable, 15 * 60 * 1000)
 
         return START_STICKY
+    }
+
+    private fun handleStopSound(intent: Intent?) {
+        // Targeted stop (dismiss/action for one alarm) only stops
+        // that alarm's sound; an untargeted stop (flip to mute, app
+        // open) stops whatever is playing.
+        val targetId = intent?.getIntExtra("notification_id", -1) ?: -1
+        if (targetId != -1 && activeAlarmId != -1 && targetId != activeAlarmId) {
+            NativeLogger.log(
+                this,
+                "STOP_SOUND ignored: target=$targetId active=$activeAlarmId",
+            )
+            return
+        }
+        val wasPlaying = mediaPlayer != null || secondaryPlayer != null
+        if (!wasPlaying && isSoundService && !isForegroundPromoted) {
+            // Idle, never-promoted instance created by this STOP:
+            // clear the queue, then promote-then-stop (case 35).
+            NotificationQueueManager.onAudioFinished(
+                this, continueQueue = false, syncPersistentNotification = false,
+            )
+            promoteThenStop(lastStartId)
+            return
+        }
+        // stopAudio -> restoreForegroundAfterSound detaches the
+        // notification and stopSelf(lastStartId)s the sound
+        // instance (playing or idle-promoted alike).
+    }
+
+    /**
+     * Case 35: promote (if not already) and then stop, so an
+     * instance started with startForegroundService never dies
+     * before startForeground (ForegroundServiceDidNotStartInTime
+     * crash). The placeholder notification is removed with the
+     * foreground state; a fired alarm notification holding the slot
+     * is detached and kept.
+     */
+    private fun promoteThenStop(startId: Int) {
+        try {
+            if (!isForegroundPromoted) {
+                val placeholder = NotificationCompat.Builder(this, "prayer_sound_channel_v14")
+                    .setSmallIcon(R.drawable.ic_stat_general)
+                    .setColor(NOTIFICATION_GOLD)
+                    .setContentTitle("عباد الرحمن")
+                    .setOngoing(true)
+                    .build()
+                startForegroundSafe(
+                    if (isSoundService) 779 else 777,
+                    placeholder,
+                )
+            }
+            if (foregroundNotificationId != -1 &&
+                foregroundNotificationId != 777 &&
+                foregroundNotificationId != 779
+            ) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_DETACH)
+                } else {
+                    @Suppress("DEPRECATION") stopForeground(false)
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } else {
+                @Suppress("DEPRECATION") stopForeground(true)
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(this, "promoteThenStop failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+        isForegroundPromoted = false
+        foregroundNotificationId = -1
+        if (startId >= 0) stopSelf(startId) else stopSelf()
     }
 
     private fun handlePlaySound(intent: Intent?) {
@@ -228,7 +356,9 @@ class PrayerNotificationService : Service() {
         if (alarmId == -1) {
             NativeLogger.log(this, "handlePlaySound ignored: alarmId=-1 (no valid alarm)")
             // Remove the placeholder foreground notification again.
-            if (isPersistentNotificationEnabled()) {
+            if (isSoundService) {
+                promoteThenStop(lastStartId)
+            } else if (isPersistentNotificationEnabled()) {
                 enqueueSync()
             } else {
                 try {
@@ -255,7 +385,27 @@ class PrayerNotificationService : Service() {
     private fun restoreForegroundAfterSound() {
         // Another sound (the adhan) is still playing: its finish
         // restores the foreground slot, not this suppressed one.
-        if (mediaPlayer != null) return
+        if (mediaPlayer != null || secondaryPlayer != null) return
+        if (isSoundService) {
+            // Case 36: the sound service ends itself; the bar
+            // service (777) is a different instance and is not
+            // touched. Detach so the fired notification stays in
+            // the shade. stopSelf(lastStartId) cannot kill a newer
+            // PLAY_SOUND start that arrived after this sound ended.
+            if (isForegroundPromoted) {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        stopForeground(STOP_FOREGROUND_DETACH)
+                    } else {
+                        @Suppress("DEPRECATION") stopForeground(false)
+                    }
+                } catch (_: Exception) {}
+                isForegroundPromoted = false
+                foregroundNotificationId = -1
+            }
+            if (lastStartId >= 0) stopSelf(lastStartId) else stopSelf()
+            return
+        }
         if (isPersistentNotificationEnabled()) {
             enqueueSync()
         } else if (isForegroundPromoted) {
@@ -271,12 +421,35 @@ class PrayerNotificationService : Service() {
         }
     }
 
+    /** Case 21: flutter.audio_stream_channel -> (usage, stream). */
+    private fun selectedAudioStream(): Pair<Int, Int> {
+        val prefs = getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        return when (prefs.getString("flutter.audio_stream_channel", "alarm")) {
+            "media" -> AudioAttributes.USAGE_MEDIA to AudioManager.STREAM_MUSIC
+            "ringtone" -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE to AudioManager.STREAM_RING
+            else -> AudioAttributes.USAGE_ALARM to AudioManager.STREAM_ALARM
+        }
+    }
+
     private fun playSoundAndNotify(intent: Intent, alarmId: Int) {
         val soundName = intent.getStringExtra("sound_name") ?: "default"
         val cleanSoundName = soundName.replace(".mp3", "").lowercase().trim()
         val isQueuedAudio = intent.getBooleanExtra("is_queued", false)
-        NativeLogger.log(this, "Audio playback requested: alarmId=$alarmId sound=$cleanSoundName queued=$isQueuedAudio")
+        val queuedRepost = intent.getBooleanExtra("queued_repost", false)
+        // Case 24: queued sound's visual at fire time. Show the
+        // silent notification now; no gate/vibration yet — those run
+        // when the sound actually starts and re-posts this ID.
+        if (intent.getBooleanExtra("visual_only", false)) {
+            NativeLogger.log(this, "Notification visual only (queued): alarmId=$alarmId sound=$cleanSoundName")
+            showSoundNotification(intent, alarmId, isSilent = true, reason = "queued_visual")
+            restoreForegroundAfterSound()
+            return
+        }
+        NativeLogger.log(this, "Audio playback requested: alarmId=$alarmId sound=$cleanSoundName queued=$isQueuedAudio queuedRepost=$queuedRepost")
         if (cleanSoundName == "none" || cleanSoundName == "null" || cleanSoundName.isEmpty()) {
+            // Case 14: vibrate mode vibrates even for sound=none;
+            // ringer-silent never does.
+            AudioVibrationManager.vibrateIfAllowed(this)
             restoreForegroundAfterSound()
             if (isQueuedAudio) {
                 NotificationQueueManager.onAudioFinished(this)
@@ -292,6 +465,9 @@ class PrayerNotificationService : Service() {
         // (it defaulted true, overriding silent for users who never
         // touched the toggle).
         val overrideSilent = flutterPrefs.getBoolean("flutter.override_silent_mode", false)
+        // Cases 11/12: separate DND override; the silent override
+        // does not cross DND and vice versa.
+        val overrideDnd = flutterPrefs.getBoolean("flutter.override_dnd_mode", false)
         // UI writes use_custom_notif_volume; native used to read the
         // never-written custom_notif_volume, so the slider never applied.
         val useCustomVolume = flutterPrefs.getBoolean("flutter.use_custom_notif_volume", false) ||
@@ -312,23 +488,25 @@ class PrayerNotificationService : Service() {
         // cleared when the user changes the ringer by hand or the window
         // ends, so a stale "managed" state cannot leak into a later adhan.
         val isPrayerAdhanSound = alarmId in 100..114 || alarmId in 3000..3099 || alarmId in 5000..5099
-        // Managed flag alone is not enough: it must still be inside
-        // its window. A stale flag (boundary missed / app killed)
-        // used to leak forever and turn a later MANUAL silent into
-        // an audible adhan (Yousef, 2026-12-18).
-        val prayerSilenceManaged = isPrayerAdhanSound &&
-            SilentModePolicy.prayerSilenceManagedActive(this)
+        // Case 8: ALL app sounds play inside an app-managed silence
+        // window (not adhan/pre/iqama only) — the app silenced the
+        // ringer for other apps, not for itself. Managed flag alone
+        // is not enough: it must still be inside its window, so a
+        // stale flag cannot turn a later MANUAL silent audible.
+        val prayerSilenceManaged = SilentModePolicy.prayerSilenceManagedActive(this)
         val effectiveOverrideSilent = overrideSilent || prayerSilenceManaged
 
-        // 1. Evaluate State FIRST before initializing MediaPlayer
+        // 1. Evaluate State FIRST before initializing MediaPlayer.
+        // Case 19 (in-call visual+vibrate) is inside evaluate.
         val silentDecision = AudioVibrationManager.evaluateAudioVibrationState(
-            this, soundName, overrideSilent, prayerSilenceManaged,
+            this, soundName, overrideSilent, prayerSilenceManaged, overrideDnd,
         )
         if (silentDecision != SilentModePolicy.Decision.PLAY) {
             val ringerMode = SilentModePolicy.ringerMode(this)
             val suppressionReason = when (silentDecision) {
                 SilentModePolicy.Decision.APP_SILENT -> "app_silent_sound"
                 SilentModePolicy.Decision.DND -> "dnd_gate"
+                SilentModePolicy.Decision.IN_CALL -> "in_call_visual_vibrate"
                 else -> "silence_gate"
             }
             NativeLogger.log(
@@ -337,7 +515,7 @@ class PrayerNotificationService : Service() {
                     "ringerMode=$ringerMode overrideSilent=$overrideSilent " +
                     "effectiveOverrideSilent=$effectiveOverrideSilent decision=$silentDecision " +
                     "interruptionFilter=${SilentModePolicy.interruptionFilter(this)} isAdhan=$isPrayerAdhanSound " +
-                    "prayerSilenceManaged=$prayerSilenceManaged",
+                    "overrideDnd=$overrideDnd prayerSilenceManaged=$prayerSilenceManaged",
             )
             showSoundNotification(intent, alarmId, isSilent = true, reason = suppressionReason) // Visual only
             restoreForegroundAfterSound()
@@ -347,19 +525,22 @@ class PrayerNotificationService : Service() {
             return
         }
 
-        // Overlap guard (rule 43): a lower-priority sound must never
-        // replace a playing adhan (100-114). Show it visually only;
-        // the adhan keeps playing and its finish drives the queue.
-        if (mediaPlayer != null && AlarmIdPolicy.isAdhanId(activeAlarmId) &&
-            !AlarmIdPolicy.isAdhanId(alarmId) && alarmId != activeAlarmId
+        // Overlap guard (case 16 tiers): a lower/equal-tier sound
+        // must never replace a playing higher-tier one on a direct
+        // (non-queue) start. The queue normally prevents this; a
+        // higher tier falls through and replaces below.
+        if (mediaPlayer != null && alarmId != activeAlarmId &&
+            NotificationQueueManager.priorityFor(alarmId, soundName).value >=
+            NotificationQueueManager.priorityFor(activeAlarmId, "sound").value
         ) {
             NativeLogger.log(
                 this,
                 "Audio suppressed: alarmId=$alarmId sound=$cleanSoundName " +
-                    "reason=adhan_playing activeAlarmId=$activeAlarmId",
+                    "reason=higher_or_equal_tier_playing activeAlarmId=$activeAlarmId",
             )
-            showSoundNotification(intent, alarmId, isSilent = true, reason = "adhan_playing")
-            // Adhan still playing: keep its foreground promotion.
+            showSoundNotification(intent, alarmId, isSilent = true, reason = "higher_tier_playing")
+            // No onAudioFinished: the playing sound owns the queue
+            // slot and its finish drives the next request.
             return
         }
 
@@ -368,109 +549,159 @@ class PrayerNotificationService : Service() {
         acquireWakeLock()
         audioVolumeManager.captureState()
         val forceSpeaker = flutterPrefs.getBoolean("flutter.force_speaker", false)
-        if (useCustomVolume || effectiveOverrideSilent || forceSpeaker) {
-            // The slider applies ONLY when custom volume is on;
-            // -1 leaves stream volumes untouched (override-silent and
-            // force-speaker must not force the slider level).
+        // Case 21: honour the user's audio_stream_channel choice.
+        val (audioUsage, audioStream) = selectedAudioStream()
+        if (useCustomVolume) {
+            // Case 3: applySettings never flips the ringer; the
+            // slider applies only to the selected stream, and
+            // restore only undoes it if still at our value (case 4).
             audioVolumeManager.applySettings(
-                if (useCustomVolume) volumePercent else -1,
-                overrideSilent, // managed silence must not un-silence ringer; USAGE_ALARM still sounds
-                forceSpeaker,
+                volumePercent, overrideSilent, forceSpeaker, audioStream,
             )
         }
 
-        // A zeroed STREAM_ALARM (lowered in system settings) makes a
-        // playing adhan inaudible while short azkar on other streams
-        // still sound. For the adhan only, raise to half while it
-        // plays; captureState/restoreState put the user's level back.
-        if (AlarmIdPolicy.isAdhanId(alarmId)) {
+        // A zeroed selected stream makes a playing adhan inaudible.
+        // For the adhan only (and no custom volume), raise to half
+        // while it plays; restore puts 0 back only if the current
+        // value is still our raised value (case 4).
+        if (AlarmIdPolicy.isAdhanId(alarmId) && !useCustomVolume) {
             try {
                 val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val alarmVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
-                NativeLogger.log(this, "Adhan alarm-stream volume=$alarmVol/${am.getStreamMaxVolume(AudioManager.STREAM_ALARM)}")
-                if (alarmVol == 0) {
-                    val target = (am.getStreamMaxVolume(AudioManager.STREAM_ALARM) / 2).coerceAtLeast(1)
-                    am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
-                    NativeLogger.log(this, "Adhan alarm-stream was 0 — raised to $target for playback")
+                val streamVol = am.getStreamVolume(audioStream)
+                NativeLogger.log(this, "Adhan stream volume stream=$audioStream volume=$streamVol/${am.getStreamMaxVolume(audioStream)}")
+                if (streamVol == 0) {
+                    val target = (am.getStreamMaxVolume(audioStream) / 2).coerceAtLeast(1)
+                    audioVolumeManager.noteAppliedVolume(audioStream, streamVol, target)
+                    am.setStreamVolume(audioStream, target, 0)
+                    NativeLogger.log(this, "Adhan stream was 0 — raised to $target for playback")
                 }
             } catch (e: Exception) {
                 NativeLogger.log(this, "Adhan volume check failed: ${e.javaClass.simpleName}")
             }
         }
 
-        requestAudioFocus()
+        requestAudioFocus(audioUsage, audioStream)
 
         val soundUri = resolveSoundUri(soundName, audioPath, customSoundName, alarmId)
         
-        // ALWAYS show the notification, regardless of whether the audio plays successfully
-        showSoundNotification(intent, alarmId)
+        // ALWAYS show the notification, regardless of whether the
+        // audio plays successfully. Case 24: a queued sound re-posts
+        // its fire-time visual now that the sound is starting.
+        showSoundNotification(
+            intent, alarmId,
+            reason = if (queuedRepost) "queued_sound_start_repost" else "fired",
+        )
         
         if (soundUri != null) {
             try {
                 val player = MediaPlayer()
                 mediaPlayer = player
+                secondaryPlayer = null
+                primaryPrepared = false
+                secondaryPrepared = false
+                secondaryFailed = false
                 activeAlarmId = alarmId
                 activeAlarmIdSnapshot = alarmId
                 activeSoundStartedAtElapsedMs = 0L
-                player.apply {
-                    setWakeMode(this@PrayerNotificationService, PowerManager.PARTIAL_WAKE_LOCK)
-                    // Attributes BEFORE the data source: some OEM
-                    // players lock the stream at setDataSource time,
-                    // leaving the adhan on a muted stream.
-                    setAudioAttributes(AudioAttributes.Builder()
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .build())
-                    setDataSource(this@PrayerNotificationService, soundUri)
-                    
-                    setVolume(1.0f, 1.0f) // Maximize internal player volume
-                    isLooping = false
-                    setOnPreparedListener { preparedPlayer ->
-                        if (mediaPlayer !== preparedPlayer) {
-                            try { preparedPlayer.release() } catch (_: Exception) {}
-                            return@setOnPreparedListener
-                        }
-                        try {
-                            preparedPlayer.start()
-                            activeSoundStartedAtElapsedMs = android.os.SystemClock.elapsedRealtime()
-                            val durationMs = preparedPlayer.duration.toLong()
-                            val watchdogDelayMs = if (durationMs > 0L) {
-                                (durationMs + 30_000L).coerceAtMost(30 * 60 * 1000L)
-                            } else {
-                                15 * 60 * 1000L
-                            }
-                            val watchdog = Runnable {
-                                if (mediaPlayer === preparedPlayer) {
-                                    NativeLogger.log(this@PrayerNotificationService, "Audio watchdog stopped playback: alarmId=$activeAlarmId elapsedMs=${android.os.SystemClock.elapsedRealtime() - activeSoundStartedAtElapsedMs}")
-                                    stopAudio(reason = "watchdog_timeout")
-                                }
-                            }
-                            audioWatchdog = watchdog
-                            audioHandler.postDelayed(watchdog, watchdogDelayMs)
-                            NativeLogger.log(this@PrayerNotificationService, "Audio playback started: alarmId=$alarmId durationMs=$durationMs watchdogMs=$watchdogDelayMs")
-                        } catch (e: Exception) {
-                            NativeLogger.log(this@PrayerNotificationService, "Audio start failed: alarmId=$alarmId errorType=${e.javaClass.simpleName}")
-                            stopAudio(reason = "start_error")
-                        }
-                    }
-                    setOnCompletionListener {
-                        if (mediaPlayer === player) stopAudio(reason = "completed")
-                    }
-                    setOnErrorListener { _, what, extra ->
-                        if (mediaPlayer === player) {
-                            NativeLogger.log(this@PrayerNotificationService, "Audio player error: alarmId=$alarmId what=$what extra=$extra")
-                            retryWithNafisIfAdhan(intent, alarmId, "player_error")
-                        }
-                        true
-                    }
-                    prepareAsync()
+
+                // Case 22: force_speaker means speaker AND headset.
+                // Primary pinned to headset, secondary to speaker;
+                // no headset (or API < 28) = single speaker player.
+                // Any secondary failure falls back to single player.
+                val headset = if (forceSpeaker) headsetDevice() else null
+                val speaker = if (forceSpeaker) speakerDevice() else null
+                val dual = headset != null && speaker != null &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                if (forceSpeaker) {
+                    NativeLogger.log(
+                        this,
+                        "Audio routing: alarmId=$alarmId forceSpeaker=true dual=$dual " +
+                            "headset=${headset?.type} speaker=${speaker?.type} sdk=${Build.VERSION.SDK_INT}",
+                    )
                 }
-                
+
+                fun configure(mp: MediaPlayer, device: android.media.AudioDeviceInfo?) {
+                    mp.setWakeMode(this@PrayerNotificationService, PowerManager.PARTIAL_WAKE_LOCK)
+                    // Attributes BEFORE the data source: some OEM
+                    // players lock the stream at setDataSource time.
+                    // Case 21: usage from audio_stream_channel.
+                    mp.setAudioAttributes(AudioAttributes.Builder()
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .setUsage(audioUsage)
+                        .build())
+                    if (device != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        try {
+                            mp.preferredDevice = device
+                        } catch (e: Exception) {
+                            NativeLogger.log(this@PrayerNotificationService, "Audio preferredDevice failed type=${device.type} error=${e.javaClass.simpleName}")
+                        }
+                    }
+                    mp.setDataSource(this@PrayerNotificationService, soundUri)
+                    mp.setVolume(1.0f, 1.0f)
+                    mp.isLooping = false
+                }
+
+                if (dual) {
+                    try {
+                        val second = MediaPlayer()
+                        secondaryPlayer = second
+                        configure(second, speaker)
+                        second.setOnPreparedListener { prepared ->
+                            if (secondaryPlayer === prepared) {
+                                secondaryPrepared = true
+                                startPreparedPlayers(alarmId)
+                            } else {
+                                try { prepared.release() } catch (_: Exception) {}
+                            }
+                        }
+                        second.setOnErrorListener { _, what, extra ->
+                            if (secondaryPlayer === second) {
+                                NativeLogger.log(this@PrayerNotificationService, "Audio secondary (speaker) error: alarmId=$alarmId what=$what extra=$extra fallback=single_player")
+                                secondaryFailed = true
+                                try { second.release() } catch (_: Exception) {}
+                                secondaryPlayer = null
+                                startPreparedPlayers(alarmId)
+                            }
+                            true
+                        }
+                        second.prepareAsync()
+                    } catch (e: Exception) {
+                        NativeLogger.log(this, "Audio secondary setup failed: alarmId=$alarmId error=${e.javaClass.simpleName} fallback=single_player")
+                        secondaryFailed = true
+                        try { secondaryPlayer?.release() } catch (_: Exception) {}
+                        secondaryPlayer = null
+                    }
+                }
+                // No headset: configure below pins the single
+                // player to the speaker instead.
+                configure(player, if (dual) headset else if (forceSpeaker) speaker else null)
+                player.setOnPreparedListener { preparedPlayer ->
+                    if (mediaPlayer !== preparedPlayer) {
+                        try { preparedPlayer.release() } catch (_: Exception) {}
+                        return@setOnPreparedListener
+                    }
+                    primaryPrepared = true
+                    startPreparedPlayers(alarmId)
+                }
+                player.setOnCompletionListener {
+                    if (mediaPlayer === player) stopAudio(reason = "completed")
+                }
+                player.setOnErrorListener { _, what, extra ->
+                    if (mediaPlayer === player) {
+                        NativeLogger.log(this@PrayerNotificationService, "Audio player error: alarmId=$alarmId what=$what extra=$extra")
+                        retryWithNafisIfAdhan(intent, alarmId, "player_error")
+                    }
+                    true
+                }
+                player.prepareAsync()
+
                 flipToMuteManager?.startListening()
-                
-                // Serialize heavy prayer calculation away from the service main thread.
-                enqueueSync()
-                
+
+                // Serialize heavy prayer calculation away from the
+                // service main thread — bar instance only (case 36);
+                // the sound instance must not promote/sync 777.
+                if (!isSoundService) enqueueSync()
+
             } catch (e: Exception) {
                 NativeLogger.log(this, "Audio setup failed: alarmId=$alarmId errorType=${e.javaClass.simpleName}")
                 retryWithNafisIfAdhan(intent, alarmId, "setup_error")
@@ -483,6 +714,69 @@ class PrayerNotificationService : Service() {
             restoreForegroundAfterSound()
             NotificationQueueManager.onAudioFinished(this)
         }
+    }
+
+    /** Case 22: start primary (+secondary) once both are ready. */
+    private fun startPreparedPlayers(alarmId: Int) {
+        val primary = mediaPlayer ?: return
+        if (!primaryPrepared) return
+        val secondary = secondaryPlayer
+        if (secondary != null && !secondaryPrepared && !secondaryFailed) {
+            return // wait for the speaker player; its error path re-calls us
+        }
+        if (activeSoundStartedAtElapsedMs != 0L) return
+        try {
+            primary.start()
+            try {
+                secondary?.start()
+            } catch (e: Exception) {
+                NativeLogger.log(this, "Audio secondary start failed: alarmId=$alarmId error=${e.javaClass.simpleName} fallback=single_player")
+                try { secondary?.release() } catch (_: Exception) {}
+                secondaryPlayer = null
+            }
+            activeSoundStartedAtElapsedMs = android.os.SystemClock.elapsedRealtime()
+            val durationMs = try { primary.duration.toLong() } catch (_: Exception) { 0L }
+            val watchdogDelayMs = if (durationMs > 0L) {
+                (durationMs + 30_000L).coerceAtMost(30 * 60 * 1000L)
+            } else {
+                15 * 60 * 1000L
+            }
+            val watchdog = Runnable {
+                if (mediaPlayer === primary) {
+                    NativeLogger.log(this@PrayerNotificationService, "Audio watchdog stopped playback: alarmId=$activeAlarmId elapsedMs=${android.os.SystemClock.elapsedRealtime() - activeSoundStartedAtElapsedMs}")
+                    stopAudio(reason = "watchdog_timeout")
+                }
+            }
+            audioWatchdog = watchdog
+            audioHandler.postDelayed(watchdog, watchdogDelayMs)
+            NativeLogger.log(this, "Audio playback started: alarmId=$alarmId durationMs=$durationMs watchdogMs=$watchdogDelayMs dual=${secondaryPlayer != null}")
+        } catch (e: Exception) {
+            NativeLogger.log(this, "Audio start failed: alarmId=$alarmId errorType=${e.javaClass.simpleName}")
+            stopAudio(reason = "start_error")
+        }
+    }
+
+    private fun outputDevices(): List<android.media.AudioDeviceInfo> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return emptyList()
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.filter { it.isSink }
+            ?: emptyList()
+    }
+
+    private fun speakerDevice(): android.media.AudioDeviceInfo? =
+        outputDevices().firstOrNull {
+            it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        }
+
+    private fun headsetDevice(): android.media.AudioDeviceInfo? {
+        val types = setOf(
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        )
+        return outputDevices().firstOrNull { it.type in types }
     }
 
     private fun acquireWakeLock() {
@@ -512,12 +806,15 @@ class PrayerNotificationService : Service() {
         wakeLock = null
     }
 
-    private fun requestAudioFocus(): Boolean {
+    private fun requestAudioFocus(
+        usage: Int = AudioAttributes.USAGE_ALARM,
+        stream: Int = AudioManager.STREAM_ALARM,
+    ): Boolean {
         val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val playbackAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setUsage(usage)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
                 val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
@@ -539,7 +836,7 @@ class PrayerNotificationService : Service() {
                             stopAudio()
                         }
                     },
-                    AudioManager.STREAM_ALARM,
+                    stream,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
                 ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
@@ -669,6 +966,11 @@ class PrayerNotificationService : Service() {
     ) {
         val player = mediaPlayer
         mediaPlayer = null
+        val secondary = secondaryPlayer
+        secondaryPlayer = null
+        primaryPrepared = false
+        secondaryPrepared = false
+        secondaryFailed = false
         audioWatchdog?.let { audioHandler.removeCallbacks(it) }
         audioWatchdog = null
         try {
@@ -678,6 +980,14 @@ class PrayerNotificationService : Service() {
             }
         } catch (e: Exception) {
             NativeLogger.log(this, "Audio cleanup error: alarmId=$activeAlarmId errorType=${e.javaClass.simpleName}")
+        }
+        try {
+            secondary?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        } catch (e: Exception) {
+            NativeLogger.log(this, "Audio secondary cleanup error: alarmId=$activeAlarmId errorType=${e.javaClass.simpleName}")
         }
         val elapsedMs = if (activeSoundStartedAtElapsedMs > 0L) {
             android.os.SystemClock.elapsedRealtime() - activeSoundStartedAtElapsedMs
@@ -1022,8 +1332,14 @@ class PrayerNotificationService : Service() {
         // Android limits visible notifications per app. Clean up old ones if limit reached.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val active = notificationManager.activeNotifications
-            // Keep persistent (777) and summaries (666,667). If > 20 others, cancel oldest.
-            val dismissable = active.filter { it.id != 777 && it.id != 666 && it.id != 667 }
+            // Keep persistent (777), unlock host (778) and summaries
+            // (666,667). Case 32: adhan notifications (100-114) are
+            // exempt too — the guard must never cancel a live adhan
+            // (or the FGS host notifications) to make room.
+            val dismissable = active.filter {
+                it.id != 777 && it.id != ScreenUnlockService.NOTIFICATION_ID &&
+                    it.id != 666 && it.id != 667 && !AlarmIdPolicy.isAdhanId(it.id)
+            }
             if (dismissable.size >= 20) {
                 // Cancel the oldest notifications (sorted by post time).
                 // The cancelled IDs are passed as dismissed IDs so the
@@ -1057,7 +1373,18 @@ class PrayerNotificationService : Service() {
         NativeLogger.log(this, "Notification posted: alarmId=$alarmId group=$notifGroup summaryId=$summaryId autoCancel=true timeoutAfter=none reason=$reason")
 
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
-        // setSilent(true) prevents the summary itself from making noise
+        // setSilent(true) prevents the summary itself from making noise.
+        // Case 6: tapping the summary opens the app (it had no
+        // contentIntent, so taps did nothing).
+        val summaryIntent = Intent(this, MainActivity::class.java).apply {
+            putExtra("payload", "home")
+            putExtra("from_notification", true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val summaryPendingIntent = PendingIntent.getActivity(
+            this, summaryId + 40000, summaryIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val groupSummary = NotificationCompat.Builder(this, channelId)
             // Group summaries carry the app-logo silhouette (ic_stat_general).
             .setSmallIcon(R.drawable.ic_stat_general)
@@ -1073,6 +1400,7 @@ class PrayerNotificationService : Service() {
             .setOngoing(true)
             .setAutoCancel(false)
             .setSilent(true)
+            .setContentIntent(summaryPendingIntent)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
         notificationManager.notify(summaryId, groupSummary)
@@ -1591,29 +1919,37 @@ class PrayerNotificationService : Service() {
         // Recents swipe: remember to reset only the UI navigation on the
         // next fresh Activity. Deliberately do not stopSelf(), stop the
         // foreground bar, cancel alarms, or touch any background work.
-        MainActivity.markTaskRemovedForHomeReset(this)
+        // Sound instance: a Recents swipe must never stop the adhan.
+        if (!isSoundService) {
+            MainActivity.markTaskRemovedForHomeReset(this)
+        }
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
         NativeLogger.logEvent(
-            this, "persistent_service_destroyed",
+            this,
+            if (isSoundService) "adhan_sound_service_destroyed"
+            else "persistent_service_destroyed",
             mapOf("battery" to BatteryInfo.summary(this).removePrefix("Battery: ")),
         )
+        if (isSoundService) soundInstanceRunning = false else barInstanceRunning = false
         syncGeneration.incrementAndGet()
         syncExecutor.shutdownNow()
-        cancelNextUpdateAlarm()
-        stopAudio(
-            reason = "service_destroyed",
-            continueQueue = false,
-            syncPersistentNotification = false,
-        )
-        audioVolumeManager.restoreState() // Safety guarantee
-        refreshHandler.removeCallbacks(refreshRunnable)
-        screenUnlockReceiver?.let {
-            try { unregisterReceiver(it) } catch (_: Exception) {}
-            screenUnlockReceiver = null
-            NativeLogger.log(this, "UnlockAyah event=receiver_unregistered source=persistent_service")
+        // Case 36: only the bar instance owns the next-update alarm
+        // and the refresh tick; the sound instance dying must not
+        // cancel the bar's schedule. Only the sound instance owns a
+        // player; the bar dying must not stop the adhan.
+        if (!isSoundService) {
+            cancelNextUpdateAlarm()
+            refreshHandler.removeCallbacks(refreshRunnable)
+        } else {
+            stopAudio(
+                reason = "service_destroyed",
+                continueQueue = false,
+                syncPersistentNotification = false,
+            )
+            audioVolumeManager.restoreState() // Safety guarantee
         }
         super.onDestroy()
     }
@@ -1655,6 +1991,13 @@ class PrayerNotificationService : Service() {
          * notification never stops the adhan (rule 43).
          */
         @Volatile var activeAlarmIdSnapshot: Int = -1
+
+        /** Case 35/36 stop gate: which instances are alive, so a
+         *  STOP is only sent to a running service (never creating
+         *  one just to stop it, never stopService-ing a pending
+         *  foreground start). */
+        @Volatile var barInstanceRunning: Boolean = false
+        @Volatile var soundInstanceRunning: Boolean = false
 
         /**
          * Flutter's shared_preferences plugin stores doubles on Android as raw Long bits

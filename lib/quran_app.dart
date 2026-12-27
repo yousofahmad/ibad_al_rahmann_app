@@ -28,7 +28,7 @@ class QuranApp extends StatelessWidget {
               debugShowCheckedModeBanner: false,
               scaffoldMessengerKey: scaffoldMessengerKey, // Use global key
               navigatorKey: navigatorKey,
-              navigatorObservers: [appRouteObserver],
+              navigatorObservers: [appRouteObserver, resumeRouteObserver],
               title: 'القرآن الكريم',
               theme: state.theme.light,
               darkTheme: state.theme.dark,

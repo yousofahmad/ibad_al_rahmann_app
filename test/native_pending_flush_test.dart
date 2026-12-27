@@ -45,11 +45,15 @@ void main() {
     );
   });
 
-  test('Dart flags rebuild request when channel unavailable', () {
+  test('Dart persists rebuild and native applies it (case 38)', () {
     final src = read('lib/services/notification_service.dart');
     expect(src, contains("native_rebuild_requested_v1"));
     expect(src, contains('setBool(_nativeRebuildRequestedKey, true)'));
-    expect(src, contains('remove(_nativeRebuildRequestedKey)'));
+    // Native is the sole applier: Dart persists cancels+batch and
+    // invokes applyPendingNativeWork; no direct scheduleAlarms
+    // flush racing the native cancel pass.
+    expect(src, contains('applyPendingNativeWork'));
+    expect(src, contains('_deferredCancelIds'));
   });
 
   test('nonce + pending cancels make the watcher fire and apply', () {

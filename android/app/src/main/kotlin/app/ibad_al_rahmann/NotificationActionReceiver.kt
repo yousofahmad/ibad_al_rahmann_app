@@ -10,7 +10,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         if (action == "STOP_SOUND") {
             val targetId = intent.getIntExtra("notification_id", -1)
             NativeLogger.log(context, "NotificationActionReceiver: STOP_SOUND clicked target=$targetId. Stopping audio without dismissing notification.")
-            val serviceIntent = Intent(context, PrayerNotificationService::class.java).apply {
+            val serviceIntent = Intent(context, AdhanSoundService::class.java).apply {
                 this.action = "STOP_SOUND"
                 if (targetId != -1) putExtra("notification_id", targetId)
             }

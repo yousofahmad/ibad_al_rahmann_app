@@ -28,8 +28,9 @@ class AppInitializer {
       _handleFullScreen(),
       QuranMetadataService.instance.init(),
       JustAudioBackground.init(
-        androidNotificationChannelId: 'com.ryanheise.bg_demo.channel.audio',
-        androidNotificationChannelName: 'Audio playback',
+        // Case 23: Arabic media channel name + new ID (matches main.dart).
+        androidNotificationChannelId: 'app.ibad_al_rahmann.audio_v2',
+        androidNotificationChannelName: 'تشغيل القرآن',
         androidNotificationOngoing: true,
         androidNotificationIcon: 'drawable/ic_stat_audio',
         notificationColor: AppTokens.goldFrame,

@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+
 import '../core/theme/app_tokens.dart';
 
 import 'dart:async';
@@ -40,10 +41,13 @@ import 'package:ibad_al_rahmann/widgets/whats_new_dialog.dart';
 
 import '../features/wird/ui/wird_dashboard_screen.dart';
 import '../features/quran_audio/ui/widgets/mini_player_bar.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+
 import '../features/wird/ui/isolated_wird_screen.dart';
 import '../features/wird/bloc/khatma_cubit.dart';
 import '../services/daily_tracker_service.dart';
+import '../services/update_check_service.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -54,7 +58,10 @@ import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   final int initialIndex;
-  const HomeScreen({super.key, this.initialIndex = 0});
+
+  /// [initialIndex] -1 (default) restores the last tab (case 51);
+  /// an explicit index (e.g. 0 from a notification) always wins.
+  const HomeScreen({super.key, this.initialIndex = -1});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -93,7 +100,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
+    _currentIndex = widget.initialIndex >= 0
+        ? widget.initialIndex.clamp(0, 5)
+        : (CacheHelper.prefs.getInt('last_home_tab_index') ?? 0).clamp(0, 5);
     HomeNavigationReset.requests.addListener(_resetToHomeTab);
     WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([
@@ -157,6 +166,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // for `resumed` before presenting (Yousef 2026-12-25).
       if (mounted) {
         await WhatsNewDialog.checkAndShow(context);
+      }
+      // Case 52: dismissible Remote-Config update check, after
+      // what's-new so the two never stack.
+      if (mounted) {
+        await UpdateCheckService.checkAndShow(context);
       }
     });
 
@@ -227,8 +241,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           prefs.setBool(notificationKey, true);
           NotificationService.showImmediateNotification(
             title: 'تأكيد التاريخ الهجري',
-            body:
-                'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
+            body: 'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
             payload: 'hijri_confirmation',
           );
         }

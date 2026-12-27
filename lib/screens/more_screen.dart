@@ -1,5 +1,7 @@
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -19,7 +21,9 @@ import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
+
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 // To access scaffoldMessengerKey
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -152,7 +156,10 @@ class _MoreScreenState extends State<MoreScreen> {
             icon: Icons.settings,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              MaterialPageRoute(
+                settings: const RouteSettings(name: '/settings'),
+                builder: (_) => const SettingsScreen(),
+              ),
             ),
           ),
           // ── الدعم (alone) ──────────────────────────────────────────
@@ -214,8 +221,7 @@ class _MoreScreenState extends State<MoreScreen> {
       _buildMenuButton(
         context: context,
         title: 'تشخيص دقة أوقات الصلاة',
-        subtitle:
-            'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
+        subtitle: 'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
         icon: Icons.my_location_outlined,
         onTap: () => _showAccuracyDialog(context),
       ),
@@ -1404,23 +1410,33 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                           },
                         ),
                         SizedBox(height: 14.h),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        // Case 28: explicit choice — raise the salawat
+                        // volume temporarily to the level below, or
+                        // leave the phone volume exactly as it is.
+                        // (Persisted as salah_unlock_use_custom_volume.)
+                        Text(
+                          "مستوى صوت الصلاة على النبي عند فتح القفل:",
+                          style: TextStyle(
+                            fontFamily: AppConsts.cairo,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                        Wrap(
+                          spacing: 8.w,
                           children: [
-                            Expanded(
-                              child: Text(
-                                "تخصيص مستوى الصوت (تعلية مؤقتة)",
-                                style: TextStyle(
-                                  fontFamily: AppConsts.cairo,
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            ChoiceChip(
+                              label: const Text("سيبه زي ما هو"),
+                              selected: !_useCustomVolume,
+                              onSelected: (_) =>
+                                  setState(() => _useCustomVolume = false),
                             ),
-                            MetallicSwitch(
-                              value: _useCustomVolume,
-                              onChanged: (val) =>
-                                  setState(() => _useCustomVolume = val),
+                            ChoiceChip(
+                              label: const Text("علّيه مؤقتًا"),
+                              selected: _useCustomVolume,
+                              onSelected: (_) =>
+                                  setState(() => _useCustomVolume = true),
                             ),
                           ],
                         ),

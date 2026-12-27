@@ -49,7 +49,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
             }
             activeMediaPlayer = null
             if (context != null) {
-                val stopIntent = Intent(context, PrayerNotificationService::class.java).apply {
+                val stopIntent = Intent(context, AdhanSoundService::class.java).apply {
                     action = "STOP_SOUND"
                     if (targetAlarmId != -1) putExtra("notification_id", targetAlarmId)
                 }
