@@ -12,7 +12,7 @@ import java.util.Locale
  * NativeLogger — يكتب في سجل التطبيق الرئيسي نفسه + LogCat.
  *
  * One log only (Yousef, Dec 19 2026): native lines go into the same
- * ibad_app_log.txt AppLogger writes (filesDir/app_flutter), so the
+ * ibad_app_log.txt AppLogger writes (getDir("app_flutter")), so the
  * issue report is a single chronological file. There is no separate
  * notification log; a legacy native_prayer_log.txt is merged in once
  * and deleted.
@@ -109,9 +109,9 @@ object NativeLogger {
             // silently wiped the native lines appended in between —
             // one path to the "zero native lines" reports.
             val file = getLogFile(context)
-            mergeLegacyLogOnce(context, file)
             java.io.RandomAccessFile(file, "rw").use { raf ->
                 raf.channel.lock().use {
+                    mergeLegacyLogOnce(context, file)
                     if (raf.length() > MAX_SIZE) {
                         raf.seek(raf.length() - KEEP_SIZE)
                         val bytes = ByteArray(KEEP_SIZE.toInt())
@@ -158,34 +158,69 @@ object NativeLogger {
         )
     }
 
-    /** Main log file: same path AppLogger (path_provider documents) uses. */
+    /**
+     * Main log file: EXACTLY path_provider's documents directory.
+     * On Android that is Context.getDir("app_flutter", MODE_PRIVATE)
+     * (= <data>/app_flutter), NOT File(filesDir, "app_flutter")
+     * (= <data>/files/app_flutter). Writing to the latter was the
+     * repeated "zero native lines" root cause: native lines existed,
+     * in a sibling file the Dart report never read.
+     */
     fun getLogFile(context: Context): File {
-        val dir = File(context.filesDir, "app_flutter")
-        if (!dir.exists()) dir.mkdirs()
+        val dir = context.getDir("app_flutter", Context.MODE_PRIVATE)
         return File(dir, FILE)
     }
 
-    /** One-time merge of the retired separate notification log. */
+    /** Pre-fix wrong-path native log, merged once then deleted. */
+    private fun wrongPathLogFile(context: Context): File =
+        File(File(context.filesDir, "app_flutter"), FILE)
+
+    @Volatile private var legacyMerged: Boolean = false
+
+    /** Proof for the report header: where native writes, live state. */
+    fun diagnostics(context: Context): Map<String, Any?> {
+        val file = getLogFile(context)
+        return mapOf(
+            "logDirName" to file.parentFile?.name,
+            "logFileName" to file.name,
+            "logExists" to file.exists(),
+            "logSizeBytes" to if (file.exists()) file.length() else 0L,
+            "logLastModifiedMs" to if (file.exists()) file.lastModified() else 0L,
+            "wrongPathLogExists" to wrongPathLogFile(context).exists(),
+        )
+    }
+
+    /**
+     * One-time merge of retired/wrong-path native logs into the one
+     * shared file. Caller holds the file lock (see log()).
+     */
     private fun mergeLegacyLogOnce(context: Context, main: File) {
-        try {
-            val legacy = File(context.filesDir, LEGACY_FILE)
-            if (!legacy.exists()) return
-            val old = legacy.readText()
-            if (old.isNotBlank()) {
-                FileWriter(main, true).use {
-                    it.append("... [merged legacy notification log] ...\n")
-                    it.append(old)
-                    if (!old.endsWith("\n")) it.append("\n")
+        if (legacyMerged) return
+        legacyMerged = true
+        for (legacy in listOf(
+            File(context.filesDir, LEGACY_FILE),
+            wrongPathLogFile(context),
+        )) {
+            try {
+                if (!legacy.exists() || legacy.canonicalPath == main.canonicalPath) continue
+                val old = legacy.readText()
+                if (old.isNotBlank()) {
+                    FileWriter(main, true).use {
+                        it.append("... [merged legacy native log ${legacy.name} from ${legacy.parentFile?.name}] ...\n")
+                        it.append(old)
+                        if (!old.endsWith("\n")) it.append("\n")
+                    }
                 }
-            }
-            legacy.delete()
-        } catch (_: Exception) {}
+                legacy.delete()
+            } catch (_: Exception) {}
+        }
     }
 
     /** يمسح ملف اللوغ */
     fun clear(context: Context) {
         try { getLogFile(context).delete() } catch (_: Exception) {}
         try { File(context.filesDir, LEGACY_FILE).delete() } catch (_: Exception) {}
+        try { wrongPathLogFile(context).delete() } catch (_: Exception) {}
     }
 
     // ── Log rotation on app update (Dec 9 2026, Yousef) ────────────────────

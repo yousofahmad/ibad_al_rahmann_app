@@ -604,6 +604,21 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     ScreenUnlockService.ensureRunning(context, "salawat_disabled")
                     result.success(null)
                 }
+                "unlockDiagnostics" -> {
+                    result.success(
+                        mapOf<String, Any?>(
+                            "receiverRegistered" to ScreenUnlockReceiver.receiverRegistered,
+                            "receiverRegisteredAtMs" to ScreenUnlockReceiver.receiverRegisteredAtMs,
+                            "lastReceivedAtMs" to ScreenUnlockReceiver.lastReceivedAtMs,
+                            "lastReceivedAction" to ScreenUnlockReceiver.lastReceivedAction,
+                            "barServiceRunning" to PrayerNotificationService.barInstanceRunning,
+                            "unlockServiceRunning" to ScreenUnlockService.isRunning,
+                            "ayahEnabled" to ScreenUnlockService.ayahEnabled(context),
+                            "salawatEnabled" to ScreenUnlockService.salawatEnabled(context),
+                            "barEnabled" to ScreenUnlockService.persistentBarEnabled(context),
+                        ) + NativeLogger.diagnostics(context),
+                    )
+                }
                 "ensureUnlockHost" -> {
                     ScreenUnlockService.ensureRunning(
                         context,

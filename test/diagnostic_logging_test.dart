@@ -16,6 +16,16 @@ void main() {
       expect(logger, contains('MAX_LINE_CHARS'));
       expect(logger, contains('fun logFailure'));
       expect(logger, contains('location=[redacted]'));
+      // path_provider documents = getDir("app_flutter"), NOT
+      // filesDir/app_flutter — that sibling file was the repeated
+      // zero-native-lines root cause.
+      expect(logger, contains('context.getDir("app_flutter"'));
+      expect(
+        logger,
+        isNot(contains('val dir = File(context.filesDir, "app_flutter")')),
+      );
+      expect(logger, contains('wrongPathLogFile'));
+      expect(logger, contains('fun diagnostics'));
     });
 
     test('more screen offers no logging toggle', () {
@@ -33,6 +43,9 @@ void main() {
       expect(logger, contains('_maxArchives'));
       final main = read('lib/main.dart');
       expect(main, contains('AppLogger.installGlobalErrorHandlers()'));
+      expect(logger, contains('_nativeProbeAndStats'));
+      expect(logger, contains('nativeLinesInSharedLog'));
+      expect(logger, contains('unlockReceiverRegistered'));
     });
 
     test('boot reschedule result and permission results are recorded', () {

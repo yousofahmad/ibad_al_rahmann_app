@@ -97,8 +97,11 @@ class MainApplication : Application() {
             } else {
                 registerReceiver(receiver, filter)
             }
+            ScreenUnlockReceiver.receiverRegistered = true
+            ScreenUnlockReceiver.receiverRegisteredAtMs = System.currentTimeMillis()
             NativeLogger.log(this, "UnlockAyah event=receiver_registered source=main_application")
         } catch (e: Exception) {
+            ScreenUnlockReceiver.receiverRegistered = false
             NativeLogger.logFailure(this, "screen_unlock_receiver_register_failed", e)
         }
         // This registration dies with the cached process; make sure a

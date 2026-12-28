@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_tokens.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:flutter_compass_v2/flutter_compass_v2.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -14,8 +17,12 @@ import 'package:vibration/vibration.dart';
 import '../../core/helpers/alert_helper.dart';
 import '../../core/helpers/cache_helper.dart';
 import '../../core/theme/app_styles.dart';
+
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
+
 import 'custom_compass.dart';
+import '../../services/app_logger.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
 class QiblahCompass extends StatefulWidget {
@@ -54,11 +61,18 @@ class _QiblahCompassState extends State<QiblahCompass>
   // Accuracy (in degrees) from the raw compass sensor — null = unsupported
   double? _accuracy;
   StreamSubscription<CompassEvent>? _accuracySub;
+  StreamSubscription<CompassEvent>? _qiblahCompassSub;
+  StreamSubscription<CompassEvent>? _probeSub;
+  int _refreshGeneration = 0;
+  DateTime? _lastCompassEventAt;
 
   /// Probe the compass sensor itself: support flag AND a real event
   /// with a heading within 3s. Only then is it "working".
   Future<bool> _probeSensor() async {
-    if (_probingSensor) return _sensorWorking;
+    // A refresh tap supersedes any probe already running: cancel its
+    // subscription so it cannot keep a stalled native listener alive.
+    await _probeSub?.cancel();
+    _probeSub = null;
     if (mounted) setState(() => _probingSensor = true);
     try {
       final support = await FlutterQiblah.androidDeviceSensorSupport().timeout(
@@ -82,9 +96,26 @@ class _QiblahCompassState extends State<QiblahCompass>
         });
         return false;
       }
-      final event = await events
-          .firstWhere((e) => e.heading != null)
-          .timeout(const Duration(seconds: 3));
+      await _probeSub?.cancel();
+      final completer = Completer<CompassEvent>();
+      _probeSub = events.listen(
+        (e) {
+          if (e.heading != null && !completer.isCompleted) {
+            completer.complete(e);
+          }
+        },
+        onError: (Object e) {
+          if (!completer.isCompleted) completer.completeError(e);
+        },
+      );
+      final probeSub = _probeSub;
+      final CompassEvent event;
+      try {
+        event = await completer.future.timeout(const Duration(seconds: 3));
+      } finally {
+        await probeSub?.cancel();
+        if (identical(_probeSub, probeSub)) _probeSub = null;
+      }
       if (!mounted) return false;
       setState(() {
         _sensorWorking = true;
@@ -98,8 +129,7 @@ class _QiblahCompassState extends State<QiblahCompass>
       if (mounted) {
         setState(() {
           _sensorWorking = false;
-          _sensorMessage =
-              'حساس البوصلة لا يستجيب. حرّك الجهاز بشكل ∞ ثم اضغط تحديث، وإن استمرت المشكلة فالحساس غير متاح.';
+          _sensorMessage = 'حساس البوصلة لا يستجيب. حرّك الجهاز بشكل ∞ ثم اضغط تحديث، وإن استمرت المشكلة فالحساس غير متاح.';
         });
       }
       return false;
@@ -192,12 +222,17 @@ class _QiblahCompassState extends State<QiblahCompass>
         }
         compassSub = events.listen((event) {
           lastEvent = event;
+          _lastCompassEventAt = DateTime.now();
           emit();
         }, onError: controller.addError);
+        _qiblahCompassSub = compassSub;
         unawaited(resolvePosition());
       },
       onCancel: () async {
         await compassSub?.cancel();
+        if (identical(_qiblahCompassSub, compassSub)) {
+          _qiblahCompassSub = null;
+        }
       },
     );
     return controller.stream;
@@ -237,19 +272,81 @@ class _QiblahCompassState extends State<QiblahCompass>
     return deg;
   }
 
+  void _startAccuracySubscription() {
+    _accuracySub = FlutterCompass.events?.listen((event) {
+      if (!mounted) return;
+      _lastCompassEventAt = DateTime.now();
+      final acc = event.accuracy;
+      final working = event.heading != null;
+      final accChanged = acc != null && acc >= 0 && acc != _accuracy;
+      if (!accChanged && working == _sensorWorking && _sensorMessage == null) {
+        return;
+      }
+      setState(() {
+        if (working) {
+          _sensorWorking = true;
+          _sensorMessage = null;
+        }
+        if (accChanged) _accuracy = acc;
+      });
+    });
+  }
+
+  /// FULL compass reset. FlutterCompass.events is one shared native
+  /// EventChannel: while ANY Dart subscription lives (the accuracy
+  /// listener never died), cancelling/recreating only the qiblah
+  /// stream never unregisters the native sensor listener, so a
+  /// stalled compass stayed stalled however often refresh was
+  /// tapped. Cancel every compass subscription, wait for the
+  /// platform onCancel to unregister the sensor, then resubscribe.
+  Future<void> _resetCompassSensor(int generation) async {
+    final subs = <StreamSubscription<CompassEvent>?>[
+      _accuracySub,
+      _qiblahCompassSub,
+      _probeSub,
+    ];
+    _accuracySub = null;
+    _qiblahCompassSub = null;
+    _probeSub = null;
+    for (final sub in subs) {
+      try {
+        await sub?.cancel();
+      } catch (_) {}
+    }
+    // Let the EventChannel onCancel reach native and unregister the
+    // sensor listener before the new listen re-registers it.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted || generation != _refreshGeneration) return;
+    _startAccuracySubscription();
+    setState(() {
+      _streamGeneration++;
+      _qiblahStream = _createQiblahStream();
+    });
+    AppLogger.logEvent('Qibla', 'compass_sensor_reset', {
+      'generation': generation,
+    });
+  }
+
   Future<void> _refreshStatus() async {
-    if (_refreshing) return;
+    // Every tap resets, even mid-refresh: a hung refresh must never
+    // swallow the tap that is supposed to fix it.
+    final generation = ++_refreshGeneration;
+    AppLogger.logEvent('Qibla', 'refresh_tapped', {
+      'generation': generation,
+      'lastCompassEventAt': _lastCompassEventAt?.toIso8601String(),
+    });
     if (mounted) {
       setState(() {
         _refreshing = true;
-        _streamGeneration++;
-        _qiblahStream = _createQiblahStream();
+        _sensorWorking = false;
+        _sensorMessage = null;
       });
     }
-    FlutterQiblah().dispose();
     try {
-      // Timeout prevents hanging forever on old Android OEM ROMs where
-      // location APIs can block indefinitely.
+      // Sensor first, immediately — location checks must not delay
+      // the compass coming back.
+      await _resetCompassSensor(generation);
+      if (!mounted || generation != _refreshGeneration) return;
       final service = await Geolocator.isLocationServiceEnabled().timeout(
         const Duration(seconds: 5),
         onTimeout: () => false,
@@ -258,9 +355,7 @@ class _QiblahCompassState extends State<QiblahCompass>
         const Duration(seconds: 5),
         onTimeout: () => LocationPermission.denied,
       );
-
-      if (!mounted) return;
-
+      if (!mounted || generation != _refreshGeneration) return;
       setState(() {
         serviceEnabled = service;
         hasPermission =
@@ -269,15 +364,22 @@ class _QiblahCompassState extends State<QiblahCompass>
         permissionPermanentlyDenied =
             permission == LocationPermission.deniedForever;
       });
-      await _probeSensor();
+      final working = await _probeSensor();
+      AppLogger.logEvent('Qibla', 'refresh_finished', {
+        'generation': generation,
+        'sensorWorking': working,
+        'lastCompassEventAt': _lastCompassEventAt?.toIso8601String(),
+      });
     } on Exception catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _refreshGeneration) return;
       setState(() {
         serviceEnabled = false;
         hasPermission = false;
       });
     } finally {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted && generation == _refreshGeneration) {
+        setState(() => _refreshing = false);
+      }
     }
   }
 
@@ -354,23 +456,7 @@ class _QiblahCompassState extends State<QiblahCompass>
     );
     animation = Tween(begin: 0.0, end: 0.0).animate(_animationController!);
 
-    // Subscribe to raw compass events to get the accuracy reading
-    _accuracySub = FlutterCompass.events?.listen((event) {
-      if (!mounted) return;
-      final acc = event.accuracy;
-      final working = event.heading != null;
-      final accChanged = acc != null && acc >= 0 && acc != _accuracy;
-      if (!accChanged && working == _sensorWorking && _sensorMessage == null) {
-        return;
-      }
-      setState(() {
-        if (working) {
-          _sensorWorking = true;
-          _sensorMessage = null;
-        }
-        if (accChanged) _accuracy = acc;
-      });
-    });
+    _startAccuracySubscription();
   }
 
   Future<void> _initializePermissions() async {
@@ -399,6 +485,8 @@ class _QiblahCompassState extends State<QiblahCompass>
     WidgetsBinding.instance.removeObserver(this);
     _animationController?.dispose();
     _accuracySub?.cancel();
+    _qiblahCompassSub?.cancel();
+    _probeSub?.cancel();
     super.dispose();
   }
 
@@ -432,8 +520,7 @@ class _QiblahCompassState extends State<QiblahCompass>
           return _PermissionPanel(
             icon: Icons.location_disabled,
             title: 'خدمة الموقع متوقفة',
-            message:
-                'فعّل خدمة الموقع من شريط الإشعارات أو الإعدادات لتحديد اتجاه القبلة.',
+            message: 'فعّل خدمة الموقع من شريط الإشعارات أو الإعدادات لتحديد اتجاه القبلة.',
             primaryLabel: 'فتح إعدادات الموقع',
             onPrimaryPressed: _openLocationSettings,
             secondaryLabel: 'تحديث الحالة',
@@ -445,8 +532,7 @@ class _QiblahCompassState extends State<QiblahCompass>
           return _PermissionPanel(
             icon: Icons.lock,
             title: 'الصلاحية مرفوضة دائمًا',
-            message:
-                'لا يمكن للتطبيق العمل دون صلاحية الموقع. افتح الإعدادات ومنح الإذن.',
+            message: 'لا يمكن للتطبيق العمل دون صلاحية الموقع. افتح الإعدادات ومنح الإذن.',
             primaryLabel: 'فتح إعدادات التطبيق',
             onPrimaryPressed: _openAppSettings,
             secondaryLabel: 'تحديث الحالة',
@@ -622,9 +708,9 @@ class _QiblahCompassState extends State<QiblahCompass>
                         IconButton(
                           icon: const Icon(Icons.refresh),
                           tooltip: 'تحديث وفحص الحساس',
-                          onPressed: (_refreshing || _probingSensor)
-                              ? null
-                              : _refreshStatus,
+                          // Always tappable: tapping during a hung
+                          // refresh force-resets the sensor again.
+                          onPressed: _refreshStatus,
                         ),
                       ],
                     ),

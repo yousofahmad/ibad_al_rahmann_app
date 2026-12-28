@@ -35,6 +35,12 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
          * foreground service) firing for the same unlock. */
         @Volatile private var lastUnlockOverlayMs: Long = 0L
 
+        /** Live proof for the diagnostic report header. */
+        @Volatile var receiverRegistered: Boolean = false
+        @Volatile var receiverRegisteredAtMs: Long = 0L
+        @Volatile var lastReceivedAtMs: Long = 0L
+        @Volatile var lastReceivedAction: String = "none"
+
         private var mediaPlayer: MediaPlayer? = null
         private var originalVolume: Int? = null
         // Case 4: restore only while current == this applied value.
@@ -189,6 +195,8 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        lastReceivedAtMs = System.currentTimeMillis()
+        lastReceivedAction = action.substringAfterLast('.')
         if (action != Intent.ACTION_USER_PRESENT && action != Intent.ACTION_SCREEN_ON) return
 
         // Pending prayer-focus overlay (a snooze / adhan fired while the

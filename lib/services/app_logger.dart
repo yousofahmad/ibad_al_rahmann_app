@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
@@ -723,6 +724,29 @@ class AppLogger {
         overlay =
             '${await const MethodChannel('app.ibad_al_rahmann/native_notifications').invokeMethod<bool>('checkOverlayPermission') ?? false}';
       } catch (_) {}
+      var unlockDiag = 'unlockDiagnostics=unavailable';
+      try {
+        final diag =
+            await const MethodChannel(
+                  'app.ibad_al_rahmann/native_notifications',
+                )
+                .invokeMapMethod<String, Object?>('unlockDiagnostics')
+                .timeout(const Duration(seconds: 3));
+        if (diag != null) {
+          unlockDiag =
+              'unlockReceiverRegistered=${diag['receiverRegistered']} '
+              'receiverRegisteredAtMs=${diag['receiverRegisteredAtMs']} '
+              'lastUnlockReceivedAtMs=${diag['lastReceivedAtMs']} '
+              'lastUnlockAction=${diag['lastReceivedAction']} '
+              'barServiceRunning=${diag['barServiceRunning']} '
+              'unlockServiceRunning=${diag['unlockServiceRunning']} '
+              'nativeLogDir=${diag['logDirName']} '
+              'nativeLogFile=${diag['logFileName']} '
+              'nativeLogExists=${diag['logExists']} '
+              'nativeLogSizeBytes=${diag['logSizeBytes']} '
+              'wrongPathNativeLogExists=${diag['wrongPathLogExists']}';
+        }
+      } catch (_) {}
       final lines = <String>[
         'unlockAyahEnabled=${b('nekhtem_overlay_enabled')}',
         'unlockAyahWindowEnabled=${b('nekhtem_overlay_window_enabled')} '
@@ -736,11 +760,56 @@ class AppLogger {
             'afterMin=${v('prayer_silence_after_minutes') ?? 30} '
             'mode=${v('prayer_silence_mode') ?? 'silent'}',
         'hijriSystem=${v('hijri_system') ?? 'umm_alqura'}',
+        unlockDiag,
       ];
       return lines.join('\n');
     } catch (_) {
       return 'settingsSnapshot=unavailable';
     }
+  }
+
+  /// Writes one line through the NATIVE logger right before export
+  /// and counts native lines already in the shared file. The report
+  /// header therefore proves (or disproves) the Dart/native same-file
+  /// path on every single report — "zero native lines" can never
+  /// again hide behind an assumed path.
+  static Future<String> _nativeProbeAndStats(File? file) async {
+    var probe = 'unavailable';
+    if (Platform.isAndroid) {
+      try {
+        await const MethodChannel('app.ibad_al_rahmann/native_notifications')
+            .invokeMethod<void>('nativeLog', {
+              'message': 'report_probe at=${DateTime.now().toIso8601String()}',
+            })
+            .timeout(const Duration(seconds: 3));
+        probe = 'written';
+      } catch (e) {
+        probe = 'failed_${e.runtimeType}';
+      }
+    }
+    var nativeLines = 0;
+    var lastNative = 'none';
+    try {
+      if (file != null && await file.exists()) {
+        const markers = [
+          'MainApplication:',
+          'UnlockAyah event=',
+          'Diagnostics: event=app_process_started',
+          'PrayerNotificationService:',
+          'ScreenUnlockReceiver:',
+          'NekhtemOverlay',
+          '[Flutter] report_probe',
+        ];
+        for (final line in await file.readAsLines()) {
+          if (markers.any(line.contains)) {
+            nativeLines++;
+            lastNative = line.length > 180 ? line.substring(0, 180) : line;
+          }
+        }
+      }
+    } catch (_) {}
+    return 'nativeProbe=$probe nativeLinesInSharedLog=$nativeLines '
+        'lastNativeLine=$lastNative';
   }
 
   /// يشارك ملف السجل الرئيسي الواحد
@@ -762,7 +831,8 @@ class AppLogger {
       combined += 'الوقت: ${DateTime.now()}\n\n';
       combined += 'الإصدار المثبت: $appVersion\n';
       combined += 'البطارية وقت التقرير: $battery\n';
-      combined += '${await _settingsSnapshot()}\n\n';
+      combined += '${await _settingsSnapshot()}\n';
+      combined += '${await _nativeProbeAndStats(flutterFile)}\n\n';
 
       // The one main log (Flutter + native + notifications interleaved).
       combined += '────── سجل التطبيق ──────\n';
@@ -811,7 +881,8 @@ class AppLogger {
       combined += 'إصدار التطبيق: $appVersion\n';
       combined +=
           'نظام التشغيل: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}\n';
-      combined += '${await _settingsSnapshot()}\n\n';
+      combined += '${await _settingsSnapshot()}\n';
+      combined += '${await _nativeProbeAndStats(flutterFile)}\n\n';
 
       combined += '────── سجل التطبيق ──────\n';
       if (flutterFile != null && await flutterFile.exists()) {

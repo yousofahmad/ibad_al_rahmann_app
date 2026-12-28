@@ -48,6 +48,13 @@ void main() {
     expect(s, contains('_createQiblahStream'));
     expect(s, contains('_streamGeneration++'));
     expect(s, isNot(contains('stream: FlutterQiblah.qiblahStream')));
+    // Refresh must unregister the native sensor: cancel EVERY
+    // compass subscription, wait, then resubscribe.
+    expect(s, contains('_resetCompassSensor'));
+    expect(s, contains('_accuracySub = null'));
+    expect(s, contains('_qiblahCompassSub = null'));
+    expect(s, contains('_probeSub = null'));
+    expect(s, contains('onPressed: _refreshStatus'));
   });
 
   test('unlock host actually starts bar service; logger cannot recurse', () {
