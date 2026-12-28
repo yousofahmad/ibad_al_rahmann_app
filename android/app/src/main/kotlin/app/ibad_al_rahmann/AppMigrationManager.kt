@@ -12,6 +12,13 @@ object AppMigrationManager {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val lastVersion = prefs.getInt(KEY_MIGRATION, 0)
 
+        if (lastVersion >= CURRENT_NATIVE_VERSION) {
+            NativeLogger.logEvent(
+                context, "migration_skipped",
+                mapOf("reason" to "already_migrated", "version" to lastVersion),
+            )
+            return
+        }
         if (lastVersion < CURRENT_NATIVE_VERSION) {
             NativeLogger.log(context, "🚀 AppMigrationManager: Migrating native state to v$CURRENT_NATIVE_VERSION...")
 
@@ -31,25 +38,43 @@ object AppMigrationManager {
                     "prayer_sound_channel_v13",
                     "adhan_channel", "azkar_channel", "general_channel"
                 )
+                var deleted = 0
+                var failed = 0
                 for (ch in oldChannels) {
-                    try { nm.deleteNotificationChannel(ch) } catch (_: Exception) {}
+                    try {
+                        nm.deleteNotificationChannel(ch)
+                        deleted++
+                    } catch (e: Exception) {
+                        failed++
+                        NativeLogger.logFailure(context, "migration_channel_delete_failed", e, mapOf("channel" to ch))
+                    }
                 }
+                NativeLogger.logEvent(
+                    context, "migration_channels_deleted",
+                    mapOf("deleted" to deleted, "failed" to failed),
+                )
             }
 
             // 2. Clear old widget preferences 30d cache so it calculates cleanly
             val groupPrefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
             groupPrefs.edit().remove("prayer_times_30d").apply()
+            NativeLogger.logEvent(context, "migration_cache_cleared", mapOf("key" to "prayer_times_30d"))
 
             // 3. Regenerate 30-day cache immediately
+            var cacheOutcome = "regenerated"
             try {
                 NativePrayerManager.generateThirtyDayCache(context)
             } catch (e: Exception) {
-                NativeLogger.log(context, "AppMigrationManager: generateThirtyDayCache error: ${e.message}")
+                cacheOutcome = "failed"
+                NativeLogger.logFailure(context, "migration_cache_regenerate_failed", e)
             }
 
             // 4. Mark migration complete
             prefs.edit().putInt(KEY_MIGRATION, CURRENT_NATIVE_VERSION).apply()
-            NativeLogger.log(context, "✅ AppMigrationManager: Native migration to v$CURRENT_NATIVE_VERSION complete.")
+            NativeLogger.logEvent(
+                context, "migration_completed",
+                mapOf("version" to CURRENT_NATIVE_VERSION, "cacheOutcome" to cacheOutcome),
+            )
         }
     }
 }

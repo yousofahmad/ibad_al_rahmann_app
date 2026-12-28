@@ -75,12 +75,17 @@ class ScreenUnlockService : Service() {
         // startForeground.
         if (intent?.action == ACTION_STOP ||
             !unlockFeatureEnabled(this) || persistentBarEnabled(this)) {
-            NativeLogger.log(
-                this,
-                "UnlockAyah event=unlock_service_stopping reason=" +
-                    if (persistentBarEnabled(this)) "bar_is_host" else "feature_disabled",
-            )
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            val stopReason = when {
+                intent?.action == ACTION_STOP -> "explicit_stop"
+                persistentBarEnabled(this) -> "bar_is_host"
+                else -> "feature_disabled"
+            }
+            NativeLogger.log(this, "UnlockAyah event=unlock_service_stopping reason=$stopReason")
+            try {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } catch (e: Exception) {
+                NativeLogger.logFailure(this, "unlock_service_stop_foreground_failed", e, mapOf("reason" to stopReason))
+            }
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -254,13 +259,19 @@ class ScreenUnlockService : Service() {
         }
 
         fun stop(context: Context) {
-            if (!isRunning) return
+            if (!isRunning) {
+                NativeLogger.logEvent(context, "unlock_service_stop_skipped", mapOf("reason" to "not_running"))
+                return
+            }
             try {
                 context.startService(
                     Intent(context, ScreenUnlockService::class.java)
                         .setAction(ACTION_STOP),
                 )
-            } catch (_: Exception) {}
+                NativeLogger.logEvent(context, "unlock_service_stop_requested", mapOf("reason" to "explicit_stop"))
+            } catch (e: Exception) {
+                NativeLogger.logFailure(context, "unlock_service_stop_failed", e)
+            }
         }
     }
 }

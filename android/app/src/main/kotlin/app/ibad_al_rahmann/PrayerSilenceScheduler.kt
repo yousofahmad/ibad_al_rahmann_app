@@ -282,7 +282,13 @@ object PrayerSilenceScheduler {
         val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
         val managedExpired = state.getBoolean(MANAGED_KEY, false) &&
             state.getLong(MANAGED_UNTIL_KEY, 0L) <= now
-        if (!managedExpired && now - lastReconcileMs < 5 * 60_000L) return
+        if (!managedExpired && now - lastReconcileMs < 5 * 60_000L) {
+            NativeLogger.logEvent(
+                context, "silence_reconcile_skipped",
+                mapOf("reason" to "throttled", "trigger" to reason, "managedExpired" to false),
+            )
+            return
+        }
         schedule(context, reason)
     }
 
@@ -368,21 +374,28 @@ object PrayerSilenceScheduler {
         if (state.getBoolean(MANAGED_KEY, false) && managedUntil > now) {
             boundarySet.add(managedUntil)
         }
-        val boundaries = boundarySet
-            .filter { it > now && it <= horizon }
-            .take(MAX_BOUNDARY_ALARMS)
+        val eligibleBoundaries = boundarySet.filter { it > now && it <= horizon }
+        val boundaries = eligibleBoundaries.take(MAX_BOUNDARY_ALARMS)
+        val truncatedBoundaries = eligibleBoundaries.size - boundaries.size
 
         // Register-before-cancel: arm the new set in the idle bank,
         // then cancel the old bank. A failure/kill in between leaves
         // at least one complete set of boundaries armed.
         val oldBank = state.getInt(ACTIVE_BANK_KEY, 0).coerceIn(0, 1)
         val newBank = 1 - oldBank
+        var exactBoundaries = 0
+        var inexactBoundaries = 0
+        var failedBoundaries = 0
         boundaries.forEachIndexed { index, triggerAt ->
-            scheduleBoundary(
+            when (scheduleBoundary(
                 context, alarmManager,
                 FIRST_ALARM_ID + newBank * MAX_BOUNDARY_ALARMS + index,
                 triggerAt,
-            )
+            )) {
+                "exact" -> exactBoundaries++
+                "inexact" -> inexactBoundaries++
+                else -> failedBoundaries++
+            }
         }
         state.edit().putInt(ACTIVE_BANK_KEY, newBank).apply()
         cancelBoundaries(context, alarmManager, bank = oldBank)
@@ -391,13 +404,17 @@ object PrayerSilenceScheduler {
         // single lost boundary can never leave the phone silent.
         val managedUntilAfter = state.getLong(MANAGED_UNTIL_KEY, 0L)
         if (state.getBoolean(MANAGED_KEY, false) && managedUntilAfter > now) {
-            scheduleBoundary(
+            val redundantOutcome = scheduleBoundary(
                 context, alarmManager, REDUNDANT_END_ALARM_ID,
                 managedUntilAfter + 1_000L,
             )
-            scheduleBoundary(
+            val redundantLateOutcome = scheduleBoundary(
                 context, alarmManager, REDUNDANT_END_LATE_ALARM_ID,
                 managedUntilAfter + 5 * MINUTE_MS,
+            )
+            NativeLogger.logEvent(
+                context, "silence_redundant_end_armed",
+                mapOf("outcome" to redundantOutcome, "lateOutcome" to redundantLateOutcome),
             )
         } else {
             cancelRedundantEndAlarms(context, alarmManager)
@@ -407,7 +424,8 @@ object PrayerSilenceScheduler {
         NativeLogger.log(
             context,
             "PrayerSilence: event=silence_scheduled reason=$reason " +
-                "boundaries=${boundaries.size} bank=$newBank mode=${config.mode} " +
+                "boundaries=${boundaries.size} exact=$exactBoundaries inexact=$inexactBoundaries " +
+                    "failed=$failedBoundaries truncated=$truncatedBoundaries bank=$newBank mode=${config.mode} " +
                 "before_minutes=${config.beforeMinutes} after_minutes=${config.afterMinutes} " +
                 "ramadan=${config.ramadanEnabled} occasions=${config.occasionsEnabled} " +
                 "permission=${hasNotificationPolicyAccess(context)} " +
@@ -875,6 +893,7 @@ object PrayerSilenceScheduler {
             ) ?: continue
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
+            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "reason" to "redundant_end_replaced"))
         }
     }
 
@@ -912,7 +931,7 @@ object PrayerSilenceScheduler {
         alarmManager: AlarmManager,
         alarmId: Int,
         triggerAt: Long,
-    ) {
+    ): String {
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             alarmId,
@@ -941,6 +960,7 @@ object PrayerSilenceScheduler {
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
+            return if (exactAvailable) "exact" else "inexact"
         } catch (e: SecurityException) {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -970,6 +990,7 @@ object PrayerSilenceScheduler {
             ) ?: continue
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
+            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "bank" to bank, "reason" to "boundary_reschedule"))
         }
     }
 

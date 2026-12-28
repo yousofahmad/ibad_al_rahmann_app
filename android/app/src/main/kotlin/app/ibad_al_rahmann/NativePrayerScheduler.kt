@@ -175,7 +175,7 @@ object NativePrayerScheduler {
             }
         } catch (e: Exception) {
             NativeLogger.log(context, "Native calculation EXCEPTION: ${e.message}")
-            e.printStackTrace()
+            
         }
 
         // Fallback to Flutter's 30-day cache
@@ -316,7 +316,7 @@ object NativePrayerScheduler {
                     NativeLogger.log(context, "Adhan $engName (id ${PRAYER_IDS[i]}): mode=$adhanMode epoch=$epoch")
                     if (adhanMode != "none") {
                         val sound = adhanSoundFor(flutterPrefs, engName, globalDefault)
-                        safeSchedule(
+                        if (safeSchedule(
                             context, alarmManager,
                             id              = PRAYER_IDS[i],
                             epochMs         = epoch,
@@ -326,8 +326,7 @@ object NativePrayerScheduler {
                             customSoundName = sound,
                             payload         = payload,
                             audioPath       = adhanDirPath + sound + ".mp3"
-                        )
-                        scheduledCount++
+                        )) scheduledCount++
 
                         // Remember which epoch Fajr (100) was scheduled for so
                         // tomorrow's Fajr block can dedupe against 110.
@@ -338,7 +337,7 @@ object NativePrayerScheduler {
                         if (preAdhanReminderMins > 0) {
                             val preAdhanEpoch = epoch - (preAdhanReminderMins * 60_000L)
                             if (preAdhanEpoch > now) {
-                                safeSchedule(
+                                if (safeSchedule(
                                     context, alarmManager,
                                     id              = 6000 + i,
                                     epochMs         = preAdhanEpoch,
@@ -348,8 +347,7 @@ object NativePrayerScheduler {
                                     customSoundName = null,
                                     payload         = "prayer",
                                     audioPath       = null
-                                )
-                                scheduledCount++
+                                )) scheduledCount++
                             } else {
                                 // P3-4: the new trigger is already past — the
                                 // old 6000+i alarm must not survive: it would
@@ -386,7 +384,7 @@ object NativePrayerScheduler {
                                 ?.takeIf { java.io.File(it).exists() }
                         } else null
                         val preEffective = if (NonAdhanSoundPolicy.isCustom(preSound) && preAudioPath == null) defaultPreSound else preSound
-                        safeSchedule(
+                        if (safeSchedule(
                             context, alarmManager,
                             id              = PRE_IDS[i],
                             epochMs         = preEpoch,
@@ -396,8 +394,7 @@ object NativePrayerScheduler {
                             customSoundName = preEffective,
                             payload         = payload,
                             audioPath       = preAudioPath
-                        )
-                        scheduledCount++
+                        )) scheduledCount++
                     } else {
                         safeCancel(context, alarmManager, PRE_IDS[i])
                     }
@@ -418,7 +415,7 @@ object NativePrayerScheduler {
                                 ?.takeIf { java.io.File(it).exists() }
                         } else null
                         val iqamaEffective = if (NonAdhanSoundPolicy.isCustom(iqamaSound) && iqamaAudioPath == null) "iqama" else iqamaSound
-                        safeSchedule(
+                        if (safeSchedule(
                             context, alarmManager,
                             id              = IQAMA_IDS[i],
                             epochMs         = iqamaEpoch,
@@ -428,8 +425,7 @@ object NativePrayerScheduler {
                             customSoundName = iqamaEffective,
                             payload         = payload,
                             audioPath       = iqamaAudioPath
-                        )
-                        scheduledCount++
+                        )) scheduledCount++
                     } else {
                         safeCancel(context, alarmManager, IQAMA_IDS[i])
                     }
@@ -453,7 +449,7 @@ object NativePrayerScheduler {
                     NativeLogger.log(context, "Tomorrow Fajr: 100 already covers tomorrow's Fajr — 110 cancelled (dedupe)")
                 } else {
                     val sound = adhanSoundFor(flutterPrefs, "Fajr", globalDefault)
-                    safeSchedule(
+                    if (safeSchedule(
                         context, alarmManager,
                         id              = 110,
                         epochMs         = epoch,
@@ -463,8 +459,7 @@ object NativePrayerScheduler {
                         customSoundName = sound,
                         payload         = "prayer",
                         audioPath       = adhanDirPath + sound + ".mp3"
-                    )
-                    scheduledCount++
+                    )) scheduledCount++
                 }
             } else {
                 safeCancel(context, alarmManager, 110)
@@ -556,7 +551,7 @@ object NativePrayerScheduler {
             if (sunriseMode != "none") {
                 if (sunriseEpochMs > now) {
                     // Today's shurooq hasn't happened yet → schedule it
-                    safeSchedule(
+                    if (safeSchedule(
                         context, alarmManager,
                         id              = 736,
                         epochMs         = sunriseEpochMs,
@@ -566,8 +561,7 @@ object NativePrayerScheduler {
                         customSoundName = "time_shurooq",
                         payload         = "home",
                         audioPath       = null
-                    )
-                    scheduledCount++
+                    )) scheduledCount++
                 } else {
                     // Today's shurooq already passed → schedule tomorrow's using cache
                     val tomorrowDate = tomorrowDate
@@ -575,7 +569,7 @@ object NativePrayerScheduler {
                     val tomorrowSunriseMs = if (tomorrowEpochs != null && tomorrowEpochs.size >= 6)
                         (tomorrowEpochs[5] / 60_000L) * 60_000L else null
                     if (tomorrowSunriseMs != null && tomorrowSunriseMs > now) {
-                        safeSchedule(
+                        if (safeSchedule(
                             context, alarmManager,
                             id              = 736,
                             epochMs         = tomorrowSunriseMs,
@@ -585,8 +579,7 @@ object NativePrayerScheduler {
                             customSoundName = "time_shurooq",
                             payload         = "home",
                             audioPath       = null
-                        )
-                        scheduledCount++
+                        )) scheduledCount++
                     }
                 }
             } else {
@@ -621,7 +614,7 @@ object NativePrayerScheduler {
                 }
 
                 if (duhaTimeMs > now) {
-                    safeSchedule(
+                    if (safeSchedule(
                         context, alarmManager,
                         id              = 732,
                         epochMs         = (duhaTimeMs / 60_000L) * 60_000L,
@@ -631,8 +624,7 @@ object NativePrayerScheduler {
                         customSoundName = "time_duha",
                         payload         = "home",
                         audioPath       = null
-                    )
-                    scheduledCount++
+                    )) scheduledCount++
                 } else {
                     // Today's Duha already passed → schedule tomorrow's Duha
                     val tomorrowDate = tomorrowDate
@@ -654,7 +646,7 @@ object NativePrayerScheduler {
                             else -> tomorrowSunriseMs + (20 * 60_000L)
                         }
                         if (tomorrowDuhaTimeMs > now) {
-                            safeSchedule(
+                            if (safeSchedule(
                                 context, alarmManager,
                                 id              = 732,
                                 epochMs         = (tomorrowDuhaTimeMs / 60_000L) * 60_000L,
@@ -664,8 +656,7 @@ object NativePrayerScheduler {
                                 customSoundName = "time_duha",
                                 payload         = "home",
                                 audioPath       = null
-                            )
-                            scheduledCount++
+                            )) scheduledCount++
                         }
                     }
                 }
@@ -706,7 +697,7 @@ object NativePrayerScheduler {
             NativeLogger.log(context, "Midnight refresh arming failed: ${e.javaClass.simpleName}: ${e.message}")
         }
 
-        NativeLogger.log(context, "Completed scheduleToday. Successfully scheduled $scheduledCount alarms.")
+        NativeLogger.logEvent(context, "schedule_today_completed", mapOf("scheduled" to scheduledCount, "missingAdhan" to missingAdhan.joinToString(",")))
 
         // Proposal #9: persist when this scheduleToday run completed so
         // Dart can confirm a (debounced) pre-adhan reschedule actually
@@ -761,11 +752,12 @@ object NativePrayerScheduler {
         customSoundName: String?,
         payload: String,
         audioPath: String? = null
-    ) {
-        try {
+    ): Boolean {
+        return try {
             scheduleSingleAlarm(context, alarmManager, id, epochMs, title, body, soundName, customSoundName, payload, audioPath)
         } catch (e: Exception) {
-            NativeLogger.log(context, "scheduleToday: FAILED to schedule alarm $id ($title): ${e.javaClass.simpleName}: ${e.message}")
+            NativeLogger.logFailure(context, "alarm_schedule_failed", e, mapOf("alarmId" to id, "trigger" to "schedule_today"))
+            false
         }
     }
 
@@ -858,10 +850,17 @@ object NativePrayerScheduler {
         customSoundName: String?,
         payload: String,
         audioPath: String? = null
-    ) {
+    ): Boolean {
         val now = System.currentTimeMillis()
         // Skip alarms that are in the past to prevent immediate firing
-        if (epochMs <= now) return
+        if (epochMs <= now) {
+            NativeLogger.logEvent(context, "alarm_schedule_skipped", mapOf("alarmId" to id, "reason" to "past_epoch", "nextEpoch" to epochMs))
+            return false
+        }
+        val replacedExisting = PendingIntent.getBroadcast(
+            context, id, Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+        ) != null
 
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             putExtra("alarm_id",          id)
@@ -888,9 +887,11 @@ object NativePrayerScheduler {
         // silently unscheduled until the user opens the app — mirroring
         // MainActivity.scheduleAlarmInternal. safeSchedule logs the failure
         // and the self-check reports anything still missing.
+        var exactOutcome = false
         try {
             val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                 alarmManager.canScheduleExactAlarms()
+            exactOutcome = exactAllowed
             if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(epochMs, pi), pi)
             } else {
@@ -921,7 +922,9 @@ object NativePrayerScheduler {
             val legacyIntent = Intent().setClassName(context, "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver")
             val legacyPi = PendingIntent.getBroadcast(context, id, legacyIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             alarmManager.cancel(legacyPi)
-        } catch (e: Exception) {}
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+        }
 
         // Case 40: keep the device-protected Fajr snapshot current
         // so a reboot before first unlock can still arm Fajr.
@@ -951,6 +954,11 @@ object NativePrayerScheduler {
             if (customSoundName != null) putString("alarm_${id}_custom_sound", customSoundName)
             apply()
         }
+        NativeLogger.logEvent(
+            context, if (replacedExisting) "alarm_replaced" else "alarm_scheduled",
+            mapOf("alarmId" to id, "nextEpoch" to epochMs, "sound" to soundName, "exact" to exactOutcome, "trigger" to "native_prayer_scheduler"),
+        )
+        return true
     }
 
     private fun cancelSingleAlarm(context: Context, alarmManager: AlarmManager, id: Int) {
@@ -974,7 +982,10 @@ object NativePrayerScheduler {
                 remove("alarm_${id}_active")
                 apply()
             }
-        } catch (e: Exception) {}
+            NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "prayer_disabled_or_reschedule"))
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id))
+        }
     }
 
     /**
@@ -1009,7 +1020,7 @@ object NativePrayerScheduler {
                 )
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "prayer_cache_parse_failed", e)
         }
         return null
     }

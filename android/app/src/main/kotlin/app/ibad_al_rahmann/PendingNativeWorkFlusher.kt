@@ -125,10 +125,16 @@ object PendingNativeWorkFlusher {
                                     PendingIntent.FLAG_UPDATE_CURRENT,
                             )
                             alarmManager.cancel(legacyPi)
-                        } catch (e: Exception) {}
+                        } catch (e: Exception) {
+                            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+                        }
                         cancelled++
                     }
                     editor.apply()
+                    NativeLogger.logEvent(
+                        context, "alarms_cancelled",
+                        mapOf("count" to cancelled, "reason" to "pending_native_work", "trigger" to trigger),
+                    )
                 } catch (e: Exception) {
                     NativeLogger.logFailure(
                         context, "pending_cancel_apply_failed", e,
@@ -150,7 +156,7 @@ object PendingNativeWorkFlusher {
                     fun str(key: String): String? =
                         if (alarm.isNull(key)) null else alarm.optString(key).ifEmpty { null }
                     try {
-                        MainActivity.scheduleAlarmInternal(
+                        val outcome = MainActivity.scheduleAlarmInternal(
                             context, editor,
                             alarm.optInt("id"),
                             alarm.optInt("year", -1),
@@ -168,7 +174,7 @@ object PendingNativeWorkFlusher {
                                 !alarm.isNull("season_end_epoch")
                             ) alarm.optLong("season_end_epoch") else null,
                         )
-                        scheduled++
+                        if (outcome == "dropped_past" || outcome == "failed") dropped++ else scheduled++
                     } catch (e: Exception) {
                         dropped++
                         NativeLogger.logFailure(

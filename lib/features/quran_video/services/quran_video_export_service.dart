@@ -173,8 +173,18 @@ class QuranVideoExportService {
         ),
         payload: 'quran_video',
       );
-    } catch (_) {
-      // A notification failure must never affect the export itself.
+      _logDiagnostic('export_notification_posted', {
+        'percent': percent,
+        'ongoing': ongoing,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'QuranVideo',
+        'export_notification_failed',
+        e,
+        stack,
+        {'percent': percent, 'ongoing': ongoing},
+      );
     }
   }
 
@@ -210,8 +220,10 @@ class QuranVideoExportService {
         {'message': 'جارٍ تجهيز التلاوة…', 'percent': 0},
       );
       _exportFgsRunning = started ?? false;
-    } catch (_) {
+      _logDiagnostic('export_fgs_start_result', {'started': _exportFgsRunning});
+    } catch (e, stack) {
       _exportFgsRunning = false;
+      AppLogger.logFailure('QuranVideo', 'export_fgs_start_failed', e, stack);
     }
   }
 
@@ -223,7 +235,16 @@ class QuranVideoExportService {
             'message': message,
             'percent': percent,
           })
-          .catchError((Object _) => false),
+          .catchError((Object e, StackTrace stack) {
+            AppLogger.logFailure(
+              'QuranVideo',
+              'export_fgs_update_failed',
+              e,
+              stack,
+              {'percent': percent},
+            );
+            return false;
+          }),
     );
   }
 
@@ -232,7 +253,10 @@ class QuranVideoExportService {
     _exportFgsRunning = false;
     try {
       await _exportFgsChannel.invokeMethod<bool>('videoExportStop');
-    } catch (_) {}
+      _logDiagnostic('export_fgs_stopped', const {});
+    } catch (e, stack) {
+      AppLogger.logFailure('QuranVideo', 'export_fgs_stop_failed', e, stack);
+    }
   }
 
   QuranVideoExportService({
@@ -698,8 +722,13 @@ class QuranVideoExportService {
       if (workDirectory != null && await workDirectory.exists()) {
         try {
           await workDirectory.delete(recursive: true);
-        } catch (_) {
-          // Temporary export material is best-effort cleanup only.
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranVideo',
+            'export_work_cleanup_failed',
+            e,
+            stack,
+          );
         }
       }
       // Downloaded recitation audio is NOT deleted here: it lives in the
@@ -709,8 +738,13 @@ class QuranVideoExportService {
         try {
           final outputFile = File(outputPath);
           if (await outputFile.exists()) await outputFile.delete();
-        } catch (_) {
-          // A cancelled partial export should not be exposed as a result.
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranVideo',
+            'export_partial_output_cleanup_failed',
+            e,
+            stack,
+          );
         }
       }
       stopwatch.stop();
@@ -826,16 +860,29 @@ class QuranVideoExportService {
     if (downloadId != null) {
       try {
         await BackgroundResourceDownloadService.instance.cancel(downloadId);
-      } catch (_) {
-        // Cancellation remains best-effort if the native task has finished.
+        _logDiagnostic('export_download_cancelled', const {});
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'QuranVideo',
+          'export_download_cancel_failed',
+          e,
+          stack,
+        );
       }
     }
     final sessionId = _activeSessionId;
     if (sessionId != null) {
       try {
         await FFmpegKit.cancel(sessionId);
-      } catch (_) {
-        // Cancellation remains best-effort if the native session has finished.
+        _logDiagnostic('export_encoder_cancelled', {'session_id': sessionId});
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'QuranVideo',
+          'export_encoder_cancel_failed',
+          e,
+          stack,
+          {'session_id': sessionId},
+        );
       }
     }
   }
@@ -909,11 +956,26 @@ class QuranVideoExportService {
             .then((lateSession) async {
               try {
                 await FFmpegKit.cancel(lateSession.getSessionId());
-              } catch (_) {
-                // A late session must not continue consuming resources.
+                _logDiagnostic('export_late_encoder_cancelled', {
+                  'session_id': lateSession.getSessionId(),
+                });
+              } catch (e, stack) {
+                AppLogger.logFailure(
+                  'QuranVideo',
+                  'export_late_encoder_cancel_failed',
+                  e,
+                  stack,
+                );
               }
             })
-            .catchError((Object _) {}),
+            .catchError((Object e, StackTrace stack) {
+              AppLogger.logFailure(
+                'QuranVideo',
+                'export_late_encoder_start_failed',
+                e,
+                stack,
+              );
+            }),
       );
       if (_cancelRequested) {
         throw const QuranVideoExportException('تم إلغاء إنشاء الفيديو.');
@@ -976,8 +1038,14 @@ class QuranVideoExportService {
       if (sessionId != null) {
         try {
           await FFmpegKit.cancel(sessionId);
-        } catch (_) {
-          // Continue waiting briefly for FFmpeg's completion callback.
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranVideo',
+            'export_timeout_encoder_cancel_failed',
+            e,
+            stack,
+            {'session_id': sessionId},
+          );
         }
       }
       try {
@@ -1560,9 +1628,20 @@ class QuranVideoExportService {
       final session = await FFprobeKit.getMediaInformation(path);
       final info = session.getMediaInformation();
       final duration = double.tryParse(info?.getDuration() ?? '');
-      if (duration == null || !duration.isFinite || duration <= 0) return 0;
+      if (duration == null || !duration.isFinite || duration <= 0) {
+        _logDiagnostic('audio_duration_probe_skipped', {
+          'reason': 'duration_unavailable',
+        });
+        return 0;
+      }
       return (duration * 1000).round();
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'QuranVideo',
+        'audio_duration_probe_failed',
+        e,
+        stack,
+      );
       return 0;
     }
   }

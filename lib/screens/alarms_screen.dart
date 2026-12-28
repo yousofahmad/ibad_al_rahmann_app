@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -7,13 +9,16 @@ import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import 'prayer_alarms_screen.dart';
 import 'custom_reminders_screen.dart';
+
 import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 const _gold = AppTokens.goldBright;
 
@@ -184,6 +189,11 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               final result = await Permission.notification.request();
+              AppLogger.logEvent('Permissions', 'permission_request_result', {
+                'permission': 'notification',
+                'status': result.name,
+                'source': 'alarms_screen',
+              });
               if (!mounted) return;
               if (result.isPermanentlyDenied) {
                 await openAppSettings();

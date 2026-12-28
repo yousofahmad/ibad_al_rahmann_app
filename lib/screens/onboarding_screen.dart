@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -9,10 +11,13 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ibad_al_rahmann/core/theme/app_images.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
+
 import 'home_screen.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -83,7 +88,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
       );
       if (userWantsLocation == true) {
-        await Permission.location.request();
+        final status = await Permission.location.request();
+        AppLogger.logEvent('Permissions', 'permission_request_result', {
+          'permission': 'location',
+          'status': status.name,
+          'source': 'onboarding',
+        });
       }
     }
 
@@ -194,8 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "يعمل بدون إنترنت تماماً",
-                    subtitle:
-                        "المصحف، الأذكار، والقبلة متاحة دائماً بدون نت. نحتاج للإنترنت فقط عند: تحميل أصوات الأذان، تحديث موقعك، أو استقبال التنبيهات.",
+                    subtitle: "المصحف، الأذكار، والقبلة متاحة دائماً بدون نت. نحتاج للإنترنت فقط عند: تحميل أصوات الأذان، تحديث موقعك، أو استقبال التنبيهات.",
                     isDark: isDark,
                   ),
 
@@ -208,8 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "مشاركة القرآن بجودة HD",
-                    subtitle:
-                        "حول أي آية إلى بطاقة دعوية جميلة بجودة فائقة (HD) وشاركها بلمسة واحدة مع أهلك وأصحابك.",
+                    subtitle: "حول أي آية إلى بطاقة دعوية جميلة بجودة فائقة (HD) وشاركها بلمسة واحدة مع أهلك وأصحابك.",
                     isDark: isDark,
                   ),
 
@@ -222,8 +230,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 90.w,
                     ),
                     title: "مزامنة بياناتك وسجلاتك",
-                    subtitle:
-                        "اربط حسابك بـ Google Drive لتضمن حفظ ختماتك، صلواتك، وإعداداتك واستعادتها بسهولة على أي جهاز.",
+                    subtitle: "اربط حسابك بـ Google Drive لتضمن حفظ ختماتك، صلواتك، وإعداداتك واستعادتها بسهولة على أي جهاز.",
                     isDark: isDark,
                   ),
 
@@ -236,8 +243,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "إشعارات ذكية ومستمرة",
-                    subtitle:
-                        "شريط مواقيت الصلاة يرافقك دائماً بالعد التنازلي، مع دعم كامل لوضع رمضان والتعديل اليدوي للمواقيت.",
+                    subtitle: "شريط مواقيت الصلاة يرافقك دائماً بالعد التنازلي، مع دعم كامل لوضع رمضان والتعديل اليدوي للمواقيت.",
                     isDark: isDark,
                   ),
 
@@ -252,8 +258,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       height: 120.h,
                     ),
                     title: "خطط لختمتك القادمة",
-                    subtitle:
-                        "نظام ذكي لجدولة الختمات ومتابعة وردك اليومي، مع تنبيهات ذكية لتذكيرك في الوقت الذي تحدده.",
+                    subtitle: "نظام ذكي لجدولة الختمات ومتابعة وردك اليومي، مع تنبيهات ذكية لتذكيرك في الوقت الذي تحدده.",
                     isDark: isDark,
                   ),
 
@@ -266,8 +271,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 80.w,
                     ),
                     title: "مكتبة شاملة في جيبك",
-                    subtitle:
-                        "أذكار حصن المسلم، الأربعون النووية، الرقية الشرعية، وأكثر.. كلها بين يديك بتصميم مريح للعين.",
+                    subtitle: "أذكار حصن المسلم، الأربعون النووية، الرقية الشرعية، وأكثر.. كلها بين يديك بتصميم مريح للعين.",
                     isDark: isDark,
                   ),
 
@@ -280,8 +284,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 80.w,
                     ),
                     title: "حاسب نفسك",
-                    subtitle:
-                        "سجل صلواتك، صيامك، وسننك اليومية لتقيم أداءك وتستمر في التقدم والنمو الإيماني.",
+                    subtitle: "سجل صلواتك، صيامك، وسننك اليومية لتقيم أداءك وتستمر في التقدم والنمو الإيماني.",
                     isDark: isDark,
                   ),
 
@@ -293,8 +296,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       style: TextStyle(fontSize: 70.sp, color: goldColor),
                     ),
                     title: "الصلاة على النبي ﷺ",
-                    subtitle:
-                        "نظام تنبيهات خاص للصلاة على النبي ﷺ تذكراً بسنته الشريفة، مع اهتمام خاص بيوم الجمعة.",
+                    subtitle: "نظام تنبيهات خاص للصلاة على النبي ﷺ تذكراً بسنته الشريفة، مع اهتمام خاص بيوم الجمعة.",
                     isDark: isDark,
                   ),
 
@@ -307,8 +309,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "تحكم كامل وتنبيهات ذكية",
-                    subtitle:
-                        "يمكنك الآن تخطي وضع الصامت للأذان، وتحديد مستوى صوت مخصص للإشعارات يستعيد نفسه تلقائياً.. ستجد هذه الخيارات في 'الإعدادات المتقدمة'.",
+                    subtitle: "يمكنك الآن تخطي وضع الصامت للأذان، وتحديد مستوى صوت مخصص للإشعارات يستعيد نفسه تلقائياً.. ستجد هذه الخيارات في 'الإعدادات المتقدمة'.",
                     isDark: isDark,
                   ),
                 ],

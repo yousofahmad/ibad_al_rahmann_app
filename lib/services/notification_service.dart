@@ -1,6 +1,8 @@
 // Unified Notification Service
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:flutter/services.dart';
 import 'package:adhan/adhan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,7 +151,19 @@ class NotificationService {
       );
       await prefs.setBool(_nativeRebuildRequestedKey, true);
       await _bumpNativeWorkNonce(prefs);
-    } catch (_) {}
+      AppLogger.logEvent('NotificationService', 'pending_cancels_persisted', {
+        'count': ids.length,
+        'totalPending': existing.length,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'pending_cancels_persist_failed',
+        e,
+        stack,
+        {'count': ids.length},
+      );
+    }
   }
 
   static Future<void> _clearPendingCancels(List<int> ids) async {
@@ -158,7 +172,14 @@ class NotificationService {
       final raw = prefs.getString(_pendingCancelIdsKey);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return;
+      if (decoded is! List) {
+        AppLogger.logEvent(
+          'NotificationService',
+          'pending_cancels_clear_skipped',
+          {'reason': 'malformed_pending_list', 'count': ids.length},
+        );
+        return;
+      }
       final remaining =
           decoded
               .whereType<num>()
@@ -171,7 +192,19 @@ class NotificationService {
       } else {
         await prefs.setString(_pendingCancelIdsKey, jsonEncode(remaining));
       }
-    } catch (_) {}
+      AppLogger.logEvent('NotificationService', 'pending_cancels_cleared', {
+        'count': ids.length,
+        'remaining': remaining.length,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'pending_cancels_clear_failed',
+        e,
+        stack,
+        {'count': ids.length},
+      );
+    }
   }
 
   /// Invokes a native_notifications method. Returns false — and records an
@@ -191,9 +224,10 @@ class NotificationService {
     if (_isBatching && method == 'cancelAlarms' && arguments is Map) {
       final ids = arguments['ids'];
       if (ids is List) {
-        _deferredCancelIds.addAll(
-          ids.whereType<num>().map((e) => e.toInt()),
-        );
+        _deferredCancelIds.addAll(ids.whereType<num>().map((e) => e.toInt()));
+        // No per-call line here: a rebuild defers hundreds of
+        // cancelAlarms calls and would rotate the shared log. The
+        // end-of-rebuild apply line carries the total cancel_count.
       }
       return true;
     }
@@ -201,6 +235,11 @@ class NotificationService {
         (method == 'startNativePrayerEngine' ||
             method == 'rescheduleNativeAlarms')) {
       // The native apply runs scheduleToday + scheduleAzkar itself.
+      AppLogger.logEvent(
+        'NotificationService',
+        'native_call_suppressed_batched',
+        {'method': method, 'reason': 'native_apply_runs_engines'},
+      );
       return true;
     }
     // cancelAlarms is called in loops; once it is known unavailable in
@@ -222,6 +261,16 @@ class NotificationService {
     try {
       await _platform.invokeMethod(method, arguments);
       _nativeUnavailableLogged.clear();
+      if (method == 'applyPendingNativeWork' ||
+          method == 'updatePrayerNotification' ||
+          method == 'startNativePrayerEngine' ||
+          method == 'rescheduleNativeAlarms' ||
+          method == 'scheduleAlarm' ||
+          method == 'scheduleAlarms') {
+        AppLogger.logEvent('NotificationService', 'native_call_succeeded', {
+          'method': method,
+        });
+      }
       if (method == 'cancelAlarms' && arguments is Map) {
         final ids = arguments['ids'];
         if (ids is List) {
@@ -264,7 +313,15 @@ class NotificationService {
             await _bumpNativeWorkNonce(prefs);
           }
         }
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'NotificationService',
+          'pending_native_work_persist_failed',
+          e,
+          stack,
+          {'method': method},
+        );
+      }
       if (method == 'cancelAlarms' && arguments is Map) {
         final ids = arguments['ids'];
         if (ids is List) {
@@ -287,13 +344,31 @@ class NotificationService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_pendingBatchKey);
-      if (raw == null || raw.isEmpty) return [];
+      if (raw == null || raw.isEmpty) {
+        AppLogger.logEvent('NotificationService', 'pending_batch_loaded', {
+          'count': 0,
+          'reason': 'none_pending',
+        });
+        return [];
+      }
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
-      return decoded
+      if (decoded is! List) {
+        AppLogger.logEvent(
+          'NotificationService',
+          'pending_batch_load_skipped',
+          {'reason': 'malformed_pending_batch'},
+        );
+        return [];
+      }
+      final alarms = decoded
           .whereType<Map>()
           .map((alarm) => Map<String, dynamic>.from(alarm))
           .toList();
+      AppLogger.logEvent('NotificationService', 'pending_batch_loaded', {
+        'count': alarms.length,
+        'invalid': decoded.length - alarms.length,
+      });
+      return alarms;
     } catch (e) {
       AppLogger.logEvent('NotificationService', 'pending_batch_load_failed', {
         'error_type': e.runtimeType.toString(),
@@ -319,10 +394,23 @@ class NotificationService {
   }
 
   /// Writes a message to the native NativeLogger file for release-build debugging.
+  static bool _nativeLogFailureLogged = false;
+
   static void nativeLog(String message) {
-    _platform
-        .invokeMethod('nativeLog', {'message': message})
-        .catchError((_) {});
+    _platform.invokeMethod('nativeLog', {'message': message}).catchError((
+      e,
+      stack,
+    ) {
+      if (!_nativeLogFailureLogged) {
+        _nativeLogFailureLogged = true;
+        AppLogger.logFailure(
+          'NotificationService',
+          'native_log_channel_failed',
+          e,
+          stack,
+        );
+      }
+    });
   }
 
   static Future<void> _handleMethodCall(MethodCall call) async {
@@ -333,7 +421,14 @@ class NotificationService {
     }
     if (call.method == 'onPayloadReceived') {
       final String? payload = call.arguments;
-      nativeLog('onPayloadReceived: $payload');
+      AppLogger.logEvent(
+        'NotificationService',
+        'notification_payload_received',
+        {
+          'payloadType': payload == null ? 'none' : 'route',
+          'hasPayload': payload != null,
+        },
+      );
       if (payload != null) {
         onNotificationTap.value =
             null; // Force trigger even for identical consecutive payloads
@@ -344,16 +439,28 @@ class NotificationService {
     // Native ayah overlay (NekhtemOverlay.kt): play / navigate / advanced.
     if (call.method.startsWith('nekhtem_overlay_')) {
       await NekhtemOverlayHandler.handleMethodCall(call);
+      return;
     }
+    AppLogger.logEvent('NotificationService', 'native_method_ignored', {
+      'method': call.method,
+      'reason': 'unknown_method',
+    });
   }
 
   static Future<String?> checkLaunchPayload() async {
     try {
       final result = await _platform.invokeMethod<String?>('getLaunchPayload');
-      nativeLog('checkLaunchPayload result: $result');
+      AppLogger.logEvent('NotificationService', 'launch_payload_checked', {
+        'hasPayload': result != null,
+      });
       return result;
-    } catch (e) {
-      nativeLog('checkLaunchPayload ERROR: $e');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'launch_payload_check_failed',
+        e,
+        stack,
+      );
       return null;
     }
   }
@@ -362,7 +469,13 @@ class NotificationService {
     try {
       return await _platform.invokeMethod('isBatteryOptimizationIgnored') ??
           true;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'battery_optimization_check_failed',
+        e,
+        stack,
+      );
       return true;
     }
   }
@@ -372,9 +485,18 @@ class NotificationService {
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool('has_seen_battery_dialog') == true) return;
+      if (prefs.getBool('has_seen_battery_dialog') == true) {
+        AppLogger.logEvent('Permissions', 'battery_permission_skipped', {
+          'reason': 'dialog_already_seen',
+        });
+        return;
+      }
 
       final isIgnored = await isBatteryOptimizationIgnored();
+      AppLogger.logEvent('Permissions', 'permission_check', {
+        'permission': 'batteryOptimizationIgnored',
+        'status': isIgnored,
+      });
       if (isIgnored) {
         await prefs.setBool('has_seen_battery_dialog', true);
         return;
@@ -426,13 +548,24 @@ class NotificationService {
         ),
       );
 
+      AppLogger.logEvent('Permissions', 'battery_permission_dialog_result', {
+        'openSettings': result == true,
+        'dismissed': result == null,
+      });
       if (result == true) {
         await prefs.setBool('has_seen_battery_dialog', true);
         await _platform.invokeMethod('checkBatteryOptimization');
       } else if (result == false) {
         await prefs.setBool('has_seen_battery_dialog', true);
       }
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'battery_permission_request_failed',
+        e,
+        stack,
+      );
+    }
   }
 
   static Future<void> showImmediateNotification({
@@ -457,13 +590,30 @@ class NotificationService {
         'soundName': soundName,
         'payload': payload,
       });
-    } catch (_) {}
+      AppLogger.logEvent(
+        'NotificationFired',
+        'immediate_notification_scheduled',
+        {'payload': payload ?? 'home', 'sound': soundName ?? 'default'},
+      );
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationFired',
+        'immediate_notification_failed',
+        e,
+        stack,
+        {'payload': payload ?? 'home'},
+      );
+    }
   }
 
   static Future<void> vibrate({int duration = 500}) async {
     try {
       await _platform.invokeMethod('vibrate', {'duration': duration});
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure('NotificationFired', 'vibrate_failed', e, stack, {
+        'durationMs': duration,
+      });
+    }
   }
 
   static Future<void> generateThirtyDayCache() async {
@@ -519,8 +669,17 @@ class NotificationService {
       // determine whether the user is between midnight and Fajr (Islamic day boundary).
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('fajr_epoch_today', times.fajr.millisecondsSinceEpoch);
-    } catch (e) {
-      debugPrint("Widget Push Error: $e");
+      AppLogger.logEvent('NotificationService', 'widget_data_pushed', {
+        'reason': 'schedule_all',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'widget_data_push_failed',
+        e,
+        stack,
+        {'reason': 'schedule_all'},
+      );
     }
 
     currentLogFilter = logFilter;
@@ -545,8 +704,13 @@ class NotificationService {
         if (id is int) await _addActiveAlarmId(id);
       }
 
-      debugPrint(
-        "Native: Preparing Batch Schedule... (isUserAction: $isUserAction)",
+      AppLogger.logEvent(
+        'NotificationService',
+        'notification_rebuild_started',
+        {
+          'isUserAction': isUserAction,
+          'pendingBatchCount': _batchAlarms.length,
+        },
       );
       final prefs = await SharedPreferences.getInstance();
 
@@ -1230,11 +1394,16 @@ class NotificationService {
             try {
               final decoded = jsonDecode(raw);
               if (decoded is List) {
-                existing.addAll(
-                  decoded.whereType<num>().map((e) => e.toInt()),
-                );
+                existing.addAll(decoded.whereType<num>().map((e) => e.toInt()));
               }
-            } catch (_) {}
+            } catch (e, stack) {
+              AppLogger.logFailure(
+                'NotificationService',
+                'pending_cancel_decode_failed',
+                e,
+                stack,
+              );
+            }
           }
           await prefs.setString(
             _pendingCancelIdsKey,
@@ -1282,27 +1451,48 @@ class NotificationService {
     final activeIdsStrs = prefs.getStringList(_activeAlarmsKey) ?? [];
 
     List<int> idsToCancel = [];
+    var preservedInvalid = 0;
+    var preservedNativeAzkar = 0;
+    var preservedSalawat = 0;
+    var preservedWird = 0;
+    var preservedInterval = 0;
+    var preservedPrayer = 0;
     for (String idStr in activeIdsStrs) {
       final id = int.tryParse(idStr);
-      if (id == null) continue;
+      if (id == null) {
+        preservedInvalid++;
+        continue;
+      }
 
       // NativeAzkarScheduler owns these IDs; legacy Dart active-ID entries
       // must not cancel them if native rescheduling is unavailable.
-      if (id == 1 || id == 3 || id == 4 || id == 5) continue;
+      if (id == 1 || id == 3 || id == 4 || id == 5) {
+        preservedNativeAzkar++;
+        continue;
+      }
 
       // Salawat chain (950) is preserved across scheduleAll (rule 43);
       // scheduleSalawatReminders alone cancels it when disabled or
       // when interval/days/sound change.
-      if (id == 950) continue;
+      if (id == 950) {
+        preservedSalawat++;
+        continue;
+      }
 
       // Determine if it's a Wird ID
       bool isWirdId = (id >= 600 && id < 700) || (id >= 100000 && id < 600000);
-      if (!includeWird && isWirdId) continue;
+      if (!includeWird && isWirdId) {
+        preservedWird++;
+        continue;
+      }
 
       // Determine if it's an interval alarm ID
       bool isIntervalAlarm =
           id == 950 || (id >= 8000 && id < 8500) || (id >= 9000 && id < 9200);
-      if (excludeIntervalAlarms && isIntervalAlarm) continue;
+      if (excludeIntervalAlarms && isIntervalAlarm) {
+        preservedInterval++;
+        continue;
+      }
 
       // Prayer IDs are intentionally excluded in Dart side
       bool isPrayerId =
@@ -1312,7 +1502,10 @@ class NotificationService {
           (id >= 4000 && id <= 4014) ||
           (id >= 5000 && id <= 5014) ||
           (id >= 6000 && id <= 6014);
-      if (isPrayerId) continue;
+      if (isPrayerId) {
+        preservedPrayer++;
+        continue;
+      }
 
       idsToCancel.add(id);
     }
@@ -1327,6 +1520,29 @@ class NotificationService {
       if (cancelled) {
         await _removeActiveAlarmIds(idsToCancel);
       }
+      AppLogger.logEvent('NotificationService', 'cancel_all_completed', {
+        'cancelled': cancelled ? idsToCancel.length : 0,
+        'deferred': cancelled ? 0 : idsToCancel.length,
+        'preservedInvalid': preservedInvalid,
+        'preservedNativeAzkar': preservedNativeAzkar,
+        'preservedSalawat': preservedSalawat,
+        'preservedWird': preservedWird,
+        'preservedInterval': preservedInterval,
+        'preservedPrayer': preservedPrayer,
+        'includeWird': includeWird,
+        'excludeIntervalAlarms': excludeIntervalAlarms,
+      });
+    } else {
+      AppLogger.logEvent('NotificationService', 'cancel_all_completed', {
+        'cancelled': 0,
+        'preservedInvalid': preservedInvalid,
+        'preservedNativeAzkar': preservedNativeAzkar,
+        'preservedSalawat': preservedSalawat,
+        'preservedWird': preservedWird,
+        'preservedInterval': preservedInterval,
+        'preservedPrayer': preservedPrayer,
+        'reason': 'nothing_to_cancel',
+      });
     }
   }
 
@@ -1360,7 +1576,23 @@ class NotificationService {
       if (cancelled) {
         await _removeActiveAlarmIds(ids);
       }
-    } catch (_) {}
+      AppLogger.logEvent(
+        'NotificationService',
+        'khatma_notifications_cancelled',
+        {
+          'count': ids.length,
+          'outcome': cancelled ? 'cancelled' : 'deferred_to_native_flusher',
+        },
+      );
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'khatma_notifications_cancel_failed',
+        e,
+        stack,
+        {'count': ids.length},
+      );
+    }
   }
 
   static Future<void> rescheduleWird() async {
@@ -1368,8 +1600,14 @@ class NotificationService {
     Box? box;
     try {
       box = Hive.box('appDataBox');
-    } catch (_) {
-      // Hive not open yet — fall back to SharedPreferences (legacy)
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'wird_hive_unavailable',
+        e,
+        stack,
+        {'fallback': 'shared_preferences'},
+      );
     }
 
     final List<KhatmaModel> khatmas = [];
@@ -1385,7 +1623,15 @@ class NotificationService {
               khatmas.add(k);
               // Mirror to SharedPreferences so native Kotlin can read it on reboot
               await prefs.setString('khatma_${k.id}', data);
-            } catch (_) {}
+            } catch (e, stack) {
+              AppLogger.logFailure(
+                'NotificationService',
+                'wird_entry_skipped',
+                e,
+                stack,
+                {'reason': 'parse_failed', 'source': 'hive'},
+              );
+            }
           }
         }
       }
@@ -1594,7 +1840,6 @@ class NotificationService {
           );
           _logWirdAlarm(
             scheduledId,
-            khatma.name,
             'at ${t.toIso8601String()} (daily)',
             queuedOrScheduled,
           );
@@ -1640,7 +1885,6 @@ class NotificationService {
             );
             _logWirdAlarm(
               scheduledId,
-              khatma.name,
               'after $name at ${t.toIso8601String()}',
               queuedOrScheduled,
             );
@@ -1960,30 +2204,25 @@ class NotificationService {
   /// While batching, the alarm is only queued for the end-of-rebuild flush,
   /// so the log says so; the flush itself logs success/failure with the
   /// count. A failed immediate schedule logs an error event instead.
-  static void _logWirdAlarm(
-    int id,
-    String name,
-    String when,
-    bool queuedOrScheduled,
-  ) {
+  static void _logWirdAlarm(int id, String when, bool queuedOrScheduled) {
     if (!queuedOrScheduled) {
       AppLogger.logEvent('NotificationService', 'wird_alarm_schedule_failed', {
         'alarm_id': id,
-        'khatma': name,
+        'when': when,
       });
       return;
     }
     if (_isBatching) {
-      AppLogger.log(
-        "NotificationService",
-        "Queued wird alarm $id for '$name' $when (pending batch flush)",
-      );
+      AppLogger.logEvent('NotificationService', 'wird_alarm_queued', {
+        'alarm_id': id,
+        'when': when,
+      });
       return;
     }
-    AppLogger.log(
-      "NotificationService",
-      "Scheduled wird alarm $id for '$name' $when",
-    );
+    AppLogger.logEvent('NotificationService', 'wird_alarm_scheduled', {
+      'alarm_id': id,
+      'when': when,
+    });
   }
 
   /// Returns true when the alarm was queued (batching) or really scheduled
@@ -2011,7 +2250,15 @@ class NotificationService {
       if (soundName != 'silent_notif') {
         final dir = await getApplicationSupportDirectory();
         final file = File("${dir.path}/adhans/$soundName.mp3");
-        if (await file.exists()) audioPath = file.path;
+        if (await file.exists()) {
+          audioPath = file.path;
+        } else {
+          AppLogger.logEvent('NotificationService', 'audio_source_fallback', {
+            'alarm_id': id,
+            'sound': soundName,
+            'reason': 'downloaded_file_missing',
+          });
+        }
       }
       final Map<String, dynamic> alarmData = {
         'id': id,
@@ -2035,15 +2282,16 @@ class NotificationService {
           : 'next $hour:${minute.toString().padLeft(2, '0')}';
       if (_isBatching) {
         // Arafah overrides regular fasting alarms with the same identifier.
+        final replacedExisting = _batchAlarms.any((alarm) => alarm['id'] == id);
         _batchAlarms.removeWhere((alarm) => alarm['id'] == id);
         _batchAlarms.add(alarmData);
         await _addActiveAlarmId(id);
         AppLogger.logEvent('NotificationSchedule', 'queued', {
           'alarm_id': id,
           'type': payload ?? soundName,
-          'title': title,
           'next': nextAt,
           'sound': soundName,
+          'replaced_existing': replacedExisting,
         });
         return true;
       }
@@ -2054,7 +2302,6 @@ class NotificationService {
         {
           'alarm_id': id,
           'type': payload ?? soundName,
-          'title': title,
           'next': nextAt,
           'sound': soundName,
         },
@@ -2063,11 +2310,14 @@ class NotificationService {
         await _addActiveAlarmId(id);
       }
       return scheduled;
-    } catch (e) {
-      AppLogger.logEvent('NotificationService', 'native_schedule_failed', {
-        'alarm_id': id,
-        'error_type': e.runtimeType.toString(),
-      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NotificationService',
+        'native_schedule_failed',
+        e,
+        stack,
+        {'alarm_id': id},
+      );
       return false;
     }
   }

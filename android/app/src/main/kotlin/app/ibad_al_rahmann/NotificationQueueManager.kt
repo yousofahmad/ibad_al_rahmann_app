@@ -101,8 +101,18 @@ object NotificationQueueManager {
     /** Bounded, de-duplicated (same alarm id), expiring queue. */
     private fun enqueueLocked(context: Context, request: NotificationRequest) {
         val id = request.intent.getIntExtra("notification_id", -1)
-        queue.removeAll { it.intent.getIntExtra("notification_id", -2) == id }
-        if (queue.size >= 6) queue.poll()
+        val deduped = queue.count { it.intent.getIntExtra("notification_id", -2) == id }
+        if (deduped > 0) {
+            queue.removeAll { it.intent.getIntExtra("notification_id", -2) == id }
+            NativeLogger.logEvent(context, "notification_queue_deduped", mapOf("alarmId" to id, "removed" to deduped, "reason" to "same_alarm_requeued"))
+        }
+        if (queue.size >= 6) {
+            val evicted = queue.poll()
+            NativeLogger.logEvent(
+                context, "notification_queue_evicted",
+                mapOf("alarmId" to (evicted?.intent?.getIntExtra("notification_id", -1) ?: -1), "reason" to "queue_bound", "replacedBy" to id),
+            )
+        }
         queue.add(request)
         NativeLogger.log(context, "NotificationQueue: queued alarmId=$id priority=${request.priority} queueSize=${queue.size}")
     }
@@ -122,7 +132,7 @@ object NotificationQueueManager {
             // Force update persistent notification and widgets after Adhan finishes
             if (syncPersistentNotification) {
                 val syncIntent = Intent(context, PrayerNotificationService::class.java).apply { action = "SYNC" }
-                try { androidx.core.content.ContextCompat.startForegroundService(context, syncIntent) } catch (e: Exception) { e.printStackTrace() }
+                try { androidx.core.content.ContextCompat.startForegroundService(context, syncIntent) } catch (e: Exception) { NativeLogger.logFailure(context, "notification_queue_sync_start_failed", e) }
             }
 
             if (continueQueue) {
@@ -139,7 +149,9 @@ object NotificationQueueManager {
                     startAudioService(context, nextRequest)
                 }
             } else {
+                val cleared = queue.size
                 queue.clear()
+                NativeLogger.logEvent(context, "notification_queue_cleared", mapOf("count" to cleared, "reason" to "continue_queue_false"))
             }
         }
     }
@@ -158,10 +170,39 @@ object NotificationQueueManager {
             removeExtra("visual_only")
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent) } catch (e: Exception) { e.printStackTrace() }
-        } else {
-            context.startService(serviceIntent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            NativeLogger.logEvent(
+                context, "notification_queue_audio_started",
+                mapOf("alarmId" to request.intent.getIntExtra("notification_id", -1), "priority" to request.priority.name),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(
+                context, "notification_queue_start_failed", e,
+                mapOf("alarmId" to request.intent.getIntExtra("notification_id", -1)),
+            )
+            // Never wedge the queue on a failed start: release the
+            // audio slot and advance to the next fresh request.
+            synchronized(this) {
+                if (currentRequest === request) {
+                    isAudioPlaying = false
+                    currentRequest = null
+                }
+                var nextRequest = queue.poll()
+                while (nextRequest != null &&
+                    System.currentTimeMillis() - nextRequest.timestamp > 10 * 60 * 1000L) {
+                    NativeLogger.logEvent(
+                        context, "notification_queue_dropped",
+                        mapOf("alarmId" to nextRequest.intent.getIntExtra("notification_id", -1), "reason" to "stale_after_start_failure"),
+                    )
+                    nextRequest = queue.poll()
+                }
+                if (nextRequest != null) startAudioService(context, nextRequest)
+            }
         }
     }
 
@@ -170,7 +211,7 @@ object NotificationQueueManager {
         request: NotificationRequest,
         visualOnly: Boolean,
     ) {
-        request.visualShown = true
+        request.visualShown = false
         val serviceIntent = Intent(context, AdhanSoundService::class.java).apply {
             action = "PLAY_SOUND"
             putExtras(request.intent)
@@ -178,10 +219,23 @@ object NotificationQueueManager {
             removeExtra("is_queued")
             removeExtra("queued_repost")
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try { androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent) } catch (e: Exception) { e.printStackTrace() }
-        } else {
-            context.startService(serviceIntent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
+            request.visualShown = true
+            NativeLogger.logEvent(
+                context, "notification_queue_visual_started",
+                mapOf("alarmId" to request.intent.getIntExtra("notification_id", -1), "visualOnly" to visualOnly),
+            )
+        } catch (e: Exception) {
+            request.visualShown = false
+            NativeLogger.logFailure(
+                context, "notification_queue_visual_start_failed", e,
+                mapOf("alarmId" to request.intent.getIntExtra("notification_id", -1), "visualOnly" to visualOnly),
+            )
         }
     }
 

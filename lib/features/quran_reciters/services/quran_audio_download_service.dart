@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:ibad_al_rahmann/core/data/quran_audio_index.dart';
 import 'package:ibad_al_rahmann/core/helpers/background_resource_download_service.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 enum AudioDownloadState { notDownloaded, downloading, downloaded }
 
@@ -74,8 +75,19 @@ class QuranAudioDownloadService extends ChangeNotifier {
       if (completedPath != null && completedPath != path) {
         try {
           await File(completedPath).rename(path);
-        } catch (_) {
-          // The native task may be cleaned up while the app is reopening.
+          AppLogger.logEvent(
+            'QuranAudioDownload',
+            'completed_download_adopted',
+            {'reciterId': reciterId, 'surah': surahNumber},
+          );
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranAudioDownload',
+            'completed_download_adopt_failed',
+            e,
+            stack,
+            {'reciterId': reciterId, 'surah': surahNumber},
+          );
         }
       }
     }
@@ -108,14 +120,35 @@ class QuranAudioDownloadService extends ChangeNotifier {
         break;
       }
     }
-    if (model == null) return null;
+    if (model == null) {
+      AppLogger.logEvent('QuranAudioDownload', 'audio_url_unresolved', {
+        'reciterId': reciterId,
+        'surah': surahNumber,
+        'reason': 'reciter_not_in_catalog',
+      });
+      return null;
+    }
     try {
-      final surahs = await ReciterAudioHelper.getSurahs(
-        model,
-      ).timeout(const Duration(seconds: 15));
+      final surahs = await ReciterAudioHelper.getSurahs(model)
+          .timeout(const Duration(seconds: 15));
       final url = surahs[surahNumber]?.audioUrl;
-      return url != null && url.isNotEmpty ? url : null;
-    } catch (_) {
+      if (url == null || url.isEmpty) {
+        AppLogger.logEvent('QuranAudioDownload', 'audio_url_unresolved', {
+          'reciterId': reciterId,
+          'surah': surahNumber,
+          'reason': 'catalog_entry_missing',
+        });
+        return null;
+      }
+      return url;
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'QuranAudioDownload',
+        'audio_url_resolve_failed',
+        e,
+        stack,
+        {'reciterId': reciterId, 'surah': surahNumber},
+      );
       return null;
     }
   }
@@ -133,13 +166,21 @@ class QuranAudioDownloadService extends ChangeNotifier {
       // fabricating a tarteel URL: a folder name is never a valid tarteel
       // slug, so the old fallback always 404d after a wasted download
       // attempt (and remote reciters could never download at all).
-      debugPrint('No audio URL for $key; skipping download');
+      AppLogger.logEvent('QuranAudioDownload', 'surah_download_skipped', {
+        'reciterId': reciterId,
+        'surah': surahNumber,
+        'reason': 'no_audio_url',
+      });
       return;
     }
 
     _states[key] = AudioDownloadState.downloading;
     _progress[key] = 0.0;
     notifyListeners();
+    AppLogger.logEvent('QuranAudioDownload', 'surah_download_started', {
+      'reciterId': reciterId,
+      'surah': surahNumber,
+    });
 
     final path = await getOfflineSurahPath(reciterId, surahNumber);
     final tempPath = '$path.tmp';
@@ -156,7 +197,8 @@ class QuranAudioDownloadService extends ChangeNotifier {
             },
           );
       final tempFile = File(downloadedPath);
-      if (!await tempFile.exists() || !await ReciterAudioHelper.isValidMp3File(tempFile)) {
+      if (!await tempFile.exists() ||
+          !await ReciterAudioHelper.isValidMp3File(tempFile)) {
         throw StateError('empty_audio_download');
       }
       await tempFile.rename(path);
@@ -164,30 +206,69 @@ class QuranAudioDownloadService extends ChangeNotifier {
       _states[key] = AudioDownloadState.downloaded;
       _progress.remove(key);
       notifyListeners();
-    } catch (error) {
-      debugPrint('Download error for $key: ${error.runtimeType}');
+      AppLogger.logEvent('QuranAudioDownload', 'surah_download_finished', {
+        'reciterId': reciterId,
+        'surah': surahNumber,
+        'outcome': 'downloaded',
+      });
+    } catch (error, stack) {
+      AppLogger.logFailure(
+        'QuranAudioDownload',
+        'surah_download_failed',
+        error,
+        stack,
+        {'reciterId': reciterId, 'surah': surahNumber},
+      );
       _states[key] = AudioDownloadState.notDownloaded;
       _progress.remove(key);
       try {
         if (await File(tempPath).exists()) await File(tempPath).delete();
-      } catch (_) {}
+      } catch (e, cleanupStack) {
+        AppLogger.logFailure(
+          'QuranAudioDownload',
+          'surah_download_cleanup_failed',
+          e,
+          cleanupStack,
+          {'reciterId': reciterId, 'surah': surahNumber},
+        );
+      }
       notifyListeners();
     }
   }
 
   Future<void> deleteSurah(String reciterId, int surahNumber) async {
     final key = _getKey(reciterId, surahNumber);
-    await BackgroundResourceDownloadService.instance.cancel(
-      _downloadId(reciterId, surahNumber),
-    );
-    final path = await getOfflineSurahPath(reciterId, surahNumber);
-    for (final candidate in [path, '$path.tmp']) {
-      final file = File(candidate);
-      if (await file.exists()) await file.delete();
+    try {
+      await BackgroundResourceDownloadService.instance.cancel(
+        _downloadId(reciterId, surahNumber),
+      );
+      final path = await getOfflineSurahPath(reciterId, surahNumber);
+      var deleted = 0;
+      for (final candidate in [path, '$path.tmp']) {
+        final file = File(candidate);
+        if (await file.exists()) {
+          await file.delete();
+          deleted++;
+        }
+      }
+      _states[key] = AudioDownloadState.notDownloaded;
+      _progress.remove(key);
+      notifyListeners();
+      AppLogger.logEvent('QuranAudioDownload', 'surah_download_deleted', {
+        'reciterId': reciterId,
+        'surah': surahNumber,
+        'filesDeleted': deleted,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'QuranAudioDownload',
+        'surah_download_delete_failed',
+        e,
+        stack,
+        {'reciterId': reciterId, 'surah': surahNumber},
+      );
+      rethrow;
     }
-    _states[key] = AudioDownloadState.notDownloaded;
-    _progress.remove(key);
-    notifyListeners();
   }
 
   /// How many of the 114 surahs are already offline for [reciterId].
@@ -219,8 +300,9 @@ class QuranAudioDownloadService extends ChangeNotifier {
   /// it falls back to the average size of already-downloaded surahs.
   /// `estimatedBytes` is null only when neither measurement worked —
   /// the caller must then say the size is unknown, not guess.
-  Future<({int remaining, int? estimatedBytes})>
-  estimateWholeReciterDownload(String reciterId) async {
+  Future<({int remaining, int? estimatedBytes})> estimateWholeReciterDownload(
+    String reciterId,
+  ) async {
     final dir = await getApplicationDocumentsDirectory();
     final missing = <int>[];
     var downloadedBytes = 0;
@@ -300,7 +382,13 @@ class QuranAudioDownloadService extends ChangeNotifier {
       await response.drain<void>();
       final length = response.contentLength;
       return length > 0 ? length : null;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'QuranAudioDownload',
+        'audio_size_probe_failed',
+        e,
+        stack,
+      );
       return null;
     } finally {
       client.close(force: true);
@@ -336,33 +424,49 @@ class QuranAudioDownloadService extends ChangeNotifier {
     required Future<bool> Function() isCancelled,
   }) async {
     if (_bulkDownloadRunning) {
+      AppLogger.logEvent('QuranAudioDownload', 'bulk_download_skipped', {
+        'reciterId': reciterId,
+        'reason': 'already_running',
+      });
       throw StateError('A whole-reciter download is already running.');
     }
     _bulkDownloadRunning = true;
     _lastBulkFailedSurahs.clear();
     var done = 0;
+    AppLogger.logEvent('QuranAudioDownload', 'bulk_download_started', {
+      'reciterId': reciterId,
+      'total': totalSurahs,
+    });
     try {
       for (var surah = 1; surah <= totalSurahs; surah++) {
         if (await isCancelled()) {
           onProgress(done, totalSurahs);
+          AppLogger.logEvent('QuranAudioDownload', 'bulk_download_cancelled', {
+            'reciterId': reciterId,
+            'done': done,
+            'failed': _lastBulkFailedSurahs.length,
+          });
           return;
         }
         final path = await getOfflineSurahPath(reciterId, surah);
         if (await _isValidOfflineFile(path)) {
           done++;
-          _states[_getKey(reciterId, surah)] =
-              AudioDownloadState.downloaded;
+          _states[_getKey(reciterId, surah)] = AudioDownloadState.downloaded;
         } else {
           try {
             await _downloadOneSurahForBulk(reciterId, surah);
-          } catch (_) {
-            // Recorded below via the file check; one failure must not
-            // abort the batch.
+          } catch (e, stack) {
+            AppLogger.logFailure(
+              'QuranAudioDownload',
+              'bulk_surah_download_failed',
+              e,
+              stack,
+              {'reciterId': reciterId, 'surah': surah},
+            );
           }
           if (await _isValidOfflineFile(path)) {
             done++;
-            _states[_getKey(reciterId, surah)] =
-                AudioDownloadState.downloaded;
+            _states[_getKey(reciterId, surah)] = AudioDownloadState.downloaded;
           } else {
             _states[_getKey(reciterId, surah)] =
                 AudioDownloadState.notDownloaded;
@@ -371,8 +475,21 @@ class QuranAudioDownloadService extends ChangeNotifier {
         }
         notifyListeners();
         onProgress(done, totalSurahs);
-        if (await isCancelled()) return;
+        if (await isCancelled()) {
+          AppLogger.logEvent('QuranAudioDownload', 'bulk_download_cancelled', {
+            'reciterId': reciterId,
+            'done': done,
+            'failed': _lastBulkFailedSurahs.length,
+          });
+          return;
+        }
       }
+      AppLogger.logEvent('QuranAudioDownload', 'bulk_download_finished', {
+        'reciterId': reciterId,
+        'done': done,
+        'failed': _lastBulkFailedSurahs.length,
+        'failedSurahs': _lastBulkFailedSurahs.join(','),
+      });
     } finally {
       _bulkDownloadRunning = false;
     }

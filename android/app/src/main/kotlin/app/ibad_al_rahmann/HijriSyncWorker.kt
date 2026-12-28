@@ -449,20 +449,32 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             "dar_alifta" -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق دار الإفتاء المصرية."
             else -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق جدول هيئة المساحة السنوي."
         }
-        prefs.edit().putString(preferenceKey, correctionKey).apply()
-        showSystemNotification(
+        val posted = showSystemNotification(
             title = "تم تحديث التاريخ الهجري",
             body = body,
             payload = "home",
             notificationId = CORRECTION_NOTIFICATION_ID,
         )
+        if (posted) {
+            prefs.edit().putString(preferenceKey, correctionKey).apply()
+        } else {
+            NativeLogger.logEvent(
+                applicationContext, "hijri_correction_notification_not_marked",
+                mapOf("reason" to "post_failed_or_skipped", "source" to source),
+            )
+        }
     }
 
-    private fun showSystemNotification(title: String, body: String, payload: String, notificationId: Int) {
-        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    private fun showSystemNotification(title: String, body: String, payload: String, notificationId: Int): Boolean {
+        val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        if (manager == null) {
+            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "notification_manager_unavailable"))
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return
+            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "post_notifications_permission_denied"))
+            return false
         }
         val channelId = "egyptian_hijri_sync_v1"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -508,19 +520,27 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
-        try {
+        return try {
             manager.notify(notificationId, notification)
-            NativeLogger.log(applicationContext, "Notification fired: type=hijri alarmId=$notificationId title=$title sound=silent silentReason=channel_default")
-        } catch (e: SecurityException) {
-            NativeLogger.log(applicationContext, "Notification failed: type=hijri alarmId=$notificationId title=$title reason=security_exception")
+            NativeLogger.logEvent(applicationContext, "notification_posted", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "hijri_sync"))
+            true
+        } catch (e: Exception) {
+            NativeLogger.logFailure(applicationContext, "notification_post_failed", e, mapOf("alarmId" to notificationId, "type" to "hijri"))
+            false
         }
     }
 
     private fun updateNativeDateAndWidgets() {
         val prefs = applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val date = readStoredDate(prefs) ?: return
+        val date = readStoredDate(prefs)
+        if (date == null) {
+            NativeLogger.logEvent(applicationContext, "hijri_widget_update_skipped", mapOf("reason" to "stored_date_missing"))
+            return
+        }
         prefs.edit().putLong(key("current_hijri_day"), date.day.toLong()).apply()
-        try { NativeHijriHelper.updateNativeHijriDate(applicationContext) } catch (_: Exception) { }
+        try { NativeHijriHelper.updateNativeHijriDate(applicationContext) } catch (e: Exception) {
+            NativeLogger.logFailure(applicationContext, "hijri_native_date_update_failed", e)
+        }
         val widgetManager = android.appwidget.AppWidgetManager.getInstance(applicationContext)
         listOf(
             PrayerWidgetProvider::class.java,
@@ -530,11 +550,16 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             DhikrWidgetProvider::class.java,
         ).forEach { provider ->
             val ids = widgetManager.getAppWidgetIds(android.content.ComponentName(applicationContext, provider))
-            if (ids.isNotEmpty()) {
+            if (ids.isEmpty()) {
+                NativeLogger.logEvent(applicationContext, "widget_update_skipped", mapOf("provider" to provider.simpleName, "reason" to "no_widget_ids", "trigger" to "hijri_sync"))
+            } else try {
                 applicationContext.sendBroadcast(Intent(applicationContext, provider).apply {
                     action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
                     putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
                 })
+                NativeLogger.logEvent(applicationContext, "widget_update_requested", mapOf("provider" to provider.simpleName, "count" to ids.size, "trigger" to "hijri_sync"))
+            } catch (e: Exception) {
+                NativeLogger.logFailure(applicationContext, "widget_update_request_failed", e, mapOf("provider" to provider.simpleName, "count" to ids.size, "trigger" to "hijri_sync"))
             }
         }
     }

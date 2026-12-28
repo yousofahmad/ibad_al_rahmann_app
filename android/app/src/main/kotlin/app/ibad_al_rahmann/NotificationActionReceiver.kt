@@ -15,7 +15,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 if (targetId != -1) putExtra("notification_id", targetId)
             }
             // STOP via startService only — never promote an FGS to stop it.
-            try { context.startService(serviceIntent) } catch (e: Exception) { e.printStackTrace() }
+            try { context.startService(serviceIntent) } catch (e: Exception) { NativeLogger.logFailure(context, "notification_stop_service_failed", e) }
         }
     }
 }

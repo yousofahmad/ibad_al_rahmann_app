@@ -42,6 +42,7 @@ class MainApplication : Application() {
         // and record the battery level at startup, so a later report can
         // tell a dead phone apart from an app bug.
         NativeLogger.rotateOnUpdateIfNeeded(this)
+        DirectBootFajr.flushPendingLog(this, "app_process_start")
         NativeLogger.log(
             this,
             "MainApplication: app started version=${NativeLogger.installedVersionLabel(this)} " +

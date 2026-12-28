@@ -88,14 +88,15 @@ class MainActivity: AudioServiceFragmentActivity() {
             }
         }
 
-        fun scheduleAlarm(context: Context, id: Int, year: Int, month: Int, day: Int, hour: Int, minute: Int, soundName: String, title: String?, body: String?, payload: String?, isRepeating: Boolean, audioPath: String?, intervalMinutes: Int = 0, customSoundName: String? = null, allowedDays: String? = null, seasonEndEpoch: Long? = null) {
+        fun scheduleAlarm(context: Context, id: Int, year: Int, month: Int, day: Int, hour: Int, minute: Int, soundName: String, title: String?, body: String?, payload: String?, isRepeating: Boolean, audioPath: String?, intervalMinutes: Int = 0, customSoundName: String? = null, allowedDays: String? = null, seasonEndEpoch: Long? = null): String {
             val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
             val editor = prefs.edit()
-            scheduleAlarmInternal(context, editor, id, year, month, day, hour, minute, soundName, title, body, payload, isRepeating, audioPath, intervalMinutes, customSoundName, allowedDays, seasonEndEpoch)
+            val outcome = scheduleAlarmInternal(context, editor, id, year, month, day, hour, minute, soundName, title, body, payload, isRepeating, audioPath, intervalMinutes, customSoundName, allowedDays, seasonEndEpoch)
             editor.apply()
+            return outcome
         }
 
-        fun scheduleAlarmInternal(context: Context, editor: android.content.SharedPreferences.Editor, id: Int, year: Int, month: Int, day: Int, hour: Int, minute: Int, soundName: String, title: String?, body: String?, payload: String?, isRepeating: Boolean, audioPath: String?, intervalMinutes: Int = 0, customSoundName: String? = null, allowedDays: String? = null, seasonEndEpoch: Long? = null) {
+        fun scheduleAlarmInternal(context: Context, editor: android.content.SharedPreferences.Editor, id: Int, year: Int, month: Int, day: Int, hour: Int, minute: Int, soundName: String, title: String?, body: String?, payload: String?, isRepeating: Boolean, audioPath: String?, intervalMinutes: Int = 0, customSoundName: String? = null, allowedDays: String? = null, seasonEndEpoch: Long? = null): String {
             // CRITICAL: Cancel existing alarm with this ID before scheduling a new one to prevent stacking
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val cancelIntent = Intent(context, AlarmReceiver::class.java)
@@ -106,6 +107,10 @@ class MainActivity: AudioServiceFragmentActivity() {
             if (oldPendingIntent != null) {
                 alarmManager.cancel(oldPendingIntent)
                 oldPendingIntent.cancel()
+                NativeLogger.logEvent(
+                    context, "alarm_replaced",
+                    mapOf("alarmId" to id, "reason" to "reschedule_same_id"),
+                )
             }
 
             editor.putInt("alarm_${id}_year", year)
@@ -166,9 +171,11 @@ class MainActivity: AudioServiceFragmentActivity() {
                            while (calendar.timeInMillis <= System.currentTimeMillis()) {
                                 calendar.add(Calendar.MINUTE, intervalMinutes)
                            }
+                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "interval_catch_up", "nextEpoch" to calendar.timeInMillis))
                       } else {
                            // Standard daily/repeating alarm
                            calendar.add(Calendar.DAY_OF_YEAR, 1)
+                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "daily_roll_to_tomorrow", "nextEpoch" to calendar.timeInMillis))
                       }
                  }
             } else {
@@ -176,17 +183,22 @@ class MainActivity: AudioServiceFragmentActivity() {
                 // This prevents "notification storms" on reboot.
                 if (calendar.timeInMillis <= System.currentTimeMillis() - 60000) {
                     editor.putBoolean("alarm_${id}_active", false)
-                    NativeLogger.log(
-                        context,
-                        "Notification schedule dropped (past): type=${NotificationLogPolicy.typeFor(id, payload, title)} " +
-                            "alarmId=$id title=${title ?: ""} next=${java.time.Instant.ofEpochMilli(calendar.timeInMillis)}",
+                    NativeLogger.logEvent(
+                        context, "alarm_schedule_skipped",
+                        mapOf(
+                            "alarmId" to id,
+                            "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                            "reason" to "past_specific_date",
+                            "nextEpoch" to calendar.timeInMillis,
+                        ),
                     )
-                    return
+                    return "dropped_past"
                 }
                 
                 // If it's in the past few seconds (due to truncation), push it slightly forward
                 if (calendar.timeInMillis <= System.currentTimeMillis()) {
                     calendar.timeInMillis = System.currentTimeMillis() + 2000 // 2 seconds from now
+                    NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "recent_past_pushed_forward", "nextEpoch" to calendar.timeInMillis))
                 }
             }
 
@@ -227,12 +239,17 @@ class MainActivity: AudioServiceFragmentActivity() {
                         "Alarm $id scheduled inexactly because exact-alarm access is unavailable",
                     )
                 }
-                NativeLogger.log(
-                    context,
-                    "Notification scheduled: type=${NotificationLogPolicy.typeFor(id, payload, title)} " +
-                        "alarmId=$id title=${title ?: ""} next=${java.time.Instant.ofEpochMilli(calendar.timeInMillis)} " +
-                        "sound=$soundName exact=$exactAlarmAccessAvailable",
+                NativeLogger.logEvent(
+                    context, "alarm_scheduled",
+                    mapOf(
+                        "alarmId" to id,
+                        "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                        "nextEpoch" to calendar.timeInMillis,
+                        "sound" to soundName,
+                        "exact" to exactAlarmAccessAvailable,
+                    ),
                 )
+                return if (exactAlarmAccessAvailable) "scheduled_exact" else "scheduled_inexact"
             } catch (error: SecurityException) {
                 // Permission can change between the check and setAlarmClock call.
                 NativeLogger.log(
@@ -253,13 +270,33 @@ class MainActivity: AudioServiceFragmentActivity() {
                             pendingIntent,
                         )
                     }
+                    NativeLogger.logEvent(
+                        context, "alarm_scheduled",
+                        mapOf(
+                            "alarmId" to id,
+                            "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                            "nextEpoch" to calendar.timeInMillis,
+                            "sound" to soundName,
+                            "exact" to false,
+                            "reason" to "security_exception_fallback",
+                        ),
+                    )
+                    return "scheduled_inexact"
                 } catch (fallbackError: Exception) {
                     editor.putBoolean("alarm_${id}_active", false)
-                    NativeLogger.log(
-                        context,
-                        "Alarm $id scheduling failed after inexact fallback: ${fallbackError.message}",
+                    NativeLogger.logFailure(
+                        context, "alarm_schedule_failed", fallbackError,
+                        mapOf("alarmId" to id, "reason" to "inexact_fallback_failed"),
                     )
+                    return "failed"
                 }
+            } catch (error: Exception) {
+                editor.putBoolean("alarm_${id}_active", false)
+                NativeLogger.logFailure(
+                    context, "alarm_schedule_failed", error,
+                    mapOf("alarmId" to id, "reason" to "alarm_manager_exception"),
+                )
+                return "failed"
             }
         }
     }
@@ -349,7 +386,7 @@ class MainActivity: AudioServiceFragmentActivity() {
                 val isPersistentEnabled = fp.getBoolean("flutter.persistent_notification_enabled", true)
                 if (isPersistentEnabled) {
                     val svcIntent = Intent(this, PrayerNotificationService::class.java).apply { action = "SYNC" }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) try { startForegroundService(svcIntent) } catch (e: Exception) { e.printStackTrace(); try { startService(svcIntent) } catch (e2: Exception) {} }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) try { startForegroundService(svcIntent) } catch (e: Exception) { NativeLogger.logFailure(this, "persistent_service_start_failed", e); try { startService(svcIntent) } catch (e2: Exception) { NativeLogger.logFailure(this, "persistent_service_fallback_failed", e2) } }
                     else startService(svcIntent)
                 }
 
@@ -358,7 +395,7 @@ class MainActivity: AudioServiceFragmentActivity() {
                 ScreenUnlockService.ensureRunning(this, "app_open")
                 PrayerSilenceScheduler.reconcileIfNeeded(this, "app_open")
             } catch (e: Exception) {
-                e.printStackTrace()
+                NativeLogger.logFailure(this, "app_open_background_repair_failed", e)
             }
         }.start()
     }
@@ -419,6 +456,10 @@ class MainActivity: AudioServiceFragmentActivity() {
             }
             editor.putInt("migration_version", currentMigrationVersion)
             editor.apply()
+            NativeLogger.logEvent(
+                this, "alarms_cancelled",
+                mapOf("count" to idsToCancel.size, "reason" to "migration_v12_wipe"),
+            )
             // A pre-v12 install also needs the v13 stale sweep: the
             // huge wipe above cancels alarms but only flips _active
             // flags, leaving stale prefs behind.
@@ -588,6 +629,7 @@ class MainActivity: AudioServiceFragmentActivity() {
         // Mark as inactive so chaining logic won't restart it after it fires
         getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
             .edit().putBoolean("alarm_${id}_active", false).apply()
+        NativeLogger.logEvent(this, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "main_activity"))
     }
 
     private fun createNotificationChannels() {

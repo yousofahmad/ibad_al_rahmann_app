@@ -23,11 +23,17 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
     private val MUTE_COOLDOWN_MS = 3000L
 
     fun startListening() {
-        if (isListening) return
+        if (isListening) {
+            NativeLogger.logEvent(context, "flip_to_mute_listening", mapOf("outcome" to "already_listening"))
+            return
+        }
 
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val enabled = prefs.getBoolean("flutter.flip_to_mute", false)
-        if (!enabled) return
+        if (!enabled) {
+            NativeLogger.logEvent(context, "flip_to_mute_listening", mapOf("outcome" to "skipped", "reason" to "feature_disabled"))
+            return
+        }
 
         sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -38,22 +44,33 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
         wasFaceUp = false
         lastMuteTime = 0L
 
-        accelerometer?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
-            isListening = true
+        val sensor = accelerometer
+        if (sensor == null) {
+            NativeLogger.logEvent(context, "flip_to_mute_listening", mapOf("outcome" to "skipped", "reason" to "accelerometer_unavailable"))
+            return
         }
+        val registered = sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL) == true
+        isListening = registered
+        NativeLogger.logEvent(
+            context, "flip_to_mute_listening",
+            mapOf("outcome" to if (registered) "started" else "register_failed"),
+        )
     }
 
     fun stopListening() {
-        if (!isListening) return
+        if (!isListening) {
+            NativeLogger.logEvent(context, "flip_to_mute_stopped", mapOf("outcome" to "not_listening"))
+            return
+        }
         try {
             sensorManager?.unregisterListener(this)
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "flip_sensor_unregister_failed", e)
         }
         isListening = false
         sensorManager = null
         accelerometer = null
+        NativeLogger.logEvent(context, "flip_to_mute_stopped", mapOf("outcome" to "stopped"))
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -86,12 +103,12 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
                 }
                 // Explicit flip-to-mute stop: startService only, never
                 // startForegroundService for a STOP (rule 43).
-                try { context.startService(stopAdhanIntent) } catch (e: Exception) { e.printStackTrace() }
+                try { context.startService(stopAdhanIntent) } catch (e: Exception) { NativeLogger.logFailure(context, "flip_stop_service_failed", e) }
 
                 // Case 25: flip mutes unlock salawat too.
                 try {
                     ScreenUnlockReceiver.stopSalawat(context, "flip_to_mute")
-                } catch (e: Exception) { e.printStackTrace() }
+                } catch (e: Exception) { NativeLogger.logFailure(context, "flip_stop_salawat_failed", e) }
 
                 // Also broadcast to NotificationDismissReceiver for any legacy stop handlers
                 val stopGeneralIntent = Intent(context, NotificationDismissReceiver::class.java).apply {
@@ -99,7 +116,7 @@ class FlipToMuteManager(private val context: Context) : SensorEventListener {
                 }
                 context.sendBroadcast(stopGeneralIntent)
             } catch (e: Exception) {
-                e.printStackTrace()
+                NativeLogger.logFailure(context, "flip_to_mute_failed", e)
             }
             stopListening()
         }

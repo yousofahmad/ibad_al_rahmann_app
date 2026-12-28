@@ -133,7 +133,7 @@ open class PrayerNotificationService : Service() {
             isForegroundPromoted = true
             foregroundNotificationId = id
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(this, "foreground_promotion_failed", e)
         }
     }
 
@@ -796,7 +796,7 @@ open class PrayerNotificationService : Service() {
                 wakeLock?.acquire(10 * 60 * 1000L) // 10 minutes safety timeout
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(this, "wakelock_acquire_failed", e)
         }
     }
 
@@ -806,7 +806,7 @@ open class PrayerNotificationService : Service() {
                 wakeLock?.release()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(this, "wakelock_release_failed", e)
         }
         wakeLock = null
     }
@@ -846,7 +846,7 @@ open class PrayerNotificationService : Service() {
                 ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(this, "audio_focus_request_failed", e)
             false
         }
     }
@@ -863,7 +863,7 @@ open class PrayerNotificationService : Service() {
                 audioManager.abandonAudioFocus(null)
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(this, "audio_focus_abandon_failed", e)
         }
         audioFocusRequest = null
     }
@@ -1142,17 +1142,12 @@ open class PrayerNotificationService : Service() {
         NativeLogger.log(
             this,
             "Notification fired: type=${NotificationLogPolicy.typeFor(alarmId, payload, title)} " +
-                "alarmId=$alarmId title=$title at=${java.time.Instant.ofEpochMilli(firedAtMs)} " +
+                "alarmId=$alarmId at=${java.time.Instant.ofEpochMilli(firedAtMs)} " +
                 "sound=${if (isSilent || soundName == "silent_notif" || soundName == "none") "silent" else soundName} " +
                 "silentReason=${if (isSilent) reason else "none"} payload=$payload",
         )
-        try {
-            getSharedPreferences("AzkarNativePrefs", MODE_PRIVATE).edit()
-                .putLong("alarm_${alarmId}_last_sent_ms", firedAtMs)
-                .putLong("last_notification_sent_ms", firedAtMs)
-                .putString("last_notification_sent_type", NotificationLogPolicy.typeFor(alarmId, payload, title))
-                .apply()
-        } catch (_: Exception) {}
+        // Last-sent markers are written only after notify() succeeds
+        // below; writing them here made a failed post look delivered.
         val customSoundName = intent.getStringExtra("custom_sound_name")
         val audioPath = intent.getStringExtra("audio_path")
 
@@ -1374,8 +1369,35 @@ open class PrayerNotificationService : Service() {
                 NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, cancelledIds)
             }
         }
-        notificationManager.notify(alarmId, builder.build())
-        NativeLogger.log(this, "Notification posted: alarmId=$alarmId group=$notifGroup summaryId=$summaryId autoCancel=true timeoutAfter=none reason=$reason")
+        val replacedExisting = try {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                notificationManager.activeNotifications.any { it.id == alarmId }
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "notification_active_check_failed", e, mapOf("alarmId" to alarmId))
+            false
+        }
+        try {
+            notificationManager.notify(alarmId, builder.build())
+        } catch (e: Exception) {
+            NativeLogger.logFailure(
+                this, "notification_post_failed", e,
+                mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "reason" to reason),
+            )
+            return
+        }
+        try {
+            getSharedPreferences("AzkarNativePrefs", MODE_PRIVATE).edit()
+                .putLong("alarm_${alarmId}_last_sent_ms", firedAtMs)
+                .putLong("last_notification_sent_ms", firedAtMs)
+                .putString("last_notification_sent_type", NotificationLogPolicy.typeFor(alarmId, payload, title))
+                .apply()
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "notification_last_sent_marker_failed", e, mapOf("alarmId" to alarmId))
+        }
+        NativeLogger.logEvent(
+            this, if (replacedExisting) "notification_replaced" else "notification_posted",
+            mapOf("alarmId" to alarmId, "group" to notifGroup, "summaryId" to summaryId, "reason" to reason),
+        )
 
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
         // setSilent(true) prevents the summary itself from making noise.
@@ -1408,7 +1430,18 @@ open class PrayerNotificationService : Service() {
             .setContentIntent(summaryPendingIntent)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
-        notificationManager.notify(summaryId, groupSummary)
+        try {
+            notificationManager.notify(summaryId, groupSummary)
+            NativeLogger.logEvent(
+                this, "notification_group_summary_posted",
+                mapOf("notificationId" to summaryId, "group" to notifGroup, "reason" to "replace_or_refresh_summary"),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(
+                this, "notification_group_summary_post_failed", e,
+                mapOf("notificationId" to summaryId, "group" to notifGroup),
+            )
+        }
     }
 
     /**

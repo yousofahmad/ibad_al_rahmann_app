@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
+
 import '../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/cache_keys.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/theme/app_themes.dart';
@@ -109,8 +112,14 @@ class NekhtemOverlayThemeSync {
         }
       }
       await Future.wait(writes);
-    } catch (e) {
-      debugPrint('NekhtemOverlayThemeSync failed (overlay keeps fallback): $e');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NekhtemOverlay',
+        'overlay_theme_sync_failed',
+        e,
+        stack,
+        {'fallback': 'overlay_default_theme'},
+      );
     }
   }
 }

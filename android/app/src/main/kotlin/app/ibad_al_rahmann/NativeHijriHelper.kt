@@ -11,7 +11,7 @@ object NativeHijriHelper {
                 widgetPrefs.edit().putString("hijri", hijriStr).apply()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "native_hijri_widget_update_failed", e)
         }
     }
 }

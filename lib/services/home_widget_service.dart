@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
+
 import 'app_logger.dart';
 
 /// IMPORTANT: This function MUST be:
@@ -9,10 +11,13 @@ import 'app_logger.dart';
 ///      background isolate spawned by Android.
 @pragma('vm:entry-point')
 Future<void> interactiveCallback(Uri? uri) async {
-  // IMPORTANT: This handles background widget interactions (Entrypoint).
-  if (uri?.host == 'update') {
-    // Optional: add logic here if needed
-  }
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppLogger.init();
+  AppLogger.logEvent('HomeWidget', 'interactive_callback_received', {
+    'host': uri?.host ?? 'none',
+    'action': uri?.host == 'update' ? 'update_noop' : 'ignored_unknown_host',
+  });
+  await AppLogger.flushAndWait();
 }
 
 class HomeWidgetService {
@@ -24,6 +29,21 @@ class HomeWidgetService {
   static const String dhikrWidgetName = 'DhikrWidgetProvider';
 
   static Future<void> initialize() async {
+    try {
+      await _initialize();
+      AppLogger.logEvent('HomeWidget', 'widget_service_initialized');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'HomeWidget',
+        'widget_service_initialize_failed',
+        e,
+        stack,
+      );
+      rethrow;
+    }
+  }
+
+  static Future<void> _initialize() async {
     // تهيئة الجروب ليتم التواصل مع الودجت
     await HomeWidget.setAppGroupId(appGroupId);
 
@@ -34,6 +54,64 @@ class HomeWidgetService {
 
   /// وظيفة لتحديث الودجت الخاص بالصلاة ببيانات جديدة
   static Future<void> updatePrayerWidget({
+    required String fajr,
+    required String dhuhr,
+    required String asr,
+    required String maghrib,
+    required String isha,
+    required String nextName,
+    required String countdown,
+    required String hijri,
+    required int hijriOffset,
+    required int prayerIndex,
+    required String prayerTime,
+    int? nextPrayerEpoch,
+    bool? isCountUp,
+    bool? persistentEnabled,
+    String? sunriseTime,
+    String? locationName,
+    int? fajrEpoch,
+    int? dhuhrEpoch,
+    int? asrEpoch,
+    int? maghribEpoch,
+    int? ishaEpoch,
+    int? sunriseEpoch,
+  }) async {
+    try {
+      await _updatePrayerWidget(
+        fajr: fajr,
+        dhuhr: dhuhr,
+        asr: asr,
+        maghrib: maghrib,
+        isha: isha,
+        nextName: nextName,
+        countdown: countdown,
+        hijri: hijri,
+        hijriOffset: hijriOffset,
+        prayerIndex: prayerIndex,
+        prayerTime: prayerTime,
+        nextPrayerEpoch: nextPrayerEpoch,
+        isCountUp: isCountUp,
+        persistentEnabled: persistentEnabled,
+        sunriseTime: sunriseTime,
+        locationName: locationName,
+        fajrEpoch: fajrEpoch,
+        dhuhrEpoch: dhuhrEpoch,
+        asrEpoch: asrEpoch,
+        maghribEpoch: maghribEpoch,
+        ishaEpoch: ishaEpoch,
+        sunriseEpoch: sunriseEpoch,
+      );
+      // Success is not logged per update (frequent); failures below are.
+    } catch (e, stack) {
+      AppLogger.logFailure('HomeWidget', 'widget_update_failed', e, stack, {
+        'provider': 'prayer_widgets',
+      });
+      rethrow;
+    }
+  }
+
+  static Future<void> _updatePrayerWidget({
     required String fajr,
     required String dhuhr,
     required String asr,
@@ -134,16 +212,34 @@ class HomeWidgetService {
     required int targetEpoch,
     required bool isCountUp,
   }) async {
-    await HomeWidget.saveWidgetData<int>('gold_target_epoch', targetEpoch);
-    await HomeWidget.saveWidgetData<bool>('gold_is_count_up', isCountUp);
-    await HomeWidget.updateWidget(
-      name: largeWidgetName,
-      androidName: largeWidgetName,
-    );
+    try {
+      await HomeWidget.saveWidgetData<int>('gold_target_epoch', targetEpoch);
+      await HomeWidget.saveWidgetData<bool>('gold_is_count_up', isCountUp);
+      await HomeWidget.updateWidget(
+        name: largeWidgetName,
+        androidName: largeWidgetName,
+      );
+    } catch (e, stack) {
+      AppLogger.logFailure('HomeWidget', 'widget_update_failed', e, stack, {
+        'provider': largeWidgetName,
+      });
+      rethrow;
+    }
   }
 
   static Future<void> updateThirtyDaysData(String jsonString) async {
-    await HomeWidget.saveWidgetData<String>('prayer_times_30d', jsonString);
+    try {
+      await HomeWidget.saveWidgetData<String>('prayer_times_30d', jsonString);
+      AppLogger.logEvent('HomeWidget', 'widget_data_saved', {
+        'key': 'prayer_times_30d',
+        'bytes': jsonString.length,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('HomeWidget', 'widget_data_save_failed', e, stack, {
+        'key': 'prayer_times_30d',
+      });
+      rethrow;
+    }
   }
 
   /// Raddid #1+#2: refresh the home widgets so the tasbih counter shown
@@ -176,8 +272,12 @@ class HomeWidgetService {
         name: dhikrWidgetName,
         androidName: dhikrWidgetName,
       );
-    } catch (e) {
-      AppLogger.log('TasbihWidget', 'refresh failed: ${e.runtimeType}');
+      AppLogger.logEvent('TasbihWidget', 'refresh_requested_result', {
+        'outcome': 'requested',
+        'providers': 'prayer_large_wide_tasbih_dhikr',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('TasbihWidget', 'refresh_failed', e, stack);
     }
   }
 }

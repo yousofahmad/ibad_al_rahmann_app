@@ -409,6 +409,11 @@ class _QiblahCompassState extends State<QiblahCompass>
 
     // Request permission using Geolocator (more reliable)
     permission = await Geolocator.requestPermission();
+    AppLogger.logEvent('Permissions', 'permission_request_result', {
+      'permission': 'location',
+      'status': permission.name,
+      'source': 'qibla',
+    });
     await _refreshStatus();
 
     if (!mounted) return;

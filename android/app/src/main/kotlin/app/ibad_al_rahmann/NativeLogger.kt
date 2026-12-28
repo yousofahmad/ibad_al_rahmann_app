@@ -62,6 +62,22 @@ object NativeLogger {
     private val phonePattern = Regex("""(?:\+\d{1,3}[\s-]?)?\b01[0125]\d{8}\b|\+\d{10,15}\b""")
     private val pathPattern = Regex("""/(?:data|storage|sdcard|home)/[^\s,;]+""")
 
+    private const val HEALTH_PREFS = "NativeLoggerHealth"
+    private const val KEY_WRITE_FAILURES = "write_failures"
+    private const val KEY_LAST_WRITE_FAILURE = "last_write_failure"
+
+    private fun recordHealthFailure(context: Context, stage: String, error: Throwable) {
+        try {
+            val prefs = context.getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE)
+            prefs.edit()
+                .putInt(KEY_WRITE_FAILURES, prefs.getInt(KEY_WRITE_FAILURES, 0) + 1)
+                .putString(KEY_LAST_WRITE_FAILURE, "$stage:${error.javaClass.simpleName}")
+                .apply()
+        } catch (_: Exception) {
+            // Health recording itself must never crash logging.
+        }
+    }
+
     private fun redactSensitiveData(message: String): String = message
         .replace(emailPattern, "[email redacted]")
         .replace(bearerPattern, "Bearer [redacted]")
@@ -127,6 +143,7 @@ object NativeLogger {
                 }
             }
         } catch (e: Exception) {
+            recordHealthFailure(context, "write", e)
             Log.e(TAG, "NativeLogger error: ${e.message}")
         }
     }
@@ -187,6 +204,13 @@ object NativeLogger {
             "logSizeBytes" to if (file.exists()) file.length() else 0L,
             "logLastModifiedMs" to if (file.exists()) file.lastModified() else 0L,
             "wrongPathLogExists" to wrongPathLogFile(context).exists(),
+            "nativeLoggerWriteFailures" to context
+                .getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_WRITE_FAILURES, 0),
+            "nativeLoggerLastWriteFailure" to context
+                .getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_LAST_WRITE_FAILURE, "none"),
+            "suppressedRepeatsPending" to suppressedRepeats,
         )
     }
 
@@ -212,15 +236,18 @@ object NativeLogger {
                     }
                 }
                 legacy.delete()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                recordHealthFailure(context, "legacy_merge", e)
+            }
         }
     }
 
     /** يمسح ملف اللوغ */
     fun clear(context: Context) {
-        try { getLogFile(context).delete() } catch (_: Exception) {}
-        try { File(context.filesDir, LEGACY_FILE).delete() } catch (_: Exception) {}
-        try { wrongPathLogFile(context).delete() } catch (_: Exception) {}
+        try { getLogFile(context).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_main", e) }
+        try { File(context.filesDir, LEGACY_FILE).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_legacy", e) }
+        try { wrongPathLogFile(context).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_wrong_path", e) }
+        logEvent(context, "native_log_cleared")
     }
 
     // ── Log rotation on app update (Dec 9 2026, Yousef) ────────────────────
@@ -254,8 +281,9 @@ object NativeLogger {
             }
             prefs.edit().putString(KEY_LAST_VERSION, current).apply()
             pruneArchives(context)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             // Rotation must never break startup; keep the current log as-is.
+            recordHealthFailure(context, "rotate_on_update", e)
         }
     }
 
@@ -269,7 +297,9 @@ object NativeLogger {
                     f.name.endsWith(".txt") && f.name != FILE
             }?.sortedByDescending { it.name } ?: return
             archives.drop(MAX_ARCHIVES).forEach { it.delete() }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            recordHealthFailure(context, "prune_archives", e)
+        }
     }
 
     /** "1.2.0+14" from platform package metadata — never hardcoded. */

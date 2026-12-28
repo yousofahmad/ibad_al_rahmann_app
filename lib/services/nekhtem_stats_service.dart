@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:ibad_al_rahmann/services/app_logger.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -118,8 +120,14 @@ class NekhtemStatsService {
     List<dynamic> queued;
     try {
       queued = json.decode(raw) as List<dynamic>;
-    } catch (_) {
-      debugPrint('NekhtemStatsService: dropping malformed read queue.');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'NekhtemStats',
+        'overlay_read_queue_malformed',
+        e,
+        stack,
+        {'bytes': raw.length},
+      );
       return;
     }
     for (final entry in queued) {
@@ -361,11 +369,10 @@ class NekhtemStatsService {
     // waiting for the next process start — enabling the toggle and
     // locking the phone must work on the very next unlock.
     try {
-      await const MethodChannel(
-        'app.ibad_al_rahmann/native_notifications',
-      ).invokeMethod<void>('ensureUnlockHost', {
-        'reason': value ? 'ayah_enabled' : 'ayah_disabled',
-      });
+      await const MethodChannel('app.ibad_al_rahmann/native_notifications')
+          .invokeMethod<void>('ensureUnlockHost', {
+            'reason': value ? 'ayah_enabled' : 'ayah_disabled',
+          });
     } catch (_) {
       // Background isolate without the channel: native triggers
       // (process start / boot / midnight) re-evaluate the host.

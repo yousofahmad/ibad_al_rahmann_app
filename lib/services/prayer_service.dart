@@ -57,8 +57,13 @@ Future<void> backgroundWidgetUpdateCallback() async {
   DartPluginRegistrant.ensureInitialized();
   await initializeDateFormatting('ar', null);
   await initializeDateFormatting('en', null);
-  await AndroidAlarmManager.initialize().catchError((e) {
-    debugPrint('AlarmManager background init error: $e');
+  await AndroidAlarmManager.initialize().catchError((e, stack) {
+    AppLogger.logFailure(
+      'PrayerService',
+      'background_alarm_manager_init_failed',
+      e,
+      stack,
+    );
     return false;
   });
 
@@ -74,9 +79,12 @@ Future<void> backgroundWidgetUpdateCallback() async {
     // Official data must be ready before background scheduling decisions.
     try {
       await EgyptianHijriCalendar.instance.initialize();
-    } catch (e) {
-      debugPrint(
-        'Official Egyptian Hijri calendar unavailable in background: $e',
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'PrayerService',
+        'background_hijri_calendar_unavailable',
+        e,
+        stack,
       );
     }
     // Firebase/Remote Config are optional; local notifications must continue.
@@ -87,8 +95,13 @@ Future<void> backgroundWidgetUpdateCallback() async {
         );
       }
       await RemoteConfigService.init();
-    } catch (e) {
-      debugPrint('Optional Firebase/Remote Config unavailable: $e');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'PrayerService',
+        'background_optional_firebase_unavailable',
+        e,
+        stack,
+      );
     }
     HijriCalendar.setLocal('ar');
     Intl.defaultLocale = 'ar';
@@ -102,11 +115,13 @@ Future<void> backgroundWidgetUpdateCallback() async {
     await service.scheduleNotifications(isUserAction: false);
     AppLogger.logEvent('PrayerService', 'background_refresh_finished');
     debugPrint("Background Task: Refresh Complete.");
-  } catch (e) {
-    AppLogger.logEvent('PrayerService', 'background_refresh_failed', {
-      'error_type': e.runtimeType.toString(),
-    });
-    debugPrint("Background Widget Callback Error: $e");
+  } catch (e, stack) {
+    AppLogger.logFailure(
+      'PrayerService',
+      'background_refresh_failed',
+      e,
+      stack,
+    );
     try {
       final now = DateTime.now();
       final tomorrowMidnight = DateTime(now.year, now.month, now.day + 1, 0, 5);
@@ -118,7 +133,20 @@ Future<void> backgroundWidgetUpdateCallback() async {
         wakeup: true,
         rescheduleOnReboot: true,
       );
-    } catch (_) {}
+      AppLogger.logEvent('PrayerService', 'background_refresh_retry_armed', {
+        'alarmId': 9999,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'PrayerService',
+        'background_refresh_retry_arm_failed',
+        e,
+        stack,
+        {'alarmId': 9999},
+      );
+    }
+  } finally {
+    await AppLogger.flushAndWait();
   }
 }
 
@@ -832,10 +860,7 @@ class PrayerService extends ChangeNotifier {
     // Case 42: never move an imminent adhan — defer past it.
     if (trigger == 'before_prayer' && _adhanCutoffActive(expectedPrayerAt)) {
       await _deferLocationRefreshPastAdhan(expectedPrayerAt!);
-      logFinished(
-        'skipped',
-        reason: 'adhan_cutoff_deferred_past_prayer',
-      );
+      logFinished('skipped', reason: 'adhan_cutoff_deferred_past_prayer');
       return;
     }
     _locationRefreshInProgress = true;
@@ -1134,9 +1159,7 @@ class PrayerService extends ChangeNotifier {
         now.isBefore(expectedPrayerAt.add(const Duration(minutes: 2)));
   }
 
-  Future<void> _deferLocationRefreshPastAdhan(
-    DateTime expectedPrayerAt,
-  ) async {
+  Future<void> _deferLocationRefreshPastAdhan(DateTime expectedPrayerAt) async {
     try {
       await AndroidAlarmManager.oneShotAt(
         expectedPrayerAt.add(const Duration(minutes: 3)),
@@ -2397,9 +2420,8 @@ class PrayerService extends ChangeNotifier {
     final surveyLast = calendar.surveyLastDate;
     if (bundleLast == null || surveyLast == null) return false;
     if (surveyLast.isBefore(bundleLast)) return false;
-    return EgyptianHijriCalendar.civilKey(
-          date,
-        ).compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
+    return EgyptianHijriCalendar.civilKey(date)
+            .compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
         0;
   }
 

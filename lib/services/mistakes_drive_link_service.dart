@@ -5,6 +5,7 @@ import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:http/http.dart' as http;
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/backup_service.dart';
 import 'package:ibad_al_rahmann/services/mistakes_share_service.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
@@ -73,13 +74,19 @@ class MistakesDriveLinkService {
       final raw = CacheHelper.prefs.getString(prefsKey);
       if (raw == null || raw.isEmpty) return [];
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
+      if (decoded is! List) {
+        AppLogger.logEvent('MistakesDrive', 'bindings_load_skipped', {
+          'reason': 'malformed_bindings',
+        });
+        return [];
+      }
       return decoded
           .whereType<Map<String, dynamic>>()
           .map(MistakesDriveBinding.fromJson)
           .whereType<MistakesDriveBinding>()
           .toList();
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('MistakesDrive', 'bindings_load_failed', e, stack);
       return [];
     }
   }
@@ -228,13 +235,29 @@ class MistakesDriveLinkService {
   /// مزامنة هادئة لكل الارتباطات (عند فتح المصحف الشخصي) — فشل ارتباط
   /// لا يمنع الباقي ولا يزعج المستخدم.
   static Future<void> syncAllQuiet() async {
-    for (final binding in bindings()) {
+    final all = bindings();
+    var succeeded = 0;
+    var failed = 0;
+    for (final binding in all) {
       try {
         await syncBinding(binding);
-      } catch (_) {
-        // صامت: الحالة تظهر في قسم الربط عند المزامنة اليدوية.
+        succeeded++;
+      } catch (e, stack) {
+        failed++;
+        AppLogger.logFailure(
+          'MistakesDrive',
+          'quiet_sync_binding_failed',
+          e,
+          stack,
+          {'scope': binding.scope},
+        );
       }
     }
+    AppLogger.logEvent('MistakesDrive', 'quiet_sync_finished', {
+      'bindings': all.length,
+      'succeeded': succeeded,
+      'failed': failed,
+    });
   }
 
   // ── الرفع التلقائي عند التعديل ──────────────────────────────────────
@@ -247,8 +270,18 @@ class MistakesDriveLinkService {
   /// الاستماع لتغيّر الأخطاء ورفعها على الملفات المرتبطة بعد هدوء
   /// قصير. يُستدعى عند إقلاع التطبيق وبعد أي ربط جديد.
   static void startAutoUpload() {
-    if (_watchSub != null) return;
-    if (!MushafMistakeService.isInitialized) return;
+    if (_watchSub != null) {
+      AppLogger.logEvent('MistakesDrive', 'auto_upload_start_skipped', {
+        'reason': 'already_watching',
+      });
+      return;
+    }
+    if (!MushafMistakeService.isInitialized) {
+      AppLogger.logEvent('MistakesDrive', 'auto_upload_start_skipped', {
+        'reason': 'mistake_service_not_initialized',
+      });
+      return;
+    }
     _watchSub = MushafMistakeService.box.watch().listen((_) {
       if (_suppressAutoUpload || bindings().isEmpty) return;
       _debounce?.cancel();
@@ -259,8 +292,15 @@ class MistakesDriveLinkService {
   }
 
   static Future<void> _uploadAll() async {
-    if (_uploading) return;
+    if (_uploading) {
+      AppLogger.logEvent('MistakesDrive', 'auto_upload_skipped', {
+        'reason': 'already_uploading',
+      });
+      return;
+    }
     _uploading = true;
+    var succeeded = 0;
+    var failed = 0;
     try {
       for (final binding in bindings()) {
         try {
@@ -268,13 +308,25 @@ class MistakesDriveLinkService {
           try {
             await client.upload(binding.fileId, _exportJsonFor(binding));
             await _upsertBinding(binding.copyWith(lastSyncAt: DateTime.now()));
+            succeeded++;
           } finally {
             client.close();
           }
-        } catch (_) {
-          // صامت: المزامنة اليدوية/عند الفتح ستلحق بالجديد.
+        } catch (e, stack) {
+          failed++;
+          AppLogger.logFailure(
+            'MistakesDrive',
+            'auto_upload_binding_failed',
+            e,
+            stack,
+            {'scope': binding.scope},
+          );
         }
       }
+      AppLogger.logEvent('MistakesDrive', 'auto_upload_finished', {
+        'succeeded': succeeded,
+        'failed': failed,
+      });
     } finally {
       _uploading = false;
     }
@@ -408,7 +460,14 @@ class _GoogleDriveMistakesClient implements MistakesDriveClient {
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
       return await run();
-    } on drive.DetailedApiRequestError catch (e) {
+    } on drive.DetailedApiRequestError catch (e, stack) {
+      AppLogger.logFailure(
+        'MistakesDrive',
+        'drive_api_request_failed',
+        e,
+        stack,
+        {'status': e.status},
+      );
       throw MistakesDriveException(switch (e.status) {
         404 =>
           'ملف الأخطاء على درايف غير موجود — ربما حُذف أو أُلغي رابطه. '
@@ -422,7 +481,8 @@ class _GoogleDriveMistakesClient implements MistakesDriveClient {
       });
     } on MistakesDriveException {
       rethrow;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('MistakesDrive', 'drive_sync_failed', e, stack);
       throw const MistakesDriveException(
         'تعذّرت مزامنة ملف الأخطاء مع درايف. تحقق من الإنترنت وحاول لاحقًا.',
       );
@@ -459,12 +519,10 @@ class _GoogleDriveMistakesClient implements MistakesDriveClient {
   @override
   Future<String> download(String fileId) {
     return _guard(() async {
-      final media =
-          await _api.files.get(
-                fileId,
-                downloadOptions: drive.DownloadOptions.fullMedia,
-              )
-              as drive.Media;
+      final media = await _api.files.get(
+        fileId,
+        downloadOptions: drive.DownloadOptions.fullMedia,
+      ) as drive.Media;
       final bytes = <int>[];
       await for (final chunk in media.stream) {
         bytes.addAll(chunk);

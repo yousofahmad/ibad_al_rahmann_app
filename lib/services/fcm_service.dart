@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 
 import '../core/helpers/cache_helper.dart';
 import '../firebase_options.dart';
@@ -15,16 +14,32 @@ import 'app_logger.dart';
 /// touched (documented FCM requirement for background/data messages).
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  }
-  debugPrint('FCM background message: ${message.messageId}');
-  // Notification payloads are displayed by the system; data-only
-  // announcements would otherwise vanish in background/killed state.
-  if (message.notification == null) {
-    await FCMService.handleForegroundMessage(message);
+  await AppLogger.init();
+  AppLogger.logEvent('FCM', 'background_message_received', {
+    'messageId': message.messageId ?? 'none',
+    'hasNotification': message.notification != null,
+    'hasData': message.data.isNotEmpty,
+  });
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+    // Notification payloads are displayed by the system; data-only
+    // announcements would otherwise vanish in background/killed state.
+    if (message.notification == null) {
+      await FCMService.handleForegroundMessage(message);
+    } else {
+      AppLogger.logEvent('FCM', 'background_notification_system_display', {
+        'messageId': message.messageId ?? 'none',
+        'reason': 'notification_payload',
+      });
+    }
+  } catch (e, stack) {
+    AppLogger.logFailure('FCM', 'background_message_failed', e, stack);
+  } finally {
+    await AppLogger.flushAndWait();
   }
 }
 
@@ -38,7 +53,8 @@ class FCMService {
   static bool get announcementsEnabled {
     try {
       return CacheHelper.prefs.getBool(announcementsPrefKey) ?? true;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('FCM', 'announcements_pref_read_failed', e, stack);
       return true;
     }
   }
@@ -46,7 +62,13 @@ class FCMService {
   static Future<void> setAnnouncementsEnabled(bool enabled) async {
     await CacheHelper.prefs.setBool(announcementsPrefKey, enabled);
     try {
-      if (Firebase.apps.isEmpty) return;
+      if (Firebase.apps.isEmpty) {
+        AppLogger.logEvent('FCM', 'announcements_toggle_skipped', {
+          'enabled': enabled,
+          'reason': 'firebase_not_initialized',
+        });
+        return;
+      }
       if (enabled) {
         await _messaging.subscribeToTopic(announcementsTopic);
       } else {
@@ -69,6 +91,10 @@ class FCMService {
   }
 
   static void _openMessage(RemoteMessage message) {
+    AppLogger.logEvent('FCM', 'message_opened', {
+      'messageId': message.messageId ?? 'none',
+      'payload': _payload(message),
+    });
     NotificationService.onNotificationTap.value = null;
     NotificationService.onNotificationTap.value = _payload(message);
   }
@@ -78,11 +104,21 @@ class FCMService {
     // Case 45: opted out of announcements — drop, never display.
     // (Background notification payloads are stopped by unsubscribing
     // from the topic; this covers data/foreground delivery.)
-    if (!announcementsEnabled) return;
+    if (!announcementsEnabled) {
+      AppLogger.logEvent('FCM', 'message_skipped', {
+        'messageId': message.messageId ?? 'none',
+        'reason': 'announcements_opted_out',
+      });
+      return;
+    }
     final title = message.notification?.title ?? message.data['title'];
     final body = message.notification?.body ?? message.data['body'];
     if ((title is! String || title.trim().isEmpty) &&
         (body is! String || body.trim().isEmpty)) {
+      AppLogger.logEvent('FCM', 'message_skipped', {
+        'messageId': message.messageId ?? 'none',
+        'reason': 'empty_title_and_body',
+      });
       return;
     }
     AppLogger.logEvent('NotificationFired', 'fcm_foreground', {

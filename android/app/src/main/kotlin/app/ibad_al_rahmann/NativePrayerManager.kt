@@ -37,7 +37,10 @@ object NativePrayerManager {
 
         
         // Strictly use saved coordinates, never attempt to 'search' for location here.
-        if (lat == 0.0 && lng == 0.0) return null
+        if (lat == 0.0 && lng == 0.0) {
+            NativeLogger.logEvent(context, "prayer_calc_unavailable", mapOf("reason" to "no_coordinates"))
+            return null
+        }
 
         val methodStr = (prefs.getString("flutter.calculation_method", "egypt") ?: "egypt")
             .trim().uppercase(Locale.ROOT)
@@ -51,9 +54,10 @@ object NativePrayerManager {
         }
         val params = try {
             CalculationMethod.valueOf(methodName).parameters
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // Let NativePrayerScheduler use Flutter's effective 30-day cache;
             // silently substituting Egyptian timings would be incorrect.
+            NativeLogger.logFailure(context, "prayer_calc_unavailable", e, mapOf("reason" to "unknown_method", "method" to methodName))
             return null
         }
 
@@ -147,7 +151,10 @@ object NativePrayerManager {
         val lat = prefs.all["flutter.latitude"]?.toString()?.toDoubleOrNull() ?: 0.0
         val lng = prefs.all["flutter.longitude"]?.toString()?.toDoubleOrNull() ?: 0.0
         
-        if (lat == 0.0 && lng == 0.0) return
+        if (lat == 0.0 && lng == 0.0) {
+            NativeLogger.logEvent(context, "thirty_day_cache_skipped", mapOf("reason" to "no_coordinates"))
+            return
+        }
 
         val jsonResult = org.json.JSONObject()
         val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
@@ -155,6 +162,8 @@ object NativePrayerManager {
         
         val calendar = java.util.Calendar.getInstance()
         
+        var writtenDays = 0
+        var missingDays = 0
         // Calculate for 30 days starting from today
         for (i in 0..30) {
             val date = calendar.time
@@ -177,12 +186,19 @@ object NativePrayerManager {
                 dayObj.put("i_str", timeFmt.format(prayerTimes.isha))
                 
                 jsonResult.put(sdf.format(date), dayObj)
+                writtenDays++
+            } else {
+                missingDays++
             }
             calendar.add(java.util.Calendar.DAY_OF_YEAR, 1)
         }
         
         val groupPrefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
         groupPrefs.edit().putString("prayer_times_30d", jsonResult.toString()).apply()
+        NativeLogger.logEvent(
+            context, "thirty_day_cache_written",
+            mapOf("days" to writtenDays, "missingDays" to missingDays),
+        )
         
         // Immediately patch today's data so widgets update right away
         PrayerDataPatcher.patchTodayEpochsFrom30d(context)

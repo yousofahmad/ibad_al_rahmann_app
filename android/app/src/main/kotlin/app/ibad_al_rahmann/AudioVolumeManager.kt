@@ -34,10 +34,14 @@ class AudioVolumeManager(private val context: Context) {
      * يلتقط الحالة الحالية للجهاز.
      */
     fun captureState() {
-        if (isStateCaptured) return // لا تكرر الالتقاط إذا كان هناك صوت يعمل
+        if (isStateCaptured) {
+            NativeLogger.logEvent(context, "audio_volume_capture_skipped", mapOf("reason" to "already_captured"))
+            return
+        }
         originalVolumes.clear()
         appliedVolumes.clear()
         isStateCaptured = true
+        NativeLogger.logEvent(context, "audio_volume_state_captured")
     }
 
     private fun rememberOriginal(stream: Int) {
@@ -74,7 +78,13 @@ class AudioVolumeManager(private val context: Context) {
         stream: Int = AudioManager.STREAM_ALARM,
     ) {
         if (!isStateCaptured) captureState()
-        if (targetVolumePercent < 0) return
+        if (targetVolumePercent < 0) {
+            NativeLogger.logEvent(
+                context, "audio_volume_apply_skipped",
+                mapOf("stream" to stream, "reason" to "no_custom_volume"),
+            )
+            return
+        }
         try {
             val maxVol = audioManager.getStreamMaxVolume(stream)
             val targetVol = if (targetVolumePercent > 0) {
@@ -104,13 +114,20 @@ class AudioVolumeManager(private val context: Context) {
      * يسترجع الحالة الأصلية — فقط للقيم التي ما زالت كما طبّقناها.
      */
     fun restoreState() {
-        if (!isStateCaptured) return
+        if (!isStateCaptured) {
+            NativeLogger.logEvent(context, "audio_volume_restore_skipped", mapOf("reason" to "no_captured_state"))
+            return
+        }
         for ((stream, appliedValue) in appliedVolumes) {
             try {
                 val current = audioManager.getStreamVolume(stream)
                 val original = originalVolumes[stream]
                 if (original != null && current == appliedValue) {
                     audioManager.setStreamVolume(stream, original, 0)
+                    NativeLogger.logEvent(
+                        context, "audio_volume_restored",
+                        mapOf("stream" to stream, "value" to original),
+                    )
                 } else if (original != null) {
                     // User changed it during playback: their value wins.
                     NativeLogger.log(

@@ -22,14 +22,13 @@ class PrayerSilenceReconcileWorker(
 ) : Worker(context, params) {
 
     override fun doWork(): Result {
+        NativeLogger.logEvent(applicationContext, "silence_reconcile_worker_started")
         return try {
             PrayerSilenceScheduler.schedule(applicationContext, "periodic_worker")
+            NativeLogger.logEvent(applicationContext, "silence_reconcile_worker_finished", mapOf("outcome" to "success"))
             Result.success()
         } catch (e: Exception) {
-            NativeLogger.log(
-                applicationContext,
-                "PrayerSilenceReconcileWorker failed: ${e.javaClass.simpleName}: ${e.message}",
-            )
+            NativeLogger.logFailure(applicationContext, "silence_reconcile_worker_failed", e, mapOf("outcome" to "retry"))
             Result.retry()
         }
     }
@@ -42,7 +41,10 @@ class PrayerSilenceReconcileWorker(
 
         /** Idempotent: KEEP policy + in-process guard. */
         fun enqueue(context: Context) {
-            if (enqueuedInProcess) return
+            if (enqueuedInProcess) {
+                NativeLogger.logEvent(context, "silence_reconcile_worker_enqueue_skipped", mapOf("reason" to "already_enqueued_in_process"))
+                return
+            }
             try {
                 val request = PeriodicWorkRequestBuilder<PrayerSilenceReconcileWorker>(
                     15, TimeUnit.MINUTES,
@@ -54,12 +56,9 @@ class PrayerSilenceReconcileWorker(
                         request,
                     )
                 enqueuedInProcess = true
+                NativeLogger.logEvent(context, "silence_reconcile_worker_enqueued", mapOf("policy" to "keep"))
             } catch (e: Exception) {
-                NativeLogger.log(
-                    context,
-                    "PrayerSilenceReconcileWorker enqueue failed: " +
-                        "${e.javaClass.simpleName}: ${e.message}",
-                )
+                NativeLogger.logFailure(context, "silence_reconcile_worker_enqueue_failed", e)
             }
         }
 
@@ -68,12 +67,9 @@ class PrayerSilenceReconcileWorker(
             try {
                 WorkManager.getInstance(context.applicationContext)
                     .cancelUniqueWork(UNIQUE_NAME)
+                NativeLogger.logEvent(context, "silence_reconcile_worker_cancelled")
             } catch (e: Exception) {
-                NativeLogger.log(
-                    context,
-                    "PrayerSilenceReconcileWorker cancel failed: " +
-                        "${e.javaClass.simpleName}: ${e.message}",
-                )
+                NativeLogger.logFailure(context, "silence_reconcile_worker_cancel_failed", e)
             }
         }
     }

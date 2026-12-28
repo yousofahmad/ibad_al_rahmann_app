@@ -27,8 +27,8 @@ import java.util.Calendar
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
-        val alarmIdForLog = intent.getIntExtra("notification_id", -1)
-        android.util.Log.d("PrayerApp", "AlarmReceiver triggered with action: $action, alarmId: $alarmIdForLog")
+        val alarmIdForLog = intent.getIntExtra("alarm_id", intent.getIntExtra("notification_id", -1))
+        NativeLogger.logEvent(context, "alarm_receiver_fired", mapOf("action" to (action ?: "alarm"), "alarmId" to alarmIdForLog))
 
         // Case 40: Fajr fired from the direct-boot snapshot while
         // the user is still locked (CE storage unavailable). Play
@@ -47,13 +47,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (epochMs > 0L &&
                     kotlin.math.abs(System.currentTimeMillis() - epochMs) > 10 * 60 * 1000L
                 ) {
-                    android.util.Log.w(
-                        "DirectBootFajr",
-                        "locked Fajr drift too large epoch=$epochMs — not firing late",
-                    )
+                    DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=epoch_drift_too_large epoch=$epochMs")
                     return
                 }
-                android.util.Log.i("DirectBootFajr", "Fajr firing while locked (direct boot)")
+                DirectBootFajr.queuePendingLog(context, "outcome=firing_locked epoch=$epochMs")
                 showNotification(
                     context,
                     intent.getIntExtra("alarm_id", 100),
@@ -94,6 +91,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // Diagnostics (Dec 9 2026, Yousef): battery level at boot, so a
             // later report can tell whether the phone died overnight.
             NativeLogger.log(context, "AlarmReceiver: BOOT_COMPLETED — ${BatteryInfo.summary(context)}")
+            DirectBootFajr.flushPendingLog(context, "boot_completed")
             if (!intent.getBooleanExtra("app_reschedule_only", false)) {
                 val flutterPrefs = context.getSharedPreferences(
                     "FlutterSharedPreferences",
@@ -268,7 +266,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val payload = intent.getStringExtra("payload") ?: "home"
         if (payload == "sync_only") {
-            android.util.Log.d("PrayerApp", "AlarmReceiver: sync_only payload received. Refreshing alarms.")
+            NativeLogger.logEvent(context, "alarm_sync_only_received", mapOf("reason" to "refresh_alarms"))
             refreshFromStoredEpochs(context)
             return
         }
@@ -495,13 +493,17 @@ class AlarmReceiver : BroadcastReceiver() {
         // Ignore rogue broadcasts with no valid alarm_id.
         // This solves the bug where a rogue "تنبيه / حان الوقت" notification
         // appears alongside normal alarms (like Adhan).
-        if (alarmId == 0) return
+        if (alarmId == 0) {
+            NativeLogger.logEvent(context, "alarm_skipped", mapOf("alarmId" to 0, "reason" to "missing_alarm_id"))
+            return
+        }
 
         // Widget next-prayer update (999): refresh widgets/persistent
         // bar and let onPrayerAlarmFired arm the next update. It carries
         // no title/sound and must NEVER fall through to the generic
         // notification + chaining path (it used to chain daily 00:00).
         if (alarmId == 999) {
+            NativeLogger.logEvent(context, "widget_update_alarm_fired", mapOf("alarmId" to 999))
             WidgetUpdateHelper.onPrayerAlarmFired(context, -1)
             return
         }
@@ -1099,7 +1101,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
                     MainActivity.scheduleAlarm(context, id, year, month, day, hour, minute, soundName, title, body, payload, false, audioPath, interval, customSound, allowedDays, seasonEnd)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    NativeLogger.logFailure(context, "alarm_reschedule_failed", e)
                 }
             }
         }
@@ -1379,7 +1381,7 @@ class AlarmReceiver : BroadcastReceiver() {
             retriever.release()
             durationMs
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "audio_duration_read_failed", e)
             0L
         }
     }

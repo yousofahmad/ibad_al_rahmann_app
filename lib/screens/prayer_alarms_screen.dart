@@ -21,6 +21,7 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
   const PrayerAlarmsScreen({super.key});
@@ -197,7 +198,12 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             secondaryLabel: 'تمام كده',
           );
           if (open == true) {
-            await Permission.scheduleExactAlarm.request();
+            final status = await Permission.scheduleExactAlarm.request();
+            AppLogger.logEvent('Permissions', 'permission_request_result', {
+              'permission': 'scheduleExactAlarm',
+              'status': status.name,
+              'source': 'prayer_alarms_screen',
+            });
             if (mounted) {
               await PrayerSilencePlatformChannel.reschedule();
               await _refreshSilenceStatus();
@@ -294,6 +300,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               final result = await Permission.notification.request();
+              AppLogger.logEvent('Permissions', 'permission_request_result', {
+                'permission': 'notification',
+                'status': result.name,
+                'source': 'prayer_alarms_screen',
+              });
               if (result.isPermanentlyDenied) await openAppSettings();
             },
             child: Text(

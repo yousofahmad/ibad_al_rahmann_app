@@ -6,7 +6,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 
 /**
  * Case 40: Direct Boot Fajr.
@@ -31,7 +30,6 @@ import android.util.Log
  * snapshot for the next Fajr.
  */
 object DirectBootFajr {
-    private const val TAG = "DirectBootFajr"
     private const val PREFS = "direct_boot_fajr"
     private const val KEY_EPOCH = "epoch_ms"
     private const val KEY_TITLE = "title"
@@ -40,10 +38,47 @@ object DirectBootFajr {
     private const val KEY_CUSTOM_SOUND = "custom_sound"
     private const val KEY_ALARM_ID = "alarm_id"
     const val EXTRA_DIRECT_BOOT = "direct_boot_fajr"
+    private const val KEY_PENDING_LOG = "pending_unified_log"
+    private const val MAX_PENDING_LOG_CHARS = 12000
 
     private fun deviceProtectedPrefs(context: Context) =
         context.createDeviceProtectedStorageContext()
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * Locked-boot events cannot write the credential-encrypted unified
+     * log yet. Queue them in device-protected storage and flush them
+     * into that same log on first unlock / process start, so a locked
+     * Fajr is never Logcat-only and invisible in the issue report.
+     */
+    fun queuePendingLog(context: Context, message: String) {
+        try {
+            val prefs = deviceProtectedPrefs(context)
+            val stamped = "DirectBootFajr event=locked_boot atMs=${System.currentTimeMillis()} $message"
+            val combined = listOf(prefs.getString(KEY_PENDING_LOG, ""), stamped)
+                .filter { !it.isNullOrBlank() }
+                .joinToString("\n")
+                .takeLast(MAX_PENDING_LOG_CHARS)
+            prefs.edit().putString(KEY_PENDING_LOG, combined).commit()
+        } catch (_: Exception) {
+            // Device-protected storage is the only locked-boot sink; if
+            // it fails there is no unified-log file available to report to.
+        }
+    }
+
+    fun flushPendingLog(context: Context, reason: String) {
+        try {
+            val prefs = deviceProtectedPrefs(context)
+            val pending = prefs.getString(KEY_PENDING_LOG, null)
+            if (pending.isNullOrBlank()) return
+            pending.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+                NativeLogger.log(context, "$line flushedReason=$reason")
+            }
+            prefs.edit().remove(KEY_PENDING_LOG).commit()
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "direct_boot_log_flush_failed", e, mapOf("reason" to reason))
+        }
+    }
 
     /**
      * Persist the next Fajr snapshot. Only the EARLIEST future Fajr
@@ -80,7 +115,7 @@ object DirectBootFajr {
                 "DirectBootFajr: snapshot saved alarmId=$alarmId epoch=$epochMs",
             )
         } catch (e: Exception) {
-            Log.w(TAG, "snapshot failed: ${e.message}")
+            NativeLogger.logFailure(context, "direct_boot_snapshot_failed", e, mapOf("alarmId" to alarmId))
         }
     }
 
@@ -90,22 +125,26 @@ object DirectBootFajr {
         try {
             val prefs = deviceProtectedPrefs(context)
             if (prefs.getInt(KEY_ALARM_ID, -1) == alarmId) {
-                prefs.edit().clear().commit()
+                prefs.edit()
+                    .remove(KEY_EPOCH).remove(KEY_TITLE).remove(KEY_BODY)
+                    .remove(KEY_SOUND).remove(KEY_CUSTOM_SOUND).remove(KEY_ALARM_ID)
+                    .commit()
                 NativeLogger.log(
                     context,
                     "DirectBootFajr: snapshot cleared alarmId=$alarmId",
                 )
             }
         } catch (e: Exception) {
-            Log.w(TAG, "clear failed: ${e.message}")
+            NativeLogger.logFailure(context, "direct_boot_snapshot_clear_failed", e, mapOf("alarmId" to alarmId))
         }
     }
 
     /**
      * Locked-boot arm: read the snapshot from device-protected
      * storage and arm an AlarmClock into AlarmReceiver. No CE
-     * storage, no NativeLogger file (unavailable while locked) —
-     * android.util.Log only. A past epoch is never fired late.
+     * storage or unified-log file is available while locked, so the
+     * outcome is queued in device-protected storage and flushed into
+     * the unified log after unlock. A past epoch is never fired late.
      */
     fun armFromSnapshot(context: Context): Boolean {
         return try {
@@ -113,7 +152,7 @@ object DirectBootFajr {
             val epochMs = prefs.getLong(KEY_EPOCH, 0L)
             val alarmId = prefs.getInt(KEY_ALARM_ID, 100)
             if (epochMs <= System.currentTimeMillis()) {
-                Log.w(TAG, "no future Fajr snapshot (epoch=$epochMs) — nothing armed")
+                queuePendingLog(context, "outcome=skipped reason=no_future_snapshot epoch=$epochMs alarmId=$alarmId")
                 return false
             }
             val intent = Intent(context, AlarmReceiver::class.java).apply {
@@ -146,10 +185,10 @@ object DirectBootFajr {
             } else {
                 alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pendingIntent)
             }
-            Log.i(TAG, "Fajr armed from direct-boot snapshot alarmId=$alarmId epoch=$epochMs")
+            queuePendingLog(context, "outcome=armed alarmId=$alarmId epoch=$epochMs exactAllowed=$exactAllowed")
             true
         } catch (e: Exception) {
-            Log.w(TAG, "armFromSnapshot failed: ${e.javaClass.simpleName}: ${e.message}")
+            queuePendingLog(context, "outcome=failure reason=arm_failed errorType=${e.javaClass.simpleName}")
             false
         }
     }
@@ -163,7 +202,14 @@ object DirectBootFajr {
  */
 class DirectBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) return
+        if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) {
+            DirectBootFajr.queuePendingLog(
+                context,
+                "outcome=skipped reason=unexpected_action action=${intent.action}",
+            )
+            return
+        }
+        DirectBootFajr.queuePendingLog(context, "outcome=receiver_fired action=locked_boot_completed")
         DirectBootFajr.armFromSnapshot(context)
     }
 }

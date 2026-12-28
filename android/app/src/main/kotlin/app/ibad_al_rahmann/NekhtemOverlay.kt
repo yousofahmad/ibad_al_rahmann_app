@@ -189,16 +189,30 @@ object NekhtemOverlay {
      *  the same views are re-attached, not rebuilt. */
     fun bringAboveSalati(context: Context) {
         mainHandler.post {
-            val visuals = visualsView ?: return@post
-            val controls = controlsView ?: return@post
-            val vParams = visualsParams ?: return@post
-            val cParams = controlsParams ?: return@post
-            if (!controls.isAttachedToWindow) return@post
+            val visuals = visualsView
+            val controls = controlsView
+            val vParams = visualsParams
+            val cParams = controlsParams
+            if (visuals == null || controls == null || vParams == null || cParams == null) {
+                NativeLogger.logEvent(context, "ayah_reraise_skipped", mapOf("reason" to "ayah_not_showing"))
+                return@post
+            }
+            if (!controls.isAttachedToWindow) {
+                NativeLogger.logEvent(context, "ayah_reraise_skipped", mapOf("reason" to "controls_not_attached"))
+                return@post
+            }
             try {
-                val wm = context.getSystemService(Context.WINDOW_SERVICE)
-                    as? WindowManager ?: return@post
-                try { wm.removeView(visuals) } catch (_: Exception) {}
-                try { wm.removeView(controls) } catch (_: Exception) {}
+                val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                if (wm == null) {
+                    NativeLogger.logEvent(context, "ayah_reraise_skipped", mapOf("reason" to "window_manager_unavailable"))
+                    return@post
+                }
+                try { wm.removeView(visuals) } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "ayah_reraise_remove_visuals_failed", e)
+                }
+                try { wm.removeView(controls) } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "ayah_reraise_remove_controls_failed", e)
+                }
                 wm.addView(visuals, vParams)
                 wm.addView(controls, cParams)
                 NativeLogger.log(
@@ -643,8 +657,20 @@ object NekhtemOverlay {
             // Re-show path: remove old windows only; pending record and
             // watchdog must survive or OEM window-drop recovery is lost.
             val wm0 = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
-            visualsView?.let { try { wm0?.removeView(it) } catch (_: Exception) {}; visualsView = null }
-            controlsView?.let { try { wm0?.removeView(it) } catch (_: Exception) {}; controlsView = null }
+            var removed = 0
+            visualsView?.let {
+                try { wm0?.removeView(it); removed++ } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "ayah_remove_visuals_failed", e, mapOf("finalDismiss" to false))
+                }
+                visualsView = null
+            }
+            controlsView?.let {
+                try { wm0?.removeView(it); removed++ } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "ayah_remove_controls_failed", e, mapOf("finalDismiss" to false))
+                }
+                controlsView = null
+            }
+            NativeLogger.logEvent(context, "ayah_dismissed", mapOf("finalDismiss" to false, "windowsRemoved" to removed, "reason" to "reshow_replacement"))
             return
         }
         // Closing is final: clear the pending record and cancel the
@@ -664,21 +690,33 @@ object NekhtemOverlay {
                 )
                 if (pi != null) { am?.cancel(pi); pi.cancel() }
             }
-        } catch (_: Exception) {}
-        NativeLogger.log(context, "$TAG event=dismissed pending_cleared=true watchdog_cancelled=true")
+            NativeLogger.logEvent(context, "ayah_watchdog_cancelled", mapOf("outcome" to "cancel_requested"))
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "ayah_watchdog_cancel_failed", e)
+        }
         playState = "idle"
         playButtonView = null
         playIconView = null
         playSpinnerView = null
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (wm == null) {
+            NativeLogger.logEvent(context, "ayah_dismiss_failed", mapOf("reason" to "window_manager_unavailable", "pendingCleared" to true))
+            return
+        }
+        var removed = 0
         visualsView?.let {
-            try { wm.removeView(it) } catch (_: Exception) {}
+            try { wm.removeView(it); removed++ } catch (e: Exception) {
+                NativeLogger.logFailure(context, "ayah_remove_visuals_failed", e, mapOf("finalDismiss" to true))
+            }
             visualsView = null
         }
         controlsView?.let {
-            try { wm.removeView(it) } catch (_: Exception) {}
+            try { wm.removeView(it); removed++ } catch (e: Exception) {
+                NativeLogger.logFailure(context, "ayah_remove_controls_failed", e, mapOf("finalDismiss" to true))
+            }
             controlsView = null
         }
+        NativeLogger.logEvent(context, "ayah_dismissed", mapOf("finalDismiss" to true, "windowsRemoved" to removed, "pendingCleared" to true))
     }
 
     // ─── Show ────────────────────────────────────────────────────────────────
@@ -929,7 +967,7 @@ object NekhtemOverlay {
                         "keyguardLocked=${keyguardManager?.isKeyguardLocked ?: false}",
                 )
             } catch (e: Exception) {
-                e.printStackTrace()
+                
                 NativeLogger.log(context, "$TAG ERROR: ${e.javaClass.simpleName}: ${e.message}")
                 dismiss(context)
                 // The window never appeared: keep the safety net armed (with

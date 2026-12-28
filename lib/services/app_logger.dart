@@ -36,6 +36,9 @@ class AppLogger {
   static String? _lastLogKey;
   static DateTime? _lastLogAt;
   static int _suppressedRepeats = 0;
+  static int _writeFailureCount = 0;
+  static String? _lastWriteFailureType;
+  static String? _initFailureType;
   static const Duration _repeatWindow = Duration(minutes: 10);
   static final _buffer = StringBuffer();
   static Timer? _flushTimer;
@@ -120,6 +123,7 @@ class AppLogger {
         _buffer.clear();
       }
     } catch (e) {
+      _initFailureType = e.runtimeType.toString();
       debugPrint('AppLogger.init error type: ${e.runtimeType}');
     }
   }
@@ -255,9 +259,31 @@ class AppLogger {
   /// that must survive an immediate native crash (playback start /
   /// playback error), where waiting for the batch timer loses it.
   static void flushNow() {
-    _flushTimer?.cancel();
-    _flushTimer = null;
-    unawaited(_flushBuffer());
+    unawaited(flushAndWait());
+  }
+
+  /// Flushes and waits for the actual file write. Background isolates
+  /// (FCM) and report export must use this, otherwise the process can
+  /// end or the report can be read before buffered lines reach disk.
+  static Future<void> flushAndWait() async {
+    _flushSuppressedRepeatSummary();
+    await _flushBuffer();
+  }
+
+  static void _flushSuppressedRepeatSummary() {
+    if (_suppressedRepeats <= 0) return;
+    final now = DateTime.now();
+    final ts =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:'
+        '${now.second.toString().padLeft(2, '0')}.${now.millisecond.toString().padLeft(3, '0')}';
+    _buffer.write(
+      '[$ts] [LogDedupe] previous line repeated '
+      '${_suppressedRepeats + 1}x in total; repeats suppressed\n',
+    );
+    _suppressedRepeats = 0;
+    _lastLogKey = null;
+    _lastLogAt = null;
   }
 
   /// يكتب حدثًا بمفاتيح واضحة لتسهيل تتبع الجدولة والتنفيذ والنتائج.
@@ -395,7 +421,7 @@ class AppLogger {
   /// الفجوات البطيئة (>2 ث)، وملخص عربي يسمّي أكثر فشل متكرر.
   /// صيغة السطر المتوقعة: `[yyyy-MM-dd HH:mm:ss.SSS] [tag] message`
   static Future<Map<String, dynamic>> analyzeLog({int lines = 400}) async {
-    await _flushBuffer();
+    await flushAndWait();
     final file = _logFile;
     if (file == null || !await file.exists()) {
       return {
@@ -499,7 +525,10 @@ class AppLogger {
   static Future<void> _flushBuffer() {
     _flushTimer?.cancel();
     _flushTimer = null;
-    if (_buffer.isEmpty) return Future<void>.value();
+    // Before init there is no file yet: keep the buffer intact for
+    // init() instead of clearing it into a null-file write.
+    if (!_initialized || _logFile == null) return _writeChain;
+    if (_buffer.isEmpty) return _writeChain;
     final content = _buffer.toString();
     _buffer.clear();
     // Serialize writes: concurrent flushes racing the rotation
@@ -546,6 +575,8 @@ class AppLogger {
         await raf.close();
       }
     } catch (e) {
+      _writeFailureCount++;
+      _lastWriteFailureType = e.runtimeType.toString();
       debugPrint('AppLogger._write error type: ${e.runtimeType}');
     }
   }
@@ -564,7 +595,7 @@ class AppLogger {
   /// يُعيد آخر [lines] سطراً من الملف
   static Future<String> tail({int lines = 300}) async {
     try {
-      await _flushBuffer(); // flush أي بيانات معلقة أولاً
+      await flushAndWait(); // flush أي بيانات معلقة أولاً
       final file = _logFile;
       if (file == null || !await file.exists()) return '(اللوغ فارغ)';
       final all = await file.readAsLines();
@@ -585,7 +616,7 @@ class AppLogger {
   /// • أول وآخر سطر في كل جلسة تشغيل
   /// • السطور المكررة: يحتفظ بنسخة واحدة فقط
   static Future<Map<String, int>> smartClean() async {
-    await _flushBuffer();
+    await flushAndWait();
     final file = _logFile;
     if (file == null || !await file.exists()) {
       return {'total': 0, 'kept': 0, 'removed': 0};
@@ -699,7 +730,7 @@ class AppLogger {
 
   /// يمسح الملف بالكامل (استخدام داخلي)
   static Future<void> clear() async {
-    await _flushBuffer();
+    await flushAndWait();
     try {
       await _logFile?.writeAsString('');
     } catch (e) {
@@ -791,17 +822,14 @@ class AppLogger {
     var lastNative = 'none';
     try {
       if (file != null && await file.exists()) {
-        const markers = [
-          'MainApplication:',
-          'UnlockAyah event=',
-          'Diagnostics: event=app_process_started',
-          'PrayerNotificationService:',
-          'ScreenUnlockReceiver:',
-          'NekhtemOverlay',
-          '[Flutter] report_probe',
-        ];
+        // Native lines are "[timestamp] message"; Dart lines are
+        // "[timestamp] [tag] message". Count by that real format,
+        // not a short marker list that under-counted most native
+        // services and made the header look like native was absent.
+        final dartLine = RegExp(r'^\[[^\]]+\] \[[^\]]+\] ');
+        final timestampLine = RegExp(r'^\[\d{4}-\d{2}-\d{2} ');
         for (final line in await file.readAsLines()) {
-          if (markers.any(line.contains)) {
+          if (timestampLine.hasMatch(line) && !dartLine.hasMatch(line)) {
             nativeLines++;
             lastNative = line.length > 180 ? line.substring(0, 180) : line;
           }
@@ -809,12 +837,15 @@ class AppLogger {
       }
     } catch (_) {}
     return 'nativeProbe=$probe nativeLinesInSharedLog=$nativeLines '
+        'dartWriteFailures=$_writeFailureCount '
+        'lastDartWriteFailure=${_lastWriteFailureType ?? 'none'} '
+        'loggerInitFailure=${_initFailureType ?? 'none'} '
         'lastNativeLine=$lastNative';
   }
 
   /// يشارك ملف السجل الرئيسي الواحد
   static Future<void> shareLog() async {
-    await _flushBuffer();
+    await flushAndWait();
     try {
       final appVersion = await _getInstalledVersionLabel();
       // Battery at report time (Dec 9 2026, Yousef): a future report must
@@ -863,7 +894,7 @@ class AppLogger {
   /// الإبلاغ عن مشكلة وتجهيز ملف السجل وإرساله
   static Future<void> reportIssue(BuildContext context) async {
     try {
-      await _flushBuffer();
+      await flushAndWait();
       final appVersion = await _getInstalledVersionLabel();
       // Battery at report time (Dec 9 2026, Yousef): a future report must
       // let the reader tell a dead phone apart from an app bug.

@@ -26,19 +26,22 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        NativeLogger.logEvent(context, "widget_update_started", mapOf("widget" to "large", "count" to appWidgetIds.size))
         for (appWidgetId in appWidgetIds) {
             try {
                 updateAppWidget(context, appWidgetManager, appWidgetId)
             } catch (e: Exception) {
                 // Never leave the host with nothing (system error card):
                 // apply the minimal fallback layout instead.
-                e.printStackTrace()
+                NativeLogger.logFailure(context, "widget_large_update_failed", e)
                 try {
                     appWidgetManager.updateAppWidget(
                         appWidgetId,
                         RemoteViews(context.packageName, R.layout.widget_fallback),
                     )
-                } catch (_: Exception) { }
+                } catch (fallbackError: Exception) {
+                    NativeLogger.logFailure(context, "widget_large_fallback_failed", fallbackError, mapOf("widgetId" to appWidgetId))
+                }
             }
         }
     }
@@ -67,6 +70,7 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         if (fEpoch == 0L) {
              views.setTextViewText(R.id.tv_large_status_prefix, "افتح التطبيق للتفعيل")
              appWidgetManager.updateAppWidget(appWidgetId, views)
+             NativeLogger.logEvent(context, "widget_update_skipped", mapOf("widget" to "large", "widgetId" to appWidgetId, "reason" to "missing_fajr_epoch"))
              return
         }
 
@@ -191,9 +195,10 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
             val pendingIntent = PendingIntent.getActivity(context, appWidgetId + 300, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             views.setOnClickPendingIntent(R.id.prayers_container, pendingIntent)
             views.setOnClickPendingIntent(R.id.widget_root, pendingIntent)
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "widget_large_click_intent_failed", e) }
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
+        NativeLogger.logEvent(context, "widget_update_finished", mapOf("widget" to "large", "widgetId" to appWidgetId, "outcome" to "success"))
     }
 
     private fun scheduleRefresh(context: Context, triggerAtMillis: Long) {
@@ -205,7 +210,13 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         }
         val pendingIntent = PendingIntent.getBroadcast(context, 9992, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        try { alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent) } catch (e: Exception) { alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent) }
+        try {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+            NativeLogger.logEvent(context, "widget_refresh_scheduled", mapOf("widget" to "large", "triggerAtMs" to triggerAtMillis, "exactness" to "allow_while_idle"))
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "widget_refresh_schedule_failed", e, mapOf("widget" to "large", "fallback" to "inexact"))
+            alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+        }
     }
 
     private fun amPmMarker(epochMillis: Long): String {

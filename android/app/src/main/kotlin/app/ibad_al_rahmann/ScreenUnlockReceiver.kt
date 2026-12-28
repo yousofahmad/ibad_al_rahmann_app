@@ -12,7 +12,6 @@ import android.media.SoundPool
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import java.io.File
 
 /**
@@ -22,7 +21,6 @@ import java.io.File
 class ScreenUnlockReceiver : BroadcastReceiver() {
 
     companion object {
-        private const val TAG = "ScreenUnlockReceiver"
         private var activeStreamId: Int = 0
         private val handler = Handler(Looper.getMainLooper())
         private var soundPool: SoundPool? = null
@@ -186,9 +184,9 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
 
                 soundPool = pool
                 isSoundPoolReady = true
-                Log.d(TAG, "SoundPool initialized and raw sounds pre-loaded for 0ms delay")
+                NativeLogger.logEvent(context, "salawat_sound_pool_ready", mapOf("sounds" to soundMap.size))
             } catch (e: Exception) {
-                Log.e(TAG, "Error initializing SoundPool: ${e.message}", e)
+                NativeLogger.logFailure(context, "salawat_sound_pool_init_failed", e)
             }
         }
     }
@@ -215,12 +213,12 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             // window whose end boundary was lost (throttled inside).
             PrayerSilenceScheduler.reconcileIfNeeded(context, "screen_unlock")
         } catch (e: Exception) {
-            Log.e(TAG, "Error reconciling prayer silence: ${e.message}", e)
+            NativeLogger.logFailure(context, "unlock_silence_reconcile_failed", e)
         }
         try {
             PrayerFocusOverlay.watchdogCheck(context)
         } catch (e: Exception) {
-            Log.e(TAG, "Error checking pending overlay: ${e.message}", e)
+            NativeLogger.logFailure(context, "unlock_salati_watchdog_failed", e)
         }
 
         // «آية عند فتح القفل» — USER_PRESENT only (the keyguard is
@@ -259,7 +257,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             }
         } catch (e: Exception) {
             NativeLogger.log(context, "UnlockAyah event=receiver_error error=${e.javaClass.simpleName}: ${e.message}")
-            Log.e(TAG, "Error checking Nekhtem overlay: ${e.message}", e)
+            NativeLogger.logFailure(context, "unlock_ayah_receiver_failed", e)
         }
 
         // For ACTION_SCREEN_ON or ACTION_USER_PRESENT, proceed to play.
@@ -420,7 +418,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         initSoundPool(context)
         releasePlayer(context)
         // Case 24: never sound without a notification.
-        postUnlockSalawatNotification(context, "playing")
+        postUnlockSalawatNotification(context, "playback_requested")
         // Case 25: flip-to-mute applies to unlock salawat too.
         try {
             if (flipToMuteManager == null) {
@@ -428,7 +426,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             }
             flipToMuteManager?.startListening()
         } catch (e: Exception) {
-            Log.w(TAG, "FlipToMute start failed: ${e.message}")
+            NativeLogger.logFailure(context, "salawat_flip_to_mute_start_failed", e)
         }
 
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -470,7 +468,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 )
             }
         } catch (e: Exception) {
-            Log.w(TAG, "AudioFocus request error: ${e.message}")
+            NativeLogger.logFailure(context, "salawat_audio_focus_failed", e)
         }
 
         if (audioManager != null) {
@@ -494,7 +492,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     appliedVolume = null
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Could not adjust system volume: ${e.message}")
+                NativeLogger.logFailure(context, "salawat_volume_adjust_failed", e)
             }
         } else {
             originalVolume = null
@@ -514,14 +512,14 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             val streamId = soundPool!!.play(soundId, playerVolume, playerVolume, 1, 0, 1.0f)
             if (streamId != 0) {
                 activeStreamId = streamId
-                Log.d(TAG, "SoundPool played sound successfully: $mode (stream: $streamId)")
+                NativeLogger.logEvent(context, "salawat_play_started", mapOf("mode" to mode, "streamId" to streamId, "source" to "sound_pool"))
                 
                 handler.removeCallbacksAndMessages(null)
                 handler.postDelayed({ restoreVolume(context) }, 4500L)
                 return
             } else {
                 // SoundPool failed (possibly GC'd) — release and re-init for next time
-                Log.w(TAG, "SoundPool play returned 0 for $mode — releasing for re-init")
+                NativeLogger.logEvent(context, "salawat_sound_pool_failed", mapOf("mode" to mode, "reason" to "stream_zero_fallback_media_player"))
                 soundPool?.release()
                 soundPool = null
                 soundMap.clear()
@@ -567,7 +565,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 restoreVolume(context)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error playing salawat: ${e.message}", e)
+            NativeLogger.logFailure(context, "salawat_play_failed", e, mapOf("mode" to mode))
             releasePlayer(context)
         }
     }

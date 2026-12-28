@@ -45,7 +45,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                NativeLogger.logFailure(context, "notification_dismiss_cleanup_failed", e)
             }
             activeMediaPlayer = null
             if (context != null) {
@@ -154,7 +154,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                 cancelSucceeded = true
                 NativeLogger.log(context, "Notification cancelled: alarmId=$alarmId action=$action reason=dismiss_receiver")
             } catch (e: Exception) {
-                e.printStackTrace()
+                NativeLogger.logFailure(context, "notification_cancel_failed", e)
             }
         }
         cleanupEmptyGroupSummaries(

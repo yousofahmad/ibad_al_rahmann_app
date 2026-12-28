@@ -16,6 +16,7 @@ import java.util.Calendar
 class PrayerWidgetWideProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        NativeLogger.logEvent(context, "widget_update_started", mapOf("widget" to "wide", "count" to appWidgetIds.size))
         PrayerDataPatcher.patchTodayEpochsFrom30d(context)
         val activeWidgetData = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
@@ -28,7 +29,10 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
         val iEpoch = activeWidgetData.getLong("isha_epoch", 0L)
         val nextFajrEpoch = activeWidgetData.getLong("next_fajr_epoch", 0L)
 
-        if (fEpoch == 0L) { applyFallback(context, appWidgetManager, appWidgetIds); return }
+        if (fEpoch == 0L) {
+            NativeLogger.logEvent(context, "widget_update_skipped", mapOf("widget" to "wide", "reason" to "missing_fajr_epoch"))
+            applyFallback(context, appWidgetManager, appWidgetIds); return
+        }
 
         // ─── Smart Logic ───
         val epochs = longArrayOf(fEpoch, dEpoch, aEpoch, mEpoch, iEpoch)
@@ -37,7 +41,10 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
             nowMillis = now,
             prayerEpochs = epochs,
             nextFajrEpochMillis = nextFajrEpoch,
-) ?: run { applyFallback(context, appWidgetManager, appWidgetIds); return }
+ ) ?: run {
+            NativeLogger.logEvent(context, "widget_update_skipped", mapOf("widget" to "wide", "reason" to "no_upcoming_prayer"))
+            applyFallback(context, appWidgetManager, appWidgetIds); return
+        }
 
         var currentIndex = 4
         if (now < epochs[0]) {
@@ -153,7 +160,8 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                     setOnClickPendingIntent(R.id.widget_wide_layout, pendingIntent)
                 }
                 appWidgetManager.updateAppWidget(appWidgetId, views)
-            } catch (e: Exception) { e.printStackTrace(); applyFallback(context, appWidgetManager, intArrayOf(appWidgetId)) }
+                NativeLogger.logEvent(context, "widget_update_finished", mapOf("widget" to "wide", "widgetId" to appWidgetId, "outcome" to "success"))
+            } catch (e: Exception) { NativeLogger.logFailure(context, "widget_wide_update_failed", e); applyFallback(context, appWidgetManager, intArrayOf(appWidgetId)) }
         }
     }
 
@@ -181,7 +189,9 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+            NativeLogger.logEvent(context, "widget_refresh_scheduled", mapOf("widget" to "wide", "triggerAtMs" to triggerAtMillis, "exactness" to "allow_while_idle"))
         } catch (e: Exception) {
+            NativeLogger.logFailure(context, "widget_refresh_schedule_failed", e, mapOf("widget" to "wide", "fallback" to "inexact"))
             alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
         }
     }

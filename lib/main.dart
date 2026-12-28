@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:ibad_al_rahmann/features/quran_audio/logic/audio_notification_prefs.dart';
 
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
@@ -9,8 +10,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+
 import 'services/remote_config_service.dart';
 import 'services/fcm_service.dart';
+
 import 'package:ibad_al_rahmann/features/quran/data/models/selected_verse_model.dart';
 import 'package:ibad_al_rahmann/features/quran/data/services/bookmark_service.dart';
 import 'package:ibad_al_rahmann/models/mistake_model.dart';
@@ -29,7 +32,9 @@ import 'services/daily_tracker_service.dart';
 import 'services/egyptian_hijri_calendar.dart';
 import 'services/egyptian_hijri_sync_runner.dart';
 import 'services/prayer_service.dart';
+
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+
 import 'screens/tasbeeh_screen.dart';
 import 'services/backup_service.dart';
 import 'services/app_logger.dart';
@@ -56,6 +61,7 @@ import 'package:ibad_al_rahmann/features/qadaa/ui/qadaa_screen.dart';
 import 'package:ibad_al_rahmann/screens/ramadan_screen.dart';
 
 import 'package:intl/date_symbol_data_local.dart';
+
 import 'quran_app.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -337,7 +343,9 @@ Future<void> _runBackgroundInits() async {
 
   // Phase 3: Background Heavy Preloading
   await Future.delayed(const Duration(seconds: 20));
-  TafsirHelper.initTafsir().catchError((e) => debugPrint('Tafsir error: $e'));
+  TafsirHelper.initTafsir().catchError((e, stack) {
+    AppLogger.logFailure('Startup', 'tafsir_init_failed', e, stack);
+  });
   QuranWbwDbHelper.instance.preloadAllPagesInBackground();
 }
 

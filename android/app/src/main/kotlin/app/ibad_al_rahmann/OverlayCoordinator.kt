@@ -30,12 +30,14 @@ object OverlayCoordinator {
 
     /** صلاتي is about to show: ayah (if up) goes transparent-scrim. */
     fun onSalatiShowing(context: Context) {
+        NativeLogger.logEvent(context, "overlay_coordinator_transition", mapOf("transition" to "salati_showing", "ayahShowing" to NekhtemOverlay.isShowing()))
         NekhtemOverlay.setScrimTransparentForSalati(context, true)
     }
 
     /** صلاتي window actually added: re-raise the ayah above it
      *  (same overlay layer — last added is on top). */
     fun onSalatiWindowAdded(context: Context) {
+        NativeLogger.logEvent(context, "overlay_coordinator_transition", mapOf("transition" to "salati_window_added", "ayahShowing" to NekhtemOverlay.isShowing()))
         NekhtemOverlay.setScrimTransparentForSalati(context, true)
         NekhtemOverlay.bringAboveSalati(context)
     }
@@ -43,6 +45,7 @@ object OverlayCoordinator {
     /** صلاتي closed: restore the ayah's normal scrim. Nothing is
      *  queued, so nothing is shown here. */
     fun onSalatiClosed(context: Context) {
+        NativeLogger.logEvent(context, "overlay_coordinator_transition", mapOf("transition" to "salati_closed", "ayahShowing" to NekhtemOverlay.isShowing()))
         NekhtemOverlay.setScrimTransparentForSalati(context, false)
     }
 }

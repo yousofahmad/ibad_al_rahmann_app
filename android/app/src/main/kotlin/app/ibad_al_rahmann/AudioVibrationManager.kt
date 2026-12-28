@@ -38,7 +38,14 @@ object AudioVibrationManager {
         val shouldVibrate = SilentModePolicy.vibrationAllowed(ringerMode, filter) &&
             (ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE ||
                 decision == SilentModePolicy.Decision.IN_CALL)
-        if (shouldVibrate) triggerVibration(context)
+        if (shouldVibrate) {
+            triggerVibration(context)
+        } else {
+            NativeLogger.logEvent(
+                context, "vibration_skipped",
+                mapOf("decision" to decision.name, "ringerMode" to ringerMode, "interruptionFilter" to filter),
+            )
+        }
         return decision
     }
 
@@ -53,6 +60,11 @@ object AudioVibrationManager {
             (ringerMode == android.media.AudioManager.RINGER_MODE_VIBRATE || inCall)
         ) {
             triggerVibration(context)
+        } else {
+            NativeLogger.logEvent(
+                context, "vibration_skipped",
+                mapOf("ringerMode" to ringerMode, "interruptionFilter" to filter, "inCall" to inCall),
+            )
         }
     }
 
@@ -66,8 +78,9 @@ object AudioVibrationManager {
                 @Suppress("DEPRECATION")
                 vibrator.vibrate(pattern, -1)
             }
+            NativeLogger.logEvent(context, "vibration_triggered", mapOf("pattern" to "500_300_500"))
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "vibration_failed", e)
         }
     }
 }

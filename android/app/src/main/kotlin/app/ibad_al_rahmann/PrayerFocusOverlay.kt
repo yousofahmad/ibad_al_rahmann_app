@@ -521,20 +521,37 @@ object PrayerFocusOverlay {
     fun isShowing(): Boolean =
         visualsView?.isAttachedToWindow == true || controlsView?.isAttachedToWindow == true
 
-    fun dismiss(context: Context, releaseQueuedAyah: Boolean = true) {
+    fun dismiss(
+        context: Context,
+        releaseQueuedAyah: Boolean = true,
+        reason: String = if (releaseQueuedAyah) "closed" else "replacement",
+    ) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            Handler(Looper.getMainLooper()).post { dismiss(context, releaseQueuedAyah) }
+            Handler(Looper.getMainLooper()).post { dismiss(context, releaseQueuedAyah, reason) }
             return
         }
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+        val wasShowing = isShowing()
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (wm == null) {
+            NativeLogger.logEvent(
+                context, "salati_dismiss_failed",
+                mapOf("reason" to reason, "wasShowing" to wasShowing, "failure" to "window_manager_unavailable"),
+            )
+            return
+        }
+        var removed = 0
         visualsView?.let {
-            try { wm.removeView(it) } catch (e: Exception) { e.printStackTrace() }
+            try { wm.removeView(it); removed++ } catch (e: Exception) { NativeLogger.logFailure(context, "salati_remove_visuals_failed", e) }
             visualsView = null
         }
         controlsView?.let {
-            try { wm.removeView(it) } catch (e: Exception) { e.printStackTrace() }
+            try { wm.removeView(it); removed++ } catch (e: Exception) { NativeLogger.logFailure(context, "salati_remove_controls_failed", e) }
             controlsView = null
         }
+        NativeLogger.logEvent(
+            context, "salati_dismissed",
+            mapOf("reason" to reason, "wasShowing" to wasShowing, "windowsRemoved" to removed, "releaseQueuedAyah" to releaseQueuedAyah),
+        )
         liveTimer?.cancel()
         liveTimer = null
         // Cases 29/30: no parking queue — closing صلاتي only
@@ -558,11 +575,19 @@ object PrayerFocusOverlay {
                 intent,
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
-            if (pendingIntent != null && alarmManager != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
+            val outcome = when {
+                alarmManager == null -> "alarm_manager_unavailable"
+                pendingIntent == null -> "not_found"
+                else -> {
+                    alarmManager.cancel(pendingIntent)
+                    pendingIntent.cancel()
+                    "cancelled"
+                }
             }
-        } catch (_: Exception) {}
+            NativeLogger.logEvent(context, "salati_snooze_cancelled", mapOf("reason" to "cancel_snooze", "outcome" to outcome))
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "salati_snooze_cancel_failed", e)
+        }
         // A cancelled snooze must never come back after a reboot either.
         clearPersistedSnooze(context)
     }
@@ -792,7 +817,7 @@ object PrayerFocusOverlay {
                     ) + " minutesBefore=$minutesBefore themePalette=${palette.label}",
                 )
             } catch (e: Exception) {
-                e.printStackTrace()
+                
                 NativeLogger.log(context, "PreAdhan overlay ERROR: ${e.javaClass.simpleName}: ${e.message}")
                 // P3-3: a partial addView (visuals up, controls failed) must
                 // not leave the dark backdrop stuck with no buttons and no
@@ -1199,7 +1224,7 @@ object PrayerFocusOverlay {
                     ) + " themePalette=${palette.label}",
                 )
             } catch (e: Exception) {
-                e.printStackTrace()
+                
                 NativeLogger.log(context, "PrayerFocusOverlay ERROR: ${e.javaClass.simpleName}: ${e.message}")
                 // P3-3: a partial addView (visuals up, controls failed) must
                 // not leave the dark backdrop stuck with no buttons and no
@@ -1261,7 +1286,7 @@ object PrayerFocusOverlay {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "salati_streak_overlay_failed", e)
         }
 
         if (target <= now) {

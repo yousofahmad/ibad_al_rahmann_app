@@ -25,8 +25,9 @@ void main() {
     final main = read(
       'android/app/src/main/kotlin/app/ibad_al_rahmann/MainActivity.kt',
     );
-    expect(main, contains('Notification scheduled: type='));
-    expect(main, contains('next='));
+    expect(main, contains('"alarm_scheduled"'));
+    expect(main, contains('"type" to NotificationLogPolicy.typeFor'));
+    expect(main, contains('"nextEpoch"'));
     final service = read(
       'android/app/src/main/kotlin/app/ibad_al_rahmann/PrayerNotificationService.kt',
     );

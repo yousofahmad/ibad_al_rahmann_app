@@ -96,7 +96,7 @@ object KhatmaHelper {
             return ""
             
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "khatma_delay_text_failed", e)
             return ""
         }
     }

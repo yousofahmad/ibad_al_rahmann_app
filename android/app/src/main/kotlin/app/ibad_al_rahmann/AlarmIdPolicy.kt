@@ -173,7 +173,8 @@ internal object AlarmIdPolicy {
                     alarmManager?.cancel(pi)
                     pi.cancel()
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "native"))
             }
             try {
                 val legacyIntent = Intent().setClassName(
@@ -188,11 +189,16 @@ internal object AlarmIdPolicy {
                     alarmManager?.cancel(legacyPi)
                     legacyPi.cancel()
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
             }
             if (wipeAlarmPrefs(prefs, editor, id)) wiped++
         }
         editor.apply()
+        NativeLogger.logEvent(
+            context, "alarms_cancelled",
+            mapOf("count" to ids.size, "wiped" to wiped, "reason" to "cancel_and_wipe"),
+        )
         return wiped
     }
 

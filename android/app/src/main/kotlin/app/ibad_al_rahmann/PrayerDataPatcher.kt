@@ -63,9 +63,12 @@ object PrayerDataPatcher {
 
                 edit.putBoolean("is_data_ready", true)
                 edit.apply()
+                NativeLogger.logEvent(context, "epoch_patch_source", mapOf("source" to "native", "tomorrowFajr" to if (tomorrowTimes != null) "native" else "fallback_plus_24h"))
                 return
+            } else {
+                NativeLogger.logEvent(context, "epoch_patch_source_unavailable", mapOf("source" to "native", "reason" to "calculation_null"))
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "prayer_data_patch_native_failed", e) }
 
         // 2. FALLBACK: HomeWidget pushed data (Flutter writes here via HomeWidget.saveWidgetData)
         try {
@@ -93,12 +96,19 @@ object PrayerDataPatcher {
                 edit.putLong("next_fajr_epoch", getSafeLong(hwPrefs, "next_fajr_epoch", 0L))
                 edit.putBoolean("is_data_ready", true)
                 edit.apply()
+                NativeLogger.logEvent(context, "epoch_patch_source", mapOf("source" to "home_widget"))
                 return
+            } else {
+                NativeLogger.logEvent(context, "epoch_patch_source_unavailable", mapOf("source" to "home_widget", "reason" to "stale_or_missing_fajr"))
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "prayer_data_patch_widget_failed", e) }
 
         // 3. FALLBACK: JSON CACHE (Only if native and HomeWidget data both fail)
-        val thirtyStr = prefs.getString("prayer_times_30d", null) ?: return
+        val thirtyStr = prefs.getString("prayer_times_30d", null)
+        if (thirtyStr == null) {
+            NativeLogger.logEvent(context, "epoch_patch_source", mapOf("source" to "none", "reason" to "thirty_day_cache_missing"))
+            return
+        }
         try {
             val json = JSONObject(thirtyStr)
             val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -131,7 +141,10 @@ object PrayerDataPatcher {
                 
                 edit.putBoolean("is_data_ready", true)
                 edit.apply()
+                NativeLogger.logEvent(context, "epoch_patch_source", mapOf("source" to "cache30d", "tomorrowFajr" to if (tomorrowObj != null) "cache30d" else "missing"))
+            } else {
+                NativeLogger.logEvent(context, "epoch_patch_source", mapOf("source" to "none", "reason" to "today_missing_from_cache30d"))
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "prayer_data_patch_cache_failed", e) }
     }
 }

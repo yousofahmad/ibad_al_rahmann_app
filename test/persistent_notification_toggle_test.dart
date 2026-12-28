@@ -23,7 +23,9 @@ void main() {
     messenger.setMockMethodCallHandler(native, (call) async {
       calls.add(call);
       // Native and widget readers must already agree before the command.
-      final enabled = call.method == 'updatePrayerNotification';
+      final enabled = call.method == 'ensureUnlockHost'
+          ? widgetFlags.last
+          : call.method == 'updatePrayerNotification';
       expect(
         CacheHelper.prefs.getBool('persistent_notification_enabled'),
         enabled,
@@ -48,7 +50,10 @@ void main() {
     'disable only stops the bar without cancelling or rebuilding alarms',
     () async {
       await PrayerNotificationServiceHelper.setEnabled(false);
-      expect(calls.map((call) => call.method), ['stopPrayerNotification']);
+      expect(calls.map((call) => call.method), [
+        'stopPrayerNotification',
+        'ensureUnlockHost',
+      ]);
       expect(widgetFlags, [false]);
       // shared_preferences already applies the native flutter. prefix itself.
       expect(
@@ -64,8 +69,11 @@ void main() {
     'enable requests one native sync without prayer cache or alarm work',
     () async {
       await PrayerNotificationServiceHelper.setEnabled(true);
-      expect(calls.map((call) => call.method), ['updatePrayerNotification']);
-      expect(calls.single.arguments, isNull);
+      expect(calls.map((call) => call.method), [
+        'updatePrayerNotification',
+        'ensureUnlockHost',
+      ]);
+      expect(calls.first.arguments, isNull);
       expect(widgetFlags, [true]);
     },
   );
@@ -76,8 +84,11 @@ void main() {
     }
     expect(calls.map((call) => call.method), [
       'stopPrayerNotification',
+      'ensureUnlockHost',
       'updatePrayerNotification',
+      'ensureUnlockHost',
       'stopPrayerNotification',
+      'ensureUnlockHost',
     ]);
     expect(widgetFlags, [false, true, false]);
     expect(

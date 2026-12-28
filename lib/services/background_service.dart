@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class BackgroundService {
   static const _channel = MethodChannel(
@@ -16,14 +17,24 @@ class BackgroundService {
     required String soundName,
   }) async {
     try {
-      await _channel.invokeMethod('scheduleAlarm', {
+      final outcome = await _channel.invokeMethod<String>('scheduleAlarm', {
         'id': id,
         'hour': hour,
         'minute': minute,
         'soundName': soundName,
       });
-    } catch (e) {
-      debugPrint("❌ خطأ في الجدولة: $e");
+      AppLogger.logEvent('BackgroundService', 'alarm_schedule_result', {
+        'alarmId': id,
+        'outcome': outcome ?? 'unknown',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'BackgroundService',
+        'alarm_schedule_failed',
+        e,
+        stack,
+        {'alarmId': id},
+      );
     }
   }
 
@@ -31,9 +42,18 @@ class BackgroundService {
   static Future<void> cancelAlarm(int id) async {
     try {
       await _channel.invokeMethod('cancelAlarm', {'id': id});
-      debugPrint("✅ تم إلغاء المنبه رقم $id");
-    } catch (e) {
-      debugPrint("❌ خطأ في الإلغاء: $e");
+      AppLogger.logEvent('BackgroundService', 'alarm_cancelled', {
+        'alarmId': id,
+        'reason': 'background_service',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'BackgroundService',
+        'alarm_cancel_failed',
+        e,
+        stack,
+        {'alarmId': id},
+      );
     }
   }
 
@@ -46,8 +66,14 @@ class BackgroundService {
         'lines': lines,
       });
       return result ?? '(فارغ)';
-    } catch (e) {
-      return '❌ خطأ في قراءة اللوغ: $e';
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'BackgroundService',
+        'native_log_read_failed',
+        e,
+        stack,
+      );
+      return '❌ خطأ في قراءة اللوغ: ${e.runtimeType}';
     }
   }
 
@@ -55,8 +81,14 @@ class BackgroundService {
   static Future<void> clearNativeLog() async {
     try {
       await _channel.invokeMethod('clearNativeLog');
-    } catch (e) {
-      debugPrint('clearNativeLog error: $e');
+      AppLogger.logEvent('BackgroundService', 'native_log_cleared');
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'BackgroundService',
+        'native_log_clear_failed',
+        e,
+        stack,
+      );
     }
   }
 
@@ -64,7 +96,13 @@ class BackgroundService {
   static Future<String?> getNativeLogPath() async {
     try {
       return await _channel.invokeMethod<String>('getNativeLogPath');
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'BackgroundService',
+        'native_log_path_failed',
+        e,
+        stack,
+      );
       return null;
     }
   }

@@ -222,7 +222,7 @@ object NativeAzkarScheduler {
                         val finalBody = bodyPrefix + "حان وقت وردك اليومي$pageInfo"
 
                         val scheduledId = idBase + i
-                        MainActivity.scheduleAlarmInternal(
+                        val outcome = MainActivity.scheduleAlarmInternal(
                             context, editor, scheduledId,
                             year = cal.get(java.util.Calendar.YEAR),
                             month = cal.get(java.util.Calendar.MONTH) + 1,
@@ -237,11 +237,8 @@ object NativeAzkarScheduler {
                             intervalMinutes = 0,
                             customSoundName = "ibad_al_rahmann_tone"
                         )
-                        scheduledCount++
-                        NativeLogger.log(
-                            context,
-                            "scheduleWird: daily alarm accepted scheduledFor=${java.time.Instant.ofEpochMilli(cal.timeInMillis)}",
-                        )
+                        if (outcome != "dropped_past" && outcome != "failed") scheduledCount++
+                        NativeLogger.logEvent(context, "wird_alarm_schedule_result", mapOf("alarmId" to scheduledId, "outcome" to outcome, "nextEpoch" to cal.timeInMillis))
                     }
                 } else if (notifType == "prayer") {
                     val prayerNames = arrayOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
@@ -274,7 +271,7 @@ object NativeAzkarScheduler {
                             val pCal = java.util.Calendar.getInstance()
                             pCal.timeInMillis = pEpoch
                             val scheduledId = idBase + (i * 10) + pIdx
-                            MainActivity.scheduleAlarmInternal(
+                            val outcome = MainActivity.scheduleAlarmInternal(
                                 context, editor, scheduledId,
                                 year = pCal.get(java.util.Calendar.YEAR),
                                 month = pCal.get(java.util.Calendar.MONTH) + 1,
@@ -290,7 +287,8 @@ object NativeAzkarScheduler {
                                 intervalMinutes = 0,
                                 customSoundName = "ibad_al_rahmann_tone"
                             )
-                            scheduledCount++
+                            if (outcome != "dropped_past" && outcome != "failed") scheduledCount++
+                            NativeLogger.logEvent(context, "wird_alarm_schedule_result", mapOf("alarmId" to scheduledId, "outcome" to outcome, "nextEpoch" to pEpoch))
                         }
                     }
                     NativeLogger.log(context, "scheduleWird: scheduled prayer-based wird for one entry")
@@ -450,6 +448,7 @@ object NativeAzkarScheduler {
             pi.cancel()
         }
         editor.putBoolean("alarm_${id}_active", false)
+        NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "azkar_disabled_or_reschedule"))
     }
 
     private fun parseTime(timeStr: String): Pair<Int, Int> {

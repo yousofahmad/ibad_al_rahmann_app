@@ -203,6 +203,11 @@ class _SettingsScreenState extends State<SettingsScreen>
           Icons.notifications_off_rounded,
           () async {
             final status = await Permission.notification.request();
+            AppLogger.logEvent('Permissions', 'permission_request_result', {
+              'permission': 'notification',
+              'status': status.name,
+              'source': 'restore_missing_permission',
+            });
             if (status.isPermanentlyDenied) await openAppSettings();
           },
         ));
@@ -214,6 +219,11 @@ class _SettingsScreenState extends State<SettingsScreen>
           Icons.alarm_rounded,
           () async {
             final status = await Permission.scheduleExactAlarm.request();
+            AppLogger.logEvent('Permissions', 'permission_request_result', {
+              'permission': 'scheduleExactAlarm',
+              'status': status.name,
+              'source': 'restore_missing_permission',
+            });
             if (!status.isGranted) await openAppSettings();
           },
         ));
@@ -242,11 +252,23 @@ class _SettingsScreenState extends State<SettingsScreen>
           Icons.layers_rounded,
           () async {
             final status = await Permission.systemAlertWindow.request();
+            AppLogger.logEvent('Permissions', 'permission_request_result', {
+              'permission': 'systemAlertWindow',
+              'status': status.name,
+              'source': 'restore_missing_permission',
+            });
             if (!status.isGranted) await openAppSettings();
           },
         ));
       }
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'restore_permission_check_failed',
+        e,
+        stack,
+      );
+    }
     for (final (title, message, icon, action) in missing) {
       if (!mounted) return;
       AppLogger.logEvent('Permissions', 'restore_missing_permission', {

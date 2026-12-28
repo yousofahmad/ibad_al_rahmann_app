@@ -113,7 +113,7 @@ object WidgetUpdateHelper {
             // 4) Schedule NEXT autonomous update alarm
             scheduleNextWidgetUpdate(context, nextTargetEpoch)
         } catch (e: Exception) {
-            e.printStackTrace()
+            NativeLogger.logFailure(context, "widget_update_failed", e)
         }
     }
 
@@ -142,14 +142,14 @@ object WidgetUpdateHelper {
                     context.sendBroadcast(intent)
                 }
             }
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "widget_broadcast_failed", e) }
     }
 
     private fun updateNotification(context: Context) {
         try {
             val intent = Intent(context, PrayerNotificationService::class.java).apply { action = "SYNC" }
             context.startService(intent) // Safe because the service is already running in foreground
-        } catch (e: Exception) { e.printStackTrace() }
+        } catch (e: Exception) { NativeLogger.logFailure(context, "widget_notification_sync_failed", e) }
     }
 
     private fun scheduleNextWidgetUpdate(context: Context, triggerAtMillis: Long) {
