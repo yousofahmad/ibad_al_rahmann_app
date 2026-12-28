@@ -1521,7 +1521,7 @@ open class PrayerNotificationService : Service() {
         if (resName != null) {
             try {
                 val resId = resources.getIdentifier(resName, "drawable", packageName)
-                if (resId != 0) return BitmapDecode.decodeResourceDownsampled(resources, resId)
+                if (resId != 0) return BitmapDecode.decodeResourceFullQuality(resources, resId)
             } catch (e: Exception) { }
         }
         return null

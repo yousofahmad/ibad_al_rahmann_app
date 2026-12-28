@@ -495,7 +495,7 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             // PrayerNotificationService.NOTIFICATION_GOLD.
             .setColor(PrayerNotificationService.NOTIFICATION_GOLD)
             .setLargeIcon(
-                BitmapDecode.decodeResourceDownsampled(
+                BitmapDecode.decodeResourceFullQuality(
                     applicationContext.resources,
                     R.drawable.ic_hijri,
                 ),

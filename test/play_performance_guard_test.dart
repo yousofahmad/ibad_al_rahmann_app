@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Play Console performance alerts (2026-12-28): BitmapFactory must
-/// downsample, R8 full mode stays pinned, and the Android 15
-/// deprecated bar-colour APIs stay out of Dart.
+/// Play Console performance alerts (2026-12-28): notification artwork
+/// stays full quality at Yousef's instruction, R8 full mode stays
+/// pinned, and the Android 15 deprecated bar-colour APIs stay out.
 void main() {
-  test('BitmapFactory only decodes through the downsampling helper', () {
+  test('BitmapFactory only decodes through the full-quality helper', () {
     final kotlin = Directory('android/app/src/main/kotlin')
         .listSync(recursive: true)
         .whereType<File>()
@@ -22,8 +22,11 @@ void main() {
     final helper = File(
       'android/app/src/main/kotlin/app/ibad_al_rahmann/BitmapDecode.kt',
     ).readAsStringSync();
+    expect(helper, contains('decodeResourceFullQuality'));
     expect(helper, contains('inJustDecodeBounds'));
-    expect(helper, contains('inSampleSize'));
+    expect(helper.contains('inSampleSize'), isFalse);
+    expect(helper.contains('LARGE_ICON_MAX_PX'), isFalse);
+    expect(helper.contains('Downsampled'), isFalse);
   });
 
   test('R8 full mode and resource shrinking stay enabled', () {
