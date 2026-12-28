@@ -29,7 +29,7 @@ object NativeAzkarScheduler {
         val morningMode = fp.getString("flutter.azkar_morning_mode", "sound") ?: "sound"
         if (morningMode != "none") {
             val timeStr = fp.getString("flutter.time_azkar_morning", "06:00") ?: "06:00"
-            val (mH, mM) = parseTime(timeStr)
+            val (mH, mM) = parseTime(context, timeStr)
             val sound = if (morningMode == "silent_notif") "silent_notif" else "sabah"
             scheduleDaily(
                 context, editor, id = 1,
@@ -46,7 +46,7 @@ object NativeAzkarScheduler {
         val ruqyahEnabled = safeBool(fp, "flutter.azkar_ruqyah_enabled", false)
         if (ruqyahEnabled) {
             val timeStr = fp.getString("flutter.time_azkar_morning", "06:00") ?: "06:00"
-            val (mH, mM) = parseTime(timeStr)
+            val (mH, mM) = parseTime(context, timeStr)
             scheduleDaily(
                 context, editor, id = RuqyahAlarmFallback.MORNING_ALARM_ID,
                 hour = mH, minute = mM,
@@ -61,7 +61,7 @@ object NativeAzkarScheduler {
         val eveningMode = fp.getString("flutter.azkar_evening_mode", "sound") ?: "sound"
         if (eveningMode != "none") {
             val timeStr = fp.getString("flutter.time_azkar_evening", "17:00") ?: "17:00"
-            val (eH, eM) = parseTime(timeStr)
+            val (eH, eM) = parseTime(context, timeStr)
             val sound = if (eveningMode == "silent_notif") "silent_notif" else "masaa"
             scheduleDaily(
                 context, editor, id = 3,
@@ -77,7 +77,7 @@ object NativeAzkarScheduler {
         // ── الرقية مساءً (ID 5) — مستقلة عن تفعيل أذكار المساء ────────
         if (ruqyahEnabled) {
             val timeStr = fp.getString("flutter.time_azkar_evening", "17:00") ?: "17:00"
-            val (eH, eM) = parseTime(timeStr)
+            val (eH, eM) = parseTime(context, timeStr)
             scheduleDaily(
                 context, editor, id = RuqyahAlarmFallback.EVENING_ALARM_ID,
                 hour = eH, minute = eM,
@@ -202,7 +202,7 @@ object NativeAzkarScheduler {
 
                 if (notifType == "daily") {
                     val timeStr = json.optString("dailyTime", "22:00")
-                    val (h, m) = parseTime(timeStr)
+                    val (h, m) = parseTime(context, timeStr)
                     for (i in 0..2) {
                         val cal = java.util.Calendar.getInstance()
                         cal.set(java.util.Calendar.HOUR_OF_DAY, h)
@@ -451,11 +451,12 @@ object NativeAzkarScheduler {
         NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "azkar_disabled_or_reschedule"))
     }
 
-    private fun parseTime(timeStr: String): Pair<Int, Int> {
+    private fun parseTime(context: Context, timeStr: String): Pair<Int, Int> {
         return try {
             val parts = timeStr.split(":")
             Pair(parts[0].toInt(), parts[1].toInt())
         } catch (e: Exception) {
+            NativeLogger.logEvent(context, "azkar_time_parse_failed", mapOf("reason" to "malformed_time", "fallback" to "06:00", "errorType" to e.javaClass.simpleName))
             Pair(6, 0)
         }
     }

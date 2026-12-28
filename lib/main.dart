@@ -227,20 +227,52 @@ Future<void> main() async {
   _runBackgroundInits();
 }
 
+Future<void> _bgStep(String name, Future<void> Function() action) async {
+  AppLogger.log('BgInit', '$name start');
+  try {
+    await action();
+    AppLogger.log('BgInit', '$name done');
+  } catch (e, stack) {
+    // One failed background step must never abort the later ones
+    // (Drive scheduling, notification init and FCM used to die with it).
+    AppLogger.logFailure('BgInit', 'step_failed', e, stack, {'step': name});
+  }
+}
+
 Future<void> _runBackgroundInits() async {
   await WidgetsBinding.instance.endOfFrame;
 
   // Warm every remote catalog at startup, not only when its own screen is
   // opened. Reciters/tafsir/share cards share one app_config request via
   // RemoteCatalogCache; failures keep cached/bundled fallbacks silently.
-  unawaited(ReciterAudioHelper.initializeCatalog());
-  unawaited(TafsirHelper.fetchRemoteBooks());
-  unawaited(ShareCardsService.initializeCatalog());
-  unawaited(MuezzinCatalogService.initializeCatalog());
+  void warm(String catalog, Future<dynamic> future) {
+    unawaited(
+      future.then<void>(
+        (_) {},
+        onError: (e, stack) {
+          AppLogger.logFailure('BgInit', 'catalog_warm_failed', e, stack, {
+            'catalog': catalog,
+          });
+        },
+      ),
+    );
+  }
+
+  warm('reciters', ReciterAudioHelper.initializeCatalog());
+  warm('tafsir', TafsirHelper.fetchRemoteBooks());
+  warm('share_cards', ShareCardsService.initializeCatalog());
+  warm('muezzins', MuezzinCatalogService.initializeCatalog());
 
   await Future.delayed(const Duration(milliseconds: 500));
 
-  unawaited(MushafFormatRepository.instance.prepareBackgroundDownloads());
+  unawaited(
+    MushafFormatRepository.instance.prepareBackgroundDownloads().catchError((
+      e,
+      stack,
+    ) {
+      AppLogger.logFailure('BgInit', 'mushaf_format_prepare_failed', e, stack);
+    }),
+  );
 
   AppLogger.log('BgInit', 'start');
 
@@ -270,30 +302,31 @@ Future<void> _runBackgroundInits() async {
     NotificationService.onNotificationTap.value = null;
   }
 
-  AppLogger.log('BgInit', 'AppMigrationHelper check start');
-  await AppMigrationHelper.checkAndPerformMigration();
-  AppLogger.log('BgInit', 'AppMigrationHelper check done');
+  await _bgStep(
+    'AppMigrationHelper check',
+    AppMigrationHelper.checkAndPerformMigration,
+  );
 
   // Calendar network work is independent of prayer scheduling and frame 0.
-  EgyptianHijriSyncRunner.instance.start();
+  try {
+    EgyptianHijriSyncRunner.instance.start();
+  } catch (e, stack) {
+    AppLogger.logFailure('BgInit', 'step_failed', e, stack, {
+      'step': 'EgyptianHijriSyncRunner.start',
+    });
+  }
 
-  AppLogger.log('BgInit', 'PrayerService.init start');
-  await PrayerService().init();
-  AppLogger.log('BgInit', 'PrayerService.init done');
-
-  AppLogger.log('BgInit', 'HijriSourceService.syncOffsetIfNeeded start');
-  await HijriSourceService.syncOffsetIfNeeded();
-  AppLogger.log('BgInit', 'HijriSourceService.syncOffsetIfNeeded done');
-
-  AppLogger.log('BgInit', 'BookmarkService.init start');
-  await BookmarkService.init();
-  AppLogger.log('BgInit', 'BookmarkService.init done');
-
-  AppLogger.log('BgInit', 'MushafMistakeService.init start');
-  await MushafMistakeService.init();
-  // رفع أخطاء المصحف الشخصي تلقائيًا على ملفات درايف المرتبطة عند التعديل.
-  MistakesDriveLinkService.startAutoUpload();
-  AppLogger.log('BgInit', 'MushafMistakeService.init done');
+  await _bgStep('PrayerService.init', () => PrayerService().init());
+  await _bgStep(
+    'HijriSourceService.syncOffsetIfNeeded',
+    HijriSourceService.syncOffsetIfNeeded,
+  );
+  await _bgStep('BookmarkService.init', BookmarkService.init);
+  await _bgStep('MushafMistakeService.init', () async {
+    await MushafMistakeService.init();
+    // رفع أخطاء المصحف الشخصي تلقائيًا على ملفات درايف المرتبطة عند التعديل.
+    MistakesDriveLinkService.startAutoUpload();
+  });
 
   await Future.delayed(const Duration(milliseconds: 500));
   AppLogger.log('BgInit', 'AlarmManager.initialize start');
@@ -309,21 +342,27 @@ Future<void> _runBackgroundInits() async {
   );
 
   await Future.delayed(const Duration(milliseconds: 500));
-  AppLogger.log('BgInit', 'DailyTrackerService.initStatsForToday start');
-  await DailyTrackerService.initStatsForToday();
-  AppLogger.log('BgInit', 'DailyTrackerService.initStatsForToday done');
+  await _bgStep(
+    'DailyTrackerService.initStatsForToday',
+    DailyTrackerService.initStatsForToday,
+  );
 
   final prefs = CacheHelper.prefs;
   if (prefs.getBool('auto_sync_drive') == true) {
-    await BackupService.scheduleNextAutoSync();
+    await _bgStep(
+      'BackupService.scheduleNextAutoSync',
+      BackupService.scheduleNextAutoSync,
+    );
     // مزامنة معلّقة بعد فشل خلفي بسبب غياب الجلسة — تتنفذ لما التطبيق يتفتح.
-    unawaited(BackupService.maybeRunPendingAutoSync());
+    unawaited(
+      BackupService.maybeRunPendingAutoSync().catchError((e, stack) {
+        AppLogger.logFailure('BgInit', 'pending_auto_sync_failed', e, stack);
+      }),
+    );
   }
 
   await Future.delayed(const Duration(milliseconds: 500));
-  AppLogger.log('BgInit', 'NotificationService.init start');
-  await NotificationService.init();
-  AppLogger.log('BgInit', 'NotificationService.init done');
+  await _bgStep('NotificationService.init', NotificationService.init);
 
   await Future.delayed(const Duration(seconds: 2));
   AppLogger.log('BgInit', 'RemoteConfigService.init start');

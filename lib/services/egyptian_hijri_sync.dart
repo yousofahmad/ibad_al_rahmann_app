@@ -87,9 +87,19 @@ class EgyptianHijriSync {
           EgyptianHijriCalendar.parseDates(state['survey']);
           return state;
         }
+        AppLogger.logEvent('EgyptianHijriSync', 'persisted_state_rejected', {
+          'reason': 'schema_mismatch',
+        });
       }
-    } catch (_) {
+    } catch (e, stack) {
       /* Retain the bundle when persisted data is malformed. */
+      AppLogger.logFailure(
+        'EgyptianHijriSync',
+        'persisted_state_rejected',
+        e,
+        stack,
+        {'reason': 'malformed'},
+      );
     }
     return {'schemaVersion': 2, 'survey': <String, dynamic>{}};
   }
@@ -140,12 +150,22 @@ class EgyptianHijriSync {
           !(uri.host == 'dar-alifta.org' ||
               uri.host.endsWith('.dar-alifta.org')) ||
           DateTime.tryParse(state['lastDarVerifiedAt'] as String) == null) {
+        AppLogger.logEvent('EgyptianHijriSync', 'cached_dar_rejected', {
+          'reason': 'bad_provenance',
+        });
         return null;
       }
       return EgyptianHijriCalendar.parseDates({
         day: state['lastDarValue'],
       })[day];
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'EgyptianHijriSync',
+        'cached_dar_rejected',
+        e,
+        stack,
+        {'reason': 'bad_value'},
+      );
       return null;
     }
   }
@@ -789,6 +809,7 @@ class EgyptianHijriSync {
     }
     await prefs.remove(egyptianHijriDeferredKey);
     calendar.applyUserConfirmation(confirmation);
+    AppLogger.logEvent('EgyptianHijriSync', 'confirmation_saved', {});
   }
 
   Future<void> deferConfirmation() async {
@@ -801,6 +822,7 @@ class EgyptianHijriSync {
       throw StateError('تعذر حفظ التأجيل.');
     }
     calendar.deferConfirmation(day);
+    AppLogger.logEvent('EgyptianHijriSync', 'confirmation_deferred', {});
   }
 
   void close() => sources.close();

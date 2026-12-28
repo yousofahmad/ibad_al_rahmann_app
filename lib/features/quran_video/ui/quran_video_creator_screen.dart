@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 import 'package:quran/quran.dart' as quran;
 import 'package:share_plus/share_plus.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class QuranVideoCreatorScreen extends StatefulWidget {
   const QuranVideoCreatorScreen({
@@ -1447,9 +1448,17 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         allowMultiple: false,
         withData: false,
       );
-      if (result == null || result.files.isEmpty) return;
+      if (result == null || result.files.isEmpty) {
+        AppLogger.logEvent('QuranVideo', 'background_pick_finished', {
+          'outcome': 'cancelled',
+        });
+        return;
+      }
       final path = result.files.single.path;
       if (path == null || !await File(path).exists()) {
+        AppLogger.logEvent('QuranVideo', 'background_pick_failed', {
+          'reason': 'picked_file_unavailable',
+        });
         _showMessage(
           'تعذر الوصول إلى الملف المختار. اختر ملفًا محفوظًا على الجهاز.',
         );
@@ -1481,7 +1490,13 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             _videoPreviewPath = thumbnailPath;
             _isPreparingBackgroundPreview = false;
           });
-        } catch (_) {
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranVideo',
+            'background_thumbnail_failed',
+            e,
+            stack,
+          );
           if (!mounted || previewRequest != _backgroundPreviewRequest) return;
           setState(() {
             _backgroundPath = null;
@@ -1493,7 +1508,8 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
           );
         }
       }
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('QuranVideo', 'background_pick_failed', e, stack);
       _showMessage(
         'لم أتمكن من فتح ملف الخلفية. حاول اختيار صورة أو فيديو آخر.',
       );
@@ -1558,8 +1574,12 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       // explicitly (saving/sharing does not dismiss it).
       await _showResultDialog();
     } on QuranVideoExportException catch (error) {
+      AppLogger.logEvent('QuranVideo', 'export_ui_failed', {
+        'reason': 'export_exception',
+      });
       if (mounted) _showMessage(error.message);
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('QuranVideo', 'export_ui_failed', e, stack);
       if (mounted) _showMessage('حدث خطأ أثناء التصدير. حاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _isExporting = false);
@@ -1579,14 +1599,21 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
       var hasAccess = await Gal.hasAccess(toAlbum: true);
       if (!hasAccess) hasAccess = await Gal.requestAccess(toAlbum: true);
       if (!hasAccess) {
+        AppLogger.logEvent('QuranVideo', 'export_save_finished', {
+          'outcome': 'permission_denied',
+        });
         _showMessage(
           'لم تُمنح صلاحية حفظ الفيديو في المعرض. يمكنك مشاركته بدلًا من ذلك.',
         );
         return;
       }
       await Gal.putVideo(result.path, album: 'عباد الرحمن');
+      AppLogger.logEvent('QuranVideo', 'export_save_finished', {
+        'outcome': 'success',
+      });
       _showMessage('تم حفظ الفيديو في المعرض.');
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('QuranVideo', 'export_save_failed', e, stack);
       _showMessage(
         'تعذر حفظ الفيديو في المعرض؛ جرّب مشاركته أو تحقق من الإذن.',
       );
@@ -1605,7 +1632,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
           text: 'فيديو تلاوة قرآنية من تطبيق عباد الرحمن',
         ),
       );
-    } catch (_) {
+      AppLogger.logEvent('QuranVideo', 'export_share_finished', {
+        'outcome': 'success',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('QuranVideo', 'export_share_failed', e, stack);
       _showMessage('تعذرت مشاركة الفيديو.');
     }
   }

@@ -521,8 +521,13 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         return try {
+            val notificationsEnabled = manager.areNotificationsEnabled()
+            if (!notificationsEnabled) {
+                NativeLogger.logEvent(applicationContext, "notification_suppressed", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "notifications_disabled"))
+                return false
+            }
             manager.notify(notificationId, notification)
-            NativeLogger.logEvent(applicationContext, "notification_posted", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "hijri_sync"))
+            NativeLogger.logEvent(applicationContext, "notification_posted", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "hijri_sync", "notificationsEnabled" to true))
             true
         } catch (e: Exception) {
             NativeLogger.logFailure(applicationContext, "notification_post_failed", e, mapOf("alarmId" to notificationId, "type" to "hijri"))

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../services/app_logger.dart';
 import 'cache_helper.dart';
 
 /// Shared persistent cache for small remote JSON catalogs.
@@ -33,10 +34,19 @@ class RemoteCatalogCache {
       final raw = CacheHelper.prefs.getString(cacheKey);
       if (raw == null || raw.isEmpty) return null;
       final decoded = json.decode(raw);
-      if (decoded is! Map && decoded is! List) return null;
+      if (decoded is! Map && decoded is! List) {
+        AppLogger.logEvent('Catalog', 'catalog_cache_rejected', {
+          'cache_key': cacheKey,
+          'reason': 'invalid_payload',
+        });
+        return null;
+      }
       _memory[cacheKey] = decoded;
       return decoded;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('Catalog', 'catalog_cache_read_failed', e, stack, {
+        'cache_key': cacheKey,
+      });
       return null;
     }
   }
@@ -79,21 +89,46 @@ class RemoteCatalogCache {
             ),
           );
       final response = await dio.get<dynamic>(url);
-      if (response.statusCode != 200) return cached(cacheKey);
+      if (response.statusCode != 200) {
+        AppLogger.logEvent('Catalog', 'catalog_refresh_failed', {
+          'cache_key': cacheKey,
+          'reason': 'http_${response.statusCode}',
+          'fallback': cached(cacheKey) != null ? 'cache' : 'defaults',
+        });
+        return cached(cacheKey);
+      }
 
       final decoded = response.data is String
           ? json.decode(response.data as String)
           : response.data;
-      if (decoded is! Map && decoded is! List) return cached(cacheKey);
+      if (decoded is! Map && decoded is! List) {
+        AppLogger.logEvent('Catalog', 'catalog_refresh_failed', {
+          'cache_key': cacheKey,
+          'reason': 'invalid_payload',
+          'fallback': cached(cacheKey) != null ? 'cache' : 'defaults',
+        });
+        return cached(cacheKey);
+      }
 
       _memory[cacheKey] = decoded;
       try {
         await CacheHelper.prefs.setString(cacheKey, json.encode(decoded));
-      } catch (_) {
+      } catch (e, stack) {
         // The in-memory catalog is still usable for this launch.
+        AppLogger.logFailure(
+          'Catalog',
+          'catalog_cache_write_failed',
+          e,
+          stack,
+          {'cache_key': cacheKey},
+        );
       }
       return decoded;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('Catalog', 'catalog_refresh_failed', e, stack, {
+        'cache_key': cacheKey,
+        'fallback': cached(cacheKey) != null ? 'cache' : 'defaults',
+      });
       return cached(cacheKey);
     }
   }

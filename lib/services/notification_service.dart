@@ -465,10 +465,9 @@ class NotificationService {
     }
   }
 
-  static Future<bool> isBatteryOptimizationIgnored() async {
+  static Future<bool?> _batteryOptimizationIgnoredOrNull() async {
     try {
-      return await _platform.invokeMethod('isBatteryOptimizationIgnored') ??
-          true;
+      return await _platform.invokeMethod<bool>('isBatteryOptimizationIgnored');
     } catch (e, stack) {
       AppLogger.logFailure(
         'Permissions',
@@ -476,9 +475,12 @@ class NotificationService {
         e,
         stack,
       );
-      return true;
+      return null;
     }
   }
+
+  static Future<bool> isBatteryOptimizationIgnored() async =>
+      await _batteryOptimizationIgnoredOrNull() ?? true;
 
   static Future<void> checkAndRequestBatteryPermission(
     BuildContext context,
@@ -492,11 +494,19 @@ class NotificationService {
         return;
       }
 
-      final isIgnored = await isBatteryOptimizationIgnored();
+      final isIgnored = await _batteryOptimizationIgnoredOrNull();
       AppLogger.logEvent('Permissions', 'permission_check', {
         'permission': 'batteryOptimizationIgnored',
-        'status': isIgnored,
+        'status': isIgnored ?? 'check_failed',
       });
+      if (isIgnored == null) {
+        // Unknown is not "ignored": do not persist has_seen, or the
+        // dialog would never be offered again after one failed check.
+        AppLogger.logEvent('Permissions', 'battery_permission_skipped', {
+          'reason': 'check_failed',
+        });
+        return;
+      }
       if (isIgnored) {
         await prefs.setBool('has_seen_battery_dialog', true);
         return;

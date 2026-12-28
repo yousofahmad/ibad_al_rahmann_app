@@ -34,13 +34,10 @@ class QuranVideoExportProgress {
   final String message;
 }
 
-typedef QuranVideoProgressCallback = void Function(
-  QuranVideoExportProgress progress,
-);
-typedef QuranVideoDiagnosticSink = void Function(
-  String event,
-  Map<String, Object?> fields,
-);
+typedef QuranVideoProgressCallback =
+    void Function(QuranVideoExportProgress progress);
+typedef QuranVideoDiagnosticSink =
+    void Function(String event, Map<String, Object?> fields);
 
 class QuranVideoExportResult {
   const QuranVideoExportResult({
@@ -670,6 +667,7 @@ class QuranVideoExportService {
       _logDiagnostic('export_failed', {
         'operation_id': operationId,
         'reason': 'audio_download_failed',
+        'error_type': error.runtimeType.toString(),
         'phase': _activeDiagnosticStage,
         'finished_at': DateTime.now().toIso8601String(),
         'elapsed_ms': stopwatch.elapsedMilliseconds,
@@ -690,6 +688,7 @@ class QuranVideoExportService {
         _logDiagnostic('export_failed', {
           'operation_id': operationId,
           'reason': 'export_exception',
+          'detail': error.message,
           'phase': _activeDiagnosticStage,
           'audio_kind': audioKind,
           'finished_at': DateTime.now().toIso8601String(),
@@ -1146,8 +1145,9 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        allTimings = await ReciterAudioHelper.getSegments(reciter)
-            .timeout(const Duration(seconds: 45));
+        allTimings = await ReciterAudioHelper.getSegments(
+          reciter,
+        ).timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'verse_timing',
@@ -1221,8 +1221,9 @@ class QuranVideoExportService {
         'timeout_ms': const Duration(seconds: 45).inMilliseconds,
       });
       try {
-        surahAudio = await ReciterAudioHelper.getSurahs(reciter)
-            .timeout(const Duration(seconds: 45));
+        surahAudio = await ReciterAudioHelper.getSurahs(
+          reciter,
+        ).timeout(const Duration(seconds: 45));
         _logDiagnostic('metadata_lookup_finished', {
           'operation_id': _activeOperationId,
           'kind': 'surah_audio',

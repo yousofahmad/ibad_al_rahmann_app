@@ -34,19 +34,34 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
 
   // ── Status Check ────────────────────────────────────────────────────────────
   Future<void> _checkPermissions() async {
-    final notifStatus = await Permission.notification.status;
-    final exactStatus = await Permission.scheduleExactAlarm.status;
+    PermissionStatus notifStatus;
+    PermissionStatus exactStatus;
+    try {
+      notifStatus = await Permission.notification.status;
+      exactStatus = await Permission.scheduleExactAlarm.status;
+    } catch (e, stack) {
+      AppLogger.logFailure('Permissions', 'permission_check_failed', e, stack);
+      return;
+    }
     var fsi = true;
+    var fsiCheckFailed = false;
     try {
       fsi =
           await _channel.invokeMethod<bool>(
             'checkFullScreenIntentPermission',
           ) ??
           true;
-    } catch (_) {}
+    } catch (e, stack) {
+      fsiCheckFailed = true;
+      AppLogger.logFailure('Permissions', 'permission_check_failed', e, stack, {
+        'permission': 'fullScreenIntent',
+      });
+    }
     AppLogger.logEvent('Permissions', 'permission_check', {
       'notification': notifStatus.name,
       'exactAlarm': exactStatus.name,
+      'fullScreenIntent': fsi,
+      'fullScreenIntentCheckFailed': fsiCheckFailed,
     });
     if (!mounted) return;
     setState(() {
@@ -121,7 +136,19 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       );
     }
 
-    final status = await Permission.notification.request();
+    PermissionStatus status;
+    try {
+      status = await Permission.notification.request();
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'permission_request_failed',
+        e,
+        stack,
+        {'permission': 'notification'},
+      );
+      return;
+    }
     AppLogger.logEvent('Permissions', 'permission_request_result', {
       'permission': 'notification',
       'status': status.name,
@@ -163,9 +190,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               ),
             ),
             TextButton(
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(ctx);
-                openAppSettings();
+                final opened = await openAppSettings();
+                AppLogger.logEvent(
+                  'Permissions',
+                  'permission_settings_opened',
+                  {'permission': 'notification', 'opened': opened},
+                );
               },
               child: Text(
                 'الإعدادات',
@@ -189,7 +221,19 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
 
   // ── Request: SCHEDULE_EXACT_ALARM ───────────────────────────────────────────
   Future<void> _requestExactAlarm() async {
-    final status = await Permission.scheduleExactAlarm.request();
+    PermissionStatus status;
+    try {
+      status = await Permission.scheduleExactAlarm.request();
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'Permissions',
+        'permission_request_failed',
+        e,
+        stack,
+        {'permission': 'exactAlarm'},
+      );
+      return;
+    }
     AppLogger.logEvent('Permissions', 'permission_request_result', {
       'permission': 'exactAlarm',
       'status': status.name,
@@ -199,7 +243,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     } else {
       // On Android 12+ the system may send to settings directly.
       // If still denied, open settings manually.
-      await openAppSettings();
+      final opened = await openAppSettings();
+      AppLogger.logEvent('Permissions', 'permission_settings_opened', {
+        'permission': 'exactAlarm',
+        'opened': opened,
+      });
     }
   }
 
@@ -289,9 +337,25 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   isGranted: false,
                   buttonLabel: 'تفعيل الظهور الكامل',
                   onTap: () async {
-                    await _channel.invokeMethod(
-                      'requestFullScreenIntentPermission',
-                    );
+                    try {
+                      await _channel.invokeMethod(
+                        'requestFullScreenIntentPermission',
+                      );
+                      AppLogger.logEvent(
+                        'Permissions',
+                        'permission_settings_opened',
+                        {'permission': 'fullScreenIntent'},
+                      );
+                    } catch (e, stack) {
+                      AppLogger.logFailure(
+                        'Permissions',
+                        'permission_request_failed',
+                        e,
+                        stack,
+                        {'permission': 'fullScreenIntent'},
+                      );
+                    }
+                    await _checkPermissions();
                   },
                 ),
               ],

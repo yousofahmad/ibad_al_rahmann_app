@@ -720,8 +720,10 @@ class BackupService {
               },
             )
             .toList();
-      } catch (e) {
-        debugPrint('Backup bookmarks error: $e');
+      } catch (e, stack) {
+        AppLogger.logFailure('GoogleDrive', 'backup_section_failed', e, stack, {
+          'section': 'bookmarks',
+        });
       }
     }
 
@@ -739,8 +741,10 @@ class BackupService {
         backupData['mushaf_students'] = MushafMistakeService.getStudents()
             .map((s) => s.toJson())
             .toList();
-      } catch (e) {
-        debugPrint('Backup mistakes error: $e');
+      } catch (e, stack) {
+        AppLogger.logFailure('GoogleDrive', 'backup_section_failed', e, stack, {
+          'section': 'mistakes',
+        });
       }
     }
 
@@ -761,8 +765,10 @@ class BackupService {
           }
         }
         backupData['khatmas'] = khatmasMap;
-      } catch (e) {
-        debugPrint('Backup khatmas error: $e');
+      } catch (e, stack) {
+        AppLogger.logFailure('GoogleDrive', 'backup_section_failed', e, stack, {
+          'section': 'khatmas',
+        });
       }
     }
 
@@ -789,9 +795,15 @@ class BackupService {
           text: 'نسخة احتياطية لإعدادات تطبيق عباد الرحمن',
         ),
       );
+      AppLogger.logEvent('GoogleDrive', 'backup_export_finished', {
+        'outcome': 'success',
+        'mode': 'share',
+      });
       return true;
-    } catch (e) {
-      debugPrint('Export error: $e');
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'backup_export_failed', e, stack, {
+        'mode': 'share',
+      });
       return false;
     }
   }
@@ -821,9 +833,15 @@ class BackupService {
       // Android; writing outputPath again fails under scoped storage
       // (API 30+) and falsely reports failure after a successful save.
 
+      AppLogger.logEvent('GoogleDrive', 'backup_export_finished', {
+        'outcome': outputPath != null ? 'success' : 'cancelled',
+        'mode': 'save_to_device',
+      });
       return outputPath != null;
-    } catch (e) {
-      debugPrint('Save to device error: $e');
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'backup_export_failed', e, stack, {
+        'mode': 'save_to_device',
+      });
       return false;
     }
   }
@@ -844,7 +862,10 @@ class BackupService {
           type: FileType.custom,
           allowedExtensions: ['json'],
         );
-      } catch (_) {
+      } catch (e, stack) {
+        AppLogger.logFailure('GoogleDrive', 'import_picker_failed', e, stack, {
+          'fallback': 'any_type',
+        });
         result = null;
       }
 
@@ -853,7 +874,13 @@ class BackupService {
         result = await FilePicker.platform.pickFiles(type: FileType.any);
       }
 
-      if (result == null || result.files.single.path == null) return false;
+      if (result == null || result.files.single.path == null) {
+        AppLogger.logEvent('GoogleDrive', 'import_finished', {
+          'outcome': 'cancelled',
+          'reason': 'no_file_selected',
+        });
+        return false;
+      }
       final file = File(result.files.single.path!);
       onProgress?.call(0.2);
       final content = await file.readAsString();
@@ -889,7 +916,9 @@ class BackupService {
       // Validate every section before writing preferences or clearing Hive.
       // A malformed bookmark used to clear all local bookmarks first.
       if (!BackupPayloadValidator.isValid(backupData)) {
-        debugPrint('Restore: ❌ invalid backup payload');
+        AppLogger.logEvent('GoogleDrive', 'apply_rejected', {
+          'reason': 'invalid_payload',
+        });
         return false;
       }
       debugPrint(
@@ -923,6 +952,9 @@ class BackupService {
         'skipped': 0,
         'bookmarkFailures': 0,
         'bookmarksRestored': 0,
+        'mistakeFailures': 0,
+        'studentFailures': 0,
+        'khatmaFailures': 0,
         'khatmasRestored': 0,
       };
       // لو قسم العلامات فشل قبل ما نمسح (init/box)، الاستعادة كلها فاشلة.
@@ -1012,8 +1044,8 @@ class BackupService {
             continue;
           }
           restoredCount++;
-        } catch (e) {
-          debugPrint('Restore: ❌ error writing key "$key": $e');
+        } catch (e, stack) {
+          AppLogger.logFailure('GoogleDrive', 'apply_pref_failed', e, stack);
           skippedCount++;
         }
       }
@@ -1061,15 +1093,28 @@ class BackupService {
                 final mapped = startProgress + fraction * (1.0 - startProgress);
                 onProgress?.call(mapped);
               }
-            } catch (e) {
+            } catch (e, stack) {
               _lastApplyStats['bookmarkFailures'] =
                   (_lastApplyStats['bookmarkFailures'] as int) + 1;
-              debugPrint('Restore: ❌ bookmark error: $e');
+              AppLogger.logFailure(
+                'GoogleDrive',
+                'apply_item_failed',
+                e,
+                stack,
+                {'section': 'bookmarks'},
+              );
             }
           }
           _lastApplyStats['bookmarksRestored'] = restoredBookmarks;
           debugPrint('Restore: ✅ bookmarks — $restoredBookmarks restored');
-        } catch (e) {
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'GoogleDrive',
+            'apply_section_failed',
+            e,
+            stack,
+            {'section': 'bookmarks', 'fatal': !cleared},
+          );
           // لو الفشل حصل قبل المسح (init أو clear)، دي مشكلة قاتلة:
           // ما نرجّعش true على استعادة ناقصة.
           if (!cleared) bookmarksFatal = true;
@@ -1109,8 +1154,16 @@ class BackupService {
                 final mapped = startProgress + fraction * (1.0 - startProgress);
                 onProgress?.call(mapped);
               }
-            } catch (e) {
-              debugPrint('Restore: ❌ mistake error: $e');
+            } catch (e, stack) {
+              _lastApplyStats['mistakeFailures'] =
+                  (_lastApplyStats['mistakeFailures'] as int) + 1;
+              AppLogger.logFailure(
+                'GoogleDrive',
+                'apply_item_failed',
+                e,
+                stack,
+                {'section': 'mistakes'},
+              );
             }
           }
           _lastApplyStats['mistakesRestored'] = restoredMistakes;
@@ -1129,8 +1182,16 @@ class BackupService {
                   jsonEncode(student.toJson()),
                 );
                 restoredStudents++;
-              } catch (e) {
-                debugPrint('Restore: ❌ mushaf student error: $e');
+              } catch (e, stack) {
+                _lastApplyStats['studentFailures'] =
+                    (_lastApplyStats['studentFailures'] as int) + 1;
+                AppLogger.logFailure(
+                  'GoogleDrive',
+                  'apply_item_failed',
+                  e,
+                  stack,
+                  {'section': 'mushaf_students'},
+                );
               }
             }
             _lastApplyStats['mushafStudentsRestored'] = restoredStudents;
@@ -1138,8 +1199,14 @@ class BackupService {
               'Restore: ✅ mushaf students — $restoredStudents restored',
             );
           }
-        } catch (e) {
-          debugPrint('Restore: ❌ mistakes section error: $e');
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'GoogleDrive',
+            'apply_section_failed',
+            e,
+            stack,
+            {'section': 'mistakes'},
+          );
         }
       }
 
@@ -1211,8 +1278,16 @@ class BackupService {
           }
           debugPrint('Restore: ✅ khatmas — $kCount restored to appDataBox');
           _lastApplyStats['khatmasRestored'] = kCount;
-        } catch (e) {
-          debugPrint('Restore: ❌ khatmas section error: $e');
+        } catch (e, stack) {
+          _lastApplyStats['khatmaFailures'] =
+              (_lastApplyStats['khatmaFailures'] as int) + 1;
+          AppLogger.logFailure(
+            'GoogleDrive',
+            'apply_section_failed',
+            e,
+            stack,
+            {'section': 'khatmas'},
+          );
         }
       }
 
@@ -1220,19 +1295,39 @@ class BackupService {
       try {
         await PrayerService().scheduleNotificationsDebounced();
         debugPrint('Restore: ✅ notifications rescheduled');
-      } catch (e) {
-        debugPrint('Restore: ⚠️ reschedule error: $e');
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'GoogleDrive',
+          'apply_reschedule_failed',
+          e,
+          stack,
+          {'stage': 'notifications'},
+        );
       }
       try {
         NotificationService.rescheduleWird();
-      } catch (e) {
-        debugPrint('Restore: ⚠️ rescheduleWird error: $e');
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'GoogleDrive',
+          'apply_reschedule_failed',
+          e,
+          stack,
+          {'stage': 'wird'},
+        );
       }
 
       debugPrint('Restore: ✅ complete');
       _lastApplyStats['restored'] = restoredCount;
       _lastApplyStats['skipped'] = skippedCount;
+      final applyFailures =
+          (_lastApplyStats['bookmarkFailures'] as int) +
+          (_lastApplyStats['mistakeFailures'] as int) +
+          (_lastApplyStats['studentFailures'] as int) +
+          (_lastApplyStats['khatmaFailures'] as int);
       AppLogger.logEvent('GoogleDrive', 'apply_result', {
+        'outcome': bookmarksFatal
+            ? 'failure'
+            : (applyFailures > 0 ? 'partial_failure' : 'success'),
         'restored': restoredCount,
         'skipped': skippedCount,
         ..._lastApplyStats,
@@ -1245,8 +1340,8 @@ class BackupService {
         return false;
       }
       return true;
-    } catch (e) {
-      debugPrint('Restore: ❌ fatal error: $e');
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'apply_failed', e, stack);
       return false;
     }
   }
@@ -1511,9 +1606,20 @@ class BackupService {
       final session = await _getDriveApi(allowUI: true);
       if (session != null) {
         session.close();
+        AppLogger.logEvent('GoogleDrive', 'sign_in_finished', {
+          'outcome': _cachedAccount != null
+              ? 'authorized'
+              : 'authorized_native_no_cached_account',
+        });
         return _cachedAccount;
       }
-    } catch (_) {}
+      AppLogger.logEvent('GoogleDrive', 'sign_in_finished', {
+        'outcome': 'failure',
+        'reason': 'no_session',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'sign_in_failed', e, stack);
+    }
     return null;
   }
 
@@ -1537,16 +1643,31 @@ class BackupService {
       if (account == null && prompt) {
         account = await GoogleSignIn.instance.authenticate(scopeHint: scopes);
       }
-      if (account == null) return null;
+      if (account == null) {
+        AppLogger.logEvent('GoogleDrive', 'drive_link_auth_failed', {
+          'reason': 'no_account',
+          'prompt': prompt,
+        });
+        return null;
+      }
       _cachedAccount = account;
       final headers = await account.authorizationClient.authorizationHeaders(
         scopes,
         promptIfNecessary: prompt,
       );
-      if (headers == null || headers.isEmpty) return null;
+      if (headers == null || headers.isEmpty) {
+        AppLogger.logEvent('GoogleDrive', 'drive_link_auth_failed', {
+          'reason': 'headers_unavailable',
+          'prompt': prompt,
+        });
+        return null;
+      }
       await CacheHelper.prefs.setString('last_sync_email', account.email);
       return headers;
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'drive_link_auth_failed', e, stack, {
+        'prompt': prompt,
+      });
       return null;
     }
   }
@@ -1554,17 +1675,29 @@ class BackupService {
   static Future<void> signOut() async {
     try {
       await _ensureInitialized();
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e, stack, {
+        'stage': 'initialize',
+      });
+    }
     // disconnect() بيمسح الجلسة المخزنة نهائيًا فتبديل الحساب يبقى ممكن —
     // signOut() لوحده كان بيسيب الجلسة ترجع صامتة لنفس الحساب.
     // (نداء dynamic عشان لو الـ API مش موجود في نسخة google_sign_in
     // المثبتة، الكود يكمّل بـ signOut بدل ما يفشل في الترجمة.)
     try {
       await (GoogleSignIn.instance as dynamic).disconnect();
-    } catch (_) {
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e, stack, {
+        'stage': 'disconnect',
+        'fallback': 'sign_out',
+      });
       try {
         await GoogleSignIn.instance.signOut();
-      } catch (_) {}
+      } catch (e2, stack2) {
+        AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e2, stack2, {
+          'stage': 'sign_out',
+        });
+      }
     }
     _cachedAccount = null;
     _cachedAuthHeaders = null;
@@ -1573,13 +1706,22 @@ class BackupService {
       final prefs = CacheHelper.prefs;
       await prefs.remove('last_sync_email');
       await prefs.remove('last_sync_time');
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e, stack, {
+        'stage': 'prefs',
+      });
+    }
     // تسجيل الخروج لازم يوقف المزامنة التلقائية — قبل كده المنبّه 888
     // كان بيفضل يضرب كل يوم ويفشل بصمت بعد الخروج.
     try {
       await toggleAutoSync(false);
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e, stack, {
+        'stage': 'cancel_auto_sync',
+      });
+    }
     _isGoogleSignInInitialized = false;
+    AppLogger.logEvent('GoogleDrive', 'sign_out_finished', {});
   }
 
   /// غلاف متوافق مع الكود القديم — بيرجع bool بس.
@@ -1792,7 +1934,8 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء الرفع: $e',
@@ -1884,6 +2027,10 @@ class BackupService {
   /// real sync cannot run concurrently) and the auth session itself.
   static Future<BackupVerificationResult> verifyDriveBackup() async {
     if (_isSyncing) {
+      AppLogger.logEvent('GoogleDrive', 'verify_finished', {
+        'outcome': 'skipped',
+        'reason': 'already_running',
+      });
       return const BackupVerificationResult.failure(
         'هناك عملية مزامنة قيد التنفيذ — انتظر حتى تنتهي ثم حاول مجددًا',
       );
@@ -1895,6 +2042,10 @@ class BackupService {
         persistSyncEmail: false,
       );
       if (session == null) {
+        AppLogger.logEvent('GoogleDrive', 'verify_finished', {
+          'outcome': 'failure',
+          'reason': 'auth_unavailable',
+        });
         return const BackupVerificationResult.failure(
           'تعذر تسجيل الدخول إلى Google Drive',
         );
@@ -1902,31 +2053,46 @@ class BackupService {
       try {
         final remote = await _findRemoteBackup(session);
         if (remote == null) {
+          AppLogger.logEvent('GoogleDrive', 'verify_finished', {
+            'outcome': 'failure',
+            'reason': 'no_backup',
+          });
           return const BackupVerificationResult.failure(
             'لا توجد نسخة احتياطية على Google Drive بعد',
           );
         }
-        final response = (await _driveRequest(
-          session: session,
-          operation: 'verify_download_backup',
-          allowUI: true,
-          request: (api) => api.files
-              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
-              .timeout(const Duration(minutes: 3)),
-        )) as drive.Media;
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: 'verify_download_backup',
+                  allowUI: true,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
         final dataBytes = <int>[];
         await for (final chunk in response.stream) {
           dataBytes.addAll(chunk);
         }
-        final decoded = await compute(
-          jsonDecode,
-          utf8.decode(dataBytes),
-        ) as Map<String, dynamic>;
+        final decoded =
+            await compute(jsonDecode, utf8.decode(dataBytes))
+                as Map<String, dynamic>;
         if (!BackupPayloadValidator.isValid(decoded)) {
+          AppLogger.logEvent('GoogleDrive', 'verify_finished', {
+            'outcome': 'failure',
+            'reason': 'invalid_payload',
+          });
           return const BackupVerificationResult.failure(
             'النسخة الموجودة على Google Drive غير صالحة أو تالفة',
           );
         }
+        AppLogger.logEvent('GoogleDrive', 'verify_finished', {
+          'outcome': 'success',
+        });
         return BackupVerificationResult.success(
           BackupVerificationSummary.fromPayload(
             decoded,
@@ -1936,7 +2102,8 @@ class BackupService {
       } finally {
         session.close();
       }
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'verify_failed', e, stack);
       final result = DriveSyncPolicy.classifySyncError(e);
       return BackupVerificationResult.failure(
         result == SyncResult.noNetwork
@@ -2001,14 +2168,19 @@ class BackupService {
         };
 
         operation = 'download_backup';
-        final response = (await _driveRequest(
-          session: session,
-          operation: operation,
-          allowUI: allowUI,
-          request: (api) => api.files
-              .get(remote.id, downloadOptions: drive.DownloadOptions.fullMedia)
-              .timeout(const Duration(minutes: 3)),
-        )) as drive.Media;
+        final response =
+            (await _driveRequest(
+                  session: session,
+                  operation: operation,
+                  allowUI: allowUI,
+                  request: (api) => api.files
+                      .get(
+                        remote.id,
+                        downloadOptions: drive.DownloadOptions.fullMedia,
+                      )
+                      .timeout(const Duration(minutes: 3)),
+                ))
+                as drive.Media;
 
         final List<int> dataBytes = [];
         await for (var chunk in response.stream) {
@@ -2075,7 +2247,8 @@ class BackupService {
       final message = switch (result) {
         SyncResult.noNetwork =>
           'لا يوجد اتصال بالإنترنت — تحقق من الشبكة وأعد المحاولة',
-        SyncResult.authUnavailableBackground => 'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
+        SyncResult.authUnavailableBackground =>
+          'الجلسة غير متاحة في الخلفية — افتح التطبيق وسجّل دخول Drive من الإعدادات',
         SyncResult.authFailed => 'انتهت صلاحية الجلسة — أعد تسجيل الدخول',
         SyncResult.cancelled => 'تم إلغاء العملية',
         _ => 'خطأ غير معروف أثناء التنزيل: $e',
@@ -2099,6 +2272,10 @@ class BackupService {
     try {
       final prefs = CacheHelper.prefs;
       if (prefs.getBool('auto_sync_drive') != true) {
+        AppLogger.logEvent('GoogleDrive', 'smart_sync_finished', {
+          'outcome': 'skipped',
+          'reason': 'auto_sync_disabled',
+        });
         return const SyncOutcome(
           SyncResult.cancelled,
           'المزامنة التلقائية متوقفة',
@@ -2139,7 +2316,8 @@ class BackupService {
       } finally {
         session.close();
       }
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogger.logFailure('GoogleDrive', 'smart_sync_failed', e, stack);
       final result = DriveSyncPolicy.classifySyncError(e);
       return SyncOutcome(result, 'خطأ في المزامنة الذكية: $e');
     }
@@ -2362,10 +2540,12 @@ class BackupService {
         scheduledEpoch <= now.millisecondsSinceEpoch) {
       await prefs.setBool(_autoSyncRecoveryPendingKey, true);
       AppLogger.logEvent('DriveAutoSync', 'missed_run_detected', {
-        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(scheduledEpoch)
-            .toIso8601String(),
-        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(shutdownEpoch)
-            .toIso8601String(),
+        'scheduledFor': DateTime.fromMillisecondsSinceEpoch(
+          scheduledEpoch,
+        ).toIso8601String(),
+        'poweredOffAt': DateTime.fromMillisecondsSinceEpoch(
+          shutdownEpoch,
+        ).toIso8601String(),
         'detectedAt': now.toIso8601String(),
         'reason': 'scheduled_time_passed_while_device_powered_off',
       });

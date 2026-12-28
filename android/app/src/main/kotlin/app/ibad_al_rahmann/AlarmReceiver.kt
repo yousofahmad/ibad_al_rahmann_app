@@ -611,7 +611,18 @@ class AlarmReceiver : BroadcastReceiver() {
                     6000 -> "الفجر"; 6001 -> "الظهر"; 6002 -> "العصر"
                     6003 -> "المغرب"; else -> "العشاء"
                 }
-                if (mins > 0) PrayerFocusOverlay.showPreAdhan(context, name, alarmId, mins)
+                if (mins > 0) {
+                    try {
+                        PrayerFocusOverlay.showPreAdhan(context, name, alarmId, mins)
+                        NativeLogger.logEvent(context, "pre_adhan_overlay_alarm", mapOf("alarmId" to alarmId, "outcome" to "shown", "minutes" to mins))
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(context, "pre_adhan_overlay_failed", e, mapOf("alarmId" to alarmId, "minutes" to mins))
+                    }
+                } else {
+                    NativeLogger.logEvent(context, "pre_adhan_overlay_alarm", mapOf("alarmId" to alarmId, "outcome" to "skipped", "reason" to "minutes_zero"))
+                }
+            } else {
+                NativeLogger.logEvent(context, "pre_adhan_overlay_alarm", mapOf("alarmId" to alarmId, "outcome" to "skipped", "reason" to "feature_disabled"))
             }
             return // Overlay-only, no regular notification
         }
@@ -621,7 +632,10 @@ class AlarmReceiver : BroadcastReceiver() {
         val cleanSoundNameEarly = soundName.replace(".mp3", "").lowercase().trim()
         
         // Abort early only if truly disabled. Silent notifications should proceed.
-        if (cleanSoundNameEarly == "none" || cleanSoundNameEarly == "null") return
+        if (cleanSoundNameEarly == "none" || cleanSoundNameEarly == "null") {
+            NativeLogger.logEvent(context, "alarm_skipped", mapOf("alarmId" to alarmId, "reason" to "sound_none_or_null", "chaining" to "skipped"))
+            return
+        }
         
         val isFriday = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
         val prayerNameFallback = when {
@@ -856,6 +870,8 @@ class AlarmReceiver : BroadcastReceiver() {
             } else {
                 NativeLogger.log(context, "Notification skipped: type=${NotificationLogPolicy.typeFor(alarmId, finalPayload, title)} alarmId=$alarmId title=$title reason=disabled_or_quiet_hours sound=$finalSoundName")
             }
+        } else {
+            NativeLogger.logEvent(context, "notification_skipped", mapOf("alarmId" to alarmId, "reason" to "empty_title_or_body", "titleEmpty" to title.isEmpty(), "bodyEmpty" to body.isEmpty()))
         }
 
         // Use the fixed soundName and payload for chaining

@@ -1376,6 +1376,18 @@ open class PrayerNotificationService : Service() {
             NativeLogger.logFailure(this, "notification_active_check_failed", e, mapOf("alarmId" to alarmId))
             false
         }
+        val notificationsEnabled = try {
+            notificationManager.areNotificationsEnabled()
+        } catch (e: Exception) {
+            NativeLogger.logFailure(this, "notification_enabled_check_failed", e, mapOf("alarmId" to alarmId))
+            true
+        }
+        if (!notificationsEnabled) {
+            NativeLogger.logEvent(
+                this, "notification_suppressed",
+                mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "reason" to "notifications_disabled"),
+            )
+        }
         try {
             notificationManager.notify(alarmId, builder.build())
         } catch (e: Exception) {
@@ -1396,7 +1408,7 @@ open class PrayerNotificationService : Service() {
         }
         NativeLogger.logEvent(
             this, if (replacedExisting) "notification_replaced" else "notification_posted",
-            mapOf("alarmId" to alarmId, "group" to notifGroup, "summaryId" to summaryId, "reason" to reason),
+            mapOf("alarmId" to alarmId, "group" to notifGroup, "summaryId" to summaryId, "reason" to reason, "notificationsEnabled" to notificationsEnabled),
         )
 
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)

@@ -12,6 +12,7 @@ import 'package:ibad_al_rahmann/widgets/app_skeleton.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class MuezzinSelectionScreen extends StatefulWidget {
   final String? prefsKey; // If null, sets Global Default
@@ -311,6 +312,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
       }
     }
 
+    AppLogger.logEvent('Muezzin', 'selection_saved', {'id': id});
     setState(() => _selectedMuezzinId = id);
 
     if (mounted) {
@@ -347,13 +349,18 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
         },
       );
 
+      AppLogger.logEvent('Muezzin', 'download_finished', {
+        'id': id,
+        'outcome': 'success',
+      });
       if (mounted) {
         setState(() {
           _downloadProgress.remove(id);
           _downloadedIds.add(id);
         });
       }
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogger.logFailure('Muezzin', 'download_failed', e, stack, {'id': id});
       if (mounted) {
         setState(() => _downloadProgress.remove(id));
         GoldToast.show(
@@ -401,7 +408,14 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
         try {
           final url = "${_baseUrl}audio/adhan/${id.trim()}.mp3";
           await _audioPlayer.play(UrlSource(url));
-        } catch (streamError) {
+        } catch (streamError, stack) {
+          AppLogger.logFailure(
+            'Muezzin',
+            'preview_failed',
+            streamError,
+            stack,
+            {'id': id, 'source': 'stream'},
+          );
           // Streaming failed (no internet)
           if (mounted) {
             setState(() => _loadingMuezzinId = null);
@@ -417,7 +431,8 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
           _playingMuezzinId = id;
         });
       }
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogger.logFailure('Muezzin', 'preview_failed', e, stack, {'id': id});
       if (mounted) {
         setState(() => _loadingMuezzinId = null);
         GoldToast.show(context, "تأكد من اتصالك بالإنترنت لسماع المؤذن");

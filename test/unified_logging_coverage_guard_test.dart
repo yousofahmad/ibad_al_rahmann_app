@@ -4,11 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 String read(String path) => File(path).readAsStringSync();
 
-Iterable<File> filesUnder(String path, String suffix) =>
-    Directory(path)
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((file) => file.path.endsWith(suffix));
+Iterable<File> filesUnder(String path, String suffix) => Directory(path)
+    .listSync(recursive: true)
+    .whereType<File>()
+    .where((file) => file.path.endsWith(suffix));
 
 void main() {
   const kotlinRoot = 'android/app/src/main/kotlin/app/ibad_al_rahmann';
@@ -220,5 +219,88 @@ void main() {
     ]) {
       expect(read(path), contains('permission_request_result'), reason: path);
     }
+  });
+
+  test('second-pass headline gaps stay logged', () {
+    // A posted notification must not claim success while the user has
+    // notifications disabled for the app.
+    final prayerService = read('$kotlinRoot/PrayerNotificationService.kt');
+    expect(prayerService, contains('areNotificationsEnabled'));
+    expect(prayerService, contains('notification_suppressed'));
+    expect(prayerService, contains('notifications_disabled'));
+    final hijriWorker = read('$kotlinRoot/HijriSyncWorker.kt');
+    expect(hijriWorker, contains('areNotificationsEnabled'));
+    expect(hijriWorker, contains('notifications_disabled'));
+
+    // Terminal receiver returns carry a reason.
+    final receiver = read('$kotlinRoot/AlarmReceiver.kt');
+    for (final event in [
+      'pre_adhan_overlay_alarm',
+      'feature_disabled',
+      'minutes_zero',
+      'sound_none_or_null',
+      'empty_title_or_body',
+    ]) {
+      expect(receiver, contains(event), reason: event);
+    }
+    expect(
+      read('$kotlinRoot/NativeAzkarScheduler.kt'),
+      contains('azkar_time_parse_failed'),
+    );
+
+    // Backup sections and Drive outcomes are never debugPrint-only, and
+    // a partial restore says so.
+    final backup = read('lib/services/backup_service.dart');
+    for (final event in [
+      'backup_section_failed',
+      'backup_export_finished',
+      'import_picker_failed',
+      'apply_rejected',
+      'apply_section_failed',
+      'partial_failure',
+      'drive_link_auth_failed',
+      'sign_out_failed',
+      'verify_finished',
+      'smart_sync_finished',
+    ]) {
+      expect(backup, contains(event), reason: event);
+    }
+    expect(backup, isNot(contains("debugPrint('Backup bookmarks error")));
+    expect(backup, isNot(contains("debugPrint('Restore: ❌ mistake error")));
+
+    // One background-init failure cannot abort Drive/FCM/notification init.
+    final main = read('lib/main.dart');
+    expect(main, contains('_bgStep'));
+    expect(main, contains('step_failed'));
+    expect(main, contains('catalog_warm_failed'));
+
+    // Catalog, Hijri state, muezzin and video creator surfaces log.
+    expect(
+      read('lib/core/helpers/remote_catalog_cache.dart'),
+      contains('catalog_refresh_failed'),
+    );
+    final hijri = read('lib/services/egyptian_hijri_sync.dart');
+    expect(hijri, contains('persisted_state_rejected'));
+    expect(hijri, contains('cached_dar_rejected'));
+    expect(hijri, contains('confirmation_saved'));
+    final muezzin = read('lib/screens/muezzin_selection_screen.dart');
+    expect(muezzin, contains('download_failed'));
+    expect(muezzin, contains('preview_failed'));
+    final creator = read(
+      'lib/features/quran_video/ui/quran_video_creator_screen.dart',
+    );
+    expect(creator, contains('export_save_finished'));
+    expect(creator, contains('permission_denied'));
+    expect(creator, contains('background_pick_failed'));
+
+    // Permission checks include full-screen intent and a failed battery
+    // check never persists "dialog seen".
+    final permissions = read('lib/screens/permissions_screen.dart');
+    expect(permissions, contains('fullScreenIntent'));
+    expect(permissions, contains('permission_check_failed'));
+    expect(permissions, contains('permission_settings_opened'));
+    final notifications = read('lib/services/notification_service.dart');
+    expect(notifications, contains('_batteryOptimizationIgnoredOrNull'));
+    expect(notifications, contains("'reason': 'check_failed'"));
   });
 }
