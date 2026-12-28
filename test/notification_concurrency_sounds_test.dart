@@ -69,4 +69,17 @@ void main() {
       expect(picker, isNot(contains('MuezzinSelectionScreen')));
     });
   });
+
+  group('voice-note earpiece interruption', () {
+    test('prayer sounds pin speaker+headset and settle focus', () {
+      final svc = read('$kt/PrayerNotificationService.kt');
+      expect(svc, contains('routeSpeakerAndHeadset = forceSpeaker || isPrayerAdhanSound'));
+      expect(svc, contains('MODE_IN_COMMUNICATION'));
+      expect(svc, contains('Audio start settling for voice-communication route'));
+      expect(svc, contains('AUDIOFOCUS_LOSS_TRANSIENT'));
+      expect(svc, contains('AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK'));
+      expect(svc, contains('Audio focus gained'));
+      expect(svc, contains('speakerphone restored'));
+    });
+  });
 }

@@ -59,6 +59,22 @@ open class PrayerNotificationService : Service() {
     private var audioWatchdog: Runnable? = null
     private var activeAlarmId = -1
     private var activeSoundStartedAtElapsedMs = 0L
+    // Voice-note/earpiece interruption handling: when another app
+    // (e.g. WhatsApp) holds MODE_IN_COMMUNICATION on the earpiece,
+    // starting instantly fights its focus/routing switch and the
+    // first moments of iqama stutter. We settle briefly, pin prayer
+    // sounds to speaker (+headset), and pause/resume on transient
+    // focus changes instead of cutting.
+    private var audioFocusGranted = false
+    private var activeAudioUsage = AudioAttributes.USAGE_ALARM
+    private var activeAudioStream = AudioManager.STREAM_ALARM
+    private var audioModeAtFocusRequest = AudioManager.MODE_NORMAL
+    private var focusSettleDone = true
+    private var pendingStartRunnable: Runnable? = null
+    private var focusPausedPlayback = false
+    private var focusDuckedPlayback = false
+    private var speakerphoneForcedForPlayback = false
+    private var speakerphoneWasOn = false
     
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -585,7 +601,20 @@ open class PrayerNotificationService : Service() {
             }
         }
 
-        requestAudioFocus(audioUsage, audioStream)
+        audioModeAtFocusRequest = try {
+            (getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+        } catch (_: Exception) { AudioManager.MODE_NORMAL }
+        activeAudioUsage = audioUsage
+        activeAudioStream = audioStream
+        audioFocusGranted = requestAudioFocus(audioUsage, audioStream)
+        focusSettleDone = audioModeAtFocusRequest != AudioManager.MODE_IN_COMMUNICATION &&
+            audioModeAtFocusRequest != AudioManager.MODE_IN_CALL
+        NativeLogger.log(
+            this,
+            "Audio focus requested: alarmId=$alarmId granted=$audioFocusGranted " +
+                "audioMode=$audioModeAtFocusRequest usage=$audioUsage stream=$audioStream " +
+                "settleBeforeStart=${!focusSettleDone}",
+        )
 
         val soundUri = resolveSoundUri(soundName, audioPath, customSoundName, alarmId)
         
@@ -613,16 +642,44 @@ open class PrayerNotificationService : Service() {
                 // Primary pinned to headset, secondary to speaker;
                 // no headset (or API < 28) = single speaker player.
                 // Any secondary failure falls back to single player.
-                val headset = if (forceSpeaker) headsetDevice() else null
-                val speaker = if (forceSpeaker) speakerDevice() else null
+                // Case 22 (speaker AND headset) applies to every
+                // adhan/pre-alert/iqama, not only when force_speaker
+                // is on: with a voice note on the earpiece
+                // (MODE_IN_COMMUNICATION) an unpinned alarm player
+                // is rerouted to the earpiece and stutters against
+                // the other app. Pinning to speaker (+headset when
+                // present) keeps it clean; other sounds keep the
+                // force_speaker setting's behaviour.
+                val routeSpeakerAndHeadset = forceSpeaker || isPrayerAdhanSound
+                val headset = if (routeSpeakerAndHeadset) headsetDevice() else null
+                val speaker = if (routeSpeakerAndHeadset) speakerDevice() else null
                 val dual = headset != null && speaker != null &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                if (forceSpeaker) {
+                if (routeSpeakerAndHeadset) {
                     NativeLogger.log(
                         this,
-                        "Audio routing: alarmId=$alarmId forceSpeaker=true dual=$dual " +
-                            "headset=${headset?.type} speaker=${speaker?.type} sdk=${Build.VERSION.SDK_INT}",
+                        "Audio routing: alarmId=$alarmId forceSpeaker=$forceSpeaker " +
+                            "prayerSound=$isPrayerAdhanSound dual=$dual " +
+                            "headset=${headset?.type} speaker=${speaker?.type} " +
+                            "audioMode=$audioModeAtFocusRequest sdk=${Build.VERSION.SDK_INT}",
                     )
+                    // API < 28 has no preferredDevice: force the
+                    // speakerphone for this playback only and
+                    // restore it in stopAudio.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P &&
+                        audioModeAtFocusRequest == AudioManager.MODE_IN_COMMUNICATION
+                    ) {
+                        try {
+                            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                            speakerphoneWasOn = am.isSpeakerphoneOn
+                            @Suppress("DEPRECATION")
+                            am.isSpeakerphoneOn = true
+                            speakerphoneForcedForPlayback = true
+                            NativeLogger.log(this, "Audio routing: speakerphone forced (pre-API28) alarmId=$alarmId wasOn=$speakerphoneWasOn")
+                        } catch (e: Exception) {
+                            NativeLogger.log(this, "Audio routing: speakerphone force failed alarmId=$alarmId error=${e.javaClass.simpleName}")
+                        }
+                    }
                 }
 
                 fun configure(mp: MediaPlayer, device: android.media.AudioDeviceInfo?) {
@@ -679,7 +736,7 @@ open class PrayerNotificationService : Service() {
                 }
                 // No headset: configure below pins the single
                 // player to the speaker instead.
-                configure(player, if (dual) headset else if (forceSpeaker) speaker else null)
+                configure(player, if (dual) headset else if (routeSpeakerAndHeadset) speaker else null)
                 player.setOnPreparedListener { preparedPlayer ->
                     if (mediaPlayer !== preparedPlayer) {
                         try { preparedPlayer.release() } catch (_: Exception) {}
@@ -730,6 +787,27 @@ open class PrayerNotificationService : Service() {
             return // wait for the speaker player; its error path re-calls us
         }
         if (activeSoundStartedAtElapsedMs != 0L) return
+        if (!focusSettleDone) {
+            // Let the other app finish pausing/ducking and the
+            // route leave the earpiece before the first sample,
+            // instead of stuttering through the switch. One short
+            // settle only; the notification is already posted.
+            focusSettleDone = true
+            val pending = Runnable {
+                pendingStartRunnable = null
+                if (mediaPlayer === primary) {
+                    if (!audioFocusGranted) {
+                        audioFocusGranted = requestAudioFocus(activeAudioUsage, activeAudioStream)
+                        NativeLogger.log(this, "Audio focus re-requested after settle: alarmId=$alarmId granted=$audioFocusGranted")
+                    }
+                    startPreparedPlayers(alarmId)
+                }
+            }
+            pendingStartRunnable = pending
+            audioHandler.postDelayed(pending, 400L)
+            NativeLogger.log(this, "Audio start settling for voice-communication route: alarmId=$alarmId delayMs=400")
+            return
+        }
         try {
             primary.start()
             try {
@@ -826,9 +904,7 @@ open class PrayerNotificationService : Service() {
                     .setAudioAttributes(playbackAttributes)
                     .setAcceptsDelayedFocusGain(false)
                     .setOnAudioFocusChangeListener { focusChange ->
-                        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-                            stopAudio()
-                        }
+                        onAudioFocusChange(focusChange)
                     }
                     .build()
                 audioFocusRequest = request
@@ -836,11 +912,7 @@ open class PrayerNotificationService : Service() {
             } else {
                 @Suppress("DEPRECATION")
                 audioManager.requestAudioFocus(
-                    { focusChange ->
-                        if (focusChange == AudioManager.AUDIOFOCUS_LOSS) {
-                            stopAudio()
-                        }
-                    },
+                    { focusChange -> onAudioFocusChange(focusChange) },
                     stream,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE
                 ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -848,6 +920,61 @@ open class PrayerNotificationService : Service() {
         } catch (e: Exception) {
             NativeLogger.logFailure(this, "audio_focus_request_failed", e)
             false
+        }
+    }
+
+    /**
+     * Transient focus loss pauses (and gain resumes) instead of
+     * cutting through the other app; duck lowers volume; only a
+     * permanent loss stops. Every transition is logged with its
+     * reason so the next report shows exactly what happened.
+     */
+    private fun onAudioFocusChange(focusChange: Int) {
+        audioHandler.post {
+            when (focusChange) {
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    NativeLogger.log(this, "Audio focus lost permanently: alarmId=$activeAlarmId action=stop")
+                    stopAudio(reason = "audio_focus_loss")
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    var paused = false
+                    try {
+                        mediaPlayer?.let { if (it.isPlaying) { it.pause(); paused = true } }
+                        secondaryPlayer?.let { if (it.isPlaying) it.pause() }
+                    } catch (_: Exception) {}
+                    focusPausedPlayback = paused
+                    NativeLogger.log(this, "Audio focus lost transiently: alarmId=$activeAlarmId action=pause paused=$paused")
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                    try {
+                        mediaPlayer?.setVolume(0.2f, 0.2f)
+                        secondaryPlayer?.setVolume(0.2f, 0.2f)
+                        focusDuckedPlayback = true
+                    } catch (_: Exception) {}
+                    NativeLogger.log(this, "Audio focus duck requested: alarmId=$activeAlarmId action=duck")
+                }
+                AudioManager.AUDIOFOCUS_GAIN -> {
+                    audioFocusGranted = true
+                    var resumed = false
+                    try {
+                        if (focusDuckedPlayback) {
+                            mediaPlayer?.setVolume(1.0f, 1.0f)
+                            secondaryPlayer?.setVolume(1.0f, 1.0f)
+                            focusDuckedPlayback = false
+                        }
+                        if (focusPausedPlayback) {
+                            mediaPlayer?.start()
+                            try { secondaryPlayer?.start() } catch (_: Exception) {}
+                            focusPausedPlayback = false
+                            resumed = true
+                        }
+                    } catch (e: Exception) {
+                        NativeLogger.log(this, "Audio focus resume failed: alarmId=$activeAlarmId error=${e.javaClass.simpleName}")
+                    }
+                    NativeLogger.log(this, "Audio focus gained: alarmId=$activeAlarmId resumed=$resumed")
+                }
+                else -> NativeLogger.log(this, "Audio focus change ignored: alarmId=$activeAlarmId change=$focusChange")
+            }
         }
     }
 
@@ -978,6 +1105,20 @@ open class PrayerNotificationService : Service() {
         secondaryFailed = false
         audioWatchdog?.let { audioHandler.removeCallbacks(it) }
         audioWatchdog = null
+        pendingStartRunnable?.let { audioHandler.removeCallbacks(it) }
+        pendingStartRunnable = null
+        focusPausedPlayback = false
+        focusDuckedPlayback = false
+        focusSettleDone = true
+        if (speakerphoneForcedForPlayback) {
+            speakerphoneForcedForPlayback = false
+            try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                @Suppress("DEPRECATION")
+                am.isSpeakerphoneOn = speakerphoneWasOn
+                NativeLogger.log(this, "Audio routing: speakerphone restored wasOn=$speakerphoneWasOn")
+            } catch (_: Exception) {}
+        }
         try {
             player?.let {
                 if (it.isPlaying) it.stop()
