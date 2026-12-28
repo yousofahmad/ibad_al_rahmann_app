@@ -113,6 +113,86 @@ object PrayerFocusOverlay {
         (color and 0x00FFFFFF) or (alpha shl 24)
 
     /**
+     * Native twin of Flutter's unified GoldCard, used only by the
+     * achievement/streak popup (the main Salati window stays unchanged):
+     * diagonal metallic frame, warm inner gradient, and a centre-top
+     * radial glow fading toward both sides and downward. The previous
+     * achievement card was only a flat linear gradient with a solid
+     * stroke, so it visibly missed the unification applied everywhere
+     * else. [emphasized] mirrors GoldCard's thicker frame/stronger glow
+     * for the inner streak card.
+     */
+    private fun goldCardBackground(
+        dm: android.util.DisplayMetrics,
+        light: Boolean,
+        cornerRadiusDp: Float,
+        emphasized: Boolean = false,
+    ): android.graphics.drawable.LayerDrawable {
+        val frameWidthPx = ((if (emphasized) 3.0f else 1.8f) * dm.density).toInt()
+        val frame = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (light) {
+                intArrayOf(
+                    0xFFFCF6BA.toInt(), 0xFFE2C97E.toInt(),
+                    0xFFC9A84C.toInt(), 0xFFB38728.toInt(),
+                    0xFFE2C97E.toInt(),
+                )
+            } else {
+                intArrayOf(
+                    0xFFFCF6BA.toInt(), 0xFFF7E2A4.toInt(),
+                    0xFFD9B96A.toInt(), 0xFFB38728.toInt(),
+                    0xFFE9CE85.toInt(),
+                )
+            },
+        ).apply {
+            cornerRadius = cornerRadiusDp * dm.density
+        }
+        val inner = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            if (light) {
+                intArrayOf(
+                    0xFFFFF9EC.toInt(), 0xFFFFF3C4.toInt(),
+                    0xFFFFF6E3.toInt(),
+                )
+            } else {
+                intArrayOf(
+                    0xFF4A3608.toInt(), 0xFF33240E.toInt(),
+                    0xFF171006.toInt(), 0xFF000000.toInt(),
+                )
+            },
+        ).apply {
+            cornerRadius = (cornerRadiusDp - 2f).coerceAtLeast(0f) * dm.density
+        }
+        val glow = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            if (light) {
+                intArrayOf(
+                    withAlpha(0xFFF7E2A4.toInt(), if (emphasized) 0x8C else 0x70),
+                    withAlpha(0xFFE2C97E.toInt(), if (emphasized) 0x4D else 0x38),
+                    withAlpha(0xFFC9A84C.toInt(), 0x12),
+                    0x00000000,
+                )
+            } else {
+                intArrayOf(
+                    withAlpha(0xFFF7E2A4.toInt(), if (emphasized) 0x66 else 0x40),
+                    withAlpha(0xFFE9CE85.toInt(), if (emphasized) 0x55 else 0x40),
+                    withAlpha(0xFFD9B96A.toInt(), if (emphasized) 0x2B else 0x14),
+                    0x00000000,
+                )
+            },
+        ).apply {
+            gradientType = android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT
+            setGradientCenter(0.5f, -0.12f)
+            gradientRadius = (if (emphasized) 260f else 380f) * dm.density
+            cornerRadius = (cornerRadiusDp - 2f).coerceAtLeast(0f) * dm.density
+        }
+        return android.graphics.drawable.LayerDrawable(arrayOf(frame, inner, glow)).apply {
+            setLayerInset(1, frameWidthPx, frameWidthPx, frameWidthPx, frameWidthPx)
+            setLayerInset(2, frameWidthPx, frameWidthPx, frameWidthPx, frameWidthPx)
+        }
+    }
+
+    /**
      * ARGB colour pref written by Dart via SharedPreferences.setInt
      * (stored as a Long; toInt() wraps back to the signed ARGB int).
      * Null when absent or unreadable.
@@ -1474,22 +1554,13 @@ object PrayerFocusOverlay {
         val card = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            // Streak popup: metallic gold edge frame + warm inner
-            // glow, compact (Yousef 2026-12-20 screenshot).
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (palette.label == "light") {
-                    intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFF6E3.toInt(), 0xFFFFEFC4.toInt())
-                } else {
-                    intArrayOf(0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF050403.toInt())
-                },
-            ).apply {
-                cornerRadius = 28f * dm.density
-                setStroke(
-                    dpToPx(dm, 2),
-                    if (palette.label == "light") 0xFFB38728.toInt() else 0xFFE9CE85.toInt(),
-                )
-            }
+            // Streak popup only: exact native GoldCard twin — metallic
+            // frame + centre-top glow, same as the rest of the app.
+            background = goldCardBackground(
+                dm = dm,
+                light = palette.label == "light",
+                cornerRadiusDp = 28f,
+            )
             setPadding(dpToPx(dm, 20), dpToPx(dm, 18), dpToPx(dm, 20), dpToPx(dm, 18))
         }
 
@@ -1512,20 +1583,12 @@ object PrayerFocusOverlay {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dpToPx(dm, 16), dpToPx(dm, 12), dpToPx(dm, 16), dpToPx(dm, 16))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                if (palette.label == "light") {
-                    intArrayOf(0xFFFFF6E3.toInt(), 0xFFFFEFC4.toInt())
-                } else {
-                    intArrayOf(0xFF2A1D0B.toInt(), 0xFF0A0703.toInt())
-                },
-            ).apply {
-                cornerRadius = 16f * dm.density
-                setStroke(
-                    dpToPx(dm, 1),
-                    if (palette.label == "light") 0xFFC9A84C.toInt() else 0xFFD9B96A.toInt(),
-                )
-            }
+            background = goldCardBackground(
+                dm = dm,
+                light = palette.label == "light",
+                cornerRadiusDp = 18f,
+                emphasized = true,
+            )
         }
 
         val streakNum = android.widget.TextView(context).apply {
@@ -1811,6 +1874,49 @@ object PrayerFocusOverlay {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         var streak = 0
         var shouldContinue = true
+        val now = System.currentTimeMillis()
+        val ptToday = try {
+            NativePrayerManager.calculatePrayerTimes(context, Date(now))
+        } catch (_: Exception) {
+            null
+        }
+        var pendingDateStr: String? = null
+        var pendingPrayer: String? = null
+        if (ptToday != null) {
+            if (now < ptToday.fajr.time) {
+                val yesterday = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_YEAR, -1)
+                }
+                pendingDateStr = sdf.format(yesterday.time)
+                pendingPrayer = "العشاء"
+            } else {
+                val todayCal = Calendar.getInstance()
+                val dhuhrName = if (todayCal.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) {
+                    "الجمعة"
+                } else {
+                    "الظهر"
+                }
+                val ordered = listOf(
+                    "الفجر" to ptToday.fajr.time,
+                    dhuhrName to ptToday.dhuhr.time,
+                    "العصر" to ptToday.asr.time,
+                    "المغرب" to ptToday.maghrib.time,
+                    "العشاء" to ptToday.isha.time,
+                )
+                for ((name, time) in ordered) {
+                    if (now >= time) pendingPrayer = name
+                }
+                if (pendingPrayer != null) {
+                    pendingDateStr = sdf.format(todayCal.time)
+                }
+            }
+        }
+        fun isPending(dateStr: String, prayer: String): Boolean {
+            if (dateStr != pendingDateStr || pendingPrayer == null) return false
+            if (prayer == pendingPrayer) return true
+            return (prayer == "الظهر" && pendingPrayer == "الجمعة") ||
+                (prayer == "الجمعة" && pendingPrayer == "الظهر")
+        }
 
         for (dayOffset in 0..730) {
             if (!shouldContinue) break
@@ -1826,17 +1932,11 @@ object PrayerFocusOverlay {
 
             if (dayOffset == 0) {
                 // Single source of truth with Dart's PrayerStreak.calculate
-                // (Rule 21): only a prayer whose time has passed can break
-                // the streak, and the walk breaks WITHOUT zeroing, so the
-                // count restarts from the prayers logged after the break
-                // (miss Dhuhr, pray Asr -> 1). The day's own log only —
-                // no neighbouring-day masking (P1-1/P1-3).
-                val now = System.currentTimeMillis()
-                val ptToday = try {
-                    NativePrayerManager.calculatePrayerTimes(context, Date(now))
-                } catch (_: Exception) {
-                    null
-                }
+                // (Rule 21): the currently open prayer is pending, not a
+                // miss. Salati opens at its adhan before it can be logged,
+                // so it preserves the earned streak until the next prayer
+                // arrives; yesterday's Isha is likewise pending before
+                // Fajr. Actual misses break WITHOUT zeroing (P1-2).
                 if (ptToday != null) {
                     val prayerMap = mapOf(
                         "الفجر" to ptToday.fajr.time,
@@ -1851,6 +1951,8 @@ object PrayerFocusOverlay {
                         val isLogged = isPrayerLogged(map, k)
                         if (isLogged) {
                             streak++
+                        } else if (isPending(dateStr, k)) {
+                            continue
                         } else if (isPassed) {
                             shouldContinue = false
                             break
@@ -1876,6 +1978,8 @@ object PrayerFocusOverlay {
                     val isLogged = isPrayerLogged(map, k)
                     if (isLogged) {
                         streak++
+                    } else if (isPending(dateStr, k)) {
+                        continue
                     } else {
                         shouldContinue = false
                         break

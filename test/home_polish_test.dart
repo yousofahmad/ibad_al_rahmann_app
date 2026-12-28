@@ -47,6 +47,52 @@ void main() {
       expect(text.overflow, isNot(TextOverflow.ellipsis));
     }
     expect(find.byType(FittedBox), findsNWidgets(6));
+
+    // The two longest labels must sit inside the selection pill with a
+    // clear margin, not spill into its curved corners.
+    for (final selected in [0, 2]) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              bottomNavigationBar: GoldBottomNav(
+                currentIndex: selected,
+                onTap: (_) {},
+                items: const [
+                  GoldBottomNavItem(icon: Icon(Icons.home), label: 'الرئيسية'),
+                  GoldBottomNavItem(
+                    icon: Icon(Icons.schedule),
+                    label: 'مواقيت',
+                  ),
+                  GoldBottomNavItem(
+                    icon: Icon(Icons.menu_book),
+                    label: 'الورد اليومي',
+                  ),
+                  GoldBottomNavItem(icon: Icon(Icons.explore), label: 'القبلة'),
+                  GoldBottomNavItem(
+                    icon: Icon(Icons.nightlight),
+                    label: 'رمضان',
+                  ),
+                  GoldBottomNavItem(
+                    icon: Icon(Icons.more_horiz),
+                    label: 'المزيد',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final pill = t.getRect(
+        find.byKey(const ValueKey('gold-bottom-nav-pill')),
+      );
+      final label = selected == 0 ? 'الرئيسية' : 'الورد اليومي';
+      final textRect = t.getRect(find.text(label));
+      expect(textRect.left, greaterThan(pill.left + 4), reason: label);
+      expect(textRect.right, lessThan(pill.right - 4), reason: label);
+    }
   });
 
   test('ring uses metallic stops, home azkar fortress, tan gone', () {

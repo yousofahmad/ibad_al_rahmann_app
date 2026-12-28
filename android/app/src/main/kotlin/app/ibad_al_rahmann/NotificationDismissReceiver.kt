@@ -45,7 +45,7 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                     }
                 }
             } catch (e: Exception) {
-                NativeLogger.logFailure(context, "notification_dismiss_cleanup_failed", e)
+                context?.let { NativeLogger.logFailure(it, "notification_dismiss_cleanup_failed", e) }
             }
             activeMediaPlayer = null
             if (context != null) {

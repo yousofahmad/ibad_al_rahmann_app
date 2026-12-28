@@ -21,6 +21,8 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'widgets/compact_minutes_picker.dart';
+import 'widgets/prayer_silence_settings_widgets.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
@@ -59,22 +61,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   int _silenceBeforeMinutes = 5;
   int _silenceAfterMinutes = 30;
   String _silenceMode = 'silent';
-  bool _silenceRamadanEnabled = false;
-  bool _silenceRamadanTillFajr = false;
-  int _silenceRamadanExtraMinutes = 60;
   bool _silenceOccasionsEnabled = false;
   int _silenceOccasionsExtraMinutes = 60;
-  static const _silencePrayers = [
-    ('fajr', 'الفجر'),
-    ('dhuhr', 'الظهر'),
-    ('asr', 'العصر'),
-    ('maghrib', 'المغرب'),
-    ('isha', 'العشاء'),
-  ];
-  final Map<String, bool> _silencePrayerEnabled = {};
-  final Map<String, int> _silencePrayerBefore = {};
-  final Map<String, int> _silencePrayerAfter = {};
-
   @override
   void initState() {
     super.initState();
@@ -105,26 +93,10 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       _silenceAfterMinutes =
           _prefs.getInt('prayer_silence_after_minutes') ?? 30;
       _silenceMode = _prefs.getString('prayer_silence_mode') ?? 'silent';
-      _silenceRamadanEnabled =
-          _prefs.getBool('prayer_silence_ramadan_enabled') ?? false;
-      _silenceRamadanExtraMinutes =
-          _prefs.getInt('prayer_silence_ramadan_isha_extra_minutes') ?? 60;
-      _silenceRamadanTillFajr =
-          _prefs.getBool('prayer_silence_ramadan_till_fajr') ?? false;
       _silenceOccasionsEnabled =
           _prefs.getBool('prayer_silence_occasions_enabled') ?? false;
       _silenceOccasionsExtraMinutes =
           _prefs.getInt('prayer_silence_occasions_extra_minutes') ?? 60;
-      for (final (key, _) in _silencePrayers) {
-        _silencePrayerEnabled[key] =
-            _prefs.getBool('prayer_silence_${key}_enabled') ?? true;
-        _silencePrayerBefore[key] =
-            _prefs.getInt('prayer_silence_${key}_before_minutes') ??
-            _silenceBeforeMinutes;
-        _silencePrayerAfter[key] =
-            _prefs.getInt('prayer_silence_${key}_after_minutes') ??
-            _silenceAfterMinutes;
-      }
       for (var key in _fardEnabled.keys) {
         final lower = key.toLowerCase();
         _adhanMode[key] =
@@ -653,6 +625,16 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           ],
           if (_prayerSilenceEnabled) ...[
             Divider(height: 18.h),
+            Text(
+              'المدة الأساسية لكل الصلوات',
+              style: TextStyle(
+                fontFamily: AppConsts.expoArabic,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
+            ),
+            SizedBox(height: 6.h),
             CompactMinutesPickerWidget(
               prefix: 'قبل الأذان بـ',
               initialValue: _silenceBeforeMinutes,
@@ -728,162 +710,22 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               ],
             ),
             Divider(height: 18.h),
-            Text(
-              'لكل صلاة على حدة',
-              style: TextStyle(
-                fontFamily: AppConsts.expoArabic,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.bold,
-                color: textColor,
+            SizedBox(
+              width: double.infinity,
+              child: MetallicOutlinedButton.icon(
+                label: const Text('تقسيم الصامت لكل صلاة'),
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const PrayerSilencePerPrayerScreen(),
+                    ),
+                  );
+                  if (mounted) await _refreshSilenceStatus();
+                },
               ),
             ),
-            for (final (key, name) in _silencePrayers) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12.sp,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                  MetallicSwitch(
-                    value: _silencePrayerEnabled[key] ?? true,
-                    onChanged: (enabled) {
-                      setState(() => _silencePrayerEnabled[key] = enabled);
-                      _saveSilenceSetting(
-                        () => _prefs.setBool(
-                          'prayer_silence_${key}_enabled',
-                          enabled,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              if (_silencePrayerEnabled[key] ?? true)
-                Wrap(
-                  spacing: 8.w,
-                  runSpacing: 6.h,
-                  children: [
-                    CompactMinutesPickerWidget(
-                      prefix: 'قبل بـ',
-                      initialValue:
-                          _silencePrayerBefore[key] ?? _silenceBeforeMinutes,
-                      min: 0,
-                      max: 180,
-                      step: 5,
-                      goldColor: _gold,
-                      onChanged: (minutes) {
-                        setState(() => _silencePrayerBefore[key] = minutes);
-                        _saveSilenceSetting(
-                          () => _prefs.setInt(
-                            'prayer_silence_${key}_before_minutes',
-                            minutes,
-                          ),
-                        );
-                      },
-                    ),
-                    CompactMinutesPickerWidget(
-                      prefix: 'بعد بـ',
-                      initialValue:
-                          _silencePrayerAfter[key] ?? _silenceAfterMinutes,
-                      min: 0,
-                      max: 180,
-                      step: 5,
-                      goldColor: _gold,
-                      onChanged: (minutes) {
-                        setState(() => _silencePrayerAfter[key] = minutes);
-                        _saveSilenceSetting(
-                          () => _prefs.setInt(
-                            'prayer_silence_${key}_after_minutes',
-                            minutes,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-            ],
             Divider(height: 18.h),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'رمضان: إطالة صمت العشاء (التراويح)',
-                    style: TextStyle(
-                      fontFamily: AppConsts.cairo,
-                      fontSize: 12.sp,
-                      color: textColor,
-                    ),
-                  ),
-                ),
-                MetallicSwitch(
-                  value: _silenceRamadanEnabled,
-                  onChanged: (enabled) {
-                    setState(() => _silenceRamadanEnabled = enabled);
-                    _saveSilenceSetting(
-                      () => _prefs.setBool(
-                        'prayer_silence_ramadan_enabled',
-                        enabled,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            if (_silenceRamadanEnabled) ...[
-              // Case 9: whole-night qiyam — silence Isha/Taraweeh all
-              // the way to Fajr, or pick a duration with no 4h cap.
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'لحد الفجر (قيام الليل كله)',
-                      style: TextStyle(
-                        fontFamily: AppConsts.cairo,
-                        fontSize: 12.sp,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                  MetallicSwitch(
-                    value: _silenceRamadanTillFajr,
-                    onChanged: (enabled) {
-                      setState(() => _silenceRamadanTillFajr = enabled);
-                      _saveSilenceSetting(
-                        () => _prefs.setBool(
-                          'prayer_silence_ramadan_till_fajr',
-                          enabled,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-              if (!_silenceRamadanTillFajr)
-                CompactMinutesPickerWidget(
-                  prefix: 'إطالة إضافية بـ',
-                  initialValue: _silenceRamadanExtraMinutes,
-                  min: 0,
-                  // Case 9: no cap — up to 12 hours for long qiyam.
-                  max: 720,
-                  step: 15,
-                  goldColor: _gold,
-                  onChanged: (minutes) {
-                    setState(() => _silenceRamadanExtraMinutes = minutes);
-                    _saveSilenceSetting(
-                      () => _prefs.setInt(
-                        'prayer_silence_ramadan_isha_extra_minutes',
-                        minutes,
-                      ),
-                    );
-                  },
-                ),
-            ],
             Row(
               children: [
                 Expanded(
@@ -929,7 +771,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 },
               ),
             Text(
-              'رمضان والمناسبات يتبعان نظام التاريخ الهجري المختار (دار الإفتاء في النظام المصري).',
+              'المناسبات تتبع نظام التاريخ الهجري المختار (دار الإفتاء في النظام المصري). إطالة صمت التراويح في قسم رمضان.',
               textDirection: TextDirection.rtl,
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
@@ -1263,111 +1105,6 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class CompactMinutesPickerWidget extends StatefulWidget {
-  final String prefix;
-  final int initialValue;
-  final int min;
-  final int max;
-  final int step;
-  final Color goldColor;
-  final ValueChanged<int> onChanged;
-
-  const CompactMinutesPickerWidget({
-    super.key,
-    required this.prefix,
-    required this.initialValue,
-    required this.min,
-    required this.max,
-    required this.step,
-    required this.goldColor,
-    required this.onChanged,
-  });
-
-  @override
-  State<CompactMinutesPickerWidget> createState() =>
-      _CompactMinutesPickerWidgetState();
-}
-
-class _CompactMinutesPickerWidgetState
-    extends State<CompactMinutesPickerWidget> {
-  late int _val;
-
-  @override
-  void initState() {
-    super.initState();
-    _val = widget.initialValue;
-  }
-
-  @override
-  void didUpdateWidget(covariant CompactMinutesPickerWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialValue != widget.initialValue) {
-      _val = widget.initialValue;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GoldCard(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-      borderRadius: BorderRadius.circular(8.r),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.prefix,
-            style: TextStyle(
-              fontFamily: AppConsts.cairo,
-              fontSize: 12.sp,
-              color: (Theme.of(context).brightness == Brightness.dark
-                  ? AppTokens.goldCream
-                  : AppTokens.goldOnLight),
-            ),
-          ),
-          const Spacer(),
-          InkWell(
-            onTap: () {
-              if (_val > widget.min) {
-                setState(() => _val -= widget.step);
-                widget.onChanged(_val);
-              }
-            },
-            child: Icon(
-              Icons.remove_circle_outline,
-              color: widget.goldColor,
-              size: 20.sp,
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.w),
-            child: Text(
-              '$_val دق',
-              style: TextStyle(
-                fontFamily: AppConsts.cairo,
-                fontSize: 13.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          InkWell(
-            onTap: () {
-              if (_val < widget.max) {
-                setState(() => _val += widget.step);
-                widget.onChanged(_val);
-              }
-            },
-            child: Icon(
-              Icons.add_circle_outline,
-              color: widget.goldColor,
-              size: 20.sp,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

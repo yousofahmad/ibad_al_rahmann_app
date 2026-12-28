@@ -970,11 +970,13 @@ object PrayerSilenceScheduler {
                 } else {
                     alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
                 }
+                return "inexact"
             } catch (fallback: Exception) {
                 NativeLogger.log(
                     context,
                     "PrayerSilence: failed to schedule boundary: ${fallback.message}",
                 )
+                return "failed"
             }
         }
     }

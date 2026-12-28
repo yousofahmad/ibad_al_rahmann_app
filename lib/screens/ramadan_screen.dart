@@ -24,6 +24,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'widgets/prayer_silence_settings_widgets.dart';
 
 class RamadanScreen extends StatefulWidget {
   const RamadanScreen({super.key});
@@ -588,6 +589,12 @@ class _RamadanScreenState extends State<RamadanScreen> {
             // ── Isha Mode ──────────────────────────────────────────────────
             _sectionHeader("وقت العشاء"),
             _buildIshaCard(isDark),
+
+            SizedBox(height: 24.h),
+
+            // ── Taraweeh silence (moved out of prayer-silence main) ─────
+            _sectionHeader("صامت التراويح"),
+            const TaraweehSilenceCard(),
           ],
         ),
       ),

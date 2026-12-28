@@ -16,20 +16,18 @@ void main() {
 
   const allFive = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
 
-  Map<String, Map<String, String?>> logs(
-    Map<String, List<String>> byDay,
-  ) {
+  Map<String, Map<String, String?>> logs(Map<String, List<String>> byDay) {
     return {
-      for (final e in byDay.entries)
-        e.key: PrayerStreak.fakeDayLog(e.value),
+      for (final e in byDay.entries) e.key: PrayerStreak.fakeDayLog(e.value),
     };
   }
 
   group('PrayerStreak.calculate', () {
-    test('P1-1: missed Maghrib today breaks the streak (no masking)', () {
+    test('current Maghrib pending preserves the earned streak', () {
       final times0 = fakeTimesFor(DateTime(2026, 12, 3))!;
-      // After Maghrib, before Isha.
-      final now = times0.maghrib.add(const Duration(minutes: 30));
+      // Salati has just opened for Maghrib, so Maghrib cannot be logged
+      // yet. It is pending until Isha, not a miss that zeroes the chain.
+      final now = times0.maghrib.add(const Duration(minutes: 1));
       expect(now.isBefore(times0.isha), isTrue);
 
       final streak = PrayerStreak.calculate(
@@ -41,8 +39,38 @@ void main() {
         })[k],
         timesForDay: fakeTimesFor,
       );
-      // Yesterday's logged Maghrib must NOT mask today's miss.
+      expect(streak, 13);
+    });
+
+    test('unlogged Maghrib breaks once Isha window opens', () {
+      final times0 = fakeTimesFor(DateTime(2026, 12, 3))!;
+      final now = times0.isha.add(const Duration(minutes: 1));
+
+      final streak = PrayerStreak.calculate(
+        now: now,
+        logForDay: (k) => logs({
+          '2026-12-03': ['الفجر', 'الظهر', 'العصر'],
+          '2026-12-02': allFive,
+        })[k],
+        timesForDay: fakeTimesFor,
+      );
+      // Isha is pending, but Maghrib is now an actual miss.
       expect(streak, 0);
+    });
+
+    test('yesterday Isha pending before Fajr preserves streak', () {
+      final times0 = fakeTimesFor(DateTime(2026, 12, 3))!;
+      final now = times0.fajr.subtract(const Duration(minutes: 30));
+
+      final streak = PrayerStreak.calculate(
+        now: now,
+        logForDay: (k) => logs({
+          '2026-12-02': ['الفجر', 'الظهر', 'العصر', 'المغرب'],
+          '2026-12-01': allFive,
+        })[k],
+        timesForDay: fakeTimesFor,
+      );
+      expect(streak, 9);
     });
 
     test('P1-1: missed Fajr on a past day breaks the streak', () {

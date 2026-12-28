@@ -115,8 +115,8 @@
 - If the repeat interval is shorter than the other notification's sound (`intervalMinutes × 60 ≤ other sound duration in seconds`) → that occurrence is skipped and the chain continues from the next interval (the chain is never dropped outright for a collision).
 
 ## 21. Prayer Streak — Reset on Missed Prayer
-- For completed past days (dayOffset > 0): if any prayer is not logged, the streak breaks immediately.
-- For today (dayOffset == 0): compare each prayer against its actual scheduled time. If a prayer's time has PASSED and it is not logged → streak resets to 0. Prayers whose time has NOT yet arrived do not count for or against the streak.
+- For completed past days (dayOffset > 0): if any prayer is not logged, the streak breaks immediately, except yesterday's Isha while its window is still open before today's Fajr.
+- For today (dayOffset == 0): compare each prayer against its actual scheduled time. The prayer whose window is currently open is pending, not missed — Salati opens at its adhan before it can be logged, so it preserves the earned streak and must never display «ابدأ سلسلة الصلاة اليوم» over a real streak. It becomes a miss only when the next prayer arrives; then the walk breaks without zeroing prayers logged after it. Prayers whose time has NOT yet arrived do not count for or against the streak.
 - Streak restarts from 1 when the user logs the next prayer after a break.
 
 ## 22. Accountability Auto-Track

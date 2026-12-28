@@ -104,11 +104,15 @@ class GoldBottomNav extends StatelessWidget {
                         AnimatedPositioned(
                           duration: const Duration(milliseconds: 340),
                           curve: Curves.easeOutCubic,
-                          left: visualIndex * itemWidth + 1,
+                          // Slightly wider than the item slot: the two
+                          // longest labels (الرئيسية / الورد اليومي)
+                          // spilled into the pill's curved corners.
+                          left: visualIndex * itemWidth - 2,
                           top: 4,
-                          width: itemWidth - 2,
+                          width: itemWidth + 4,
                           height: 64,
                           child: DecoratedBox(
+                            key: const ValueKey('gold-bottom-nav-pill'),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(32),
                               gradient: const LinearGradient(
@@ -193,7 +197,7 @@ class GoldBottomNav extends StatelessWidget {
               // scale down to fit the item instead of ellipsizing
               // or letting the pill clip the word.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
