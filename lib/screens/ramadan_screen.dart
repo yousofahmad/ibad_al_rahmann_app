@@ -592,7 +592,8 @@ class _RamadanScreenState extends State<RamadanScreen> {
 
             SizedBox(height: 24.h),
 
-            // ── Taraweeh silence (moved out of prayer-silence main) ─────
+            // ── Taraweeh silence inside this standalone Ramadan screen itself
+            // (not the bottom bar; moved out of prayer-silence main) ─────
             _sectionHeader("صامت التراويح"),
             const TaraweehSilenceCard(),
           ],

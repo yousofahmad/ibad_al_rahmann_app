@@ -100,41 +100,82 @@ class GoldInnerGlow extends StatelessWidget {
   /// approved metallic-gold gradient.
   final Color? color;
 
+  /// Horizontal spread of the glow centres for a given width/height
+  /// aspect. Normal and large cards keep the single approved
+  /// centre-top glow (spread 0); thin wide cards (Yousef
+  /// 2026-12-28: distribute the glow across the width instead of
+  /// concentrating it in the middle) spread three centres toward
+  /// the sides, more as the card gets relatively thinner.
+  static double spreadForAspect(double aspect) {
+    if (!aspect.isFinite || aspect <= 1.8) return 0;
+    return ((aspect - 1.8) / 2.2).clamp(0.0, 1.0) * 0.62;
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final i = intensity.clamp(0.0, 2.0);
     final glow = color;
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: borderRadius,
-          gradient: RadialGradient(
-            center: const Alignment(0, -1.25),
-            radius: 1.15,
-            colors: glow != null
-                ? [
-                    glow.withValues(alpha: (dark ? 0.36 : 0.28) * i),
-                    glow.withValues(alpha: (dark ? 0.23 : 0.16) * i),
-                    glow.withValues(alpha: 0.08 * i),
-                    AppTokens.transparent,
-                  ]
-                : dark
-                ? [
-                    AppTokens.goldLight.withValues(alpha: 0.25 * i),
-                    AppTokens.goldBright.withValues(alpha: 0.25 * i),
-                    AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i),
-                    AppTokens.transparent,
-                  ]
-                : [
-                    AppTokens.goldLight.withValues(alpha: 0.44 * i),
-                    AppTokens.cFFE2C97E.withValues(alpha: 0.22 * i),
-                    AppTokens.goldFrame.withValues(alpha: 0.07 * i),
-                    AppTokens.transparent,
-                  ],
-            stops: const [0, 0.35, 0.7, 1],
+
+    List<Color> colors(double scale) => glow != null
+        ? [
+            glow.withValues(alpha: (dark ? 0.36 : 0.28) * i * scale),
+            glow.withValues(alpha: (dark ? 0.23 : 0.16) * i * scale),
+            glow.withValues(alpha: 0.08 * i * scale),
+            AppTokens.transparent,
+          ]
+        : dark
+        ? [
+            AppTokens.goldLight.withValues(alpha: 0.25 * i * scale),
+            AppTokens.goldBright.withValues(alpha: 0.25 * i * scale),
+            AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i * scale),
+            AppTokens.transparent,
+          ]
+        : [
+            AppTokens.goldLight.withValues(alpha: 0.44 * i * scale),
+            AppTokens.cFFE2C97E.withValues(alpha: 0.22 * i * scale),
+            AppTokens.goldFrame.withValues(alpha: 0.07 * i * scale),
+            AppTokens.transparent,
+          ];
+
+    Widget layer(double centerX, double scale, [double radius = 1.15]) =>
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: RadialGradient(
+              center: Alignment(centerX, -1.25),
+              radius: radius,
+              colors: colors(scale),
+              stops: const [0, 0.35, 0.7, 1],
+            ),
           ),
-        ),
+        );
+
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final aspect =
+              constraints.hasBoundedWidth &&
+                  constraints.hasBoundedHeight &&
+                  constraints.maxHeight > 0
+              ? constraints.maxWidth / constraints.maxHeight
+              : 1.0;
+          final spread = spreadForAspect(aspect);
+          if (spread == 0) return layer(0, 1);
+          // Three overlapping centres: still strongest top-centre
+          // and fading downward, but the light now reaches toward
+          // both ends of a thin wide card instead of pooling in
+          // the middle. Side centres run slightly softer so the
+          // approved centre emphasis is preserved.
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              layer(-spread, 0.62, 1.9),
+              layer(spread, 0.62, 1.9),
+              layer(0, 0.72, 1.9),
+            ],
+          );
+        },
       ),
     );
   }

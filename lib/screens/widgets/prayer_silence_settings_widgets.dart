@@ -213,8 +213,8 @@ class _PrayerSilencePerPrayerScreenState
   }
 }
 
-/// Ramadan Taraweeh silence, shown in the Ramadan bottom-bar tab rather
-/// than the main prayer-silence card. Same preference keys as before, so
+/// Ramadan Taraweeh silence, shown inside the standalone Ramadan screen itself
+/// (not in the bottom bar), rather than the main prayer-silence card. Same preference keys as before, so
 /// an existing Taraweeh setting carries over with no migration.
 class TaraweehSilenceCard extends StatefulWidget {
   const TaraweehSilenceCard({super.key});

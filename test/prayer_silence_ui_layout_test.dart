@@ -24,7 +24,7 @@ void main() {
     expect(split, contains("remove('prayer_silence_\${key}_enabled')"));
   });
 
-  test('Taraweeh silence lives in Ramadan tab with same keys', () {
+  test('Taraweeh silence lives inside standalone Ramadan screen with same keys', () {
     final ramadan = File('lib/screens/ramadan_screen.dart').readAsStringSync();
     expect(ramadan, contains('صامت التراويح'));
     expect(ramadan, contains('TaraweehSilenceCard'));
