@@ -24,10 +24,13 @@ import android.os.Build
  *   cross ringer silent/vibrate. DND ALARMS_ONLY -> play: the
  *   user explicitly allowed alarms. ALL/UNKNOWN -> play.
  * - overrideSilent ON  -> play despite ringer silent/vibrate.
- * - prayer-silence-managed window ACTIVE (the app itself silenced
- *   the ringer around the prayer) -> EVERY app sound plays despite
- *   the app-set ringer (case 8, not adhan-only); a manual DND is
- *   still honoured unless override_dnd_mode is ON.
+ * - prayer-silence-managed window ACTIVE *and the live ringer/filter
+ *   still exactly matches what the app applied* -> EVERY app sound
+ *   plays despite the app-set ringer (case 8, not adhan-only).
+ *   ANY manual ringer change after app silence starts cancels the
+ *   app window entirely (no restore over the user); manual
+ *   silent/vibrate then suppresses every sound, even over
+ *   override_silent_mode, until that window would have ended.
  * - ringer SILENT or VIBRATE -> no sound.
  * - otherwise -> play.
  *
@@ -48,6 +51,7 @@ object SilentModePolicy {
         prayerSilenceManagedActive: Boolean = false,
         overrideDnd: Boolean = false,
         inCall: Boolean = false,
+        manualQuietOverrideActive: Boolean = false,
     ): Decision {
         val clean = soundName.replace(".mp3", "").lowercase().trim()
         if (clean.isEmpty() || clean == "none" || clean == "null" ||
@@ -61,6 +65,13 @@ object SilentModePolicy {
             interruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY
         if (dndBlocks && !overrideDnd) return Decision.DND
 
+        if (manualQuietOverrideActive) {
+            return when (ringerMode) {
+                AudioManager.RINGER_MODE_SILENT -> Decision.RINGER_SILENT
+                AudioManager.RINGER_MODE_VIBRATE -> Decision.RINGER_VIBRATE
+                else -> Decision.PLAY
+            }
+        }
         if (overrideSilent) return Decision.PLAY
         if (prayerSilenceManagedActive) return Decision.PLAY
 
@@ -95,20 +106,28 @@ object SilentModePolicy {
 
     /**
      * True only while a prayer-silence window the app itself applied
-     * is still running. The managed flag carries an expiry
-     * (prayer_silence_managed_until_ms); a legacy flag without an
-     * expiry, or one past it, is stale — it must never turn a later
-     * MANUAL silent into an audible adhan. Stale state is RESTORED
-     * (ringer/filter put back), not merely cleared: clearing alone
-     * left the phone silent forever after a lost end boundary
-     * (Fajr stuck past its window).
+     * is still running AND the live state still exactly matches the
+     * app-applied state. The expiry alone is not enough: app vibrate
+     * followed by a manual switch to silent used to keep returning
+     * true, so the sound played in manual silent. A mismatch is
+     * handed to PrayerSilenceScheduler, which cancels the whole app
+     * window without restoring over the user and stops current
+     * sound for manual silent/vibrate. A legacy/expired flag is
+     * stale and is restored (lost end boundary), never trusted.
      */
     fun prayerSilenceManagedActive(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("prayer_silence_managed_ringer_mode", false)) return false
         val untilMs = prefs.getLong("prayer_silence_managed_until_ms", 0L)
-        if (untilMs > nowMs) return true
-        PrayerSilenceScheduler.restoreStaleManaged(context, "silent_mode_policy_check")
-        return false
+        if (untilMs <= nowMs) {
+            PrayerSilenceScheduler.restoreStaleManaged(context, "silent_mode_policy_check")
+            return false
+        }
+        return PrayerSilenceScheduler.handleManualRingerChangeIfNeeded(
+            context, "silent_mode_policy_gate",
+        )
     }
+
+    fun manualQuietOverrideActive(context: Context): Boolean =
+        PrayerSilenceScheduler.manualQuietOverrideActive(context)
 }

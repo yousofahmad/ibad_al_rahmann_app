@@ -118,6 +118,32 @@ object NotificationQueueManager {
     }
 
     /**
+     * Notification stop button for a sound that is still queued:
+     * cancel only that queued request. It must neither stop the
+     * different sound currently playing nor play later after the
+     * user explicitly pressed stop on its notification.
+     */
+    fun cancelQueuedAlarm(context: Context, alarmId: Int): Boolean {
+        synchronized(this) {
+            val before = queue.size
+            queue.removeAll {
+                it.intent.getIntExtra("notification_id", -2) == alarmId
+            }
+            val removed = before - queue.size
+            NativeLogger.logEvent(
+                context, "notification_queue_cancelled_by_stop",
+                mapOf(
+                    "alarmId" to alarmId,
+                    "removed" to removed,
+                    "queueSize" to queue.size,
+                    "reason" to "notification_stop_button",
+                ),
+            )
+            return removed > 0
+        }
+    }
+
+    /**
      * يُستدعى عند انتهاء الصوت أو إغلاقه
      */
     fun onAudioFinished(

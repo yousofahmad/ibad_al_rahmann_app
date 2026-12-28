@@ -124,6 +124,23 @@ class SilentModePolicyTest {
     }
 
     @Test
+    fun manualQuietAfterAppVibrateSuppressesEvenBypassAndManaged() {
+        // App silence was vibrate; the user manually switched to
+        // silent/vibrate during the window. That manual choice wins
+        // over bypass and over any stale app-managed claim.
+        for (sound in sounds) {
+            assertEquals(sound, SilentModePolicy.Decision.RINGER_SILENT,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_SILENT, all, true,
+                    prayerSilenceManagedActive = true,
+                    manualQuietOverrideActive = true))
+            assertEquals(sound, SilentModePolicy.Decision.RINGER_VIBRATE,
+                SilentModePolicy.decide(sound, AudioManager.RINGER_MODE_VIBRATE, all, true,
+                    prayerSilenceManagedActive = true,
+                    manualQuietOverrideActive = true))
+        }
+    }
+
+    @Test
     fun vibrationMatrix() {
         assertTrue(SilentModePolicy.vibrationAllowed(AudioManager.RINGER_MODE_VIBRATE, all))
         assertTrue(SilentModePolicy.vibrationAllowed(AudioManager.RINGER_MODE_NORMAL, all))

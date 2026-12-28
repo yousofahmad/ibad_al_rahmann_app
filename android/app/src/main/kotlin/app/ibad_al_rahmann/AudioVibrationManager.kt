@@ -30,6 +30,31 @@ object AudioVibrationManager {
             soundName, ringerMode, filter, overrideSilent,
             prayerSilenceManagedActive, overrideDnd,
             inCall = SilentModePolicy.inCall(context),
+            manualQuietOverrideActive =
+                SilentModePolicy.manualQuietOverrideActive(context),
+        )
+        NativeLogger.logEvent(
+            context, "silent_mode_decision",
+            mapOf(
+                "decision" to decision.name,
+                "ringerMode" to ringerMode,
+                "interruptionFilter" to filter,
+                "overrideSilent" to overrideSilent,
+                "overrideDnd" to overrideDnd,
+                "prayerSilenceManagedActive" to prayerSilenceManagedActive,
+                "manualQuietOverrideActive" to
+                    SilentModePolicy.manualQuietOverrideActive(context),
+                "reason" to when (decision) {
+                    SilentModePolicy.Decision.RINGER_SILENT ->
+                        "manual_or_ringer_silent_no_sound"
+                    SilentModePolicy.Decision.RINGER_VIBRATE ->
+                        "manual_or_ringer_vibrate_no_sound"
+                    SilentModePolicy.Decision.DND -> "dnd_no_sound"
+                    SilentModePolicy.Decision.IN_CALL -> "in_call_no_sound"
+                    SilentModePolicy.Decision.APP_SILENT -> "app_silent_sound"
+                    SilentModePolicy.Decision.PLAY -> "allowed"
+                },
+            ),
         )
         // Case 14: vibrate mode vibrates for EVERYTHING — including
         // sound=none/ruqyah and sounds that still play via an

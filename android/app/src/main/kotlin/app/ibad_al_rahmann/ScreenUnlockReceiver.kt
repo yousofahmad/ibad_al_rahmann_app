@@ -290,6 +290,8 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 SilentModePolicy.prayerSilenceManagedActive(context),
             overrideDnd = overrideDnd,
             inCall = SilentModePolicy.inCall(context),
+            manualQuietOverrideActive =
+                SilentModePolicy.manualQuietOverrideActive(context),
         )
         if (decision != SilentModePolicy.Decision.PLAY) {
             NativeLogger.log(context, "ScreenUnlockReceiver: skipping screen unlock salawat reason=$decision overrideSilent=$overrideSilent overrideDnd=$overrideDnd")
@@ -405,6 +407,8 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                 SilentModePolicy.prayerSilenceManagedActive(context),
             overrideDnd = gatePrefs.getBoolean("flutter.override_dnd_mode", false),
             inCall = SilentModePolicy.inCall(context),
+            manualQuietOverrideActive =
+                SilentModePolicy.manualQuietOverrideActive(context),
         )
         if (gateDecision != SilentModePolicy.Decision.PLAY) {
             NativeLogger.log(

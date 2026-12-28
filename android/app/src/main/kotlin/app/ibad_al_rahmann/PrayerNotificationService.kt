@@ -278,11 +278,26 @@ open class PrayerNotificationService : Service() {
         // that alarm's sound; an untargeted stop (flip to mute, app
         // open) stops whatever is playing.
         val targetId = intent?.getIntExtra("notification_id", -1) ?: -1
-        if (targetId != -1 && activeAlarmId != -1 && targetId != activeAlarmId) {
+        val stopReason = intent?.getStringExtra("stop_reason")
+            ?: "explicit_stop"
+        if (targetId != -1 && targetId != activeAlarmId) {
+            // Stop button on a queued (not yet playing) sound:
+            // cancel that queued request only; never stop a
+            // different current sound and never let the stopped
+            // sound play later.
+            val cancelledQueued =
+                NotificationQueueManager.cancelQueuedAlarm(this, targetId)
             NativeLogger.log(
                 this,
-                "STOP_SOUND ignored: target=$targetId active=$activeAlarmId",
+                "STOP_SOUND targeted queued/other: target=$targetId " +
+                    "active=$activeAlarmId cancelledQueued=$cancelledQueued " +
+                    "reason=$stopReason",
             )
+            if (mediaPlayer == null && secondaryPlayer == null &&
+                isSoundService && !isForegroundPromoted
+            ) {
+                promoteThenStop(lastStartId)
+            }
             return
         }
         val wasPlaying = mediaPlayer != null || secondaryPlayer != null
@@ -302,7 +317,7 @@ open class PrayerNotificationService : Service() {
         // stopAudio -> restoreForegroundAfterSound detaches the
         // notification and stopSelf(lastStartId)s the sound
         // instance (playing or idle-promoted alike).
-        stopAudio(reason = "explicit_stop", continueQueue = false)
+        stopAudio(reason = stopReason, continueQueue = false)
     }
 
     /**
@@ -528,7 +543,11 @@ open class PrayerNotificationService : Service() {
                 SilentModePolicy.Decision.APP_SILENT -> "app_silent_sound"
                 SilentModePolicy.Decision.DND -> "dnd_gate"
                 SilentModePolicy.Decision.IN_CALL -> "in_call_visual_vibrate"
-                else -> "silence_gate"
+                SilentModePolicy.Decision.RINGER_SILENT ->
+                    "manual_or_ringer_silent_no_sound"
+                SilentModePolicy.Decision.RINGER_VIBRATE ->
+                    "manual_or_ringer_vibrate_no_sound"
+                SilentModePolicy.Decision.PLAY -> "allowed"
             }
             NativeLogger.log(
                 this,
@@ -536,7 +555,8 @@ open class PrayerNotificationService : Service() {
                     "ringerMode=$ringerMode overrideSilent=$overrideSilent " +
                     "effectiveOverrideSilent=$effectiveOverrideSilent decision=$silentDecision " +
                     "interruptionFilter=${SilentModePolicy.interruptionFilter(this)} isAdhan=$isPrayerAdhanSound " +
-                    "overrideDnd=$overrideDnd prayerSilenceManaged=$prayerSilenceManaged",
+                    "overrideDnd=$overrideDnd prayerSilenceManaged=$prayerSilenceManaged " +
+                    "manualQuietOverride=${SilentModePolicy.manualQuietOverrideActive(this)}",
             )
             showSoundNotification(intent, alarmId, isSilent = true, reason = suppressionReason) // Visual only
             restoreForegroundAfterSound()
@@ -618,6 +638,12 @@ open class PrayerNotificationService : Service() {
 
         val soundUri = resolveSoundUri(soundName, audioPath, customSoundName, alarmId)
         
+        // Claim the active ID before posting the notification: a
+        // stop press in the tiny interval before MediaPlayer
+        // creation must stop THIS sound, not be mistaken for a
+        // queued/other target while playback then starts anyway.
+        activeAlarmId = alarmId
+        activeAlarmIdSnapshot = alarmId
         // ALWAYS show the notification, regardless of whether the
         // audio plays successfully. Case 24: a queued sound re-posts
         // its fire-time visual now that the sound is starting.
@@ -770,6 +796,8 @@ open class PrayerNotificationService : Service() {
             }
         } else {
             NativeLogger.log(this, "Audio source unavailable: alarmId=$alarmId")
+            activeAlarmId = -1
+            activeAlarmIdSnapshot = -1
             abandonAudioFocus()
             releaseWakeLock()
             audioVolumeManager.restoreState()

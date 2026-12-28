@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
@@ -64,16 +66,16 @@ abstract final class GoldCardStyle {
   static const Color darkSurface = AppTokens.darkSurfaceWarm;
 
   static LinearGradient frameGradient(bool dark) => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: dark ? darkFrame : lightFrame,
-  );
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: dark ? darkFrame : lightFrame,
+      );
 
   static LinearGradient innerGradient(bool dark) => LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: dark ? darkInner : lightInner,
-  );
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: dark ? darkInner : lightInner,
+      );
 }
 
 /// Inner illumination shared by gold cards and secondary buttons:
@@ -100,16 +102,22 @@ class GoldInnerGlow extends StatelessWidget {
   /// approved metallic-gold gradient.
   final Color? color;
 
-  /// Horizontal spread of the glow centres for a given width/height
-  /// aspect. Normal and large cards keep the single approved
-  /// centre-top glow (spread 0); thin wide cards (Yousef
-  /// 2026-12-28: distribute the glow across the width instead of
-  /// concentrating it in the middle) spread three centres toward
-  /// the sides, more as the card gets relatively thinner.
-  static double spreadForAspect(double aspect) {
-    if (!aspect.isFinite || aspect <= 1.8) return 0;
-    return ((aspect - 1.8) / 2.2).clamp(0.0, 1.0) * 0.62;
+  /// Radii of the ONE merged elliptical glow for a thin wide card.
+  /// Normal and large cards keep the single approved centre-top
+  /// circular glow; thin wide cards (Yousef 2026-12-28) stretch
+  /// that same glow into one ellipse distributed across the width
+  /// instead of three separate centres pooling in the middle.
+  static Size ellipticalRadiiForSize(Size size) {
+    final width = size.width.isFinite ? size.width : 0.0;
+    final height = size.height.isFinite ? size.height : 0.0;
+    return Size(math.max(height * 1.15, width * 0.58), height * 1.45);
   }
+
+  static bool usesEllipticalGlow(Size size) =>
+      size.width.isFinite &&
+      size.height.isFinite &&
+      size.height > 0 &&
+      size.width / size.height > 1.8;
 
   @override
   Widget build(BuildContext context) {
@@ -125,27 +133,26 @@ class GoldInnerGlow extends StatelessWidget {
             AppTokens.transparent,
           ]
         : dark
-        ? [
-            AppTokens.goldLight.withValues(alpha: 0.25 * i * scale),
-            AppTokens.goldBright.withValues(alpha: 0.25 * i * scale),
-            AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i * scale),
-            AppTokens.transparent,
-          ]
-        : [
-            AppTokens.goldLight.withValues(alpha: 0.44 * i * scale),
-            AppTokens.cFFE2C97E.withValues(alpha: 0.22 * i * scale),
-            AppTokens.goldFrame.withValues(alpha: 0.07 * i * scale),
-            AppTokens.transparent,
-          ];
+            ? [
+                AppTokens.goldLight.withValues(alpha: 0.25 * i * scale),
+                AppTokens.goldBright.withValues(alpha: 0.25 * i * scale),
+                AppTokens.cFFD9B96A.withValues(alpha: 0.08 * i * scale),
+                AppTokens.transparent,
+              ]
+            : [
+                AppTokens.goldLight.withValues(alpha: 0.44 * i * scale),
+                AppTokens.cFFE2C97E.withValues(alpha: 0.22 * i * scale),
+                AppTokens.goldFrame.withValues(alpha: 0.07 * i * scale),
+                AppTokens.transparent,
+              ];
 
-    Widget layer(double centerX, double scale, [double radius = 1.15]) =>
-        DecoratedBox(
+    Widget circularLayer() => DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: borderRadius,
             gradient: RadialGradient(
-              center: Alignment(centerX, -1.25),
-              radius: radius,
-              colors: colors(scale),
+              center: const Alignment(0, -1.25),
+              radius: 1.15,
+              colors: colors(1),
               stops: const [0, 0.35, 0.7, 1],
             ),
           ),
@@ -154,31 +161,68 @@ class GoldInnerGlow extends StatelessWidget {
     return IgnorePointer(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final aspect =
-              constraints.hasBoundedWidth &&
-                  constraints.hasBoundedHeight &&
-                  constraints.maxHeight > 0
-              ? constraints.maxWidth / constraints.maxHeight
-              : 1.0;
-          final spread = spreadForAspect(aspect);
-          if (spread == 0) return layer(0, 1);
-          // Three overlapping centres: still strongest top-centre
-          // and fading downward, but the light now reaches toward
-          // both ends of a thin wide card instead of pooling in
-          // the middle. Side centres run slightly softer so the
-          // approved centre emphasis is preserved.
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              layer(-spread, 0.62, 1.9),
-              layer(spread, 0.62, 1.9),
-              layer(0, 0.72, 1.9),
-            ],
+          final size =
+              constraints.hasBoundedWidth && constraints.hasBoundedHeight
+                  ? Size(constraints.maxWidth, constraints.maxHeight)
+                  : Size.zero;
+          if (!usesEllipticalGlow(size)) return circularLayer();
+          // One merged ellipse: strongest at the top-centre and
+          // fading toward both ends and downward, with no separate
+          // side centres or visible seams between them.
+          return CustomPaint(
+            painter: _GoldEllipticalGlowPainter(
+              colors: colors(1.45),
+              borderRadius: borderRadius,
+              textDirection: Directionality.of(context),
+            ),
+            size: Size.infinite,
           );
         },
       ),
     );
   }
+}
+
+class _GoldEllipticalGlowPainter extends CustomPainter {
+  const _GoldEllipticalGlowPainter({
+    required this.colors,
+    required this.borderRadius,
+    required this.textDirection,
+  });
+
+  final List<Color> colors;
+  final BorderRadiusGeometry? borderRadius;
+  final TextDirection textDirection;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final radii = GoldInnerGlow.ellipticalRadiiForSize(size);
+    final center = Offset(size.width / 2, -size.height * 0.12);
+    final rect = Rect.fromCenter(
+      center: center,
+      width: radii.width * 2,
+      height: radii.height * 2,
+    );
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: colors,
+        stops: const [0, 0.35, 0.7, 1],
+      ).createShader(rect);
+    canvas.save();
+    final radius = borderRadius?.resolve(textDirection) ?? BorderRadius.zero;
+    canvas.clipRRect(radius.toRRect(Offset.zero & size));
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(radii.width / radii.height, 1);
+    canvas.drawCircle(Offset.zero, radii.height, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GoldEllipticalGlowPainter oldDelegate) =>
+      oldDelegate.colors != colors ||
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.textDirection != textDirection;
 }
 
 /// Card with a bright metallic-gold gradient frame and warm inner
@@ -291,11 +335,10 @@ class GoldCard extends StatelessWidget {
         boxShadow: dark
             ? [
                 BoxShadow(
-                  color:
-                      (Theme.of(context).brightness == Brightness.dark
-                              ? AppTokens.goldBright
-                              : AppTokens.goldOnLight)
-                          .withValues(alpha: 0.18),
+                  color: (Theme.of(context).brightness == Brightness.dark
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight)
+                      .withValues(alpha: 0.18),
                   blurRadius: 14,
                   spreadRadius: 0.5,
                   offset: const Offset(0, 3),

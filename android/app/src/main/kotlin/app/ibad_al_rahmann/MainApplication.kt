@@ -69,6 +69,9 @@ class MainApplication : Application() {
         }
 
         logPreviousExitReason()
+        // Any manual ringer change during app silence cancels that
+        // window immediately (and stops sound in manual quiet).
+        PrayerSilenceScheduler.registerRingerModeListener(this)
         watchPendingNativeWork()
 
         // Ensure prayer epoch data is always available for widgets & notification

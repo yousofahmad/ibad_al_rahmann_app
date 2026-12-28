@@ -3,8 +3,10 @@ package app.ibad_al_rahmann
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.media.AudioManager
 import android.os.Build
@@ -35,8 +37,13 @@ import java.util.Locale
  *   package/time changes, midnight and every boundary.
  * - Manual silent/vibrate/DND chosen by the user is never claimed:
  *   the window only applies from ringer NORMAL (silent/vibrate
- *   modes) or interruption-filter ALL (DND mode), and a manual
- *   change during a managed window is respected, never fought.
+ *   modes) or interruption-filter ALL + ringer NORMAL (DND mode).
+ *   ANY manual ringer change after app silence starts cancels the
+ *   app-silence window entirely: the dynamic ringer listener and
+ *   the sound gate compare the live mode with the exact app-applied
+ *   mode, clear managed state WITHOUT restoring over the user's
+ *   mode, mark the window cancelled, and immediately stop current
+ *   sound when the manual mode is silent/vibrate.
  * - Case 1: a manual change (or endSilenceNow) persists a
  *   cancelled-window marker, so the next reconcile does not
  *   re-silence the same window the user just cancelled. The
@@ -92,6 +99,16 @@ object PrayerSilenceScheduler {
     private const val CANCELLED_END_KEY = "prayer_silence_cancelled_window_end_ms"
     private const val CANCELLED_PRAYER_KEY = "prayer_silence_cancelled_window_prayer"
     private const val CANCELLED_WINDOWS_KEY = "prayer_silence_cancelled_windows"
+    private const val MANUAL_QUIET_UNTIL_KEY =
+        "prayer_silence_manual_quiet_until_ms"
+    private const val MANUAL_CANCEL_START_KEY =
+        "prayer_silence_manual_cancel_start_ms"
+    private const val MANUAL_CANCEL_UNTIL_KEY =
+        "prayer_silence_manual_cancel_until_ms"
+    private const val APP_RINGER_TRANSITION_UNTIL_KEY =
+        "prayer_silence_app_ringer_transition_until_ms"
+    private const val APP_RINGER_TRANSITION_MODE_KEY =
+        "prayer_silence_app_ringer_transition_mode"
 
     // Read by BackgroundMethodChannelPlugin for the settings prompt, so public.
     const val NEEDS_PERMISSION_KEY = "prayer_silence_needs_permission"
@@ -114,6 +131,276 @@ object PrayerSilenceScheduler {
     private val PRAYERS = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     @Volatile private var lastReconcileMs: Long = 0L
+    @Volatile private var ringerListenerRegistered = false
+
+    private val ringerModeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != AudioManager.RINGER_MODE_CHANGED_ACTION) return
+            val mode = intent.getIntExtra(
+                AudioManager.EXTRA_RINGER_MODE,
+                SilentModePolicy.ringerMode(context),
+            )
+            onRingerModeChanged(context, mode)
+        }
+    }
+
+    /**
+     * Dynamic listener for the whole process lifetime. MainApplication
+     * registers it once; foreground hosts keep that process alive
+     * during a managed window/playback. The sound gate also checks
+     * live state, so a killed process cannot resurrect app-managed
+     * treatment after a manual change.
+     */
+    fun registerRingerModeListener(context: Context) {
+        if (ringerListenerRegistered) return
+        try {
+            val app = context.applicationContext
+            val filter = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.registerReceiver(
+                    ringerModeReceiver, filter, Context.RECEIVER_NOT_EXPORTED,
+                )
+            } else {
+                app.registerReceiver(ringerModeReceiver, filter)
+            }
+            ringerListenerRegistered = true
+            NativeLogger.logEvent(
+                context, "silence_ringer_listener_registered",
+                mapOf("action" to AudioManager.RINGER_MODE_CHANGED_ACTION),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "silence_ringer_listener_failed", e)
+        }
+    }
+
+    fun onRingerModeChanged(context: Context, observedMode: Int) {
+        NativeLogger.logEvent(
+            context, "silence_ringer_mode_changed",
+            mapOf("mode" to modeName(observedMode)),
+        )
+        handleManualRingerChangeIfNeeded(
+            context, "ringer_mode_broadcast", observedMode,
+        )
+    }
+
+    private fun expectedManagedRingerMode(
+        state: SharedPreferences,
+        kind: String?,
+    ): Int = when (kind) {
+        "vibrate" -> AudioManager.RINGER_MODE_VIBRATE
+        "dnd", "streams" -> state.getInt(
+            ORIGINAL_RINGER_MODE_KEY, AudioManager.RINGER_MODE_NORMAL,
+        )
+        else -> AudioManager.RINGER_MODE_SILENT
+    }
+
+    private fun stillInManagedState(
+        context: Context,
+        audioManager: AudioManager,
+        state: SharedPreferences,
+        kind: String?,
+    ): Boolean {
+        val ringerMatches = audioManager.ringerMode ==
+            expectedManagedRingerMode(state, kind)
+        // A pre-existing manual silent/vibrate can never become
+        // app-managed merely because DND/streams were applied over it.
+        val manualQuietUnderManaged = (kind == "dnd" || kind == "streams") &&
+            audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
+        return ringerMatches && !manualQuietUnderManaged && when (kind) {
+            "streams" ->
+                audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0 &&
+                    audioManager.getStreamVolume(
+                        AudioManager.STREAM_NOTIFICATION,
+                    ) == 0
+            "dnd" -> SilentModePolicy.interruptionFilter(context) ==
+                NotificationManager.INTERRUPTION_FILTER_ALARMS
+            else -> true
+        }
+    }
+
+    private fun noteAppRingerTransition(
+        state: SharedPreferences,
+        expectedMode: Int,
+    ) {
+        state.edit()
+            .putLong(
+                APP_RINGER_TRANSITION_UNTIL_KEY,
+                System.currentTimeMillis() + 3_000L,
+            )
+            .putInt(APP_RINGER_TRANSITION_MODE_KEY, expectedMode)
+            .apply()
+    }
+
+    private fun isAppRingerTransition(
+        state: SharedPreferences,
+        observedMode: Int,
+        now: Long,
+    ): Boolean =
+        state.getLong(APP_RINGER_TRANSITION_UNTIL_KEY, 0L) > now &&
+            state.getInt(APP_RINGER_TRANSITION_MODE_KEY, -1) == observedMode
+
+    /**
+     * Manual quiet chosen by changing the ringer during an app
+     * window. It suppresses even override_silent_mode until that
+     * window would have ended; switching back to NORMAL clears it.
+     */
+    fun manualQuietOverrideActive(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        val until = state.getLong(MANUAL_QUIET_UNTIL_KEY, 0L)
+        if (until <= nowMs) {
+            if (until != 0L) {
+                state.edit().remove(MANUAL_QUIET_UNTIL_KEY).apply()
+            }
+            return false
+        }
+        val mode = SilentModePolicy.ringerMode(context)
+        if (mode == AudioManager.RINGER_MODE_NORMAL) {
+            state.edit().remove(MANUAL_QUIET_UNTIL_KEY).apply()
+            NativeLogger.logEvent(
+                context, "silence_manual_quiet_cleared",
+                mapOf("reason" to "ringer_normal", "untilMs" to until),
+            )
+            return false
+        }
+        return mode == AudioManager.RINGER_MODE_SILENT ||
+            mode == AudioManager.RINGER_MODE_VIBRATE
+    }
+
+    /**
+     * Returns true only when an unexpired managed window still
+     * exactly matches the state the app applied. Any mismatch is a
+     * manual change: cancel the whole app window, never restore
+     * over the user's mode, and stop current sound immediately for
+     * manual silent/vibrate.
+     */
+    @Synchronized
+    fun handleManualRingerChangeIfNeeded(
+        context: Context,
+        reason: String,
+        observedMode: Int = SilentModePolicy.ringerMode(context),
+    ): Boolean {
+        val state = context.getSharedPreferences(NATIVE_PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (isAppRingerTransition(state, observedMode, now)) {
+            NativeLogger.logEvent(
+                context, "silence_ringer_change_ignored",
+                mapOf(
+                    "reason" to "app_transition",
+                    "mode" to modeName(observedMode),
+                    "trigger" to reason,
+                ),
+            )
+            return state.getBoolean(MANAGED_KEY, false) &&
+                state.getLong(MANAGED_UNTIL_KEY, 0L) > now
+        }
+        if (!state.getBoolean(MANAGED_KEY, false)) {
+            if (observedMode == AudioManager.RINGER_MODE_NORMAL) {
+                manualQuietOverrideActive(context, now)
+            } else if (
+                state.getLong(MANUAL_QUIET_UNTIL_KEY, 0L) > now &&
+                (observedMode == AudioManager.RINGER_MODE_SILENT ||
+                    observedMode == AudioManager.RINGER_MODE_VIBRATE)
+            ) {
+                // Still inside the cancelled window: a further manual
+                // quiet change keeps suppressing/stopping sound.
+                stopCurrentSoundForManualQuiet(context, observedMode, reason)
+            }
+            return false
+        }
+        val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
+        if (managedUntil <= now) {
+            restoreStaleManaged(context, "manual_change_check_$reason")
+            return false
+        }
+        val audioManager =
+            context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val kind = state.getString(MANAGED_KIND_KEY, null)
+        if (stillInManagedState(context, audioManager, state, kind)) {
+            return true
+        }
+
+        val managedStart = state.getLong(MANAGED_START_KEY, now)
+        val prayer = state.getString(MANAGED_PRAYER_KEY, "unknown")
+        val expectedMode = expectedManagedRingerMode(state, kind)
+        markWindowCancelled(state, managedStart, managedUntil, prayer)
+        state.edit()
+            .putLong(MANUAL_CANCEL_START_KEY, managedStart)
+            .putLong(MANUAL_CANCEL_UNTIL_KEY, managedUntil)
+            .apply()
+        if (observedMode == AudioManager.RINGER_MODE_SILENT ||
+            observedMode == AudioManager.RINGER_MODE_VIBRATE
+        ) {
+            state.edit()
+                .putLong(MANUAL_QUIET_UNTIL_KEY, managedUntil)
+                .apply()
+        } else {
+            state.edit().remove(MANUAL_QUIET_UNTIL_KEY).apply()
+        }
+        // Clear ownership only. Deliberately NO restoreManaged():
+        // the live ringer/filter is the user's manual choice now.
+        clearManaged(state)
+        NativeLogger.log(
+            context,
+            "PrayerSilence: event=silence_manual_change_cancelled_window " +
+                "time=${fmtTime(now)} prayer=$prayer kind=$kind " +
+                "expected_mode=${modeName(expectedMode)} " +
+                "mode_now=${modeName(observedMode)} trigger=$reason " +
+                "action=cancel_app_silence_no_restore " +
+                "manual_quiet_until=${fmtTime(managedUntil)}",
+        )
+        if (observedMode == AudioManager.RINGER_MODE_SILENT ||
+            observedMode == AudioManager.RINGER_MODE_VIBRATE
+        ) {
+            stopCurrentSoundForManualQuiet(context, observedMode, reason)
+        }
+        // Re-arm future boundaries; cancelled marker prevents this
+        // window (including overlaps) from being re-applied.
+        schedule(context, "manual_ringer_change")
+        return false
+    }
+
+    private fun stopCurrentSoundForManualQuiet(
+        context: Context,
+        observedMode: Int,
+        reason: String,
+    ) {
+        try {
+            ScreenUnlockReceiver.stopSalawat(
+                context, "manual_ringer_${modeName(observedMode)}",
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "manual_quiet_stop_salawat_failed", e)
+        }
+        try {
+            NotificationDismissReceiver.stopSound(context)
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "manual_quiet_stop_legacy_failed", e)
+        }
+        try {
+            context.startService(
+                Intent(context, AdhanSoundService::class.java).apply {
+                    action = "STOP_SOUND"
+                    putExtra("stop_reason", "manual_ringer_change")
+                },
+            )
+            NativeLogger.logEvent(
+                context, "silence_manual_quiet_stop_requested",
+                mapOf(
+                    "mode" to modeName(observedMode),
+                    "trigger" to reason,
+                    "reason" to "manual_ringer_change",
+                ),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(context, "manual_quiet_stop_service_failed", e)
+        }
+        if (observedMode == AudioManager.RINGER_MODE_VIBRATE) {
+            AudioVibrationManager.vibrateIfAllowed(context)
+        }
+    }
 
     private data class Window(
         val startMs: Long,
@@ -193,6 +480,14 @@ object PrayerSilenceScheduler {
 
     private fun isWindowCancelled(state: SharedPreferences, window: Window): Boolean {
         if (window.endMs <= System.currentTimeMillis()) return false
+        val manualCancelStart = state.getLong(MANUAL_CANCEL_START_KEY, 0L)
+        val manualCancelUntil = state.getLong(MANUAL_CANCEL_UNTIL_KEY, 0L)
+        if (manualCancelUntil > System.currentTimeMillis() &&
+            window.startMs < manualCancelUntil &&
+            window.endMs > manualCancelStart
+        ) {
+            return true
+        }
         val cancelled = state.getStringSet(CANCELLED_WINDOWS_KEY, emptySet())
             ?: emptySet()
         return "${window.startMs}_${window.endMs}" in cancelled
@@ -602,19 +897,6 @@ object PrayerSilenceScheduler {
             (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
                 .isNotificationPolicyAccessGranted
 
-    private fun stillInManagedState(
-        context: Context,
-        audioManager: AudioManager,
-        kind: String?,
-    ): Boolean = when (kind) {
-        "streams" -> audioManager.getStreamVolume(AudioManager.STREAM_RING) == 0 &&
-            audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0
-        "vibrate" -> audioManager.ringerMode == AudioManager.RINGER_MODE_VIBRATE
-        "dnd" -> SilentModePolicy.interruptionFilter(context) ==
-            NotificationManager.INTERRUPTION_FILTER_ALARMS
-        else -> audioManager.ringerMode == AudioManager.RINGER_MODE_SILENT
-    }
-
     private fun reconcileRingerMode(
         context: Context,
         activeWindow: Window?,
@@ -633,38 +915,10 @@ object PrayerSilenceScheduler {
         if (activeWindow != null) {
             val windowEndMs = activeWindow.endMs
             if (managed) {
-                if (!stillInManagedState(context, audioManager, kind)) {
-                    // Respect a manual change during the window. (The
-                    // adhan-restore false positive is fixed at its
-                    // source: AudioVolumeManager no longer touches the
-                    // ringer while a managed window is active.)
-                    NativeLogger.log(
-                        context,
-                        "PrayerSilence: event=silence_manual_change time=${fmtTime(now)} " +
-                            "prayer=${state.getString(MANAGED_PRAYER_KEY, activeWindow.prayer)} " +
-                            "kind=$kind mode_now=${modeName(currentMode)} permission=$permission " +
-                            "action=respect_user_change_no_auto_restore",
+                if (!stillInManagedState(context, audioManager, state, kind)) {
+                    handleManualRingerChangeIfNeeded(
+                        context, "reconcile", currentMode,
                     )
-                    // Case 1: persist the cancelled marker for the
-                    // window the user just cancelled (managed start
-                    // may differ from the now-active overlapping
-                    // window; cancelling covers both identities).
-                    // Mark both the managed identity and the
-                    // now-active overlapping window, so neither can
-                    // immediately re-silence (case 1 + 7).
-                    val managedStart = state.getLong(MANAGED_START_KEY, -1L)
-                    val managedUntil = state.getLong(MANAGED_UNTIL_KEY, 0L)
-                    if (managedStart > 0L && managedUntil > now) {
-                        markWindowCancelled(
-                            state, managedStart, managedUntil,
-                            state.getString(MANAGED_PRAYER_KEY, activeWindow.prayer),
-                        )
-                    }
-                    markWindowCancelled(
-                        state, activeWindow.startMs, activeWindow.endMs,
-                        activeWindow.prayer,
-                    )
-                    clearManaged(state)
                 } else {
                     state.edit()
                         .putLong(MANAGED_START_KEY, activeWindow.startMs)
@@ -679,7 +933,8 @@ object PrayerSilenceScheduler {
             val manualQuiet = when (config.mode) {
                 "dnd_alarms" ->
                     SilentModePolicy.interruptionFilter(context) !=
-                        NotificationManager.INTERRUPTION_FILTER_ALL
+                        NotificationManager.INTERRUPTION_FILTER_ALL ||
+                        currentMode != AudioManager.RINGER_MODE_NORMAL
                 else -> currentMode != AudioManager.RINGER_MODE_NORMAL
             }
             if (manualQuiet) {
@@ -701,6 +956,14 @@ object PrayerSilenceScheduler {
             if (!needsPolicy || permission) {
                 try {
                     val originalFilter = SilentModePolicy.interruptionFilter(context)
+                    noteAppRingerTransition(
+                        state,
+                        when (config.mode) {
+                            "vibrate" -> AudioManager.RINGER_MODE_VIBRATE
+                            "dnd_alarms" -> currentMode
+                            else -> AudioManager.RINGER_MODE_SILENT
+                        },
+                    )
                     when (config.mode) {
                         "vibrate" -> audioManager.ringerMode =
                             AudioManager.RINGER_MODE_VIBRATE
@@ -731,6 +994,7 @@ object PrayerSilenceScheduler {
                         .putLong(MANAGED_START_KEY, activeWindow.startMs)
                         .putLong(MANAGED_UNTIL_KEY, windowEndMs)
                         .putBoolean(NEEDS_PERMISSION_KEY, false)
+                        .remove(MANUAL_QUIET_UNTIL_KEY)
                         .apply()
                     NativeLogger.log(
                         context,
@@ -799,6 +1063,16 @@ object PrayerSilenceScheduler {
         val permission = hasNotificationPolicyAccess(context)
         val now = System.currentTimeMillis()
         val currentMode = audioManager.ringerMode
+        noteAppRingerTransition(
+            state,
+            when (kind) {
+                "dnd", "streams" -> currentMode
+                else -> state.getInt(
+                    ORIGINAL_RINGER_MODE_KEY,
+                    AudioManager.RINGER_MODE_NORMAL,
+                )
+            },
+        )
         try {
             when (kind) {
                 "streams" -> {
