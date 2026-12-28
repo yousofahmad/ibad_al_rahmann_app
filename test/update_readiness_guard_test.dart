@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -8,10 +9,20 @@ void main() {
       'android/app/src/main/kotlin/app/ibad_al_rahmann/FlipToMuteManager.kt',
     );
     expect(flip, contains('isFlatFaceDown && wasFaceUp'));
+    expect(flip, contains('AdhanSoundService::class.java'));
     final svc = read(
       'android/app/src/main/kotlin/app/ibad_al_rahmann/PrayerNotificationService.kt',
     );
     expect(svc, contains('Adhan alarm-stream was 0'));
+    final stopHandler = svc.substring(
+      svc.indexOf('private fun handleStopSound'),
+      svc.indexOf('private fun promoteThenStop'),
+    );
+    expect(
+      stopHandler,
+      contains('stopAudio(reason = "explicit_stop", continueQueue = false)'),
+      reason: 'STOP_SOUND must stop playback, not only validate its target',
+    );
     expect(
       svc.indexOf('setAudioAttributes'),
       lessThan(svc.indexOf('setDataSource(this@PrayerNotificationService')),

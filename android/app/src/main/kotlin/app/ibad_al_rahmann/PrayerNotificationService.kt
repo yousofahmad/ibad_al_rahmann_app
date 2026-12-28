@@ -279,9 +279,14 @@ open class PrayerNotificationService : Service() {
             promoteThenStop(lastStartId)
             return
         }
+        // Actually stop the player. This call was lost in the
+        // case-36 service split: handleStopSound validated the
+        // target and returned, so flip-to-mute (and every other
+        // explicit STOP_SOUND) no longer silenced iqama/adhan.
         // stopAudio -> restoreForegroundAfterSound detaches the
         // notification and stopSelf(lastStartId)s the sound
         // instance (playing or idle-promoted alike).
+        stopAudio(reason = "explicit_stop", continueQueue = false)
     }
 
     /**
