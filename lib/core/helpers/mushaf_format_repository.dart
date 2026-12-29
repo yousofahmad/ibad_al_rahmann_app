@@ -69,6 +69,8 @@ class MushafFormat {
     'qpc_v2_1421': 'مصحف المدينة المنورة (1421هـ)',
     'qpc_v4_tajweed_1441': 'مصحف التجويد الملوّن (1441هـ)',
     'digital_khatt_v2': 'الخط الرقمي — الإصدار الثاني',
+    'indopak_nastaleeq': 'مصحف IndoPak بخط Nastaleeq',
+    'digital_khatt_indopak': 'مصحف IndoPak بخط Digital Khatt',
   };
 
   String get displayName => _arabicDisplayNames[id] ?? name;
@@ -414,6 +416,7 @@ class MushafFormatRepository extends ChangeNotifier {
         'elapsed_ms': _elapsed(started),
       });
       notifyListeners();
+      unawaited(_updateInstalledFormats());
       if (_backgroundDownloaderFuture != null) {
         unawaited(_restoreBackgroundDownloads());
       }
@@ -423,6 +426,44 @@ class MushafFormatRepository extends ChangeNotifier {
         'reason': error.runtimeType.toString(),
         'elapsed_ms': _elapsed(started),
       });
+    }
+  }
+
+  bool _updatingInstalled = false;
+
+  /// A catalog hash change for an already-installed format downloads the
+  /// updated package in the background; the old copy stays selected and
+  /// usable until the new archive validates and swaps in atomically.
+  Future<void> _updateInstalledFormats() async {
+    if (_updatingInstalled) return;
+    _updatingInstalled = true;
+    try {
+      for (final format in List<MushafFormat>.from(_formats)) {
+        if (format.isBuiltin || !format.compatible || format.sha256 == null) {
+          continue;
+        }
+        final complete = File(p.join(_directory(format.id).path, '.complete'));
+        if (!await complete.exists()) continue;
+        final installed = (await complete.readAsString()).trim();
+        if (installed == format.sha256) continue;
+        _log('resource_update_detected', {
+          'id': format.id,
+          'installed_sha256': installed == '1' ? 'legacy' : installed,
+          'catalog_sha256': format.sha256,
+        });
+        try {
+          await install(format.id);
+          _log('resource_auto_update', {'id': format.id, 'outcome': 'success'});
+        } catch (error) {
+          _log('resource_auto_update', {
+            'id': format.id,
+            'outcome': 'failed',
+            'reason': error.runtimeType.toString(),
+          });
+        }
+      }
+    } finally {
+      _updatingInstalled = false;
     }
   }
 
@@ -839,7 +880,7 @@ class MushafFormatRepository extends ChangeNotifier {
       });
       await File(
         p.join(staging.path, '.complete'),
-      ).writeAsString('1', flush: true);
+      ).writeAsString(format.sha256 ?? '1', flush: true);
       final target = Directory(p.join(base.path, id));
       final backup = Directory(
         p.join(

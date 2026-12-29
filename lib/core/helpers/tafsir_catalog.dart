@@ -15,6 +15,8 @@ class TafsirBook {
   final String? direction;
   final String? edition;
   final int? sourceId;
+  final String? sha256;
+  final int? sizeBytes;
 
   const TafsirBook({
     required this.id,
@@ -31,6 +33,8 @@ class TafsirBook {
     this.direction,
     this.edition,
     this.sourceId,
+    this.sha256,
+    this.sizeBytes,
   });
 
   static const nativeLanguageNames = <String, String>{
@@ -113,6 +117,8 @@ class TafsirBook {
     direction: json['text_direction']?.toString(),
     edition: json['edition']?.toString(),
     sourceId: int.tryParse(json['source_id']?.toString() ?? ''),
+    sha256: json['sha256']?.toString(),
+    sizeBytes: int.tryParse(json['size_bytes']?.toString() ?? ''),
   );
 
   Map<String, dynamic> toJson() => {
@@ -130,6 +136,8 @@ class TafsirBook {
     if (direction != null) 'text_direction': direction,
     if (edition != null) 'edition': edition,
     if (sourceId != null) 'source_id': sourceId,
+    if (sha256 != null) 'sha256': sha256,
+    if (sizeBytes != null) 'size_bytes': sizeBytes,
   };
 }
 

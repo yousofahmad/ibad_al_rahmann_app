@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -385,6 +386,7 @@ class TafsirHelper {
             json.encode(_availableBooks.map((book) => book.toJson()).toList()),
           );
           outcome = 'local_success';
+          unawaited(updateDownloadedBooks());
           return;
         }
         if (manifest != null && !loadedLocalCatalog) {
@@ -425,6 +427,7 @@ class TafsirHelper {
           json.encode(_availableBooks.map((book) => book.toJson()).toList()),
         );
         outcome = 'success';
+        unawaited(updateDownloadedBooks());
         return;
       }
     } catch (error) {
@@ -472,6 +475,39 @@ class TafsirHelper {
       }
     }
     availableBooksRevision.value++;
+  }
+
+  static bool _updatingDownloadedBooks = false;
+
+  /// Downloaded books whose catalog hash changed are re-downloaded in the
+  /// background; the old copy stays usable until the new archive verifies.
+  static Future<void> updateDownloadedBooks() async {
+    if (_updatingDownloadedBooks) return;
+    _updatingDownloadedBooks = true;
+    try {
+      for (final book in List<TafsirBook>.from(_availableBooks)) {
+        if (book.isBuiltIn || book.sha256 == null) continue;
+        if (!await isBookDownloaded(book.id)) continue;
+        final dir = await _getBookDirectory(book.id);
+        final installed = (await File(
+          '${dir.path}/.complete',
+        ).readAsString()).trim();
+        if (installed == book.sha256) continue;
+        await downloadBook(
+          book,
+          onProgress: (_) {},
+          onComplete: (success, error) {
+            AppLogger.logEvent('Tafsir', 'resource_auto_update', {
+              'book': book.id,
+              'outcome': success ? 'success' : 'failed',
+              'reason': error,
+            });
+          },
+        );
+      }
+    } finally {
+      _updatingDownloadedBooks = false;
+    }
   }
 
   static Future<bool> isBookDownloaded(String bookId) async {
@@ -784,9 +820,17 @@ class TafsirHelper {
       final bookDir = await _getBookDirectory(book.id);
       final completeFile = File('${bookDir.path}/.complete');
       if (await completeFile.exists()) {
-        onProgress(1.0);
-        finish(true, null, reason: 'already_installed');
-        return;
+        final installedSha = (await completeFile.readAsString()).trim();
+        if (book.sha256 == null || installedSha == book.sha256) {
+          onProgress(1.0);
+          finish(true, null, reason: 'already_installed');
+          return;
+        }
+        AppLogger.logEvent('Tafsir', 'resource_update_detected', {
+          'book': book.id,
+          'installed_sha256': installedSha == 'done' ? 'legacy' : installedSha,
+          'catalog_sha256': book.sha256,
+        });
       }
 
       final tempZipFile = File('${bookDir.path}/download_temp.zip');
@@ -854,6 +898,10 @@ class TafsirHelper {
 
       final downloadedBytes = await tempZipFile.readAsBytes();
       downloadedByteCount = downloadedBytes.length;
+      if (book.sha256 != null &&
+          sha256.convert(downloadedBytes).toString() != book.sha256) {
+        throw const FormatException('tafsir_sha256_mismatch');
+      }
       onProgress(0.92);
       final prepared = await compute(prepareDownloadedArchive, downloadedBytes);
       final files = Map<String, String>.from(prepared['files'] as Map);
@@ -869,7 +917,7 @@ class TafsirHelper {
         await tempZipFile.delete();
       }
 
-      await completeFile.writeAsString('done');
+      await completeFile.writeAsString(book.sha256 ?? 'done');
       _cache.removeWhere((key, _) => key.startsWith('${book.id}_'));
 
       onProgress(1.0);

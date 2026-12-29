@@ -55,6 +55,8 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
     'qpc_v2_1421',
     'qpc_v4_tajweed_1441',
     'digital_khatt_v2',
+    'indopak_nastaleeq',
+    'digital_khatt_indopak',
   };
 
   late final MushafFormatRepository _repository;

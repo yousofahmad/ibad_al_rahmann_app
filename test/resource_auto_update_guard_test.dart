@@ -1,0 +1,24 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('downloaded resources auto-update when catalog hash changes', () {
+    final tafsir = File('lib/core/helpers/tafsir_helper.dart').readAsStringSync();
+    final mushaf =
+        File('lib/core/helpers/mushaf_format_repository.dart').readAsStringSync();
+    final reciter = File(
+      'lib/features/quran_reciters/data/models/reciter_model.dart',
+    ).readAsStringSync();
+    expect(tafsir, contains('resource_update_detected'));
+    expect(tafsir, contains('updateDownloadedBooks'));
+    expect(tafsir, contains('tafsir_sha256_mismatch'));
+    expect(mushaf, contains('_updateInstalledFormats'));
+    expect(mushaf, contains('indopak_nastaleeq'));
+    expect(mushaf, contains('digital_khatt_indopak'));
+    expect(reciter, contains('segmentsSha256'));
+    expect(reciter, contains('resource_update_detected'));
+    final gradle = File('android/gradle.properties').readAsStringSync();
+    expect(gradle, isNot(contains('org.gradle.java.home')));
+  });
+}

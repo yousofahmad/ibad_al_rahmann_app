@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/helpers/remote_catalog_cache.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -160,6 +161,7 @@ class ReciterAudioModel {
   final bool hasSurahAudio;
   final String? zipFileName;
   final String? segmentsFileName;
+  final String? segmentsSha256;
   final String category;
 
   ReciterAudioModel({
@@ -175,6 +177,7 @@ class ReciterAudioModel {
     this.hasSurahAudio = true,
     this.zipFileName,
     this.segmentsFileName,
+    this.segmentsSha256,
     this.category = 'مشاهير القراء',
   });
 
@@ -192,6 +195,7 @@ class ReciterAudioModel {
       hasSurahAudio: json['has_surah_audio'] != false,
       zipFileName: json['zip_file_name']?.toString(),
       segmentsFileName: json['segments_file_name']?.toString(),
+      segmentsSha256: json['segments_sha256']?.toString(),
       category: json['category']?.toString() ?? 'مشاهير القراء',
     );
   }
@@ -240,6 +244,7 @@ class ReciterAudioModel {
     if (!hasSurahAudio) 'has_surah_audio': false,
     if (zipFileName != null) 'zip_file_name': zipFileName,
     if (segmentsFileName != null) 'segments_file_name': segmentsFileName,
+    if (segmentsSha256 != null) 'segments_sha256': segmentsSha256,
     'category': category,
   };
 
@@ -1181,14 +1186,29 @@ class ReciterAudioHelper {
       } catch (_) {}
     }
 
-    // Check locally cached files first
-    if (jsonData == null && await segmentsFile.exists()) {
+    // Check locally cached files first, unless the catalog hash says the
+    // cached copy is outdated (then the remote fetch below replaces it).
+    var localOutdated = false;
+    if (reciter.segmentsSha256 != null && await segmentsFile.exists()) {
+      final localSha = sha256
+          .convert(await segmentsFile.readAsBytes())
+          .toString();
+      localOutdated = localSha != reciter.segmentsSha256;
+      if (localOutdated) {
+        AppLogger.logEvent('Reciter', 'resource_update_detected', {
+          'reciter': reciter.id,
+          'installed_sha256': localSha,
+          'catalog_sha256': reciter.segmentsSha256,
+        });
+      }
+    }
+    if (jsonData == null && !localOutdated && await segmentsFile.exists()) {
       jsonData = json.decode(await segmentsFile.readAsString());
     } else if (jsonData == null && await letterFile.exists()) {
       jsonData = json.decode(await letterFile.readAsString());
     } else if (jsonData == null && !reciter.localOnly) {
       // 1. Check bundled app assets for instant offline word-by-word timing
-      if (reciter.zipFileName != null) {
+      if (reciter.zipFileName != null && reciter.segmentsSha256 == null) {
         try {
           final assetData = await rootBundle.load(
             'assets/data/reciters_timing/${reciter.zipFileName}',
@@ -1221,7 +1241,7 @@ class ReciterAudioHelper {
           );
 
           // a. Reciter has a ZIP file — fetch & extract
-          if (reciter.zipFileName != null) {
+          if (reciter.zipFileName != null && reciter.segmentsSha256 == null) {
             final zipUrl =
                 '${_baseUrl}audio/reciters/${reciter.folderName}/${reciter.zipFileName}';
             final response = await dio.get<List<int>>(
@@ -1250,16 +1270,21 @@ class ReciterAudioHelper {
           if (jsonData == null && reciter.segmentsFileName != null) {
             final segUrl =
                 '${_baseUrl}audio/reciters/${reciter.folderName}/${reciter.segmentsFileName}';
-            final response = await dio.get<dynamic>(segUrl);
+            final response = await dio.get<List<int>>(
+              segUrl,
+              options: Options(responseType: ResponseType.bytes),
+            );
             if (response.statusCode == 200 && response.data != null) {
-              jsonData = response.data is String
-                  ? json.decode(response.data as String)
-                  : response.data;
-              final targetFile =
-                  reciter.segmentsFileName == 'letter_segments.json'
-                  ? letterFile
-                  : segmentsFile;
-              await targetFile.writeAsString(json.encode(jsonData));
+              final bytes = response.data!;
+              if (reciter.segmentsSha256 == null ||
+                  sha256.convert(bytes).toString() == reciter.segmentsSha256) {
+                jsonData = json.decode(utf8.decode(bytes));
+                final targetFile =
+                    reciter.segmentsFileName == 'letter_segments.json'
+                    ? letterFile
+                    : segmentsFile;
+                await targetFile.writeAsBytes(bytes, flush: true);
+              }
             }
           }
         } catch (e) {
@@ -1268,6 +1293,9 @@ class ReciterAudioHelper {
       }
     }
 
+    if (jsonData == null && await segmentsFile.exists()) {
+      jsonData = json.decode(await segmentsFile.readAsString());
+    }
     final result = <String, VerseTiming>{};
     if (jsonData is Map) {
       for (final entry in jsonData.entries) {
