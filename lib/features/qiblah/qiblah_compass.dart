@@ -596,7 +596,7 @@ class _QiblahCompassState extends State<QiblahCompass>
               WidgetsBinding.instance.addPostFrameCallback((_) async {
                 if (isAligned && !_wasAligned) {
                   if (await Vibration.hasVibrator()) {
-                    Vibration.vibrate();
+                    Vibration.vibrate(duration: 220, amplitude: 110);
                   }
                   if (mounted) setState(() => _wasAligned = true);
                 } else if (!isAligned && _wasAligned) {

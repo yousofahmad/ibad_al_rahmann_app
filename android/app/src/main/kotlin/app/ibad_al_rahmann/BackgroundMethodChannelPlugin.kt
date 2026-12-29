@@ -451,7 +451,7 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     val duration = call.argument<Int>("duration")?.toLong() ?: 100L
                     val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(android.os.VibrationEffect.createOneShot(duration, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        vibrator.vibrate(android.os.VibrationEffect.createOneShot(duration, AudioVibrationManager.GENTLE_VIBRATION_AMPLITUDE))
                     } else {
                         @Suppress("DEPRECATION")
                         vibrator.vibrate(duration)

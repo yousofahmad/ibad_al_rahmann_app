@@ -476,11 +476,14 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "post_notifications_permission_denied"))
             return false
         }
-        val channelId = "egyptian_hijri_sync_v1"
+        val channelId = "egyptian_hijri_sync_v2"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(channelId, "تحديث التاريخ الهجري", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "تنبيهات تصحيح أو تعذر تحديث التاريخ الهجري المصري"
+                    enableVibration(true)
+                    vibrationPattern =
+                        AudioVibrationManager.GENTLE_VIBRATION_PATTERN
                 },
             )
         }

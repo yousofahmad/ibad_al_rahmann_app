@@ -659,8 +659,16 @@ class MainActivity: AudioServiceFragmentActivity() {
             // land here via the default_notification_channel_id meta-data in
             // AndroidManifest.xml. Default sound + vibration so an important
             // announcement is actually noticed.
-            val announcementsChannel = NotificationChannel("announcements_channel_v1", "إعلانات", NotificationManager.IMPORTANCE_HIGH).apply {
+            // v2: one gentle 220ms pulse (channel vibration settings
+            // cannot be changed in place once created, hence the
+            // new id; the old default-pattern channel is deleted).
+            try {
+                notificationManager.deleteNotificationChannel("announcements_channel_v1")
+            } catch (_: Exception) {}
+            val announcementsChannel = NotificationChannel("announcements_channel_v2", "إعلانات", NotificationManager.IMPORTANCE_HIGH).apply {
                 group = "reminders_group"
+                enableVibration(true)
+                vibrationPattern = AudioVibrationManager.GENTLE_VIBRATION_PATTERN
             }
             notificationManager.createNotificationChannels(listOf(announcementsChannel))
         }

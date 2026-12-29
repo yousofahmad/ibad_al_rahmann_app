@@ -78,7 +78,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     // Vibrate
     final hasVibrator = await Vibration.hasVibrator();
     if (hasVibrator == true) {
-      Vibration.vibrate(duration: 1000);
+      Vibration.vibrate(duration: 350, amplitude: 110);
     }
 
     // Play sound (optional, assuming nafis.mp3 or similar exists for notification)

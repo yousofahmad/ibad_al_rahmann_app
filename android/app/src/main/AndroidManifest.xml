@@ -48,7 +48,7 @@
              land on the announcements channel created in MainActivity. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="announcements_channel_v1" />
+            android:value="announcements_channel_v2" />
         <!-- FCM background/killed messages: monochrome small icon instead
              of the launcher-icon silhouette blob. -->
         <meta-data

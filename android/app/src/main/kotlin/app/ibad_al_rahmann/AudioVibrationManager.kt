@@ -6,6 +6,14 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 
 object AudioVibrationManager {
+    // One natural, gentle pulse for every notification/sound.
+    // Yousef 2026-12-29: the old 500-300-500 full-strength double
+    // buzz was tiring; never repeat it or raise this back to
+    // DEFAULT_AMPLITUDE.
+    const val GENTLE_VIBRATION_MS = 220L
+    const val GENTLE_VIBRATION_AMPLITUDE = 110
+    val GENTLE_VIBRATION_PATTERN = longArrayOf(0, GENTLE_VIBRATION_MS)
+
     
     /**
      * يقيم حالة الصوت والاهتزاز بدقة بناءً على القواعد الصارمة:
@@ -96,14 +104,25 @@ object AudioVibrationManager {
     private fun triggerVibration(context: Context) {
         try {
             val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            val pattern = longArrayOf(0, 500, 300, 500)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+                vibrator.vibrate(
+                    VibrationEffect.createOneShot(
+                        GENTLE_VIBRATION_MS,
+                        GENTLE_VIBRATION_AMPLITUDE,
+                    ),
+                )
             } else {
                 @Suppress("DEPRECATION")
-                vibrator.vibrate(pattern, -1)
+                vibrator.vibrate(GENTLE_VIBRATION_MS)
             }
-            NativeLogger.logEvent(context, "vibration_triggered", mapOf("pattern" to "500_300_500"))
+            NativeLogger.logEvent(
+                context, "vibration_triggered",
+                mapOf(
+                    "pattern" to "gentle_single",
+                    "durationMs" to GENTLE_VIBRATION_MS,
+                    "amplitude" to GENTLE_VIBRATION_AMPLITUDE,
+                ),
+            )
         } catch (e: Exception) {
             NativeLogger.logFailure(context, "vibration_failed", e)
         }
