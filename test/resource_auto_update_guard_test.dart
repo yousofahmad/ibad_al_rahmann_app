@@ -22,3 +22,4 @@ void main() {
     expect(gradle, isNot(contains('org.gradle.java.home')));
   });
 }
+// Hijri manual refresh patience is guarded in hijri_manual_refresh_guard_test.

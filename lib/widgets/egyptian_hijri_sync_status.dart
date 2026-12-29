@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
+import '../services/app_logger.dart';
 import '../services/prayer_service.dart';
 
 class EgyptianHijriSyncStatus extends StatefulWidget {
@@ -62,10 +63,28 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
     if (_refreshing) return;
     setState(() => _refreshing = true);
     try {
-      await _sync.refresh(
-        force: true,
-        trigger: 'manual_prayer_times_calendar_refresh',
-      );
+      // Manual update waits longer and retries: one transient timeout
+      // must not leave "آخر محاولة لم تكتمل" on the prayer-times page.
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        AppLogger.logEvent(
+          'EgyptianHijriSyncStatus',
+          'manual_refresh_attempt',
+          {'attempt': attempt, 'attemptsTotal': 3},
+        );
+        await _sync.refresh(
+          force: true,
+          patient: true,
+          trigger: 'manual_prayer_times_calendar_refresh',
+        );
+        final error = _calendar.lastError;
+        AppLogger.logEvent('EgyptianHijriSyncStatus', 'manual_refresh_result', {
+          'attempt': attempt,
+          'outcome': error == null ? 'success' : 'failed',
+          'error': error,
+        });
+        if (error == null || attempt == 3) break;
+        await Future<void>.delayed(Duration(seconds: attempt * 5));
+      }
       PrayerService().scheduleNotificationsDebounced(
         reason: 'egyptian_hijri_refresh',
       );

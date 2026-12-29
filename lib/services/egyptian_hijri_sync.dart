@@ -290,6 +290,7 @@ class EgyptianHijriSync {
   Future<bool> refresh({
     bool force = false,
     bool nightUpdate = false,
+    bool patient = false,
     String trigger = 'unspecified',
   }) async {
     if (_busy) {
@@ -305,9 +306,11 @@ class EgyptianHijriSync {
     var outcome = 'exception';
     var completionReason = 'unexpected_termination';
     var civilDateKey = 'unknown';
+    sources.patient = patient;
     AppLogger.logEvent('EgyptianHijriSync', 'sync_started', {
       'trigger': trigger,
       'force': force,
+      'patient': patient,
       'startedAt': startedAt.toIso8601String(),
     });
     final calendar = EgyptianHijriCalendar.instance;
@@ -485,6 +488,7 @@ class EgyptianHijriSync {
             'trigger': trigger,
             'civilDate': key,
             'reason': 'exception_${error.runtimeType}',
+            'error': error.toString(),
             'retryAfter': _clock()
                 .toUtc()
                 .add(darRetryBackoff)
@@ -550,11 +554,7 @@ class EgyptianHijriSync {
           final data = EgyptianHijriCalendar.parseDates(
             await sources.fetchSurveyYear(targetYear),
           );
-          _validateSpan(
-            data,
-            DateTime(targetYear),
-            DateTime(targetYear + 1),
-          );
+          _validateSpan(data, DateTime(targetYear), DateTime(targetYear + 1));
           survey.addAll(data);
           if (!isNextYear) {
             state['annualYear'] = targetYear;
@@ -598,6 +598,7 @@ class EgyptianHijriSync {
             'trigger': trigger,
             'year': targetYear,
             'reason': 'exception_${error.runtimeType}',
+            'error': error.toString(),
             'offline': offline,
             'fallback': 'dar_alifta_daily_or_calculated',
             'retryAfter': _clock()
@@ -615,8 +616,7 @@ class EgyptianHijriSync {
             final noticeDue =
                 noticeYear != targetYear ||
                 noticeAt == null ||
-                now.difference(noticeAt.toUtc()) >=
-                    esaInternetNoticeInterval;
+                now.difference(noticeAt.toUtc()) >= esaInternetNoticeInterval;
             AppLogger.logEvent(
               'EgyptianHijriSync',
               noticeDue
@@ -644,6 +644,7 @@ class EgyptianHijriSync {
                     {
                       'year': targetYear,
                       'reason': 'exception_${noticeError.runtimeType}',
+                      'error': noticeError.toString(),
                     },
                   );
                 }
@@ -716,6 +717,7 @@ class EgyptianHijriSync {
             'year': today.year,
             'month': today.month,
             'reason': 'exception_${error.runtimeType}',
+            'error': error.toString(),
             'retryAfter': _clock()
                 .toUtc()
                 .add(const Duration(hours: 1))
@@ -813,10 +815,10 @@ class EgyptianHijriSync {
           for (final y in [today.year, today.year + 1])
             if (_hasCompleteYear(survey, y)) y,
         ],
-        if (dar == null && survey[key] == null)
-          'fallback': 'calculated_hijri',
+        if (dar == null && survey[key] == null) 'fallback': 'calculated_hijri',
         'sourcesDisagree': conflict,
         'errorCount': errors.length,
+        'errors': errors,
         'confirmationPending': pending() != null,
       });
       return errors.isEmpty && survey[key] != null && dar != null;
@@ -826,6 +828,8 @@ class EgyptianHijriSync {
       AppLogger.logEvent('EgyptianHijriSync', 'sync_error', {
         'civilDate': civilDateKey,
         'reason': completionReason,
+        'error': error.toString(),
+        'trigger': trigger,
       });
       calendar.replaceSnapshot(
         calendar.surveyDates,
@@ -835,6 +839,7 @@ class EgyptianHijriSync {
       );
       return false;
     } finally {
+      sources.patient = false;
       _busy = false;
       AppLogger.logEvent('EgyptianHijriSync', 'sync_finished', {
         'trigger': trigger,

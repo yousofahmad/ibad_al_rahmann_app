@@ -52,6 +52,10 @@ class DarIftaSnapshot {
 class EgyptianHijriSources {
   final http.Client client;
   final Duration darRetryDelay;
+
+  /// Manual refresh: wait much longer and retry more (Yousef: the
+  /// prayer-times manual update kept saying the last attempt failed).
+  bool patient = false;
   EgyptianHijriSources({
     http.Client? client,
     this.darRetryDelay = const Duration(milliseconds: 1500),
@@ -111,14 +115,18 @@ class EgyptianHijriSources {
   }) async {
     final startedAt = DateTime.now().toUtc();
     final stopwatch = Stopwatch()..start();
+    final effectiveTimeout = patient
+        ? Duration(seconds: (timeout.inSeconds * 3).clamp(30, 60))
+        : timeout;
     AppLogger.logEvent('EgyptianHijriSources', 'network_attempt_started', {
       'source': source,
       'method': method,
       'startedAt': startedAt.toIso8601String(),
-      'timeoutSeconds': timeout.inSeconds,
+      'timeoutSeconds': effectiveTimeout.inSeconds,
+      'patient': patient,
     });
     try {
-      final response = await send().timeout(timeout);
+      final response = await send().timeout(effectiveTimeout);
       AppLogger.logEvent('EgyptianHijriSources', 'network_attempt_finished', {
         'source': source,
         'method': method,
@@ -128,6 +136,9 @@ class EgyptianHijriSources {
             : 'http_failure',
         'finishedAt': DateTime.now().toUtc().toIso8601String(),
         'durationMs': stopwatch.elapsedMilliseconds,
+        'bodyBytes': response.bodyBytes.length,
+        'contentType': response.headers['content-type'],
+        'serverDate': response.headers['date'],
       });
       return response;
     } catch (error) {
@@ -135,6 +146,7 @@ class EgyptianHijriSources {
         'source': source,
         'method': method,
         'reason': 'exception_${error.runtimeType}',
+        'error': error.toString(),
         'finishedAt': DateTime.now().toUtc().toIso8601String(),
         'durationMs': stopwatch.elapsedMilliseconds,
       });
@@ -377,14 +389,21 @@ class EgyptianHijriSources {
     // a short pause, then the official page (12s) is the last resort.
     // Worst case ~37s, and one transient timeout no longer loses Dar
     // for the whole run.
-    final attempts = <String>[
-      darIftaHttpsApiUrl,
-      darIftaApiUrl,
-      darIftaHttpsApiUrl,
-    ];
+    final attempts = patient
+        ? <String>[
+            darIftaHttpsApiUrl,
+            darIftaApiUrl,
+            darIftaHttpsApiUrl,
+            darIftaApiUrl,
+            darIftaHttpsApiUrl,
+          ]
+        : <String>[darIftaHttpsApiUrl, darIftaApiUrl, darIftaHttpsApiUrl];
     for (var i = 0; i < attempts.length; i++) {
       if (i == attempts.length - 1 && darRetryDelay > Duration.zero) {
         await Future<void>.delayed(darRetryDelay);
+      }
+      if (patient && i > 0) {
+        await Future<void>.delayed(const Duration(seconds: 3));
       }
       final endpoint = attempts[i];
       try {
@@ -415,16 +434,44 @@ class EgyptianHijriSources {
             cairoToday.day.toString().padLeft(2, '0'),
           ].join('-'),
           'reason': 'invalid_payload_or_http_date_not_current_cairo_day',
+          'httpStatus': r.statusCode,
+          'serverDate': r.headers['date'],
+          'bodySnippet': _body(r).length > 300
+              ? _body(r).substring(0, 300)
+              : _body(r),
         });
-      } catch (_) {
+      } catch (error) {
+        AppLogger.logEvent('EgyptianHijriSources', 'dar_attempt_failed', {
+          'source': 'dar_alifta_current_date_api',
+          'attempt': i + 1,
+          'attemptsTotal': attempts.length,
+          'endpoint': endpoint,
+          'patient': patient,
+          'error': error.toString(),
+        });
         /* Next endpoint / retry, then the official date page. */
       }
     }
-    final response = await _get(
-      darIftaUrl,
-      source: 'dar_alifta_current_date_page',
-      timeout: const Duration(seconds: 12),
-    );
+    http.Response response;
+    try {
+      response = await _get(
+        darIftaUrl,
+        source: 'dar_alifta_current_date_page',
+        timeout: const Duration(seconds: 12),
+      );
+    } catch (error) {
+      if (!patient) rethrow;
+      AppLogger.logEvent('EgyptianHijriSources', 'dar_page_retry', {
+        'error': error.toString(),
+        'delaySeconds': 5,
+      });
+      await Future<void>.delayed(const Duration(seconds: 5));
+      response = await _get(
+        darIftaUrl,
+        source: 'dar_alifta_current_date_page',
+        timeout: const Duration(seconds: 20),
+      );
+    }
     _check(response);
     final pair = parseDarIftaHeader(_body(response), cairoToday);
     if (pair == null) {
@@ -515,6 +562,24 @@ class EgyptianHijriSources {
   }
 
   Future<String> _fetchSurveyMonthHtml(int month) async {
+    try {
+      return await _fetchSurveyMonthHtmlOnce(month);
+    } catch (error) {
+      AppLogger.logEvent('EgyptianHijriSources', 'survey_month_failed', {
+        'month': month,
+        'patient': patient,
+        'error': error.toString(),
+      });
+      if (!patient) rethrow;
+      await Future<void>.delayed(const Duration(seconds: 5));
+      AppLogger.logEvent('EgyptianHijriSources', 'survey_month_retry', {
+        'month': month,
+      });
+      return _fetchSurveyMonthHtmlOnce(month);
+    }
+  }
+
+  Future<String> _fetchSurveyMonthHtmlOnce(int month) async {
     final initial = await _get(
       surveyUrl,
       source: 'survey_authority_month_form',
@@ -522,7 +587,17 @@ class EgyptianHijriSources {
     _check(initial);
     final doc = html_parser.parse(_body(initial));
     final form = doc.querySelector('form#ctl00');
-    if (form == null) throw const FormatException('ESA form missing');
+    if (form == null) {
+      AppLogger.logEvent('EgyptianHijriSources', 'survey_form_missing', {
+        'month': month,
+        'httpStatus': initial.statusCode,
+        'bodyBytes': initial.bodyBytes.length,
+        'bodySnippet': _body(initial).length > 300
+            ? _body(initial).substring(0, 300)
+            : _body(initial),
+      });
+      throw const FormatException('ESA form missing');
+    }
     final fields = <String, String>{};
     for (final input in form.querySelectorAll('input[type="hidden"][name]')) {
       fields[input.attributes['name']!] = input.attributes['value'] ?? '';
