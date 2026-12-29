@@ -46,6 +46,44 @@ object DirectBootFajr {
     private const val KEY_IQAMA_SOUND = "iqama_sound"
     private const val KEY_IQAMA_CUSTOM_SOUND = "iqama_custom_sound"
     const val EXTRA_DIRECT_BOOT = "direct_boot_fajr"
+
+    // Persisted adhan-duplicate marker for Fajr (prayer index 0),
+    // mirrored in device-protected storage under the same key
+    // names AlarmReceiver uses in AzkarNativePrefs. While locked,
+    // CE prefs are unavailable, so the locked DirectBoot firing
+    // can only read/write this copy; AlarmReceiver's normal gate
+    // checks and refreshes both copies, so a DirectBoot firing
+    // and a regular 100/110 firing for the same Fajr cannot both
+    // play, in either order.
+    private const val KEY_ADHAN_LAST_PLAYED_EPOCH =
+        "adhan_last_played_0_scheduled_epoch"
+    private const val KEY_ADHAN_LAST_PLAYED_FIRED_MS =
+        "adhan_last_played_0_fired_ms"
+
+    /** (scheduledEpochMs, firedMs) of the last Fajr adhan that
+     *  proceeded, from device-protected storage; (0, 0) if none. */
+    fun adhanLastPlayedMarker(context: Context): Pair<Long, Long> {
+        return try {
+            val prefs = deviceProtectedPrefs(context)
+            prefs.getLong(KEY_ADHAN_LAST_PLAYED_EPOCH, 0L) to
+                prefs.getLong(KEY_ADHAN_LAST_PLAYED_FIRED_MS, 0L)
+        } catch (_: Exception) {
+            0L to 0L
+        }
+    }
+
+    /** Record that a Fajr adhan proceeded (gate passed). */
+    fun markAdhanPlayed(context: Context, scheduledEpochMs: Long, firedMs: Long) {
+        try {
+            deviceProtectedPrefs(context).edit()
+                .putLong(KEY_ADHAN_LAST_PLAYED_EPOCH, scheduledEpochMs)
+                .putLong(KEY_ADHAN_LAST_PLAYED_FIRED_MS, firedMs)
+                .commit()
+        } catch (_: Exception) {
+            // Best effort: the CE marker in AlarmReceiver is the
+            // primary record once unlocked.
+        }
+    }
     private const val KEY_PENDING_LOG = "pending_unified_log"
     private const val MAX_PENDING_LOG_CHARS = 12000
 

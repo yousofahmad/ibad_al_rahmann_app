@@ -76,7 +76,20 @@ object NativePrayerManager {
 
         params.adjustments.fajr = getSafeInt("flutter.offset_Fajr", 0)
         params.adjustments.sunrise = getSafeInt("flutter.offset_Sunrise", 0)
-        params.adjustments.dhuhr = getSafeInt("flutter.offset_Dhuhr", 0)
+        // Jumuah adjustment: the prayer-alarms UI offers a separate
+        // تعديل الوقت for الجمعة (adjust_Jumuah, mirrored to
+        // flutter.offset_Jumuah by Dart), but nothing applied it —
+        // Friday Dhuhr always used the Dhuhr adjustment. On a
+        // Friday date the Dhuhr adjustment IS the Jumuah one,
+        // exactly as Dart's getPrayerTimes* compute it, so the
+        // displayed and armed epochs agree. Non-Friday identical.
+        val isFriday = Calendar.getInstance().apply { time = date }
+            .get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+        params.adjustments.dhuhr = if (isFriday) {
+            getSafeInt("flutter.offset_Jumuah", 0)
+        } else {
+            getSafeInt("flutter.offset_Dhuhr", 0)
+        }
         params.adjustments.asr = getSafeInt("flutter.offset_Asr", 0)
         params.adjustments.maghrib = getSafeInt("flutter.offset_Maghrib", 0)
         params.adjustments.isha = getSafeInt("flutter.offset_Isha", 0)

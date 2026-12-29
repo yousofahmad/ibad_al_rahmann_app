@@ -50,6 +50,68 @@ internal object AlarmIdPolicy {
     fun isAdhanId(id: Int): Boolean = id in 100..114
 
     /**
+     * Stale tomorrow-adhan identities no current scheduler arms:
+     * 105-109 (retired tomorrow scheme) and 111-114 (tomorrow
+     * Dhuhr..Isha; only tomorrow Fajr 110 is armed today, the rest
+     * ride 101-104 with tomorrow's epoch). A pre-offset-change
+     * 111-114 left armed at the raw epoch T fired a second adhan
+     * 1-2 min after the rebuilt 101-104 fired at T-60s, because
+     * scheduleToday never cancelled them. Swept on every
+     * scheduleToday pass. 110 is NOT here: the 100-vs-110 dedupe
+     * owns it. Pre/iqama/pre-adhan families (301x/501x/601x)
+     * are untouched.
+     */
+    val staleTomorrowAdhanIds: List<Int> =
+        (105..109).toList() + (111..114).toList()
+
+    /**
+     * Prayer index (0=Fajr..4=Isha) for an adhan alarm ID, or null
+     * when the ID carries no prayer (105-109 stale identities,
+     * test adhan 99999, everything else). Tomorrow IDs map onto
+     * the same prayer as today's, so 101 and 111 share one
+     * duplicate marker.
+     */
+    fun prayerIndexForAdhanId(id: Int): Int? = when (id) {
+        in 100..104 -> id - 100
+        in 110..114 -> id - 110
+        else -> null
+    }
+
+    /** Two adhan firings for one prayer this close are one prayer. */
+    const val ADHAN_DUPLICATE_WINDOW_MS: Long = 10 * 60 * 1000L
+
+    /**
+     * Persisted fire-time duplicate decision (pure). The previous
+     * adhan for this prayer proceeded at [prevFiredMs] for epoch
+     * [prevScheduledEpochMs]; this firing is for
+     * [scheduledEpochMs] at [firedMs]. Duplicate when a previous
+     * firing exists and either both epochs are known and within
+     * [ADHAN_DUPLICATE_WINDOW_MS] of each other (offset change
+     * moved the epoch by a minute or two — same prayer), or this
+     * epoch is unknown and it fired within the window after the
+     * previous one. A next-day firing is ~24h away on both
+     * measures and always passes. No previous firing (0) passes.
+     */
+    fun isDuplicateAdhan(
+        prevScheduledEpochMs: Long,
+        scheduledEpochMs: Long,
+        prevFiredMs: Long,
+        firedMs: Long,
+        windowMs: Long = ADHAN_DUPLICATE_WINDOW_MS,
+    ): Boolean {
+        if (prevFiredMs <= 0L && prevScheduledEpochMs <= 0L) return false
+        if (prevScheduledEpochMs > 0L && scheduledEpochMs > 0L) {
+            val epochDiff = scheduledEpochMs - prevScheduledEpochMs
+            return epochDiff in -windowMs..windowMs
+        }
+        if (prevFiredMs > 0L) {
+            val firedDiff = firedMs - prevFiredMs
+            return firedDiff in 0..windowMs
+        }
+        return false
+    }
+
+    /**
      * IDs owned by a native scheduler that re-arms them itself
      * (NativePrayerScheduler / WidgetUpdateHelper). rescheduleAllAlarms
      * must never rebuild these from persisted prefs: doing so armed

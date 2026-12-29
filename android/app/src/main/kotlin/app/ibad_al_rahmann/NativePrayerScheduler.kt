@@ -182,6 +182,33 @@ object NativePrayerScheduler {
         var tomorrowFajrEpoch: Long? = null
 
         NativeLogger.log(context, "--- Starting scheduleToday ---")
+
+        // Stale tomorrow-adhan sweep (duplicate adhan after a
+        // per-prayer time-offset change): identities 105-109 and
+        // 111-114 are armed by no current scheduler — tomorrow's
+        // prayers ride 100-104 (tomorrow epoch) plus 110 (Fajr
+        // only) — but an older build / persisted arm can leave
+        // e.g. 111 at the raw epoch T. Rebuilding after the user
+        // set a -1 min adjustment moved 101 to T-60s and never
+        // cancelled 111, so the adhan fired early AND again at T.
+        // Cancel them on every pass, before arming anything.
+        // 110 is excluded (the 100-vs-110 dedupe below owns it);
+        // 301x/501x/601x are untouched.
+        var staleTomorrowCancelled = 0
+        for (staleId in AlarmIdPolicy.staleTomorrowAdhanIds) {
+            if (isAdhanAlarmScheduled(context, staleId)) {
+                staleTomorrowCancelled++
+            }
+            safeCancel(context, alarmManager, staleId)
+        }
+        NativeLogger.logEvent(
+            context, "stale_tomorrow_adhan_sweep",
+            mapOf(
+                "ids" to AlarmIdPolicy.staleTomorrowAdhanIds.joinToString(","),
+                "cancelledArmed" to staleTomorrowCancelled,
+                "reason" to "tomorrow_adhan_identities_not_armed_by_current_scheduler",
+            ),
+        )
         // Diagnostics (Dec 9 2026, Yousef): battery level at the nightly
         // refresh, so a missed prayer can be told apart from a dead phone.
         NativeLogger.log(context, "scheduleToday: ${BatteryInfo.summary(context)}")
@@ -499,13 +526,27 @@ object NativePrayerScheduler {
             val epoch = (tomorrowFajrEpoch / 60_000L) * 60_000L
             NativeLogger.log(context, "Tomorrow Fajr (110): mode=$tFajrMode epoch=$epoch fajr100Epoch=$fajrAdhanEpoch")
             if (tFajrMode != "none") {
-                if (fajrAdhanEpoch != null && fajrAdhanEpoch == epoch) {
-                    // DEDUPE: 100 was already scheduled for tomorrow's Fajr
-                    // (evening app open: today's Fajr passed, so the loop
-                    // used tomorrow's epoch for 100). Scheduling 110 too
-                    // would fire the Fajr adhan twice. Keep 100 only.
+                val fajr100Epoch = fajrAdhanEpoch
+                val fajrEpochDiffMs =
+                    if (fajr100Epoch != null) epoch - fajr100Epoch else null
+                if (fajr100Epoch != null && fajrEpochDiffMs != null &&
+                    fajrEpochDiffMs in -AlarmIdPolicy.ADHAN_DUPLICATE_WINDOW_MS..AlarmIdPolicy.ADHAN_DUPLICATE_WINDOW_MS
+                ) {
+                    // DEDUPE (tolerance, not exact equality): 100 was
+                    // already scheduled for tomorrow's Fajr (evening
+                    // app open: today's Fajr passed, so the loop used
+                    // tomorrow's epoch for 100). Exact-equality dedupe
+                    // missed a 60s split — offset change / stale cache
+                    // vs fresh calculation — and both fired. Within
+                    // 10 minutes it is the same Fajr: keep 100 only.
+                    // Today-vs-tomorrow differs by ~24h, unaffected.
                     safeCancel(context, alarmManager, 110)
-                    NativeLogger.log(context, "Tomorrow Fajr: 100 already covers tomorrow's Fajr — 110 cancelled (dedupe)")
+                    NativeLogger.log(
+                        context,
+                        "Tomorrow Fajr: 100 already covers tomorrow's Fajr " +
+                            "(fajr100Epoch=$fajr100Epoch epoch110=$epoch " +
+                            "diffMs=$fajrEpochDiffMs) — 110 cancelled (dedupe)",
+                    )
                 } else {
                     val sound = adhanSoundFor(flutterPrefs, "Fajr", globalDefault)
                     if (safeSchedule(

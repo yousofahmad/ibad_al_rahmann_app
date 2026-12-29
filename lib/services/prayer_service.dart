@@ -266,7 +266,15 @@ class PrayerService extends ChangeNotifier {
         _madhab = madhabKey == 'hanafi' ? Madhab.hanafi : Madhab.shafi;
       }
       _ramadanIshaDelayMode = prefs.getInt(keyRamadanCycle) ?? 0;
-      const prayers = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+      const prayers = [
+        'Fajr',
+        'Sunrise',
+        'Dhuhr',
+        'Jumuah',
+        'Asr',
+        'Maghrib',
+        'Isha',
+      ];
       for (String p in prayers) {
         _adjustments[p] = prefs.getInt('$keyAdjustPrefix$p') ?? 0;
       }
@@ -291,6 +299,7 @@ class PrayerService extends ChangeNotifier {
     'Fajr': 0,
     'Sunrise': 0,
     'Dhuhr': 0,
+    'Jumuah': 0,
     'Asr': 0,
     'Maghrib': 0,
     'Isha': 0,
@@ -1120,6 +1129,7 @@ class PrayerService extends ChangeNotifier {
     await prefs.setInt('offset_Fajr', effectiveAdjustments['Fajr'] ?? 0);
     await prefs.setInt('offset_Sunrise', effectiveAdjustments['Sunrise'] ?? 0);
     await prefs.setInt('offset_Dhuhr', effectiveAdjustments['Dhuhr'] ?? 0);
+    await prefs.setInt('offset_Jumuah', effectiveAdjustments['Jumuah'] ?? 0);
     await prefs.setInt('offset_Asr', effectiveAdjustments['Asr'] ?? 0);
     await prefs.setInt('offset_Maghrib', effectiveAdjustments['Maghrib'] ?? 0);
     await prefs.setInt('offset_Isha', effectiveAdjustments['Isha'] ?? 0);
@@ -1688,7 +1698,15 @@ class PrayerService extends ChangeNotifier {
       _madhab = madhabKey == 'hanafi' ? Madhab.hanafi : Madhab.shafi;
     }
     _ramadanIshaDelayMode = prefs.getInt(keyRamadanCycle) ?? 0;
-    const prayers = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const prayers = [
+      'Fajr',
+      'Sunrise',
+      'Dhuhr',
+      'Jumuah',
+      'Asr',
+      'Maghrib',
+      'Isha',
+    ];
     for (String p in prayers) {
       _adjustments[p] = prefs.getInt('$keyAdjustPrefix$p') ?? 0;
     }
@@ -1927,25 +1945,31 @@ class PrayerService extends ChangeNotifier {
       params.madhab = _activeCity!.madhab == 'hanafi'
           ? Madhab.hanafi
           : Madhab.shafi;
+      final now = DateTime.now();
       params.adjustments.fajr = _activeCity!.offsets['Fajr'] ?? 0;
       params.adjustments.sunrise = _activeCity!.offsets['Sunrise'] ?? 0;
-      params.adjustments.dhuhr = _activeCity!.offsets['Dhuhr'] ?? 0;
+      // Friday: Dhuhr IS Jumuah — its تعديل الوقت is adjust_Jumuah
+      // (the city Jumuah offset), not the Dhuhr adjustment.
+      params.adjustments.dhuhr = now.weekday == DateTime.friday
+          ? _activeCity!.offsets['Jumuah'] ?? 0
+          : _activeCity!.offsets['Dhuhr'] ?? 0;
       params.adjustments.asr = _activeCity!.offsets['Asr'] ?? 0;
       params.adjustments.maghrib = _activeCity!.offsets['Maghrib'] ?? 0;
       params.adjustments.isha = _activeCity!.offsets['Isha'] ?? 0;
-      final now = DateTime.now();
       return _buildPrayerTimesWithRamadanIsha(coords, now, params);
     }
     if (_coordinates == null) return null;
     final params = _method.getParameters();
     params.madhab = _madhab;
+    final now = DateTime.now();
     params.adjustments.fajr = _adjustments['Fajr'] ?? 0;
     params.adjustments.sunrise = _adjustments['Sunrise'] ?? 0;
-    params.adjustments.dhuhr = _adjustments['Dhuhr'] ?? 0;
+    params.adjustments.dhuhr = now.weekday == DateTime.friday
+        ? _adjustments['Jumuah'] ?? 0
+        : _adjustments['Dhuhr'] ?? 0;
     params.adjustments.asr = _adjustments['Asr'] ?? 0;
     params.adjustments.maghrib = _adjustments['Maghrib'] ?? 0;
     params.adjustments.isha = _adjustments['Isha'] ?? 0;
-    final now = DateTime.now();
     return _buildPrayerTimesWithRamadanIsha(_coordinates!, now, params);
   }
 
@@ -1959,7 +1983,9 @@ class PrayerService extends ChangeNotifier {
           : Madhab.shafi;
       params.adjustments.fajr = _activeCity!.offsets['Fajr'] ?? 0;
       params.adjustments.sunrise = _activeCity!.offsets['Sunrise'] ?? 0;
-      params.adjustments.dhuhr = _activeCity!.offsets['Dhuhr'] ?? 0;
+      params.adjustments.dhuhr = date.weekday == DateTime.friday
+          ? _activeCity!.offsets['Jumuah'] ?? 0
+          : _activeCity!.offsets['Dhuhr'] ?? 0;
       params.adjustments.asr = _activeCity!.offsets['Asr'] ?? 0;
       params.adjustments.maghrib = _activeCity!.offsets['Maghrib'] ?? 0;
       params.adjustments.isha = _activeCity!.offsets['Isha'] ?? 0;
@@ -1970,7 +1996,9 @@ class PrayerService extends ChangeNotifier {
     params.madhab = _madhab;
     params.adjustments.fajr = _adjustments['Fajr'] ?? 0;
     params.adjustments.sunrise = _adjustments['Sunrise'] ?? 0;
-    params.adjustments.dhuhr = _adjustments['Dhuhr'] ?? 0;
+    params.adjustments.dhuhr = date.weekday == DateTime.friday
+        ? _adjustments['Jumuah'] ?? 0
+        : _adjustments['Dhuhr'] ?? 0;
     params.adjustments.asr = _adjustments['Asr'] ?? 0;
     params.adjustments.maghrib = _adjustments['Maghrib'] ?? 0;
     params.adjustments.isha = _adjustments['Isha'] ?? 0;
@@ -2016,6 +2044,7 @@ class PrayerService extends ChangeNotifier {
             'Fajr',
             'Sunrise',
             'Dhuhr',
+            'Jumuah',
             'Asr',
             'Maghrib',
             'Isha',
@@ -2024,7 +2053,9 @@ class PrayerService extends ChangeNotifier {
         };
     params.adjustments.fajr = offsets['Fajr'] ?? 0;
     params.adjustments.sunrise = offsets['Sunrise'] ?? 0;
-    params.adjustments.dhuhr = offsets['Dhuhr'] ?? 0;
+    params.adjustments.dhuhr = date.weekday == DateTime.friday
+        ? offsets['Jumuah'] ?? 0
+        : offsets['Dhuhr'] ?? 0;
     params.adjustments.asr = offsets['Asr'] ?? 0;
     params.adjustments.maghrib = offsets['Maghrib'] ?? 0;
     params.adjustments.isha = offsets['Isha'] ?? 0;

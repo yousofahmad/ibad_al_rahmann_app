@@ -133,6 +133,66 @@ class AlarmIdPolicyTest {
     }
 
     @Test
+    fun prayerIndexForAdhanIdMapsTodayAndTomorrowOntoSamePrayer() {
+        for (i in 0..4) {
+            assertEquals(i, AlarmIdPolicy.prayerIndexForAdhanId(100 + i))
+            assertEquals(i, AlarmIdPolicy.prayerIndexForAdhanId(110 + i))
+        }
+        // Stale tomorrow identities, test adhan, neighbours: no prayer.
+        for (id in listOf(105, 106, 107, 108, 109, 99999, 3000, 5000, 6000, 99, 115)) {
+            assertEquals("$id", null, AlarmIdPolicy.prayerIndexForAdhanId(id))
+        }
+    }
+
+    @Test
+    fun staleTomorrowAdhanSweepIds() {
+        assertEquals(
+            listOf(105, 106, 107, 108, 109, 111, 112, 113, 114),
+            AlarmIdPolicy.staleTomorrowAdhanIds,
+        )
+        // 110 is owned by the 100-vs-110 dedupe; pre/iqama/pre-adhan
+        // families are never swept here.
+        for (id in listOf(100, 101, 102, 103, 104, 110, 3011, 5011, 6011)) {
+            assertFalse("$id", id in AlarmIdPolicy.staleTomorrowAdhanIds)
+        }
+    }
+
+    @Test
+    fun duplicateAdhanPersistedGate() {
+        val t = 1_700_000_000_000L
+        val min = 60_000L
+        // No previous firing: always passes.
+        assertFalse(AlarmIdPolicy.isDuplicateAdhan(0L, t, 0L, t))
+        // The reported bug: rebuilt 101 fired at T-60s, stale 111
+        // fires at raw T — same prayer, duplicate.
+        assertTrue(
+            AlarmIdPolicy.isDuplicateAdhan(t - min, t, t - min, t),
+        )
+        // Same epoch under the other identity (100 vs 110).
+        assertTrue(AlarmIdPolicy.isDuplicateAdhan(t, t, t, t))
+        // Window edge inclusive, beyond it passes.
+        assertTrue(
+            AlarmIdPolicy.isDuplicateAdhan(t, t + 10 * min, t, t + 10 * min),
+        )
+        assertFalse(
+            AlarmIdPolicy.isDuplicateAdhan(t, t + 11 * min, t, t + 11 * min),
+        )
+        // Next day's same prayer (~24h) always passes.
+        assertFalse(
+            AlarmIdPolicy.isDuplicateAdhan(
+                t, t + 24 * 60 * min, t, t + 24 * 60 * min,
+            ),
+        )
+        // Unknown epoch: fired-within-window decides.
+        assertTrue(AlarmIdPolicy.isDuplicateAdhan(t, 0L, t, t + 2 * min))
+        assertFalse(AlarmIdPolicy.isDuplicateAdhan(0L, 0L, t, t + 11 * min))
+        // Previous epoch known but no fired marker, epoch far: passes.
+        assertFalse(
+            AlarmIdPolicy.isDuplicateAdhan(t, t + 24 * 60 * min, 0L, t),
+        )
+    }
+
+    @Test
     fun idAuditRangesAreDisjoint() {
         // Legacy, stale-migration and current fasting/qiyam never overlap.
         assertTrue(

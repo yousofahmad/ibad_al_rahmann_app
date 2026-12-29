@@ -50,6 +50,28 @@ class AlarmReceiver : BroadcastReceiver() {
                     DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=epoch_drift_too_large alarmId=${intent.getIntExtra("alarm_id", 100)} epoch=$epochMs driftMs=${System.currentTimeMillis() - epochMs}")
                     return
                 }
+                // Persisted duplicate gate (locked path): this
+                // firing bypasses the normal gate below, and CE
+                // prefs are unavailable while locked, so check and
+                // write the device-protected Fajr marker. A regular
+                // 100/110 for the same Fajr (epoch within 10 min)
+                // that already proceeded — or proceeds after
+                // unlock and reads this marker — must not play a
+                // second adhan. Iqama (5000) is not an adhan and
+                // is never gated.
+                if (intent.getIntExtra("alarm_id", 100) != 5000) {
+                    val firedAtMs = System.currentTimeMillis()
+                    val (prevEpochMs, prevFiredMs) =
+                        DirectBootFajr.adhanLastPlayedMarker(context)
+                    if (AlarmIdPolicy.isDuplicateAdhan(
+                            prevEpochMs, epochMs, prevFiredMs, firedAtMs,
+                        )
+                    ) {
+                        DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=adhan_duplicate_dropped_persisted alarmId=${intent.getIntExtra("alarm_id", 100)} prayerIndex=0 epoch=$epochMs prevEpoch=$prevEpochMs prevFiredMs=$prevFiredMs firedMs=$firedAtMs")
+                        return
+                    }
+                    DirectBootFajr.markAdhanPlayed(context, epochMs, firedAtMs)
+                }
                 DirectBootFajr.queuePendingLog(context, "outcome=firing_locked kind=${if (intent.getIntExtra("alarm_id", 100) == 5000) "iqama" else "adhan"} alarmId=${intent.getIntExtra("alarm_id", 100)} epoch=$epochMs driftMs=${System.currentTimeMillis() - epochMs}")
                 showNotification(
                     context,
@@ -555,6 +577,83 @@ class AlarmReceiver : BroadcastReceiver() {
                 NativeLogger.log(
                     context,
                     "Adhan epoch guard: alarmId=$alarmId has no scheduled epoch recorded — proceeding",
+                )
+            }
+        }
+
+        // ── Persisted adhan duplicate gate (100-104, 110-114) ─────
+        // A per-prayer time-offset change can leave two identities
+        // armed for one prayer (rebuilt 101 at T-60s, stale 111 at
+        // T). The in-memory queue only drops a duplicate while the
+        // first is still playing/queued; after it ends or the
+        // process restarts, the second played in full. This gate
+        // is prefs-read only — no delay, sound still starts first
+        // below and Salati still waits for unlock when locked
+        // (case 33) — and it covers 111-114, which never enter the
+        // sound-first branch. The marker is per prayer index, so
+        // today's and tomorrow's identities share it; it is
+        // written when the gate passes (adhan proceeding). Test
+        // adhan 99999 has no prayer index and is exempt, as are
+        // the stale 105-109 identities (swept by scheduleToday).
+        val adhanPrayerIndex = AlarmIdPolicy.prayerIndexForAdhanId(alarmId)
+        if (adhanPrayerIndex != null) {
+            val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+                .takeIf { it > 0L } ?: readScheduledEpoch(context, alarmId) ?: 0L
+            val firedAtMs = System.currentTimeMillis()
+            val nativePrefs = context.getSharedPreferences(
+                "AzkarNativePrefs", Context.MODE_PRIVATE,
+            )
+            val prevEpochMs = nativePrefs.getLong(
+                "adhan_last_played_${adhanPrayerIndex}_scheduled_epoch", 0L,
+            )
+            val prevFiredMs = nativePrefs.getLong(
+                "adhan_last_played_${adhanPrayerIndex}_fired_ms", 0L,
+            )
+            // Fajr also checks the device-protected marker: a
+            // locked DirectBoot firing could only write that copy.
+            val (bootPrevEpochMs, bootPrevFiredMs) =
+                if (adhanPrayerIndex == 0) {
+                    DirectBootFajr.adhanLastPlayedMarker(context)
+                } else {
+                    0L to 0L
+                }
+            val isDuplicate =
+                AlarmIdPolicy.isDuplicateAdhan(
+                    prevEpochMs, scheduledEpoch, prevFiredMs, firedAtMs,
+                ) || AlarmIdPolicy.isDuplicateAdhan(
+                    bootPrevEpochMs, scheduledEpoch, bootPrevFiredMs, firedAtMs,
+                )
+            if (isDuplicate) {
+                NativeLogger.logEvent(
+                    context, "adhan_duplicate_dropped_persisted",
+                    mapOf(
+                        "alarmId" to alarmId,
+                        "prayerIndex" to adhanPrayerIndex,
+                        "scheduledEpoch" to scheduledEpoch,
+                        "prevScheduledEpoch" to prevEpochMs,
+                        "prevFiredMs" to prevFiredMs,
+                        "bootPrevScheduledEpoch" to bootPrevEpochMs,
+                        "bootPrevFiredMs" to bootPrevFiredMs,
+                        "firedAt" to firedAtMs,
+                    ),
+                )
+                nativePrefs.edit()
+                    .putBoolean("alarm_${alarmId}_active", false).apply()
+                return
+            }
+            nativePrefs.edit()
+                .putLong(
+                    "adhan_last_played_${adhanPrayerIndex}_scheduled_epoch",
+                    scheduledEpoch,
+                )
+                .putLong(
+                    "adhan_last_played_${adhanPrayerIndex}_fired_ms",
+                    firedAtMs,
+                )
+                .apply()
+            if (adhanPrayerIndex == 0) {
+                DirectBootFajr.markAdhanPlayed(
+                    context, scheduledEpoch, firedAtMs,
                 )
             }
         }
