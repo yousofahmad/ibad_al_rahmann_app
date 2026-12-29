@@ -433,31 +433,34 @@ class _AzkarModeSection extends StatelessWidget {
                 onPressed: () async {
                   final picked = await showDialog<int>(
                     context: context,
-                    builder: (context) => SimpleDialog(
+                    builder: (context) => GoldAlertDialog(
                       title: const Text('بعد الصلاة بـ'),
-                      children: [
-                        for (final option
-                            in AfterPrayerAzkarConfig.delayOptions)
-                          SimpleDialogOption(
-                            onPressed: () => Navigator.pop(context, option),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  option == delayMinutes
-                                      ? Icons.radio_button_checked
-                                      : Icons.radio_button_unchecked,
-                                  size: AppSizes.iconSmall,
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  option == 0
-                                      ? 'فورًا مع وقت الصلاة'
-                                      : 'بعد $option دقيقة',
-                                ),
-                              ],
+                      content: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final option
+                              in AfterPrayerAzkarConfig.delayOptions)
+                            SimpleDialogOption(
+                              onPressed: () => Navigator.pop(context, option),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    option == delayMinutes
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_unchecked,
+                                    size: AppSizes.iconSmall,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Text(
+                                    option == 0
+                                        ? 'فورًا مع وقت الصلاة'
+                                        : 'بعد $option دقيقة',
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                   if (picked != null) onDelayChanged?.call(picked);

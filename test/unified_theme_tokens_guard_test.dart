@@ -15,12 +15,11 @@ void main() {
       p.endsWith('lib/screens/mistakes_list_screen.dart') ||
       p.endsWith('lib/screens/widgets/mistakes_share_actions.dart');
 
-  List<File> dartFiles() =>
-      Directory('lib')
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))
-          .toList();
+  List<File> dartFiles() => Directory('lib')
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .toList();
 
   test('every screen file is inventoried', () {
     final screens = dartFiles()
@@ -94,7 +93,7 @@ void main() {
   test('no raw AlertDialog/Card outside Mushaf (Gold* unified)', () {
     final offenders = <String>[];
     final pattern = RegExp(
-      r'(?<![A-Za-z])AlertDialog\s*\(|(?<![A-Za-z])Card\s*\(',
+      r'(?<![A-Za-z])AlertDialog\s*\(|(?<![A-Za-z])Card\s*\(|(?<![A-Za-z])ChoiceChip\s*\(|(?<![A-Za-z])SimpleDialog\s*\(',
     );
     for (final entity in dartFiles()) {
       final path = norm(entity.path);
@@ -157,8 +156,9 @@ void main() {
     ).readAsStringSync();
     expect(provider, contains('R.drawable.widget_bg_black_gold'));
     expect(provider, contains('R.drawable.widget_inner_bg_dark'));
-    final layout = File('android/app/src/main/res/layout/widget_wide.xml')
-        .readAsStringSync();
+    final layout = File(
+      'android/app/src/main/res/layout/widget_wide.xml',
+    ).readAsStringSync();
     expect(layout, isNot(contains('widget_bg_premium')));
   });
 }

@@ -221,7 +221,8 @@ class _MoreScreenState extends State<MoreScreen> {
       _buildMenuButton(
         context: context,
         title: 'تشخيص دقة أوقات الصلاة',
-        subtitle: 'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
+        subtitle:
+            'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
         icon: Icons.my_location_outlined,
         onTap: () => _showAccuracyDialog(context),
       ),
@@ -1426,13 +1427,13 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         Wrap(
                           spacing: 8.w,
                           children: [
-                            ChoiceChip(
+                            MetallicChip(
                               label: const Text("سيبه زي ما هو"),
                               selected: !_useCustomVolume,
                               onSelected: (_) =>
                                   setState(() => _useCustomVolume = false),
                             ),
-                            ChoiceChip(
+                            MetallicChip(
                               label: const Text("علّيه مؤقتًا"),
                               selected: _useCustomVolume,
                               onSelected: (_) =>

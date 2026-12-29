@@ -872,7 +872,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTokens.orangeDeep,
                   foregroundColor: AppTokens.white,
-                  disabledBackgroundColor: AppTokens.orangeBright.withValues(alpha: 0.5),
+                  disabledBackgroundColor: AppTokens.orangeBright.withValues(
+                    alpha: 0.5,
+                  ),
                   disabledForegroundColor: AppTokens.white70,
                   padding: EdgeInsets.symmetric(
                     horizontal: 14.w,
@@ -1020,7 +1022,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
+                      color: isDark
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight,
                       size: 18.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -1039,7 +1043,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
+                      color: isDark
+                          ? AppTokens.goldBright
+                          : AppTokens.goldOnLight,
                       size: 13.sp,
                     ),
                   ],
@@ -1762,13 +1768,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     if (isFuture || total == 0) {
                       dotColor = AppTokens.transparent;
                     } else if (total == 5 && ontime == 5) {
-                      dotColor = gold;
+                      dotColor = isDark
+                          ? AppTokens.greenBright
+                          : AppTokens.greenOnTime;
                     } else if (total == 5) {
-                      dotColor = AppTokens.goldOnLight;
-                    } else if (total > 0) {
-                      dotColor = (isDark
+                      dotColor = isDark
                           ? AppTokens.orangeBright
-                          : AppTokens.orangeDeep);
+                          : AppTokens.orangeDeep;
+                    } else if (total > 0) {
+                      dotColor = AppTokens.redBright;
                     } else {
                       dotColor = AppTokens.transparent;
                     }
@@ -1842,14 +1850,17 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _legendDot(gold, 'في وقتها'),
-                    SizedBox(width: 14.w),
-                    _legendDot(AppTokens.goldOnLight, 'متأخر'),
+                    _legendDot(
+                      isDark ? AppTokens.greenBright : AppTokens.greenOnTime,
+                      'في وقتها',
+                    ),
                     SizedBox(width: 14.w),
                     _legendDot(
-                      (isDark ? AppTokens.orangeBright : AppTokens.orangeDeep),
-                      'فروض ناقصة',
+                      isDark ? AppTokens.orangeBright : AppTokens.orangeDeep,
+                      'متأخر',
                     ),
+                    SizedBox(width: 14.w),
+                    _legendDot(AppTokens.redBright, 'فروض ناقصة'),
                   ],
                 ),
               ],
@@ -2096,8 +2107,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   missedList: missedList,
                   isDark: isDark,
                   textColor: textColor,
-                  onTimeColor: gold,
-                  lateColor: AppTokens.goldOnLight,
+                  onTimeColor: isDark
+                      ? AppTokens.greenBright
+                      : AppTokens.greenOnTime,
+                  lateColor: isDark
+                      ? AppTokens.orangeBright
+                      : AppTokens.orangeDeep,
                   missedColor: AppTokens.redBright,
                 ),
               ),
@@ -2111,9 +2126,15 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               children: [
                 _barLegendItem(AppTokens.redBright, 'فاتتني (Missed)'),
                 SizedBox(width: 14.w),
-                _barLegendItem(AppTokens.goldOnLight, 'متأخراً (Late)'),
+                _barLegendItem(
+                  isDark ? AppTokens.orangeBright : AppTokens.orangeDeep,
+                  'متأخراً (Late)',
+                ),
                 SizedBox(width: 14.w),
-                _barLegendItem(gold, 'في وقتها (On Time)'),
+                _barLegendItem(
+                  isDark ? AppTokens.greenBright : AppTokens.greenOnTime,
+                  'في وقتها (On Time)',
+                ),
               ],
             ),
           ),
@@ -2612,7 +2633,12 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               children: [
                 Row(
                   children: [
-                    _statBubble('في وقتها', totalOnTime, gold, textColor),
+                    _statBubble(
+                      'في وقتها',
+                      totalOnTime,
+                      isDark ? AppTokens.greenBright : AppTokens.greenOnTime,
+                      textColor,
+                    ),
                     SizedBox(width: 8.w),
                     _statBubble(
                       'متأخراً',

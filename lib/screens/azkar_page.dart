@@ -852,8 +852,8 @@ class _AzkarPageState extends State<AzkarPage> {
                                       thumbColor: _goldColor,
                                       activeTrackColor: _goldColor,
                                       inactiveTrackColor: isDark
-                                          ? AppTokens.white24
-                                          : AppTokens.black26,
+                                          ? AppTokens.darkSurfaceWarm
+                                          : AppTokens.goldContainerLight,
                                     ),
                                     child: Slider(
                                       min: 0,

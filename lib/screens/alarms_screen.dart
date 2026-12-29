@@ -1185,9 +1185,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           color: selected ? activeColor : AppTokens.transparent,
           shape: BoxShape.circle,
           border: Border.all(
-            color: selected
-                ? activeColor
-                : AppTokens.dividerGold.withAlpha(70),
+            color: selected ? activeColor : AppTokens.dividerGold.withAlpha(70),
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -1497,7 +1495,10 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                 data: SliderTheme.of(context).copyWith(
                   activeTrackColor: MetallicGold.border,
                   thumbColor: MetallicGold.border,
-                  inactiveTrackColor: MetallicGold.warmBlack,
+                  inactiveTrackColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? AppTokens.darkSurfaceWarm
+                      : AppTokens.goldContainerLight,
                   overlayColor: MetallicGold.border.withAlpha(30),
                 ),
                 child: Slider(

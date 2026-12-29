@@ -691,10 +691,9 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                   ('vibrate', 'اهتزاز'),
                   ('dnd_alarms', 'عدم إزعاج (المنبهات فقط)'),
                 ])
-                  ChoiceChip(
+                  MetallicChip(
                     label: Text(label),
                     selected: _silenceMode == value,
-                    selectedColor: AppTokens.goldBright.withValues(alpha: 0.35),
                     labelStyle: TextStyle(
                       fontFamily: AppConsts.cairo,
                       fontSize: 11.sp,

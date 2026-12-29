@@ -935,7 +935,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 data: SliderTheme.of(context).copyWith(
                   activeTrackColor: MetallicGold.border,
                   thumbColor: MetallicGold.border,
-                  inactiveTrackColor: MetallicGold.warmBlack,
+                  inactiveTrackColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? AppTokens.darkSurfaceWarm
+                      : AppTokens.goldContainerLight,
                   overlayColor: MetallicGold.border.withAlpha(30),
                   thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10.r),
                   overlayShape: RoundSliderOverlayShape(overlayRadius: 20.r),

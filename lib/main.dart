@@ -26,6 +26,7 @@ import 'package:ibad_al_rahmann/features/share_cards/services/share_cards_servic
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 
 import 'screens/bubble_overlay.dart';
+import 'core/theme/app_themes.dart';
 import 'services/notification_service.dart';
 import 'services/nekhtem_overlay_handler.dart';
 import 'services/daily_tracker_service.dart';
@@ -111,7 +112,12 @@ Future<T> _runStartupStep<T>(
 void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
-    const MaterialApp(debugShowCheckedModeBanner: false, home: BubbleOverlay()),
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppThemes.goldLight,
+      darkTheme: AppThemes.goldDark,
+      home: const BubbleOverlay(),
+    ),
   );
 }
 
