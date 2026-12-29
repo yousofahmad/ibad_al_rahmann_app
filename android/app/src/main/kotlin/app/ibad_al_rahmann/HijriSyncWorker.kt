@@ -443,7 +443,19 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
     ) {
         val correctionKey = "$todayKey:${date.day}-${date.month}-${date.year}"
         val preferenceKey = key(KEY_LAST_NOTIFIED_CORRECTION)
-        if (prefs.getString(preferenceKey, null) == correctionKey) return
+        if (prefs.getString(preferenceKey, null) == correctionKey) {
+            NativeLogger.logEvent(
+                applicationContext,
+                "notification_skipped",
+                mapOf(
+                    "notificationId" to CORRECTION_NOTIFICATION_ID,
+                    "type" to "hijri_correction",
+                    "reason" to "already_notified_same_correction",
+                    "source" to source,
+                ),
+            )
+            return
+        }
         val body = when (source) {
             "user_confirmation" -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق التأكيد اليدوي المحفوظ."
             "dar_alifta" -> "تم تحديث التاريخ الهجري إلى ${date.day}/${date.month}/${date.year} هـ وفق دار الإفتاء المصرية."
@@ -468,12 +480,12 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
     private fun showSystemNotification(title: String, body: String, payload: String, notificationId: Int): Boolean {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         if (manager == null) {
-            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "notification_manager_unavailable"))
+            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to NotificationLogPolicy.typeFor(notificationId, payload, title), "reason" to "notification_manager_unavailable"))
             return false
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "post_notifications_permission_denied"))
+            NativeLogger.logEvent(applicationContext, "notification_skipped", mapOf("alarmId" to notificationId, "type" to NotificationLogPolicy.typeFor(notificationId, payload, title), "reason" to "post_notifications_permission_denied"))
             return false
         }
         val channelId = "egyptian_hijri_sync_v2"
@@ -526,14 +538,26 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         return try {
             val notificationsEnabled = manager.areNotificationsEnabled()
             if (!notificationsEnabled) {
-                NativeLogger.logEvent(applicationContext, "notification_suppressed", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "notifications_disabled"))
+                NativeLogger.logEvent(applicationContext, "notification_suppressed", mapOf("alarmId" to notificationId, "type" to NotificationLogPolicy.typeFor(notificationId, payload, title), "reason" to "notifications_disabled"))
                 return false
             }
+            val replaced = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                manager.activeNotifications.any { it.id == notificationId }
             manager.notify(notificationId, notification)
-            NativeLogger.logEvent(applicationContext, "notification_posted", mapOf("alarmId" to notificationId, "type" to "hijri", "reason" to "hijri_sync", "notificationsEnabled" to true))
+            NativeLogger.logEvent(
+                applicationContext,
+                if (replaced) "notification_replaced" else "notification_posted",
+                mapOf(
+                    "notificationId" to notificationId,
+                    "type" to NotificationLogPolicy.typeFor(notificationId, payload, title),
+                    "channel" to channelId,
+                    "reason" to "hijri_sync",
+                    "notificationsEnabled" to true,
+                ),
+            )
             true
         } catch (e: Exception) {
-            NativeLogger.logFailure(applicationContext, "notification_post_failed", e, mapOf("alarmId" to notificationId, "type" to "hijri"))
+            NativeLogger.logFailure(applicationContext, "notification_post_failed", e, mapOf("alarmId" to notificationId, "type" to NotificationLogPolicy.typeFor(notificationId, payload, title)))
             false
         }
     }

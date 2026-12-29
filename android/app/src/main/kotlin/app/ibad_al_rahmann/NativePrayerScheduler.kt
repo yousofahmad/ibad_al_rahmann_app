@@ -433,6 +433,7 @@ object NativePrayerScheduler {
 
         if (todayEpochs == null) {
             NativeLogger.log(context, "CRITICAL ERROR: Both Native and Cache failed. Aborting scheduling.")
+            NativeLogger.logEvent(context, "native_prayer_rebuild_aborted", mapOf("reason" to "no_prayer_epoch_data", "outcome" to "aborted_retained_existing_alarms"))
             return // Complete failure, no data available
         }
 
@@ -445,6 +446,7 @@ object NativePrayerScheduler {
                 "CRITICAL ERROR: Implausible prayer epochs ${todayEpochs.joinToString()} — " +
                     "aborting scheduling, keeping previously armed alarms.",
             )
+            NativeLogger.logEvent(context, "native_prayer_rebuild_aborted", mapOf("reason" to "implausible_prayer_epochs", "outcome" to "aborted_retained_existing_alarms"))
             return
         }
         if (tomorrowFajrEpoch != null &&
@@ -569,7 +571,7 @@ object NativePrayerScheduler {
 
                         // Remember which epoch Fajr (100) was scheduled for so
                         // tomorrow's Fajr block can dedupe against 110.
-                        if (i == 0) fajrAdhanEpoch = epoch
+                        if (i == 0 && adhanOk) fajrAdhanEpoch = epoch
 
                         // ── التذكير المبكر قبل الأذان (overlay فقط) ─────────────────
                         val preAdhanReminderMins = getSafeInt(flutterPrefs, "flutter.pre_adhan_reminder_minutes", 0)
@@ -769,6 +771,11 @@ object NativePrayerScheduler {
             }
         }
 
+        if (tomorrowFajrEpoch == null) {
+            safeCancel(context, alarmManager, 110)
+            NativeLogger.logEvent(context, "alarm_schedule_skipped", mapOf("alarmId" to 110, "type" to "adhan_Fajr", "reason" to "tomorrow_fajr_epoch_unavailable", "outcome" to "stale_cancelled"))
+        }
+
         // ── PRE-FAJR SELF-CHECK (Proposal #15) ───────────────────────────
         // A verification ~30 min before the Fajr that 100 covers, re-running
         // scheduleToday if alarm 100 is missing, so a lost midnight
@@ -790,7 +797,7 @@ object NativePrayerScheduler {
         if (fajrAdhanEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
             val checkEpoch = (fajrAdhanEpoch / 60_000L) * 60_000L - PRE_FAJR_CHECK_BEFORE_MS
             if (checkEpoch > now) {
-                safeSchedule(
+                val checkArmed = safeSchedule(
                     context, alarmManager,
                     id              = PRE_FAJR_SELF_CHECK_ALARM_ID,
                     epochMs         = checkEpoch,
@@ -801,7 +808,7 @@ object NativePrayerScheduler {
                     payload         = "prefajr_self_check",
                     audioPath       = null
                 )
-                NativeLogger.log(context, "Pre-Fajr self-check armed for $checkEpoch (Fajr $fajrAdhanEpoch)")
+                NativeLogger.logEvent(context, if (checkArmed) "alarm_scheduled" else "alarm_schedule_failed", mapOf("alarmId" to PRE_FAJR_SELF_CHECK_ALARM_ID, "type" to "pre_fajr_self_check", "nextEpoch" to checkEpoch, "fajrEpoch" to fajrAdhanEpoch, "outcome" to if (checkArmed) "armed" else "failed"))
             }
         }
 
@@ -825,7 +832,7 @@ object NativePrayerScheduler {
         if (fajrAdhanEpoch != null && adhanMode(flutterPrefs, "Fajr") != "none") {
             val verifyEpoch = (fajrAdhanEpoch / 60_000L) * 60_000L + POST_FAJR_VERIFY_AFTER_MS
             if (verifyEpoch > now) {
-                safeSchedule(
+                val verifyArmed = safeSchedule(
                     context, alarmManager,
                     id              = POST_FAJR_VERIFY_ALARM_ID,
                     epochMs         = verifyEpoch,
@@ -836,7 +843,7 @@ object NativePrayerScheduler {
                     payload         = "postfajr_verify:${(fajrAdhanEpoch / 60_000L) * 60_000L}",
                     audioPath       = null
                 )
-                NativeLogger.log(context, "Post-Fajr verify armed for $verifyEpoch (Fajr $fajrAdhanEpoch)")
+                NativeLogger.logEvent(context, if (verifyArmed) "alarm_scheduled" else "alarm_schedule_failed", mapOf("alarmId" to POST_FAJR_VERIFY_ALARM_ID, "type" to "post_fajr_verify", "nextEpoch" to verifyEpoch, "fajrEpoch" to fajrAdhanEpoch, "outcome" to if (verifyArmed) "armed" else "failed"))
             }
         }
 
@@ -1328,7 +1335,7 @@ object NativePrayerScheduler {
         val now = System.currentTimeMillis()
         // Skip alarms that are in the past to prevent immediate firing
         if (epochMs <= now) {
-            NativeLogger.logEvent(context, "alarm_schedule_skipped", mapOf("alarmId" to id, "reason" to "past_epoch", "nextEpoch" to epochMs))
+            NativeLogger.logEvent(context, "alarm_schedule_skipped", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "past_epoch", "nextEpoch" to epochMs, "nowEpoch" to now))
             return false
         }
         val replacedExisting = PendingIntent.getBroadcast(
@@ -1364,7 +1371,7 @@ object NativePrayerScheduler {
             NativeLogger.logEvent(
                 context, "alarm_scheduled_inexact_degraded",
                 mapOf(
-                    "alarmId" to id, "nextEpoch" to epochMs,
+                    "alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "nextEpoch" to epochMs,
                     "method" to outcome.method,
                     "reason" to (outcome.reason ?: "unknown"),
                     "effect" to "android_may_batch_and_deliver_minutes_late",
@@ -1378,7 +1385,7 @@ object NativePrayerScheduler {
             val legacyPi = PendingIntent.getBroadcast(context, id, legacyIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             alarmManager.cancel(legacyPi)
         } catch (e: Exception) {
-            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "identity" to "legacy"))
         }
 
         // Case 40: keep the device-protected Fajr snapshot current
@@ -1412,7 +1419,7 @@ object NativePrayerScheduler {
         }
         NativeLogger.logEvent(
             context, if (replacedExisting) "alarm_replaced" else "alarm_scheduled",
-            mapOf("alarmId" to id, "nextEpoch" to epochMs, "sound" to soundName, "exact" to exactOutcome, "method" to outcome.method, "trigger" to "native_prayer_scheduler"),
+            mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "nextEpoch" to epochMs, "sound" to soundName, "exact" to exactOutcome, "method" to outcome.method, "trigger" to "native_prayer_scheduler"),
         )
         return true
     }
@@ -1423,7 +1430,11 @@ object NativePrayerScheduler {
         DirectBootFajr.clearIfMatches(context, id)
         try {
             val intent = Intent(context, AlarmReceiver::class.java)
-            val pi = PendingIntent.getBroadcast(
+            val existingPi = PendingIntent.getBroadcast(
+                context, id, intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+            )
+            val pi = existingPi ?: PendingIntent.getBroadcast(
                 context, id, intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
@@ -1438,9 +1449,9 @@ object NativePrayerScheduler {
                 remove("alarm_${id}_active")
                 apply()
             }
-            NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "prayer_disabled_or_reschedule"))
+            NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "existed" to (existingPi != null), "reason" to "prayer_disabled_or_reschedule"))
         } catch (e: Exception) {
-            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id))
+            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null)))
         }
     }
 

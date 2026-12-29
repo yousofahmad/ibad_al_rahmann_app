@@ -445,9 +445,15 @@ object NativeAzkarScheduler {
             )
         } catch (error: Exception) {
             editor.putBoolean("alarm_${id}_active", false)
-            NativeLogger.log(
+            NativeLogger.logFailure(
                 context,
-                "Native Azkar scheduling failed for alarm $id: ${error.message}",
+                "alarm_schedule_failed",
+                error,
+                mapOf(
+                    "alarmId" to id,
+                    "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                    "reason" to "native_azkar_scheduler",
+                ),
             )
         }
     }
@@ -464,7 +470,7 @@ object NativeAzkarScheduler {
             pi.cancel()
         }
         editor.putBoolean("alarm_${id}_active", false)
-        NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "azkar_disabled_or_reschedule"))
+        NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "existed" to (pi != null), "reason" to "azkar_disabled_or_reschedule"))
     }
 
     private fun parseTime(context: Context, timeStr: String): Pair<Int, Int> {

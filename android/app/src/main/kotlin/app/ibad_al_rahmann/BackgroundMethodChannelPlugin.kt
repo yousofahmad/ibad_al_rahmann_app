@@ -103,11 +103,12 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     } else {
                     val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                     val intent = Intent(context, AlarmReceiver::class.java)
-                    val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    val existingPendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+                    val pendingIntent = existingPendingIntent ?: PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     alarmManager.cancel(pendingIntent)
                     context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
                         .edit().putBoolean("alarm_${id}_active", false).apply()
-                    NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "dart_channel"))
+                    NativeLogger.logEvent(context, "alarm_cancelled", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "existed" to (existingPendingIntent != null), "reason" to "dart_channel"))
                     result.success("Canceled")
                     }
                 }
@@ -125,9 +126,12 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                                 val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
                                 val editor = prefs.edit()
+                                var existedCount = 0
                                 for (id in ids) {
                                     val intent = Intent(context, AlarmReceiver::class.java)
-                                    val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                                    val existingPendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+                                    if (existingPendingIntent != null) existedCount++
+                                    val pendingIntent = existingPendingIntent ?: PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                                     alarmManager.cancel(pendingIntent)
                                     editor.putBoolean("alarm_${id}_active", false)
                                     try {
@@ -135,11 +139,11 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                                         val legacyPi = PendingIntent.getBroadcast(context, id, legacyIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                                         alarmManager.cancel(legacyPi)
                                     } catch (e: Exception) {
-                                        NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+                                        NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "identity" to "legacy"))
                                     }
                                 }
                                 editor.apply()
-                                NativeLogger.logEvent(context, "alarms_cancelled", mapOf("count" to ids.size, "reason" to "dart_channel_batch"))
+                                NativeLogger.logEvent(context, "alarms_cancelled", mapOf("count" to ids.size, "existedCount" to existedCount, "reason" to "dart_channel_batch"))
                             } catch (e: Exception) {
                                 failure = e
                                 NativeLogger.logFailure(context, "alarms_cancel_batch_failed", e)
@@ -182,9 +186,9 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                                 outcome = MainActivity.scheduleAlarmInternal(context, editor, id, year, month, day, hour, minute, soundName, title, body, payload, false, audioPath, intervalMinutes, customSoundName, allowedDays, seasonEndEpoch)
                                 editor.apply()
                             } catch (e: Exception) {
-                                NativeLogger.logFailure(context, "alarm_schedule_failed", e, mapOf("alarmId" to id))
+                                NativeLogger.logFailure(context, "alarm_schedule_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title)))
                             }
-                            NativeLogger.logEvent(context, "alarm_schedule_result", mapOf("alarmId" to id, "outcome" to outcome, "trigger" to "dart_channel"))
+                            NativeLogger.logEvent(context, "alarm_schedule_result", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "outcome" to outcome, "trigger" to "dart_channel"))
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
                                 if (outcome == "dropped_past" || outcome == "failed") {
                                     result.error(outcome, "Alarm was not scheduled: $outcome", null)
@@ -622,10 +626,10 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     
                     try {
                         val outcome = ExactAlarmScheduler.schedule(context, triggerTime, pi)
-                        NativeLogger.logEvent(context, "test_adhan_scheduled", mapOf("alarmId" to 99999, "exact" to outcome.exact, "method" to outcome.method, "nextEpoch" to triggerTime))
+                        NativeLogger.logEvent(context, "test_adhan_scheduled", mapOf("alarmId" to 99999, "type" to "test_adhan", "exact" to outcome.exact, "method" to outcome.method, "nextEpoch" to triggerTime))
                         result.success("تمت جدولة أذان تجريبي بعد 60 ثانية")
                     } catch (e: Exception) {
-                        NativeLogger.logFailure(context, "test_adhan_schedule_failed", e, mapOf("alarmId" to 99999))
+                        NativeLogger.logFailure(context, "test_adhan_schedule_failed", e, mapOf("alarmId" to 99999, "type" to "test_adhan"))
                         result.error("test_adhan_schedule_failed", e.message, null)
                     }
                 }
@@ -830,6 +834,13 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     ScreenUnlockService.ensureRunning(context, "salawat_disabled")
                     result.success(null)
                 }
+                "diagnosticSnapshotLog" -> {
+                    DiagnosticSnapshot.log(
+                        context,
+                        call.argument<String>("reason") ?: "dart_request",
+                    )
+                    result.success(null)
+                }
                 "unlockDiagnostics" -> {
                     result.success(
                         mapOf<String, Any?>(
@@ -842,7 +853,7 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                             "ayahEnabled" to ScreenUnlockService.ayahEnabled(context),
                             "salawatEnabled" to ScreenUnlockService.salawatEnabled(context),
                             "barEnabled" to ScreenUnlockService.persistentBarEnabled(context),
-                        ) + NativeLogger.diagnostics(context),
+                        ) + NativeLogger.diagnostics(context) + DiagnosticSnapshot.capture(context),
                     )
                 }
                 "ensureUnlockHost" -> {

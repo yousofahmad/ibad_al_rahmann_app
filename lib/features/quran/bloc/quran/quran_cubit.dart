@@ -585,10 +585,18 @@ class QuranCubit extends Cubit<QuranState> {
   void setAutoScrollSecondsPerPage(double seconds) {
     final clamped = seconds.clamp(3.0, 90.0);
     CacheHelper.prefs.setDouble(_autoScrollSecondsKey, clamped);
+    AppLogger.logEvent('Mushaf', 'auto_scroll_speed_changed', {
+      'secondsPerPage': clamped,
+      'requestedSecondsPerPage': seconds,
+    });
     emit(state.copyWith(autoScrollSecondsPerPage: clamped));
   }
 
   void setAutoScrollFinished(bool finished) {
+    AppLogger.logEvent('Mushaf', 'auto_scroll_state_changed', {
+      'state': finished ? 'finished' : 'not_finished',
+      'page': state.currentPage,
+    });
     emit(
       state.copyWith(
         autoScrollFinished: finished,
@@ -598,6 +606,11 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void setAutoScrollPaused(bool paused) {
+    AppLogger.logEvent('Mushaf', 'auto_scroll_state_changed', {
+      'state': paused ? 'paused' : 'resumed',
+      'page': state.currentPage,
+      'secondsPerPage': state.autoScrollSecondsPerPage,
+    });
     emit(state.copyWith(isAutoScrollPaused: paused));
   }
 
@@ -605,6 +618,11 @@ class QuranCubit extends Cubit<QuranState> {
     if (state.isAutoScrolling) {
       stopAutoScroll();
     } else {
+      AppLogger.logEvent('Mushaf', 'auto_scroll_state_changed', {
+        'state': 'started',
+        'page': state.currentPage,
+        'secondsPerPage': state.autoScrollSecondsPerPage,
+      });
       emit(
         state.copyWith(
           isAutoScrolling: true,
@@ -616,6 +634,10 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void stopAutoScroll() {
+    AppLogger.logEvent('Mushaf', 'auto_scroll_state_changed', {
+      'state': 'stopped',
+      'page': state.currentPage,
+    });
     emit(
       state.copyWith(
         isAutoScrolling: false,
@@ -629,6 +651,12 @@ class QuranCubit extends Cubit<QuranState> {
   void setPaperColor(Color? color) {
     color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_quranColorKey, color?.toARGB32() ?? -1);
+    AppLogger.logEvent('Mushaf', 'paper_color_changed', {
+      'surface': 'mushaf',
+      'colorArgb': color?.toARGB32() ?? -1,
+      'wirdColorArgb': CacheHelper.prefs.getInt(_wirdColorKey),
+      'kahfColorArgb': CacheHelper.prefs.getInt(_kahfColorKey),
+    });
     emit(
       state.copyWith(quranPaperColor: color, clearPaperColor: color == null),
     );
@@ -638,6 +666,12 @@ class QuranCubit extends Cubit<QuranState> {
   void setWirdColor(Color? color) {
     color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_wirdColorKey, color?.toARGB32() ?? -1);
+    AppLogger.logEvent('Mushaf', 'paper_color_changed', {
+      'surface': 'wird',
+      'colorArgb': color?.toARGB32() ?? -1,
+      'mushafColorArgb': CacheHelper.prefs.getInt(_quranColorKey),
+      'kahfColorArgb': CacheHelper.prefs.getInt(_kahfColorKey),
+    });
     emit(state.copyWith(wirdPaperColor: color, clearWirdColor: color == null));
   }
 
@@ -645,6 +679,12 @@ class QuranCubit extends Cubit<QuranState> {
   void setKahfColor(Color? color) {
     color = color == null ? null : QuranColors.normalizePaper(color);
     CacheHelper.prefs.setInt(_kahfColorKey, color?.toARGB32() ?? -1);
+    AppLogger.logEvent('Mushaf', 'paper_color_changed', {
+      'surface': 'kahf',
+      'colorArgb': color?.toARGB32() ?? -1,
+      'mushafColorArgb': CacheHelper.prefs.getInt(_quranColorKey),
+      'wirdColorArgb': CacheHelper.prefs.getInt(_wirdColorKey),
+    });
     emit(state.copyWith(kahfPaperColor: color, clearKahfColor: color == null));
   }
 

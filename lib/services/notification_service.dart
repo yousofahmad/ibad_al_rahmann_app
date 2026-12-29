@@ -21,9 +21,11 @@ import 'package:ibad_al_rahmann/services/nekhtem_overlay_handler.dart';
 
 import 'prayer_service.dart';
 import 'notification_schedule_helpers.dart';
+import 'notification_log_policy.dart';
 import 'notification_schedule_runner.dart';
 
 import 'package:home_widget/home_widget.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
@@ -601,41 +603,158 @@ class NotificationService {
     }
   }
 
-  static Future<void> showImmediateNotification({
+  static Future<Map<String, Object?>> showImmediateNotification({
     required String title,
     required String body,
     String? payload,
     String? soundName = 'default',
+    String type = 'immediate',
+    String? messageId,
   }) async {
+    final requestedAt = DateTime.now();
+    var notificationId = 700000;
     try {
-      final now = DateTime.now();
-      await _platform.invokeMethod('scheduleAlarm', {
+      final prefs = await SharedPreferences.getInstance();
+      final previous = prefs.getInt('immediate_notification_counter') ?? 0;
+      final next = (previous + 1) % 100000;
+      await prefs.setInt('immediate_notification_counter', next);
+      notificationId += next;
+      final outcome = await _platform.invokeMethod<String>('scheduleAlarm', {
         // Reserved range, outside prayer/seasonal/Wird alarm identifiers.
-        'id': 700000 + now.microsecondsSinceEpoch.remainder(100000),
-        'year': now.year,
-        'month': now.month,
-        'day': now.day,
-        'hour': now.hour,
-        'minute': now
-            .minute, // Triggers immediately if time is exact or slightly past
+        'id': notificationId,
+        'year': requestedAt.year,
+        'month': requestedAt.month,
+        'day': requestedAt.day,
+        'hour': requestedAt.hour,
+        'minute': requestedAt.minute,
         'title': title,
         'body': body,
         'soundName': soundName,
         'payload': payload,
       });
-      AppLogger.logEvent(
-        'NotificationFired',
-        'immediate_notification_scheduled',
-        {'payload': payload ?? 'home', 'sound': soundName ?? 'default'},
-      );
+      final scheduledFor = requestedAt.add(const Duration(seconds: 2));
+      AppLogger.logEvent('NotificationFired', 'notification_scheduled', {
+        'type': type,
+        'notificationId': notificationId,
+        if (messageId != null) 'messageId': messageId,
+        'payload': payload ?? 'home',
+        'sound': soundName ?? 'default',
+        'requestedAt': requestedAt.toIso8601String(),
+        'scheduledFor': scheduledFor.toIso8601String(),
+        'outcome': outcome ?? 'unknown',
+        'route': 'native_alarm',
+      });
+      return {
+        'notificationId': notificationId,
+        'scheduledFor': scheduledFor.toIso8601String(),
+        'outcome': outcome ?? 'unknown',
+        'route': 'native_alarm',
+      };
+    } on MissingPluginException {
+      // FCM/data-only background isolates do not have the MainActivity
+      // custom channel. Post through the pub plugin instead of losing
+      // the announcement; this is also the truthful post/replace log.
+      try {
+        final plugin = FlutterLocalNotificationsPlugin();
+        await plugin.initialize(
+          settings: const InitializationSettings(
+            android: AndroidInitializationSettings('ic_stat_general'),
+          ),
+          onDidReceiveNotificationResponse: (response) {
+            final tappedPayload = response.payload;
+            if (tappedPayload != null && tappedPayload.isNotEmpty) {
+              onNotificationTap.value = null;
+              onNotificationTap.value = tappedPayload;
+            }
+          },
+        );
+        final androidPlugin = plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        final active = await androidPlugin?.getActiveNotifications();
+        final replaced =
+            active?.any((entry) => entry.id == notificationId) ?? false;
+        await androidPlugin?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'announcements_channel_v2',
+            'إعلانات',
+            description: 'إعلانات عباد الرحمن',
+            importance: Importance.high,
+          ),
+        );
+        await plugin.show(
+          id: notificationId,
+          title: title,
+          body: body,
+          payload: payload ?? 'home',
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'announcements_channel_v2',
+              'إعلانات',
+              icon: 'ic_stat_general',
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+          ),
+        );
+        final postedAt = DateTime.now();
+        AppLogger.logEvent(
+          'NotificationFired',
+          replaced ? 'notification_replaced' : 'notification_posted',
+          {
+            'type': type,
+            'notificationId': notificationId,
+            if (messageId != null) 'messageId': messageId,
+            'payload': payload ?? 'home',
+            'channel': 'announcements_channel_v2',
+            'requestedAt': requestedAt.toIso8601String(),
+            'postedAt': postedAt.toIso8601String(),
+            'driftMs': postedAt.difference(requestedAt).inMilliseconds,
+            'route': 'background_local_notifications',
+            'reason': 'native_channel_unavailable',
+          },
+        );
+        return {
+          'notificationId': notificationId,
+          'postedAt': postedAt.toIso8601String(),
+          'outcome': replaced ? 'replaced' : 'posted',
+          'route': 'background_local_notifications',
+        };
+      } catch (fallbackError, fallbackStack) {
+        AppLogger.logFailure(
+          'NotificationFired',
+          'immediate_notification_failed',
+          fallbackError,
+          fallbackStack,
+          {
+            'type': type,
+            'notificationId': notificationId,
+            if (messageId != null) 'messageId': messageId,
+            'payload': payload ?? 'home',
+            'route': 'background_local_notifications',
+          },
+        );
+        return {
+          'notificationId': notificationId,
+          'outcome': 'failed',
+          'route': 'background_local_notifications',
+        };
+      }
     } catch (e, stack) {
       AppLogger.logFailure(
         'NotificationFired',
         'immediate_notification_failed',
         e,
         stack,
-        {'payload': payload ?? 'home'},
+        {
+          'type': type,
+          'notificationId': notificationId,
+          if (messageId != null) 'messageId': messageId,
+          'payload': payload ?? 'home',
+        },
       );
+      return {'notificationId': notificationId, 'outcome': 'failed'};
     }
   }
 
@@ -1619,6 +1738,10 @@ class NotificationService {
         'preservedWird': preservedWird,
         'preservedInterval': preservedInterval,
         'preservedPrayer': preservedPrayer,
+        'types': idsToCancel
+            .map((id) => NotificationLogPolicy.typeFor(id))
+            .toSet()
+            .join(','),
         'includeWird': includeWird,
         'excludeIntervalAlarms': excludeIntervalAlarms,
       });
@@ -1996,6 +2119,15 @@ class NotificationService {
     if (cancelled) {
       await _removeActiveAlarmIds([id]);
     }
+    AppLogger.logEvent(
+      'NotificationService',
+      cancelled ? 'alarm_cancelled' : 'alarm_cancel_deferred',
+      {
+        'alarmId': id,
+        'type': NotificationLogPolicy.typeFor(id),
+        'reason': 'seasonal_chain_reschedule',
+      },
+    );
   }
 
   static Future<void> scheduleTakbeerat(
@@ -2368,9 +2500,12 @@ class NotificationService {
         if (allowedDays != null) 'allowed_days': allowedDays,
         if (seasonEndEpoch != null) 'season_end_epoch': seasonEndEpoch,
       };
-      final nextAt = (year > 0 && month > 0 && day > 0)
-          ? DateTime(year, month, day, hour, minute).toIso8601String()
-          : 'next $hour:${minute.toString().padLeft(2, '0')}';
+      final nextDate = (year > 0 && month > 0 && day > 0)
+          ? DateTime(year, month, day, hour, minute)
+          : null;
+      final nextAt =
+          nextDate?.toIso8601String() ??
+          'next $hour:${minute.toString().padLeft(2, '0')}';
       if (_isBatching) {
         // Arafah overrides regular fasting alarms with the same identifier.
         final replacedExisting = _batchAlarms.any((alarm) => alarm['id'] == id);
@@ -2380,21 +2515,47 @@ class NotificationService {
         await _addActiveAlarmId(id);
         AppLogger.logEvent('NotificationSchedule', 'queued', {
           'alarm_id': id,
-          'type': payload ?? soundName,
+          'type': NotificationLogPolicy.typeFor(
+            id,
+            payload: payload,
+            title: title,
+          ),
+          'payload': payload ?? 'home',
           'next': nextAt,
+          'next_epoch': nextDate?.millisecondsSinceEpoch ?? -1,
+          'interval_minutes': intervalMinutes,
+          'allowed_days': allowedDays ?? 'all',
+          'season_end_epoch': seasonEndEpoch ?? -1,
           'sound': soundName,
           'replaced_existing': replacedExisting,
         });
         return true;
       }
-      final scheduled = await _invokeNative('scheduleAlarm', alarmData);
+      String nativeOutcome = 'failed';
+      try {
+        final result = await _platform.invokeMethod('scheduleAlarm', alarmData);
+        nativeOutcome = result?.toString() ?? 'unknown';
+      } on MissingPluginException {
+        nativeOutcome = 'native_channel_unavailable';
+      }
+      final scheduled = nativeOutcome.startsWith('scheduled');
       AppLogger.logEvent(
         'NotificationSchedule',
         scheduled ? 'scheduled' : 'schedule_failed',
         {
           'alarm_id': id,
-          'type': payload ?? soundName,
+          'type': NotificationLogPolicy.typeFor(
+            id,
+            payload: payload,
+            title: title,
+          ),
+          'payload': payload ?? 'home',
           'next': nextAt,
+          'next_epoch': nextDate?.millisecondsSinceEpoch ?? -1,
+          'interval_minutes': intervalMinutes,
+          'allowed_days': allowedDays ?? 'all',
+          'season_end_epoch': seasonEndEpoch ?? -1,
+          'native_outcome': nativeOutcome,
           'sound': soundName,
         },
       );

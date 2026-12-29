@@ -25,6 +25,27 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
         private val PRAYER_TIME_KEYS = arrayOf("fajr", "dhuhr", "asr", "maghrib", "isha")
     }
 
+    override fun onReceive(context: Context, intent: Intent) {
+        val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+        if (scheduledEpoch > 0L) {
+            val firedAt = System.currentTimeMillis()
+            NativeLogger.logEvent(
+                context,
+                "alarm_fired",
+                mapOf(
+                    "alarmId" to 9992,
+                    "type" to "widget_refresh",
+                    "widget" to "large",
+                    "scheduledEpoch" to scheduledEpoch,
+                    "firedAt" to firedAt,
+                    "driftMs" to (firedAt - scheduledEpoch),
+                    "late" to (firedAt - scheduledEpoch > 5_000L),
+                ),
+            )
+        }
+        super.onReceive(context, intent)
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         NativeLogger.logEvent(context, "widget_update_started", mapOf("widget" to "large", "count" to appWidgetIds.size))
         for (appWidgetId in appWidgetIds) {
@@ -207,12 +228,13 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
             val ids = AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(ComponentName(context, PrayerWidgetLargeProvider::class.java))
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            putExtra("scheduled_epoch", triggerAtMillis)
         }
         val pendingIntent = PendingIntent.getBroadcast(context, 9992, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
-            NativeLogger.logEvent(context, "widget_refresh_scheduled", mapOf("widget" to "large", "triggerAtMs" to triggerAtMillis, "exactness" to "allow_while_idle"))
+            NativeLogger.logEvent(context, "widget_refresh_scheduled", mapOf("alarmId" to 9992, "type" to "widget_refresh", "widget" to "large", "nextEpoch" to triggerAtMillis, "exact" to false, "method" to "setAndAllowWhileIdle"))
         } catch (e: Exception) {
             NativeLogger.logFailure(context, "widget_refresh_schedule_failed", e, mapOf("widget" to "large", "fallback" to "inexact"))
             alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)

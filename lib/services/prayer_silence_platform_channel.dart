@@ -14,7 +14,12 @@ class PrayerSilencePlatformChannel {
   /// Returns true when a managed/active window was ended.
   static Future<bool> endSilenceNow() async {
     try {
-      return await _channel.invokeMethod<bool>('endSilenceNow') ?? false;
+      final ended = await _channel.invokeMethod<bool>('endSilenceNow') ?? false;
+      AppLogger.logEvent('PrayerSilence', 'silence_end_finished', {
+        'ended': ended,
+        'outcome': ended ? 'ended' : 'no_managed_window',
+      });
+      return ended;
     } catch (e, stack) {
       AppLogger.logFailure('PrayerSilence', 'end_silence_now_failed', e, stack);
       rethrow;
@@ -24,6 +29,9 @@ class PrayerSilencePlatformChannel {
   static Future<void> reschedule() async {
     try {
       await _channel.invokeMethod<void>('schedulePrayerSilence');
+      AppLogger.logEvent('PrayerSilence', 'silence_reschedule_finished', {
+        'outcome': 'native_schedule_completed',
+      });
     } catch (e, stack) {
       AppLogger.logFailure('PrayerSilence', 'reschedule_failed', e, stack);
       rethrow;

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../services/app_logger.dart';
 import 'background_download_runtime.dart';
 
 /// A safe, persistent download used for app resources and user-requested media.
@@ -57,9 +58,17 @@ class BackgroundResourceDownloadService {
         complete: const TaskNotification('اكتمل تنزيل الملف', '{displayName}'),
         error: const TaskNotification('تعذّر تنزيل الملف', '{displayName}'),
         canceled: const TaskNotification('أُلغي تنزيل الملف', '{displayName}'),
+        paused: const TaskNotification(
+          'توقف تنزيل الملف مؤقتًا',
+          '{displayName}',
+        ),
         progressBar: true,
       );
       _callbacksRegistered = true;
+      AppLogger.logEvent('Download', 'download_notifications_configured', {
+        'group': group,
+        'states': 'running,complete,error,canceled,paused',
+      });
     }
 
     await BackgroundDownloadRuntime.ensureStarted();
@@ -86,6 +95,13 @@ class BackgroundResourceDownloadService {
 
     final alreadyPending = _pendingByLogicalId[id];
     if (alreadyPending != null) {
+      AppLogger.logEvent('Download', 'download_skipped', {
+        'id': id,
+        'taskId': alreadyPending.task.taskId,
+        'group': group,
+        'displayName': displayName,
+        'reason': 'already_pending',
+      });
       if (alreadyPending.destinationPath != destination.absolutePath) {
         throw StateError('A different download already uses this id.');
       }
@@ -98,6 +114,13 @@ class BackgroundResourceDownloadService {
       final previousPath = await previous.task.filePath();
       final previousFile = File(previousPath);
       if (await previousFile.exists() && await previousFile.length() > 0) {
+        AppLogger.logEvent('Download', 'download_skipped', {
+          'id': id,
+          'taskId': previous.taskId,
+          'group': group,
+          'displayName': displayName,
+          'reason': 'complete_cache_hit',
+        });
         _notifyProgress(onProgress, 1);
         return previousPath;
       }
@@ -111,6 +134,14 @@ class BackgroundResourceDownloadService {
         _isReusableActiveStatus(previous.status)) {
       task = previous.task as DownloadTask;
       needsEnqueue = false;
+      AppLogger.logEvent('Download', 'download_reused', {
+        'id': id,
+        'taskId': task.taskId,
+        'group': group,
+        'displayName': displayName,
+        'status': previous.status.name,
+        'reason': 'reused_active',
+      });
     } else {
       if (previous != null) {
         await downloader.database.deleteRecordWithId(previous.taskId);
@@ -150,6 +181,17 @@ class BackgroundResourceDownloadService {
     try {
       if (needsEnqueue) {
         final enqueued = await downloader.enqueue(task);
+        AppLogger.logEvent(
+          'Download',
+          enqueued ? 'download_scheduled' : 'download_schedule_failed',
+          {
+            'id': id,
+            'taskId': task.taskId,
+            'group': group,
+            'displayName': displayName,
+            'reason': enqueued ? 'enqueued' : 'enqueue_returned_false',
+          },
+        );
         if (!enqueued) {
           throw const BackgroundResourceDownloadException(
             'تعذّر بدء تنزيل الملف.',
@@ -160,8 +202,29 @@ class BackgroundResourceDownloadService {
         final refreshed = await _latestRecord(id, destination.absolutePath);
         if (refreshed?.status == TaskStatus.complete) {
           await _finishPending(pending, refreshed!.task);
+        } else if (refreshed?.status == TaskStatus.failed ||
+            refreshed?.status == TaskStatus.canceled ||
+            refreshed?.status == TaskStatus.notFound) {
+          AppLogger.logEvent('Download', 'download_reuse_failed', {
+            'id': id,
+            'taskId': task.taskId,
+            'status': refreshed!.status.name,
+            'reason': 'terminal_status_before_pending_registration',
+          });
+          throw const BackgroundResourceDownloadException(
+            'فشل تنزيل الملف. تحقق من الاتصال بالإنترنت ثم حاول مرة أخرى.',
+          );
         } else if (refreshed?.status == TaskStatus.paused) {
           final resumed = await downloader.resume(task);
+          AppLogger.logEvent(
+            'Download',
+            resumed ? 'download_resumed' : 'download_resume_failed',
+            {
+              'id': id,
+              'taskId': task.taskId,
+              'reason': resumed ? 'paused_resumed' : 'resume_returned_false',
+            },
+          );
           if (!resumed) {
             throw const BackgroundResourceDownloadException(
               'تعذّر استئناف تنزيل الملف.',
@@ -197,11 +260,32 @@ class BackgroundResourceDownloadService {
   Future<bool> cancel(String id) async {
     final downloader = FileDownloader();
     final pending = _pendingByLogicalId[id];
-    if (pending != null) return downloader.cancel(pending.task);
-    await prepare();
-    final record = await _latestRecord(id);
-    if (record == null || !_isReusableActiveStatus(record.status)) return false;
-    return downloader.cancelTaskWithId(record.taskId);
+    bool cancelled;
+    String? taskId;
+    if (pending != null) {
+      taskId = pending.task.taskId;
+      cancelled = await downloader.cancel(pending.task);
+    } else {
+      await prepare();
+      final record = await _latestRecord(id);
+      if (record == null || !_isReusableActiveStatus(record.status)) {
+        AppLogger.logEvent('Download', 'download_cancel_skipped', {
+          'id': id,
+          'group': group,
+          'reason': record == null ? 'no_record' : 'not_active',
+          'status': record?.status.name ?? 'none',
+        });
+        return false;
+      }
+      taskId = record.taskId;
+      cancelled = await downloader.cancelTaskWithId(record.taskId);
+    }
+    AppLogger.logEvent(
+      'Download',
+      cancelled ? 'download_cancelled' : 'download_cancel_failed',
+      {'id': id, 'taskId': taskId, 'group': group, 'cancelled': cancelled},
+    );
+    return cancelled;
   }
 
   @visibleForTesting
@@ -263,7 +347,22 @@ class BackgroundResourceDownloadService {
 
   void _onTaskStatus(TaskStatusUpdate update) {
     final pending = _pendingByTaskId[update.task.taskId];
-    if (pending == null) return;
+    if (pending == null) {
+      AppLogger.logEvent('Download', 'download_status_unknown_task', {
+        'taskId': update.task.taskId,
+        'id': update.task.metaData,
+        'group': group,
+        'status': update.status.name,
+        'reason': 'no_pending_registration',
+      });
+      return;
+    }
+    AppLogger.logEvent('Download', 'download_status', {
+      'id': pending.id,
+      'taskId': update.task.taskId,
+      'group': group,
+      'status': update.status.name,
+    });
     switch (update.status) {
       case TaskStatus.complete:
         unawaited(_finishPending(pending, update.task));
@@ -296,7 +395,27 @@ class BackgroundResourceDownloadService {
 
   void _onTaskProgress(TaskProgressUpdate update) {
     final pending = _pendingByTaskId[update.task.taskId];
-    if (pending == null || update.progress < 0) return;
+    if (pending == null || update.progress < 0) {
+      if (pending == null) {
+        AppLogger.logEvent('Download', 'download_progress_unknown_task', {
+          'taskId': update.task.taskId,
+          'id': update.task.metaData,
+          'group': group,
+          'reason': 'no_pending_registration',
+        });
+      }
+      return;
+    }
+    final bucket = (update.progress.clamp(0.0, 1.0) * 10).floor() * 10;
+    if (bucket != pending.lastLoggedProgressBucket) {
+      pending.lastLoggedProgressBucket = bucket;
+      AppLogger.logEvent('Download', 'download_progress', {
+        'id': pending.id,
+        'taskId': update.task.taskId,
+        'group': group,
+        'progressBucket': bucket,
+      });
+    }
     _notifyProgress(
       pending.onProgress,
       update.progress.clamp(0.0, 1.0).toDouble(),
@@ -422,6 +541,7 @@ class _PendingDownload {
   final String destinationPath;
   final void Function(double progress)? onProgress;
   final Completer<String> completer = Completer<String>();
+  int lastLoggedProgressBucket = -1;
 }
 
 class _DownloadDestination {

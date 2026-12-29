@@ -28,7 +28,53 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
         val alarmIdForLog = intent.getIntExtra("alarm_id", intent.getIntExtra("notification_id", -1))
-        NativeLogger.logEvent(context, "alarm_receiver_fired", mapOf("action" to (action ?: "alarm"), "alarmId" to alarmIdForLog))
+        val firedAtForLog = System.currentTimeMillis()
+        val scheduledEpochForLog = intent.getLongExtra("scheduled_epoch", 0L)
+            .takeIf { it > 0L }
+            ?: if (alarmIdForLog > 0) {
+                try {
+                    context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                        .getLong("alarm_${alarmIdForLog}_scheduled_epoch", 0L)
+                } catch (_: Exception) {
+                    0L
+                }
+            } else {
+                0L
+            }
+        val armedExactForLog = if (alarmIdForLog > 0) {
+            try {
+                context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                    .getBoolean("alarm_${alarmIdForLog}_exact", false)
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            false
+        }
+        NativeLogger.logEvent(
+            context,
+            "alarm_receiver_fired",
+            mapOf(
+                "action" to (action ?: "alarm"),
+                "alarmId" to alarmIdForLog,
+                "type" to NotificationLogPolicy.typeFor(
+                    alarmIdForLog,
+                    intent.getStringExtra("payload"),
+                    intent.getStringExtra("title"),
+                ),
+                "scheduledEpoch" to scheduledEpochForLog,
+                "firedAt" to firedAtForLog,
+                "driftMs" to if (scheduledEpochForLog > 0L) {
+                    firedAtForLog - scheduledEpochForLog
+                } else {
+                    -1L
+                },
+                "late" to (scheduledEpochForLog > 0L &&
+                    firedAtForLog - scheduledEpochForLog > 5_000L),
+                "armedExact" to armedExactForLog,
+                "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+            ),
+        )
 
         // Case 40: Fajr fired from the direct-boot snapshot while
         // the user is still locked (CE storage unavailable). Play
@@ -342,7 +388,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         if (payload == PrayerSilenceScheduler.BOUNDARY_PAYLOAD) {
             try {
-                PrayerSilenceScheduler.onBoundary(context)
+                PrayerSilenceScheduler.onBoundary(context, alarmIdForLog, intent.getLongExtra("scheduled_epoch", -1L))
             } catch (e: Exception) {
                 NativeLogger.log(context, "PrayerSilence boundary failed: ${e.message}")
             }

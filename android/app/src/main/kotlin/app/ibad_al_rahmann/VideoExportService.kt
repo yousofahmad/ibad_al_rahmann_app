@@ -28,14 +28,34 @@ import androidx.core.app.NotificationCompat
  */
 class VideoExportService : Service() {
 
+    private var lastPercent: Int = -1
+    private var promoted: Boolean = false
+
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        NativeLogger.logEvent(
+            this,
+            "video_export_service_created",
+            mapOf("notificationId" to NOTIFICATION_ID, "channel" to CHANNEL_ID),
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val percent = intent?.getIntExtra(EXTRA_PERCENT, -1) ?: -1
         val message = intent?.getStringExtra(EXTRA_MESSAGE) ?: "جارٍ إنشاء فيديو القرآن"
+        if (intent == null) {
+            NativeLogger.logEvent(
+                this,
+                "video_export_service_restarted",
+                mapOf(
+                    "notificationId" to NOTIFICATION_ID,
+                    "reason" to "null_intent_restart",
+                    "flags" to flags,
+                    "startId" to startId,
+                ),
+            )
+        }
         // FGS contract: promote immediately, before any return —
         // including the STOP path (promote-then-stop, case 35).
         try {
@@ -49,8 +69,33 @@ class VideoExportService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+            val replaced = promoted
+            promoted = true
+            NativeLogger.logEvent(
+                this,
+                if (replaced) {
+                    "foreground_notification_replaced"
+                } else {
+                    "foreground_notification_posted"
+                },
+                mapOf(
+                    "notificationId" to NOTIFICATION_ID,
+                    "type" to "quran_video_export_foreground",
+                    "channel" to CHANNEL_ID,
+                    "percent" to percent,
+                    "previousPercent" to lastPercent,
+                    "action" to (intent?.action ?: "null_intent"),
+                    "startId" to startId,
+                ),
+            )
+            lastPercent = percent
         } catch (e: Exception) {
-            NativeLogger.logFailure(this, "video_export_foreground_failed", e)
+            NativeLogger.logFailure(
+                this,
+                "video_export_foreground_failed",
+                e,
+                mapOf("notificationId" to NOTIFICATION_ID, "percent" to percent),
+            )
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -61,20 +106,59 @@ class VideoExportService : Service() {
                 } else {
                     @Suppress("DEPRECATION") stopForeground(true)
                 }
-            } catch (_: Exception) {}
-            NativeLogger.log(this, "VideoExportService: stopped")
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    this,
+                    "video_export_stop_foreground_failed",
+                    e,
+                    mapOf("notificationId" to NOTIFICATION_ID),
+                )
+            }
+            promoted = false
+            NativeLogger.logEvent(
+                this,
+                "notification_cancelled",
+                mapOf(
+                    "notificationId" to NOTIFICATION_ID,
+                    "type" to "quran_video_export_foreground",
+                    "reason" to "export_finished_or_cancelled",
+                    "startId" to startId,
+                ),
+            )
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        NativeLogger.log(
-            this,
-            "VideoExportService: progress percent=$percent action=${intent?.action}",
-        )
-        return START_STICKY
+        if (intent == null) {
+            // A sticky restart has no Dart export driving it; do not
+            // leave an indefinite progress notification behind.
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION") stopForeground(true)
+                }
+            } catch (e: Exception) {
+                NativeLogger.logFailure(this, "video_export_restart_stop_failed", e)
+            }
+            promoted = false
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        NativeLogger.logEvent(
+            this,
+            "video_export_service_destroyed",
+            mapOf(
+                "notificationId" to NOTIFICATION_ID,
+                "promoted" to promoted,
+                "lastPercent" to lastPercent,
+            ),
+        )
         isRunning = false
+        promoted = false
         super.onDestroy()
     }
 
@@ -154,7 +238,15 @@ class VideoExportService : Service() {
             // Update only a running instance; a stray update must
             // not resurrect the FGS after stop.
             if (!isRunning) {
-                start(context, message, percent)
+                NativeLogger.logEvent(
+                    context,
+                    "video_export_update_skipped",
+                    mapOf(
+                        "notificationId" to NOTIFICATION_ID,
+                        "percent" to percent,
+                        "reason" to "not_running",
+                    ),
+                )
                 return
             }
             val intent = Intent(context, VideoExportService::class.java).apply {
@@ -167,7 +259,17 @@ class VideoExportService : Service() {
 
         fun stop(context: Context) {
             // Case 35 gate: only a running instance gets STOP.
-            if (!isRunning) return
+            if (!isRunning) {
+                NativeLogger.logEvent(
+                    context,
+                    "video_export_stop_skipped",
+                    mapOf(
+                        "notificationId" to NOTIFICATION_ID,
+                        "reason" to "not_running",
+                    ),
+                )
+                return
+            }
             val intent = Intent(context, VideoExportService::class.java).apply {
                 action = ACTION_STOP
             }

@@ -86,17 +86,44 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     .setSilent(true)
                     .setContentIntent(pending)
                     .build()
+                val replaced = android.os.Build.VERSION.SDK_INT >=
+                    android.os.Build.VERSION_CODES.M &&
+                    nm.activeNotifications.any {
+                        it.id == UNLOCK_SALAWAT_NOTIFICATION_ID
+                    }
+                if (!nm.areNotificationsEnabled()) {
+                    NativeLogger.logEvent(
+                        context,
+                        "notification_suppressed",
+                        mapOf(
+                            "notificationId" to UNLOCK_SALAWAT_NOTIFICATION_ID,
+                            "type" to "salawat_unlock",
+                            "reason" to "notifications_disabled",
+                        ),
+                    )
+                }
                 nm.notify(UNLOCK_SALAWAT_NOTIFICATION_ID, notification)
-                NativeLogger.log(
+                NativeLogger.logEvent(
                     context,
-                    "ScreenUnlockReceiver: silent notification posted " +
-                        "id=$UNLOCK_SALAWAT_NOTIFICATION_ID reason=$reason",
+                    if (replaced) "notification_replaced" else "notification_posted",
+                    mapOf(
+                        "notificationId" to UNLOCK_SALAWAT_NOTIFICATION_ID,
+                        "type" to "salawat_unlock",
+                        "channel" to "prayer_silent_channel_v1",
+                        "reason" to reason,
+                        "notificationsEnabled" to nm.areNotificationsEnabled(),
+                    ),
                 )
             } catch (e: Exception) {
-                NativeLogger.log(
+                NativeLogger.logFailure(
                     context,
-                    "ScreenUnlockReceiver: silent notification failed " +
-                        "error=${e.javaClass.simpleName}: ${e.message}",
+                    "notification_post_failed",
+                    e,
+                    mapOf(
+                        "notificationId" to UNLOCK_SALAWAT_NOTIFICATION_ID,
+                        "type" to "salawat_unlock",
+                        "reason" to reason,
+                    ),
                 )
             }
         }

@@ -155,6 +155,7 @@ object WidgetUpdateHelper {
     private fun scheduleNextWidgetUpdate(context: Context, triggerAtMillis: Long) {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
              putExtra("alarm_id", 999) // Special ID for widget update
+             putExtra("scheduled_epoch", triggerAtMillis)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context, 999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -171,8 +172,28 @@ object WidgetUpdateHelper {
             } else {
                 alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
             }
+            NativeLogger.logEvent(
+                context,
+                "alarm_scheduled",
+                mapOf(
+                    "alarmId" to 999,
+                    "type" to "widget_prayer_update",
+                    "nextEpoch" to triggerAtMillis,
+                    "exact" to false,
+                    "method" to "setAndAllowWhileIdle",
+                ),
+            )
         } catch (e: Exception) {
-            NativeLogger.log(context, "Widget refresh schedule failed: ${e.javaClass.simpleName}")
+            NativeLogger.logFailure(
+                context,
+                "alarm_schedule_failed",
+                e,
+                mapOf(
+                    "alarmId" to 999,
+                    "type" to "widget_prayer_update",
+                    "nextEpoch" to triggerAtMillis,
+                ),
+            )
         }
     }
 
@@ -202,7 +223,11 @@ object WidgetUpdateHelper {
             // (exact-alarm access revoked) must not silently lose the
             // refresh: scheduleExactOrInexact falls back to inexact, and
             // only a failure of both arms the chained retry below.
-            scheduleExactOrInexact(context, alarmManager, cal.timeInMillis, pendingIntent)
+            intent.putExtra("scheduled_epoch", cal.timeInMillis)
+            val replacedIntent = PendingIntent.getBroadcast(
+                context, 9999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            scheduleExactOrInexact(context, alarmManager, cal.timeInMillis, replacedIntent)
         } catch (e: Exception) {
             NativeLogger.log(context, "Midnight refresh scheduling failed (${e.javaClass.simpleName}): ${e.message} — retrying in 5 min")
             retryMidnightRefresh(context)
@@ -216,9 +241,18 @@ object WidgetUpdateHelper {
      */
     private fun scheduleExactOrInexact(context: Context, alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
         val outcome = ExactAlarmScheduler.schedule(context, triggerAtMillis, pendingIntent)
-        if (!outcome.exact) {
-            NativeLogger.log(context, "Midnight refresh scheduled inexactly method=${outcome.method} reason=${outcome.reason} — rebuild may land minutes late")
-        }
+        NativeLogger.logEvent(
+            context,
+            "alarm_scheduled",
+            mapOf(
+                "alarmId" to 9999,
+                "type" to "midnight_refresh",
+                "nextEpoch" to triggerAtMillis,
+                "exact" to outcome.exact,
+                "method" to outcome.method,
+                "reason" to (outcome.reason ?: "midnight_refresh"),
+            ),
+        )
     }
 
     fun retryMidnightRefresh(context: Context, attempt: Int = 1) {
@@ -242,8 +276,21 @@ object WidgetUpdateHelper {
             )
             val delayMin = delaysMin[attempt - 1]
             val triggerTime = System.currentTimeMillis() + (delayMin * 60 * 1000)
-            scheduleExactOrInexact(context, alarmManager, triggerTime, pendingIntent)
-            NativeLogger.log(context, "Midnight refresh retry $attempt scheduled in $delayMin min")
+            intent.putExtra("scheduled_epoch", triggerTime)
+            val replacedIntent = PendingIntent.getBroadcast(
+                context, 9999, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            scheduleExactOrInexact(context, alarmManager, triggerTime, replacedIntent)
+            NativeLogger.logEvent(
+                context,
+                "alarm_scheduled",
+                mapOf(
+                    "alarmId" to 9999,
+                    "type" to "midnight_refresh",
+                    "nextEpoch" to triggerTime,
+                    "reason" to "retry_$attempt",
+                ),
+            )
         } catch (e: Exception) {
             NativeLogger.log(context, "Midnight refresh retry $attempt failed (${e.javaClass.simpleName}): ${e.message} — chaining attempt ${attempt + 1}")
             retryMidnightRefresh(context, attempt + 1)

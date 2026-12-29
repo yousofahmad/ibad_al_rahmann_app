@@ -127,6 +127,8 @@ object PendingNativeWorkFlusher {
             // Cancels FIRST, batch second: an id cancelled and re-armed
             // in the same rebuild (salawat 950) must end up armed.
             var cancelled = 0
+            var existed = 0
+            val cancelledTypes = mutableSetOf<String>()
             val rawCancels = flutterPrefs.getString(PENDING_CANCEL_IDS_KEY, null)
             if (!rawCancels.isNullOrEmpty()) {
                 try {
@@ -141,7 +143,14 @@ object PendingNativeWorkFlusher {
                         val id = ids.optInt(i, -1)
                         if (id < 0) continue
                         val intent = Intent(context, AlarmReceiver::class.java)
-                        val pendingIntent = PendingIntent.getBroadcast(
+                        val existingPendingIntent = PendingIntent.getBroadcast(
+                            context, id, intent,
+                            PendingIntent.FLAG_IMMUTABLE or
+                                PendingIntent.FLAG_NO_CREATE,
+                        )
+                        if (existingPendingIntent != null) existed++
+                        cancelledTypes.add(NotificationLogPolicy.typeFor(id, null, null))
+                        val pendingIntent = existingPendingIntent ?: PendingIntent.getBroadcast(
                             context, id, intent,
                             PendingIntent.FLAG_IMMUTABLE or
                                 PendingIntent.FLAG_UPDATE_CURRENT,
@@ -160,14 +169,14 @@ object PendingNativeWorkFlusher {
                             )
                             alarmManager.cancel(legacyPi)
                         } catch (e: Exception) {
-                            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+                            NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "identity" to "legacy"))
                         }
                         cancelled++
                     }
                     editor.apply()
                     NativeLogger.logEvent(
                         context, "alarms_cancelled",
-                        mapOf("count" to cancelled, "reason" to "pending_native_work", "trigger" to trigger),
+                        mapOf("count" to cancelled, "existedCount" to existed, "types" to cancelledTypes.joinToString(","), "reason" to "pending_native_work", "trigger" to trigger),
                     )
                 } catch (e: Exception) {
                     NativeLogger.logFailure(

@@ -109,8 +109,17 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                     } else {
                         NotificationGroupCleanupPolicy.GENERAL_GROUP
                     }
-                    NativeLogger.log(context, "Notification cancelled: summaryId=$summaryId group=$groupName reason=group_empty")
                     notificationManager.cancel(summaryId)
+                    NativeLogger.logEvent(
+                        context,
+                        "notification_cancelled",
+                        mapOf(
+                            "notificationId" to summaryId,
+                            "type" to "notification_group_summary",
+                            "group" to groupName,
+                            "reason" to "group_empty",
+                        ),
+                    )
                 }
             } catch (e: Exception) {
                 NativeLogger.log(context, "NotificationDismissReceiver: group summary cleanup failed; errorType=${e.javaClass.simpleName}")
@@ -152,7 +161,16 @@ class NotificationDismissReceiver : BroadcastReceiver() {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
                 nm.cancel(alarmId)
                 cancelSucceeded = true
-                NativeLogger.log(context, "Notification cancelled: alarmId=$alarmId action=$action reason=dismiss_receiver")
+                NativeLogger.logEvent(
+                    context,
+                    "notification_cancelled",
+                    mapOf(
+                        "notificationId" to alarmId,
+                        "type" to NotificationLogPolicy.typeFor(alarmId, null, null),
+                        "action" to (action ?: "unknown"),
+                        "reason" to "dismiss_receiver",
+                    ),
+                )
             } catch (e: Exception) {
                 NativeLogger.logFailure(context, "notification_cancel_failed", e)
             }

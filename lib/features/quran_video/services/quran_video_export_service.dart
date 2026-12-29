@@ -126,6 +126,7 @@ class QuranVideoExportService {
     required String body,
     int? percent,
     bool ongoing = false,
+    String kind = 'progress',
   }) async {
     try {
       final plugin = FlutterLocalNotificationsPlugin();
@@ -138,6 +139,9 @@ class QuranVideoExportService {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
+      final active = await androidPlugin?.getActiveNotifications();
+      final replaced =
+          active?.any((entry) => entry.id == _notificationId) ?? false;
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
           _notificationChannelId,
@@ -170,17 +174,30 @@ class QuranVideoExportService {
         ),
         payload: 'quran_video',
       );
-      _logDiagnostic('export_notification_posted', {
-        'percent': percent,
-        'ongoing': ongoing,
-      });
+      _logDiagnostic(
+        replaced ? 'notification_replaced' : 'notification_posted',
+        {
+          'type': 'quran_video_export',
+          'notificationId': _notificationId,
+          'channel': _notificationChannelId,
+          'kind': kind,
+          'percent': percent,
+          'ongoing': ongoing,
+          'replacedExisting': replaced,
+        },
+      );
     } catch (e, stack) {
       AppLogger.logFailure(
         'QuranVideo',
         'export_notification_failed',
         e,
         stack,
-        {'percent': percent, 'ongoing': ongoing},
+        {
+          'notificationId': _notificationId,
+          'kind': kind,
+          'percent': percent,
+          'ongoing': ongoing,
+        },
       );
     }
   }
@@ -190,14 +207,6 @@ class QuranVideoExportService {
     if (percent == _lastNotifiedPercent && percent < 100) return;
     _lastNotifiedPercent = percent;
     _updateExportFgs(value.message, percent);
-    unawaited(
-      _showExportNotification(
-        title: 'جارٍ إنشاء فيديو القرآن',
-        body: '${value.message} ($percent٪)',
-        percent: percent,
-        ongoing: percent < 100,
-      ),
-    );
   }
 
   /// Case 50: native foreground service host + progress
@@ -209,15 +218,35 @@ class QuranVideoExportService {
     'app.ibad_al_rahmann/native_notifications',
   );
   bool _exportFgsRunning = false;
+  Future<void>? _exportFgsStartFuture;
+  int _exportFgsGeneration = 0;
 
   Future<void> _startExportFgs() async {
+    final generation = ++_exportFgsGeneration;
+    final future = _startExportFgsInternal(generation);
+    _exportFgsStartFuture = future;
+    await future;
+  }
+
+  Future<void> _startExportFgsInternal(int generation) async {
     try {
       final started = await _exportFgsChannel.invokeMethod<bool>(
         'videoExportStart',
         {'message': 'جارٍ تجهيز التلاوة…', 'percent': 0},
       );
+      if (generation != _exportFgsGeneration) {
+        _logDiagnostic('export_fgs_start_skipped', {
+          'reason': 'superseded_generation',
+          'generation': generation,
+        });
+        return;
+      }
       _exportFgsRunning = started ?? false;
-      _logDiagnostic('export_fgs_start_result', {'started': _exportFgsRunning});
+      _logDiagnostic('export_fgs_start_result', {
+        'started': _exportFgsRunning,
+        'notificationId': 888002,
+        'generation': generation,
+      });
     } catch (e, stack) {
       _exportFgsRunning = false;
       AppLogger.logFailure('QuranVideo', 'export_fgs_start_failed', e, stack);
@@ -225,7 +254,14 @@ class QuranVideoExportService {
   }
 
   void _updateExportFgs(String message, int percent) {
-    if (!_exportFgsRunning) return;
+    if (!_exportFgsRunning) {
+      _logDiagnostic('export_fgs_update_skipped', {
+        'reason': 'not_running_or_start_pending',
+        'percent': percent,
+        'notificationId': 888002,
+      });
+      return;
+    }
     unawaited(
       _exportFgsChannel
           .invokeMethod<bool>('videoExportUpdate', {
@@ -246,11 +282,25 @@ class QuranVideoExportService {
   }
 
   Future<void> _stopExportFgs() async {
-    if (!_exportFgsRunning) return;
+    final pendingStart = _exportFgsStartFuture;
+    if (pendingStart != null) await pendingStart;
+    if (!_exportFgsRunning) {
+      _logDiagnostic('export_fgs_stop_skipped', {
+        'reason': 'not_running',
+        'notificationId': 888002,
+      });
+      return;
+    }
     _exportFgsRunning = false;
+    _exportFgsStartFuture = null;
     try {
-      await _exportFgsChannel.invokeMethod<bool>('videoExportStop');
-      _logDiagnostic('export_fgs_stopped', const {});
+      final stopped = await _exportFgsChannel.invokeMethod<bool>(
+        'videoExportStop',
+      );
+      _logDiagnostic('export_fgs_stopped', {
+        'stopped': stopped ?? false,
+        'notificationId': 888002,
+      });
     } catch (e, stack) {
       AppLogger.logFailure('QuranVideo', 'export_fgs_stop_failed', e, stack);
     }
@@ -326,7 +376,7 @@ class QuranVideoExportService {
       onProgress(value);
     }
 
-    unawaited(_startExportFgs());
+    await _startExportFgs();
     final startedAt = DateTime.now();
     final stopwatch = Stopwatch()..start();
     final operationId = startedAt.microsecondsSinceEpoch.toString();
@@ -657,6 +707,7 @@ class QuranVideoExportService {
         _showExportNotification(
           title: 'اكتمل إنشاء فيديو القرآن',
           body: 'الفيديو جاهز — افتح التطبيق لحفظه أو مشاركته',
+          kind: 'success',
         ),
       );
       return result;
@@ -757,13 +808,27 @@ class QuranVideoExportService {
           _showExportNotification(
             title: 'تعذر إنشاء فيديو القرآن',
             body: 'حدث خطأ أثناء الإنشاء — افتح التطبيق للمحاولة مرة أخرى',
+            kind: 'failure',
           ),
         );
       }
       if (_cancelRequested) {
-        unawaited(
-          FlutterLocalNotificationsPlugin().cancel(id: _notificationId),
-        );
+        try {
+          await FlutterLocalNotificationsPlugin().cancel(id: _notificationId);
+          _logDiagnostic('notification_cancelled', {
+            'type': 'quran_video_export',
+            'notificationId': _notificationId,
+            'reason': 'export_cancelled',
+          });
+        } catch (e, stack) {
+          AppLogger.logFailure(
+            'QuranVideo',
+            'notification_cancel_failed',
+            e,
+            stack,
+            {'notificationId': _notificationId},
+          );
+        }
       }
       _heartbeatTimer?.cancel();
       _heartbeatTimer = null;

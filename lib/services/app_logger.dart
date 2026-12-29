@@ -317,6 +317,7 @@ class AppLogger {
   static bool _globalHandlersInstalled = false;
   static bool _lifecycleInstalled = false;
   static AppLifecycleState? _lastLifecycleState;
+  static DateTime? _lastLifecycleAt;
 
   /// Always-on diagnostics (Yousef, Dec 19 2026): uncaught Flutter and
   /// platform errors are recorded with time + sanitized reason for every
@@ -380,8 +381,27 @@ class AppLogger {
 
   static void _onLifecycleState(AppLifecycleState state) {
     if (state == _lastLifecycleState) return;
+    final previous = _lastLifecycleState;
+    final now = DateTime.now();
+    final durationMs = _lastLifecycleAt == null
+        ? -1
+        : now.difference(_lastLifecycleAt!).inMilliseconds;
     _lastLifecycleState = state;
-    logEvent('AppLifecycle', 'state_changed', {'state': state.name});
+    _lastLifecycleAt = now;
+    logEvent('AppLifecycle', 'state_changed', {
+      'state': state.name,
+      'previousState': previous?.name ?? 'none',
+      'previousDurationMs': durationMs,
+    });
+    if (state == AppLifecycleState.resumed && Platform.isAndroid) {
+      unawaited(
+        const MethodChannel('app.ibad_al_rahmann/native_notifications')
+            .invokeMethod<void>('diagnosticSnapshotLog', {
+              'reason': 'app_resumed',
+            })
+            .catchError((_) {}),
+      );
+    }
     if (state == AppLifecycleState.resumed ||
         state == AppLifecycleState.detached) {
       BackgroundService.getBatteryInfo()
@@ -764,21 +784,102 @@ class AppLogger {
                 .invokeMapMethod<String, Object?>('unlockDiagnostics')
                 .timeout(const Duration(seconds: 3));
         if (diag != null) {
-          unlockDiag =
-              'unlockReceiverRegistered=${diag['receiverRegistered']} '
-              'receiverRegisteredAtMs=${diag['receiverRegisteredAtMs']} '
-              'lastUnlockReceivedAtMs=${diag['lastReceivedAtMs']} '
-              'lastUnlockAction=${diag['lastReceivedAction']} '
-              'barServiceRunning=${diag['barServiceRunning']} '
-              'unlockServiceRunning=${diag['unlockServiceRunning']} '
-              'nativeLogDir=${diag['logDirName']} '
-              'nativeLogFile=${diag['logFileName']} '
-              'nativeLogExists=${diag['logExists']} '
-              'nativeLogSizeBytes=${diag['logSizeBytes']} '
-              'wrongPathNativeLogExists=${diag['wrongPathLogExists']}';
+          final keys = diag.keys.toList()..sort();
+          unlockDiag = keys.map((key) => '$key=${diag[key]}').join(' ');
         }
       } catch (_) {}
+      String allowlisted(List<String> keys) =>
+          keys.map((key) => '$key=${v(key) ?? 'unset'}').join(' ');
+      const prayerKeys = <String>[
+        'fajr',
+        'sunrise',
+        'dhuhr',
+        'asr',
+        'maghrib',
+        'isha',
+      ];
       final lines = <String>[
+        'diagnosticSnapshotSchema=2 pii=allowlisted_only',
+        allowlisted(const [
+          'calculation_method',
+          'madhab',
+          'pre_adhan_reminder_minutes',
+          'override_silent_mode',
+          'override_dnd_mode',
+          'use_custom_notif_volume',
+          'custom_notif_volume_level',
+          'audio_stream_channel',
+          'flip_to_mute',
+          'prayer_focus_enabled',
+          'focus_snooze_duration',
+          'announcements_enabled',
+          'auto_sync_drive',
+          'auto_sync_next_scheduled_for',
+          'auto_sync_pending_on_foreground_open',
+          'last_sync_time',
+          'last_sync_diagnosis',
+          'quiet_hours_enabled',
+          'quiet_hours_start_hour',
+          'quiet_hours_start_minute',
+          'quiet_hours_end_hour',
+          'quiet_hours_end_minute',
+          'salawat_reminder_enabled',
+          'salawat_reminder_minutes',
+          'salawat_periodic_sound',
+          'azkar_morning_mode',
+          'azkar_evening_mode',
+          'azkar_ruqyah_enabled',
+          'time_azkar_morning',
+          'time_azkar_evening',
+          'notif_azkar_morning',
+          'notif_azkar_evening',
+          'notif_jumua',
+          'notif_kahf_salawat',
+          'notif_qiyam',
+          'notif_midnight',
+          'notif_first_third',
+          'notif_sunrise',
+          'notif_duha',
+          'fasting_mon_thu_mode',
+          'notif_fasting_monday',
+          'notif_fasting_thursday',
+          'notif_fasting_white_days',
+          'iftar_alarm',
+          'suhoor_alarm',
+          'eid_alarm',
+          'eid_fitr_alarm',
+          'qadaa_daily_prayer_reminder',
+          'qadaa_fasting_reminder_freq',
+          'local_hijri_date_source',
+          'local_hijri_official_day',
+          'local_hijri_official_month',
+          'local_hijri_official_year',
+          'manual_day_adjustment',
+          'last_schedule_today_ms',
+          'last_midnight_refresh_ms',
+          'last_stale_rebuild_at_ms',
+          'last_home_tab_index',
+          'prayer_silence_ramadan_enabled',
+          'prayer_silence_ramadan_isha_extra_minutes',
+          'prayer_silence_ramadan_till_fajr',
+          'prayer_silence_occasions_enabled',
+          'prayer_silence_occasions_extra_minutes',
+          'takbeerat_quiet_hours_enabled',
+          'quran_paper_color',
+          'wird_paper_color',
+          'kahf_paper_color',
+          'auto_scroll_seconds_per_page',
+          'last_seen_whats_new_version',
+          'resume_screen_descriptor',
+          'prayer_location_refresh_expected_prayer',
+          'prayer_location_refresh_expected_at_ms',
+          'last_gps_update_ms',
+        ]),
+        'prayerOffsetsMinutes=${prayerKeys.map((key) => '$key:${v('adjust_$key') ?? 0}').join(',')}',
+        'prayerNotificationModes=${prayerKeys.map((key) => '$key:${v('notif_prayer_$key') ?? v('adhan_mode_$key') ?? 'unset'}').join(',')}',
+        'preAdhanModes=${prayerKeys.map((key) => '$key:${v('notif_pre_$key') ?? v('pre_mode_$key') ?? 'unset'}').join(',')}',
+        'iqamaSettings=${prayerKeys.map((key) => '$key:${v('iqama_enabled_$key') ?? 'unset'}/${v('iqama_minutes_$key') ?? 'unset'}/${v('iqama_mode_$key') ?? 'unset'}').join(',')}',
+        'silencePerPrayer=${prayerKeys.map((key) => '$key:${v('prayer_silence_${key}_enabled') ?? 'base'}/${v('prayer_silence_${key}_before_minutes') ?? 'base'}/${v('prayer_silence_${key}_after_minutes') ?? 'base'}').join(',')}',
         'unlockAyahEnabled=${b('nekhtem_overlay_enabled')}',
         'unlockAyahWindowEnabled=${b('nekhtem_overlay_window_enabled')} '
             'windowStartMin=${v('nekhtem_overlay_window_start_min')} '

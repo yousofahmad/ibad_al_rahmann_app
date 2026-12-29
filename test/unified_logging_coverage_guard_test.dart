@@ -177,7 +177,7 @@ void main() {
 
     final notifications = read('lib/services/notification_service.dart');
     for (final event in [
-      'immediate_notification_scheduled',
+      'notification_scheduled',
       'immediate_notification_failed',
       'battery_optimization_check_failed',
       'battery_permission_dialog_result',

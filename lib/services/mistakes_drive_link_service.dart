@@ -283,8 +283,21 @@ class MistakesDriveLinkService {
       return;
     }
     _watchSub = MushafMistakeService.box.watch().listen((_) {
-      if (_suppressAutoUpload || bindings().isEmpty) return;
+      if (_suppressAutoUpload || bindings().isEmpty) {
+        AppLogger.logEvent('MistakesDrive', 'auto_upload_schedule_skipped', {
+          'reason': _suppressAutoUpload
+              ? 'suppressed_during_sync'
+              : 'no_bindings',
+        });
+        return;
+      }
+      final replacedExisting = _debounce?.isActive ?? false;
       _debounce?.cancel();
+      AppLogger.logEvent(
+        'MistakesDrive',
+        replacedExisting ? 'auto_upload_replaced' : 'auto_upload_scheduled',
+        {'delayMs': 5000, 'bindingCount': bindings().length},
+      );
       _debounce = Timer(const Duration(seconds: 5), () {
         unawaited(_uploadAll());
       });
@@ -350,6 +363,11 @@ class MistakesDriveLinkService {
     }
     final all = bindings()..removeWhere((b) => b.fileId == binding.fileId);
     await _saveBindings(all);
+    AppLogger.logEvent('MistakesDrive', 'unlinked', {
+      'scope': binding.scope,
+      'revokeLink': revokeLink,
+      'remainingBindings': all.length,
+    });
   }
 }
 
@@ -519,10 +537,12 @@ class _GoogleDriveMistakesClient implements MistakesDriveClient {
   @override
   Future<String> download(String fileId) {
     return _guard(() async {
-      final media = await _api.files.get(
-        fileId,
-        downloadOptions: drive.DownloadOptions.fullMedia,
-      ) as drive.Media;
+      final media =
+          await _api.files.get(
+                fileId,
+                downloadOptions: drive.DownloadOptions.fullMedia,
+              )
+              as drive.Media;
       final bytes = <int>[];
       await for (final chunk in media.stream) {
         bytes.addAll(chunk);

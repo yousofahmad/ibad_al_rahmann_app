@@ -79,11 +79,28 @@ open class PrayerNotificationService : Service() {
     private var speakerphoneWasOn = false
     
     private val refreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var refreshTickScheduledAtMs: Long = 0L
+    private var lastPersistentRefreshEpochMs: Long = 0L
     private val refreshRunnable = object : Runnable {
         override fun run() {
+            val actualAt = System.currentTimeMillis()
+            NativeLogger.logEvent(
+                this@PrayerNotificationService,
+                "persistent_bar_tick_fired",
+                mapOf(
+                    "scheduledEpoch" to refreshTickScheduledAtMs,
+                    "firedAt" to actualAt,
+                    "driftMs" to if (refreshTickScheduledAtMs > 0L) {
+                        actualAt - refreshTickScheduledAtMs
+                    } else {
+                        -1L
+                    },
+                ),
+            )
             // Native replay of any background-isolate batch/rebuild the
             // missing channel could not deliver (<=15 min latency).
             Thread {
+                try {
                 PendingNativeWorkFlusher.flush(
                     this@PrayerNotificationService, "persistent_service_tick",
                 )
@@ -95,8 +112,16 @@ open class PrayerNotificationService : Service() {
                 ScreenUnlockService.ensureRunning(
                     this@PrayerNotificationService, "persistent_service_tick",
                 )
+                } catch (e: Exception) {
+                    NativeLogger.logFailure(
+                        this@PrayerNotificationService,
+                        "persistent_bar_tick_failed",
+                        e,
+                    )
+                }
             }.start()
             enqueueSync()
+            refreshTickScheduledAtMs = System.currentTimeMillis() + 15 * 60 * 1000
             refreshHandler.postDelayed(this, 15 * 60 * 1000)
         }
     }
@@ -120,7 +145,7 @@ open class PrayerNotificationService : Service() {
     }
 
 
-    private fun startForegroundSafe(id: Int, notification: android.app.Notification) {
+    private fun startForegroundSafe(id: Int, notification: android.app.Notification, placeholder: Boolean = false): Boolean {
         // Switching the FGS notification ID removes the previous FGS
         // notification. When that ID is a fired alarm (Shurouq 736) and
         // the persistent bar (777) retakes the slot after the sound,
@@ -142,6 +167,8 @@ open class PrayerNotificationService : Service() {
             isForegroundPromoted = false
             foregroundNotificationId = -1
         }
+        val previousNotificationId = foregroundNotificationId
+        val replacedExisting = isForegroundPromoted && foregroundNotificationId == id
         try {
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(id, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -150,12 +177,51 @@ open class PrayerNotificationService : Service() {
             }
             isForegroundPromoted = true
             foregroundNotificationId = id
+            NativeLogger.logEvent(
+                this,
+                if (replacedExisting) {
+                    "foreground_notification_replaced"
+                } else {
+                    "foreground_notification_posted"
+                },
+                mapOf(
+                    "notificationId" to id,
+                    "type" to NotificationLogPolicy.typeFor(id, null, null),
+                    "reason" to if (isSoundService) "adhan_sound" else "persistent_bar",
+                    "previousNotificationId" to previousNotificationId,
+                    "placeholder" to placeholder,
+                ),
+            )
+            return true
         } catch (e: Exception) {
-            NativeLogger.logFailure(this, "foreground_promotion_failed", e)
+            NativeLogger.logFailure(
+                this,
+                "foreground_promotion_failed",
+                e,
+                mapOf(
+                    "notificationId" to id,
+                    "type" to NotificationLogPolicy.typeFor(id, null, null),
+                    "previousNotificationId" to previousNotificationId,
+                    "placeholder" to placeholder,
+                ),
+            )
+            return false
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) {
+            NativeLogger.logEvent(
+                this,
+                "persistent_service_restarted",
+                mapOf(
+                    "reason" to "null_intent",
+                    "flags" to flags,
+                    "startId" to startId,
+                    "role" to if (isSoundService) "adhan_sound" else "persistent_bar",
+                ),
+            )
+        }
         val action = intent?.action ?: "SYNC"
         lastStartId = startId
 
@@ -206,10 +272,11 @@ open class PrayerNotificationService : Service() {
             // stopSelf before promotion.
             if (isPersistentNotificationEnabled()) {
                 if (!isForegroundPromoted) {
-                    startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false))
+                    startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false), placeholder = true)
                 }
                 enqueueSync(startId)
                 refreshHandler.removeCallbacks(refreshRunnable)
+                refreshTickScheduledAtMs = System.currentTimeMillis() + 15 * 60 * 1000
                 refreshHandler.postDelayed(refreshRunnable, 15 * 60 * 1000)
                 return START_STICKY
             }
@@ -225,13 +292,26 @@ open class PrayerNotificationService : Service() {
             // stopSelf before startForeground crashes the process
             // (ForegroundServiceDidNotStartInTime).
             if (!isForegroundPromoted) {
-                startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false))
+                startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false), placeholder = true)
             }
             syncGeneration.incrementAndGet()
             refreshHandler.removeCallbacks(refreshRunnable)
             cancelNextUpdateAlarm()
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(777)
+            NativeLogger.logEvent(
+                this,
+                "notification_cancelled",
+                mapOf(
+                    "notificationId" to 777,
+                    "type" to "persistent_bar",
+                    "reason" to if (action == "STOP_PRAYER_NOTIFICATION") {
+                        "persistent_bar_stopped"
+                    } else {
+                        "persistent_bar_disabled"
+                    },
+                ),
+            )
             try {
                 // REMOVE would delete a fired alarm holding the FGS
                 // slot; detach it so only the bar (777) goes away.
@@ -260,16 +340,33 @@ open class PrayerNotificationService : Service() {
             "STOP_SOUND" -> handleStopSound(intent)
             "UPDATE_PRAYER_NOTIFICATION" -> handleUpdateIntent(intent!!)
             else -> {
+                val scheduledEpoch = intent?.getLongExtra("scheduled_epoch", 0L) ?: 0L
+                if (scheduledEpoch > 0L) {
+                    val firedAt = System.currentTimeMillis()
+                    NativeLogger.logEvent(
+                        this,
+                        "alarm_fired",
+                        mapOf(
+                            "alarmId" to 9995,
+                            "type" to "persistent_bar_refresh",
+                            "scheduledEpoch" to scheduledEpoch,
+                            "firedAt" to firedAt,
+                            "driftMs" to (firedAt - scheduledEpoch),
+                            "late" to (firedAt - scheduledEpoch > 5_000L),
+                        ),
+                    )
+                }
                 // Promote before native prayer calculations; do not spend the FGS
                 // start window waiting for calculatePrayerTimes().
                 if (!isForegroundPromoted) {
-                    startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false))
+                    startForegroundSafe(777, buildPersistentNotification("--:--", "--:--", "--:--", "--:--", "--:--", "انتظر", "", "", -1, 0L, false), placeholder = true)
                 }
                 enqueueSync(startId)
             }
         }
 
         refreshHandler.removeCallbacks(refreshRunnable)
+        refreshTickScheduledAtMs = System.currentTimeMillis() + 15 * 60 * 1000
         refreshHandler.postDelayed(refreshRunnable, 15 * 60 * 1000)
 
         return START_STICKY
@@ -486,6 +583,11 @@ open class PrayerNotificationService : Service() {
         }
         NativeLogger.log(this, "Audio playback requested: alarmId=$alarmId sound=$cleanSoundName queued=$isQueuedAudio queuedRepost=$queuedRepost")
         if (cleanSoundName == "none" || cleanSoundName == "null" || cleanSoundName.isEmpty()) {
+            NativeLogger.logEvent(
+                this, "notification_sound_skipped",
+                mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, intent.getStringExtra("target_page"), intent.getStringExtra("title")), "reason" to "sound_none", "scheduledEpoch" to activeScheduledEpochMs, "firedAt" to System.currentTimeMillis(), "driftMs" to if (activeScheduledEpochMs > 0) System.currentTimeMillis() - activeScheduledEpochMs else -1L),
+            )
+            showSoundNotification(intent, alarmId, isSilent = true, reason = "sound_none")
             // Case 14: vibrate mode vibrates even for sound=none;
             // ringer-silent never does.
             AudioVibrationManager.vibrateIfAllowed(this)
@@ -1463,6 +1565,20 @@ open class PrayerNotificationService : Service() {
                 .getLong("alarm_${alarmId}_scheduled_epoch", 0L)
                 .takeIf { it > 0L }
             ?: firedAtMs
+        NativeLogger.logEvent(
+            this,
+            "notification_fired",
+            mapOf(
+                "alarmId" to alarmId,
+                "type" to NotificationLogPolicy.typeFor(alarmId, payload, title),
+                "scheduledEpoch" to scheduledEpoch,
+                "firedAt" to firedAtMs,
+                "driftMs" to (firedAtMs - scheduledEpoch),
+                "late" to (firedAtMs - scheduledEpoch > 5_000L),
+                "silent" to isSilentNotif,
+                "reason" to reason,
+            ),
+        )
         val family = notificationFamily(alarmId, payload)
         val sortKey = "%013d_%02d".format(
             scheduledEpoch,
@@ -1603,8 +1719,9 @@ open class PrayerNotificationService : Service() {
         if (!notificationsEnabled) {
             NativeLogger.logEvent(
                 this, "notification_suppressed",
-                mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "reason" to "notifications_disabled"),
+                mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "reason" to "notifications_disabled", "scheduledEpoch" to scheduledEpoch, "firedAt" to firedAtMs, "driftMs" to (firedAtMs - scheduledEpoch)),
             )
+            return
         }
         try {
             notificationManager.notify(alarmId, builder.build())
@@ -1626,7 +1743,7 @@ open class PrayerNotificationService : Service() {
         }
         NativeLogger.logEvent(
             this, if (replacedExisting) "notification_replaced" else "notification_posted",
-            mapOf("alarmId" to alarmId, "group" to notifGroup, "summaryId" to summaryId, "reason" to reason, "notificationsEnabled" to notificationsEnabled),
+            mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "scheduledEpoch" to scheduledEpoch, "firedAt" to firedAtMs, "driftMs" to (firedAtMs - scheduledEpoch), "group" to notifGroup, "summaryId" to summaryId, "reason" to reason, "notificationsEnabled" to notificationsEnabled),
         )
 
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
@@ -1660,10 +1777,21 @@ open class PrayerNotificationService : Service() {
             .setContentIntent(summaryPendingIntent)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
             .build()
+        val summaryReplacedExisting = try {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                notificationManager.activeNotifications.any { it.id == summaryId }
+        } catch (_: Exception) {
+            false
+        }
         try {
             notificationManager.notify(summaryId, groupSummary)
             NativeLogger.logEvent(
-                this, "notification_group_summary_posted",
+                this,
+                if (summaryReplacedExisting) {
+                    "notification_group_summary_replaced"
+                } else {
+                    "notification_group_summary_posted"
+                },
                 mapOf("notificationId" to summaryId, "group" to notifGroup, "reason" to "replace_or_refresh_summary"),
             )
         } catch (e: Exception) {
@@ -1821,16 +1949,43 @@ open class PrayerNotificationService : Service() {
         val notification = buildPersistentNotification(fajr, dhuhr, asr, maghrib, isha, nextName, countdown, hijri, currentPrayerIndex, nextPrayerEpoch, isCountUp)
         val generation = syncGeneration.get()
         refreshHandler.post {
-            if (generation != syncGeneration.get() || !isPersistentNotificationEnabled()) return@post
-            startForegroundSafe(777, notification)
+            if (generation != syncGeneration.get() || !isPersistentNotificationEnabled()) {
+                NativeLogger.logEvent(
+                    this,
+                    "persistent_bar_update_skipped",
+                    mapOf(
+                        "reason" to if (generation != syncGeneration.get()) {
+                            "stale_generation"
+                        } else {
+                            "persistent_bar_disabled"
+                        },
+                        "generation" to generation,
+                    ),
+                )
+                return@post
+            }
+            if (startForegroundSafe(777, notification)) {
+                scheduleNextUpdate(currentPrayerIndex, nextPrayerEpoch, isCountUp)
+            }
             updateAllWidgets()
-            scheduleNextUpdate(currentPrayerIndex, nextPrayerEpoch, isCountUp)
         }
     }
 
     private fun syncFromSharedPrefs(startId: Int = -1, expectedGeneration: Long = syncGeneration.get()) {
-        if (expectedGeneration != syncGeneration.get()) return
+        if (expectedGeneration != syncGeneration.get()) {
+            NativeLogger.logEvent(
+                this,
+                "persistent_bar_sync_skipped",
+                mapOf("reason" to "stale_generation", "generation" to expectedGeneration),
+            )
+            return
+        }
         if (!isPersistentNotificationEnabled()) {
+            NativeLogger.logEvent(
+                this,
+                "persistent_bar_sync_skipped",
+                mapOf("reason" to "persistent_bar_disabled"),
+            )
             return
         }
 
@@ -1861,7 +2016,12 @@ open class PrayerNotificationService : Service() {
             fajr    = nativeTimes.fajr.time
             NativeLogger.log(this, "syncFromSharedPrefs: using native times fajr=${nativeTimes.fajr}")
         } else if (fajr <= 0L) {
-            NativeLogger.log(this, "syncFromSharedPrefs: native calc failed + no valid stored epoch → placeholder")
+            NativeLogger.logEvent(
+                this,
+                "persistent_bar_sync_skipped",
+                mapOf("reason" to "native_calc_failed_no_stored_epoch_placeholder_kept"),
+            )
+            refreshHandler.postDelayed({ enqueueSync() }, 60_000L)
             return
         }
 
@@ -1922,7 +2082,14 @@ open class PrayerNotificationService : Service() {
         val fmt = java.text.SimpleDateFormat(if (is24H) "HH:mm" else "hh:mm a", java.util.Locale(if (is24H) "en" else "ar"))
 
         NativeLogger.log(this, "syncFromSharedPrefs: hijri=$hijriStr next=$targetName epoch=$targetEpoch countUp=$isCountingUp")
-        if (expectedGeneration != syncGeneration.get()) return
+        if (expectedGeneration != syncGeneration.get()) {
+            NativeLogger.logEvent(
+                this,
+                "persistent_bar_sync_skipped",
+                mapOf("reason" to "stale_generation_before_post", "generation" to expectedGeneration),
+            )
+            return
+        }
         val notification = buildPersistentNotification(
             fmt.format(java.util.Date(fajr)),
             fmt.format(java.util.Date(dhuhr)),
@@ -1972,24 +2139,62 @@ open class PrayerNotificationService : Service() {
             delay = targetEpoch - now
         }
 
+        if (delay <= 0) {
+            NativeLogger.logEvent(
+                this,
+                "alarm_schedule_skipped",
+                mapOf(
+                    "alarmId" to 9995,
+                    "type" to "persistent_bar_refresh",
+                    "reason" to "non_positive_delay",
+                    "delayMs" to delay,
+                    "targetEpoch" to targetEpoch,
+                ),
+            )
+        }
         if (delay > 0) {
-            val intent = Intent(this, PrayerNotificationService::class.java).apply { action = "SYNC" }
+            val triggerAt = now + delay + 1000
+            val previousTriggerAt = lastPersistentRefreshEpochMs
+            val intent = Intent(this, PrayerNotificationService::class.java).apply {
+                action = "SYNC"
+                putExtra("scheduled_epoch", triggerAt)
+            }
             val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 PendingIntent.getForegroundService(this, 9995, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             } else {
                 @Suppress("DEPRECATION")
                 PendingIntent.getService(this, 9995, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
-            val triggerAt = System.currentTimeMillis() + delay + 1000
             try {
                 val outcome = ExactAlarmScheduler.schedule(
                     this, triggerAt, pi, alarmClock = false,
                 )
-                if (!outcome.exact) {
-                    NativeLogger.log(this, "Persistent bar refresh inexact method=${outcome.method} reason=${outcome.reason}")
-                }
+                lastPersistentRefreshEpochMs = triggerAt
+                NativeLogger.logEvent(
+                    this,
+                    if (previousTriggerAt > 0L) "alarm_replaced" else "alarm_scheduled",
+                    mapOf(
+                        "alarmId" to 9995,
+                        "type" to "persistent_bar_refresh",
+                        "nextEpoch" to triggerAt,
+                        "previousNextEpoch" to previousTriggerAt,
+                        "exact" to outcome.exact,
+                        "method" to outcome.method,
+                        "reason" to (outcome.reason ?: "persistent_bar_refresh"),
+                    ),
+                )
             } catch (e: Exception) {
-                NativeLogger.log(this, "Persistent bar refresh schedule failed: ${e.javaClass.simpleName}")
+                NativeLogger.logFailure(
+                    this,
+                    "alarm_schedule_failed",
+                    e,
+                    mapOf(
+                        "alarmId" to 9995,
+                        "type" to "persistent_bar_refresh",
+                        "nextEpoch" to triggerAt,
+                        "reason" to "persistent_bar_refresh",
+                    ),
+                )
             }
         }
     }
@@ -1998,14 +2203,30 @@ open class PrayerNotificationService : Service() {
         val generation = syncGeneration.get()
         try {
             syncExecutor.execute {
-                if (generation != syncGeneration.get()) return@execute
+                if (generation != syncGeneration.get()) {
+                    NativeLogger.logEvent(
+                        this,
+                        "persistent_bar_sync_skipped",
+                        mapOf("reason" to "stale_generation_queued", "generation" to generation),
+                    )
+                    return@execute
+                }
                 try { syncFromSharedPrefs(startId, generation) }
-                catch (e: Exception) { NativeLogger.log(this, "syncFromSharedPrefs error: ${e.message}") }
+                catch (e: Exception) {
+                    NativeLogger.logFailure(this, "persistent_bar_sync_failed", e)
+                }
             }
-        } catch (_: java.util.concurrent.RejectedExecutionException) {}
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            NativeLogger.logFailure(
+                this,
+                "persistent_bar_sync_skipped",
+                e,
+                mapOf("reason" to "executor_rejected", "generation" to generation),
+            )
+        }
     }
 
-    private fun cancelNextUpdateAlarm() {
+    private fun cancelNextUpdateAlarm(reason: String = "persistent_bar_stopped") {
         try {
             val intent = Intent(this, PrayerNotificationService::class.java).apply { action = "SYNC" }
             val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
@@ -2016,7 +2237,23 @@ open class PrayerNotificationService : Service() {
             }
             (getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager).cancel(pi)
             pi.cancel()
-        } catch (_: Exception) {}
+            NativeLogger.logEvent(
+                this,
+                "alarm_cancelled",
+                mapOf(
+                    "alarmId" to 9995,
+                    "type" to "persistent_bar_refresh",
+                    "reason" to reason,
+                ),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(
+                this,
+                "alarm_cancel_failed",
+                e,
+                mapOf("alarmId" to 9995, "type" to "persistent_bar_refresh"),
+            )
+        }
     }
 
     private fun buildPersistentNotification(fajr: String, dhuhr: String, asr: String, maghrib: String, isha: String, nextName: String, countdown: String, hijri: String, activeIndex: Int, nextPrayerEpoch: Long, isCountUp: Boolean): Notification {

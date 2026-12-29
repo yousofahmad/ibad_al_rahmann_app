@@ -50,6 +50,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   Timer? _loadingTimer;
   final AudioPlayer player;
   StreamSubscription<PlayerState>? _playerStateSubscription;
+  String? _lastMediaNotificationState;
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
 
@@ -143,8 +144,37 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     _playerStateSubscription?.cancel();
     _playerStateSubscription = player.playerStateStream.listen((state) {
       if (isClosed) return;
+      final mediaState =
+          '${state.processingState.name}_${state.playing ? 'playing' : 'paused'}';
+      if (mediaState != _lastMediaNotificationState) {
+        _lastMediaNotificationState = mediaState;
+        AppLogger.logEvent('QuranAudio', 'media_notification_state', {
+          'owner': 'surah',
+          'state': mediaState,
+          'surah': selectedSurah,
+          'channel': 'app.ibad_al_rahmann.audio_v2',
+          'sourceKind': _activeOfflinePath != null
+              ? 'downloaded_file'
+              : 'stream',
+        });
+      }
       if (state.processingState == ProcessingState.completed) {
-        AppLogger.log("QuranAudio", "Surah $selectedSurah playback completed");
+        AppLogger.logEvent('QuranAudio', 'playback_completed', {
+          'owner': 'surah',
+          'surah': selectedSurah,
+          'nextAction': isLooping
+              ? 'loop'
+              : autoPlayNext && selectedSurah != null && selectedSurah! < 114
+              ? 'auto_advance'
+              : 'stop',
+          'reason': isLooping
+              ? 'loop_enabled'
+              : !autoPlayNext
+              ? 'auto_play_next_disabled'
+              : selectedSurah == 114
+              ? 'last_surah'
+              : 'auto_advance',
+        });
         if (!isLooping &&
             autoPlayNext &&
             selectedSurah != null &&
@@ -304,7 +334,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       unawaited(_guarded('load_timeout_stop', player.stop));
       emit(
         QuranPlayerFailure(
-          errMessage: 'التحميل أخد وقت طويل. تحقق من الإنترنت واضغط تشغيل للمحاولة مرة أخرى.',
+          errMessage:
+              'التحميل أخد وقت طويل. تحقق من الإنترنت واضغط تشغيل للمحاولة مرة أخرى.',
         ),
       );
       emit(QuranBottomSheetShowed());
@@ -505,7 +536,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         } else {
           AppLogger.log(
             "QuranAudio",
-            "event=play_started trigger=resume surah=$selectedSurah "
+            "event=play_requested trigger=resume surah=$selectedSurah "
                 "source_kind=${_activeOfflinePath != null ? 'downloaded_file' : 'stream'}",
           );
           AppLogger.flushNow();
@@ -513,6 +544,11 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
             await player.seek(Duration.zero);
           }
           await player.play();
+          AppLogger.logEvent('QuranAudio', 'play_started', {
+            'owner': 'surah',
+            'trigger': 'resume',
+            'surah': selectedSurah,
+          });
         }
         if (!isClosed) emit(QuranBottomSheetShowed());
       }),
@@ -559,11 +595,21 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
 
     AppLogger.log(
       "QuranAudio",
-      "event=play_started trigger=play_surah surah=$surah "
+      "event=play_requested trigger=play_surah surah=$surah "
           "source_kind=${_activeOfflinePath != null ? 'downloaded_file' : 'stream'}",
     );
     AppLogger.flushNow();
-    unawaited(_guarded('play', player.play));
+    unawaited(
+      _guarded('play', player.play).then((started) {
+        if (started) {
+          AppLogger.logEvent('QuranAudio', 'play_started', {
+            'owner': 'surah',
+            'trigger': 'play_surah',
+            'surah': surah,
+          });
+        }
+      }),
+    );
   }
 
   void seekToVerse(int verseNumber) {

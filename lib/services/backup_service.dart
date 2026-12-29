@@ -92,11 +92,22 @@ Future<void> driveAutoSyncTask() async {
     }
 
     final prefs = CacheHelper.prefs;
+    scheduledFor = prefs.getString('auto_sync_next_scheduled_for');
+    final scheduledEpoch = int.tryParse(
+      prefs.getString('auto_sync_next_scheduled_epoch_ms') ?? '',
+    );
+    final driftMs = scheduledEpoch == null
+        ? -1
+        : startedAt.millisecondsSinceEpoch - scheduledEpoch;
     if (prefs.getBool('auto_sync_drive') != true) {
       failureReason = 'automatic_sync_disabled';
       AppLogger.logEvent('DriveAutoSync', 'task_skipped', {
         'reason': failureReason,
+        'alarmId': 888,
+        'scheduledFor': scheduledFor,
         'startedAt': startedAt.toIso8601String(),
+        'driftMs': driftMs,
+        'late': driftMs > 5000,
       });
       shouldReportResult = false;
       return;
@@ -118,6 +129,9 @@ Future<void> driveAutoSyncTask() async {
           ? 'scheduled_or_regular_retry'
           : 'power_recovery_retry',
       'recoveryAttemptsRemaining': recoveryAttemptsRemaining,
+      'alarmId': 888,
+      'driftMs': driftMs,
+      'late': driftMs > 5000,
     });
     final syncStartedAt = DateTime.now();
     await prefs.setString(
@@ -175,6 +189,16 @@ Future<void> driveAutoSyncTask() async {
       );
     } catch (_) {}
   } finally {
+    if (!shouldReportResult) {
+      AppLogger.logEvent('DriveAutoSync', 'task_finished', {
+        'outcome': 'skipped',
+        'reason': failureReason,
+        'scheduledFor': scheduledFor,
+        'startedAt': startedAt.toIso8601String(),
+        'finishedAt': DateTime.now().toIso8601String(),
+        'durationMs': stopwatch.elapsedMilliseconds,
+      });
+    }
     if (shouldReportResult) {
       final finishedAt = DateTime.now();
       try {
@@ -271,6 +295,7 @@ Future<void> _showAutoSyncResult(
   // PlatformException(invalid_large_icon) — that silently killed this
   // notification from Dec 17 (gold large icon) while sync itself worked
   // (log 2026-12-20 19:22: sync success, drive_sync_result_failed).
+  var replacedExisting = false;
   Future<void> show({
     required bool withLargeIcon,
     String smallIcon = 'ic_stat_drive',
@@ -284,6 +309,8 @@ Future<void> _showAutoSyncResult(
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
+    final active = await androidPlugin?.getActiveNotifications();
+    replacedExisting = active?.any((entry) => entry.id == 888003) ?? false;
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
         'auto_sync_drive_v1',
@@ -295,7 +322,7 @@ Future<void> _showAutoSyncResult(
       ),
     );
     await plugin.show(
-      id: 99999,
+      id: 888003,
       title: title,
       body: body,
       notificationDetails: NotificationDetails(
@@ -333,16 +360,23 @@ Future<void> _showAutoSyncResult(
       usedFallback = true;
       await show(withLargeIcon: false, smallIcon: 'ic_stat_general');
     }
-    AppLogger.logEvent('NotificationFired', 'drive_sync_result', {
-      'type': 'drive_sync_result',
-      'title': title,
-      'at': DateTime.now().toIso8601String(),
-      'sound': 'silent',
-      'silent_reason': 'sync_result_channel_silent',
-      'outcome': success ? 'success' : 'failure',
-      'largeIcon': usedFallback ? 'fallback_none' : 'ic_drive',
-      if (failureReason != null) 'reason': failureReason,
-    });
+    AppLogger.logEvent(
+      'NotificationFired',
+      replacedExisting ? 'notification_replaced' : 'notification_posted',
+      {
+        'type': 'drive_sync_result',
+        'notificationId': 888003,
+        'channel': 'auto_sync_drive_v1',
+        'replacedExisting': replacedExisting,
+        'title': title,
+        'at': DateTime.now().toIso8601String(),
+        'sound': 'silent',
+        'silent_reason': 'sync_result_channel_silent',
+        'outcome': success ? 'success' : 'failure',
+        'largeIcon': usedFallback ? 'fallback_none' : 'ic_drive',
+        if (failureReason != null) 'reason': failureReason,
+      },
+    );
   } catch (e) {
     AppLogger.logEvent('NotificationFired', 'drive_sync_result_failed', {
       'type': 'drive_sync_result',
@@ -1731,7 +1765,7 @@ class BackupService {
     // تسجيل الخروج لازم يوقف المزامنة التلقائية — قبل كده المنبّه 888
     // كان بيفضل يضرب كل يوم ويفشل بصمت بعد الخروج.
     try {
-      await toggleAutoSync(false);
+      await toggleAutoSync(false, reason: 'sign_out');
     } catch (e, stack) {
       AppLogger.logFailure('GoogleDrive', 'sign_out_failed', e, stack, {
         'stage': 'cancel_auto_sync',
@@ -2370,6 +2404,9 @@ class BackupService {
       }
       if (prefs.getBool('auto_sync_drive') != true) {
         await prefs.remove('auto_sync_pending_on_foreground_open');
+        AppLogger.logEvent('DriveAutoSync', 'pending_foreground_sync_skipped', {
+          'reason': 'auto_sync_disabled',
+        });
         return;
       }
       await prefs.remove('auto_sync_pending_on_foreground_open');
@@ -2722,19 +2759,16 @@ class BackupService {
     DateTime scheduledTime, {
     String reason = 'unspecified',
   }) async {
-    await CacheHelper.prefs.setString(
+    final previousScheduledFor = CacheHelper.prefs.getString(
       _autoSyncNextScheduledAtKey,
-      scheduledTime.toIso8601String(),
-    );
-    await CacheHelper.prefs.setString(
-      _autoSyncNextScheduledEpochMsKey,
-      scheduledTime.millisecondsSinceEpoch.toString(),
     );
     final requestedAt = DateTime.now();
     AppLogger.logEvent('DriveAutoSync', 'schedule_requested', {
       'reason': reason,
       'requestedAt': requestedAt.toIso8601String(),
       'scheduledFor': scheduledTime.toIso8601String(),
+      'previousScheduledFor': previousScheduledFor,
+      'replacedExisting': previousScheduledFor != null,
       'alarmId': _autoSyncAlarmId,
     });
     try {
@@ -2747,13 +2781,30 @@ class BackupService {
         wakeup: true,
         rescheduleOnReboot: true,
       );
+      if (scheduled) {
+        await CacheHelper.prefs.setString(
+          _autoSyncNextScheduledAtKey,
+          scheduledTime.toIso8601String(),
+        );
+        await CacheHelper.prefs.setString(
+          _autoSyncNextScheduledEpochMsKey,
+          scheduledTime.millisecondsSinceEpoch.toString(),
+        );
+      }
       AppLogger.logEvent(
         'DriveAutoSync',
-        scheduled ? 'schedule_accepted' : 'schedule_failed',
+        scheduled
+            ? (previousScheduledFor == null
+                  ? 'schedule_accepted'
+                  : 'alarm_replaced')
+            : 'schedule_failed',
         {
           'reason': reason,
+          'alarmId': _autoSyncAlarmId,
           'requestedAt': requestedAt.toIso8601String(),
           'scheduledFor': scheduledTime.toIso8601String(),
+          'previousScheduledFor': previousScheduledFor,
+          'replacedExisting': previousScheduledFor != null,
           'exact': true,
           'allowWhileIdle': true,
           if (!scheduled) 'failureReason': 'alarm_manager_returned_false',
@@ -2855,13 +2906,37 @@ class BackupService {
     await _scheduleAutoSyncAt(scheduledTime, reason: reason);
   }
 
-  static Future<void> toggleAutoSync(bool enable) async {
+  static Future<void> toggleAutoSync(
+    bool enable, {
+    String reason = 'user_toggle',
+  }) async {
     if (enable) {
       await scheduleNextAutoSync(reason: 'user_enabled_auto_sync');
     } else {
-      await AndroidAlarmManager.cancel(_autoSyncAlarmId);
+      final previousScheduledFor = CacheHelper.prefs.getString(
+        _autoSyncNextScheduledAtKey,
+      );
+      final cancelled = await AndroidAlarmManager.cancel(_autoSyncAlarmId);
+      try {
+        await FlutterLocalNotificationsPlugin().cancel(id: 888003);
+        AppLogger.logEvent('NotificationFired', 'notification_cancelled', {
+          'type': 'drive_sync_result',
+          'notificationId': 888003,
+          'reason': reason,
+        });
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'NotificationFired',
+          'notification_cancel_failed',
+          e,
+          stack,
+          {'type': 'drive_sync_result', 'notificationId': 888003},
+        );
+      }
       AppLogger.logEvent('DriveAutoSync', 'schedule_cancelled', {
-        'reason': 'user_disabled_auto_sync',
+        'reason': reason,
+        'cancelled': cancelled,
+        'previousScheduledFor': previousScheduledFor,
         'cancelledAt': DateTime.now().toIso8601String(),
         'alarmId': _autoSyncAlarmId,
       });

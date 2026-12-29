@@ -5,6 +5,7 @@ import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
+import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class WhatsNewDialog extends StatelessWidget {
   const WhatsNewDialog({super.key, this.version = _contentVersion});
@@ -34,11 +35,29 @@ class WhatsNewDialog extends StatelessWidget {
   }
 
   static Future<void> checkAndShow(BuildContext context) async {
-    if (_showing) return;
+    if (_showing) {
+      AppLogger.logEvent('WhatsNew', 'show_skipped', {
+        'reason': 'already_showing',
+      });
+      return;
+    }
     final prefs = CacheHelper.prefs;
     final version = await _installedVersion();
     // null (first install) and any older version both show.
-    if (prefs.getString(_versionKey) == version) return;
+    final lastSeen = prefs.getString(_versionKey);
+    if (lastSeen == version) {
+      AppLogger.logEvent('WhatsNew', 'show_skipped', {
+        'reason': 'already_seen_current_version',
+        'installedVersion': version,
+        'lastSeenVersion': lastSeen,
+      });
+      return;
+    }
+    AppLogger.logEvent('WhatsNew', 'show_decided', {
+      'reason': lastSeen == null ? 'first_install' : 'new_version',
+      'installedVersion': version,
+      'lastSeenVersion': lastSeen ?? 'none',
+    });
     _showing = true;
     try {
       // Wait until the app is actually foregrounded (permission sheet /
@@ -61,6 +80,9 @@ class WhatsNewDialog extends StatelessWidget {
       );
       // Mark seen only after the user actually saw and dismissed it.
       await prefs.setString(_versionKey, version);
+      AppLogger.logEvent('WhatsNew', 'shown_and_dismissed', {
+        'installedVersion': version,
+      });
     } finally {
       _showing = false;
     }

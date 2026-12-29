@@ -192,7 +192,12 @@ Future<void> main() async {
         androidNotificationIcon: AudioNotificationPrefs.iconDrawable,
         notificationColor: AudioNotificationPrefs.color,
       );
-      AppLogger.logEvent('QuranAudio', 'background_audio_initialized');
+      AppLogger.logEvent('QuranAudio', 'background_audio_initialized', {
+        'channel': 'app.ibad_al_rahmann.audio_v2',
+        'icon': AudioNotificationPrefs.iconDrawable,
+        'ongoing': AudioNotificationPrefs.keepWhilePaused,
+        'stopForegroundOnPause': !AudioNotificationPrefs.keepWhilePaused,
+      });
     } catch (error, stack) {
       AppLogger.logFailure(
         'QuranAudio',

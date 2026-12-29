@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:ui';
+
+import 'package:flutter/widgets.dart';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -14,11 +17,23 @@ import 'app_logger.dart';
 /// touched (documented FCM requirement for background/data messages).
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  await CacheHelper.init();
   await AppLogger.init();
+  final receivedAt = DateTime.now();
   AppLogger.logEvent('FCM', 'background_message_received', {
     'messageId': message.messageId ?? 'none',
     'hasNotification': message.notification != null,
     'hasData': message.data.isNotEmpty,
+    'announcementsEnabled': FCMService.announcementsEnabled,
+    'sentTime': message.sentTime?.toIso8601String() ?? 'none',
+    'receivedAt': receivedAt.toIso8601String(),
+    'driftMs': message.sentTime == null
+        ? -1
+        : receivedAt.difference(message.sentTime!).inMilliseconds,
+    'collapseKey': message.collapseKey ?? 'none',
+    'from': message.from ?? 'none',
   });
   try {
     if (Firebase.apps.isEmpty) {
@@ -31,9 +46,18 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     if (message.notification == null) {
       await FCMService.handleForegroundMessage(message);
     } else {
-      AppLogger.logEvent('FCM', 'background_notification_system_display', {
+      AppLogger.logEvent('FCM', 'background_notification_delegated_to_system', {
         'messageId': message.messageId ?? 'none',
-        'reason': 'notification_payload',
+        'announcementsEnabled': FCMService.announcementsEnabled,
+        'channelId': message.notification?.android?.channelId ?? 'default',
+        'sentTime': message.sentTime?.toIso8601String() ?? 'none',
+        'receivedAt': receivedAt.toIso8601String(),
+        'driftMs': message.sentTime == null
+            ? -1
+            : receivedAt.difference(message.sentTime!).inMilliseconds,
+        'reason': FCMService.announcementsEnabled
+            ? 'notification_payload_system_display'
+            : 'announcements_opted_out_system_payload_unavoidable',
       });
     }
   } catch (e, stack) {
@@ -90,10 +114,15 @@ class FCMService {
     return payload is String && payload.isNotEmpty ? payload : 'home';
   }
 
-  static void _openMessage(RemoteMessage message) {
+  static void _openMessage(
+    RemoteMessage message, {
+    String source = 'opened_app',
+  }) {
     AppLogger.logEvent('FCM', 'message_opened', {
       'messageId': message.messageId ?? 'none',
       'payload': _payload(message),
+      'source': source,
+      'sentTime': message.sentTime?.toIso8601String() ?? 'none',
     });
     NotificationService.onNotificationTap.value = null;
     NotificationService.onNotificationTap.value = _payload(message);
@@ -121,22 +150,39 @@ class FCMService {
       });
       return;
     }
-    AppLogger.logEvent('NotificationFired', 'fcm_foreground', {
-      'type': 'fcm',
-      'title': title is String ? title : 'عباد الرحمن',
-      'at': DateTime.now().toIso8601String(),
-      'sound': 'default',
+    final receivedAt = DateTime.now();
+    AppLogger.logEvent('FCM', 'message_received', {
+      'messageId': message.messageId ?? 'none',
+      'type': 'fcm_announcement',
+      'sentTime': message.sentTime?.toIso8601String() ?? 'none',
+      'receivedAt': receivedAt.toIso8601String(),
+      'driftMs': message.sentTime == null
+          ? -1
+          : receivedAt.difference(message.sentTime!).inMilliseconds,
+      'collapseKey': message.collapseKey ?? 'none',
     });
-    await NotificationService.showImmediateNotification(
+    final result = await NotificationService.showImmediateNotification(
       title: title is String && title.trim().isNotEmpty ? title : 'عباد الرحمن',
       body: body is String ? body : '',
       payload: _payload(message),
       soundName: 'default',
+      type: 'fcm_announcement',
+      messageId: message.messageId,
     );
+    AppLogger.logEvent('FCM', 'message_display_result', {
+      'messageId': message.messageId ?? 'none',
+      ...result,
+    });
   }
 
   static Future<void> init() async {
-    if (_initialized) return;
+    if (_initialized) {
+      AppLogger.logEvent('FCM', 'init_skipped', {
+        'reason': 'already_initialized',
+        'registrationMode': 'topic_only',
+      });
+      return;
+    }
     _initialized = true;
     try {
       // FCMService.init is the first Firebase touch in the main isolate
@@ -162,29 +208,49 @@ class FCMService {
         'status': settings.authorizationStatus.name,
       });
       _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
-        unawaited(handleForegroundMessage(message));
+        unawaited(
+          handleForegroundMessage(message).catchError((
+            Object e,
+            StackTrace stack,
+          ) {
+            AppLogger.logFailure('FCM', 'message_failed', e, stack, {
+              'messageId': message.messageId ?? 'none',
+            });
+          }),
+        );
       });
       _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
         _openMessage,
       );
       final initial = await _messaging.getInitialMessage();
-      if (initial != null) _openMessage(initial);
+      if (initial != null) _openMessage(initial, source: 'initial');
       // Case 45: respect the opt-out across restarts — subscribe only
       // when announcements are on, otherwise make sure we are out.
-      if (announcementsEnabled) {
-        await _messaging.subscribeToTopic(announcementsTopic).catchError((
-          Object e,
-          StackTrace stack,
-        ) {
-          AppLogger.logFailure('FCM', 'topic_subscribe_failed', e, stack);
-        });
-      } else {
-        await _messaging.unsubscribeFromTopic(announcementsTopic).catchError((
-          Object e,
-          StackTrace stack,
-        ) {
-          AppLogger.logFailure('FCM', 'topic_unsubscribe_failed', e, stack);
-        });
+      try {
+        if (announcementsEnabled) {
+          await _messaging.subscribeToTopic(announcementsTopic);
+          AppLogger.logEvent('FCM', 'topic_subscribed', {
+            'topic': announcementsTopic,
+            'reason': 'init',
+            'registrationMode': 'topic_only',
+          });
+        } else {
+          await _messaging.unsubscribeFromTopic(announcementsTopic);
+          AppLogger.logEvent('FCM', 'topic_unsubscribed', {
+            'topic': announcementsTopic,
+            'reason': 'init_opted_out',
+            'registrationMode': 'topic_only',
+          });
+        }
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'FCM',
+          announcementsEnabled
+              ? 'topic_subscribe_failed'
+              : 'topic_unsubscribe_failed',
+          e,
+          stack,
+        );
       }
     } catch (e, stack) {
       AppLogger.logFailure('FCM', 'init_failed', e, stack);

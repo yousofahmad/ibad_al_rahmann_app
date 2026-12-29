@@ -36,6 +36,8 @@ import androidx.core.app.NotificationCompat
  */
 class ScreenUnlockService : Service() {
 
+    private var promoted: Boolean = false
+
     override fun onCreate() {
         super.onCreate()
         isRunning = true
@@ -64,8 +66,29 @@ class ScreenUnlockService : Service() {
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
+            NativeLogger.logEvent(
+                this,
+                if (promoted) {
+                    "foreground_notification_replaced"
+                } else {
+                    "foreground_notification_posted"
+                },
+                mapOf(
+                    "notificationId" to NOTIFICATION_ID,
+                    "type" to "unlock_ayah_host",
+                    "channel" to "unlock_ayah_service_v1",
+                    "action" to (intent?.action ?: "start"),
+                    "startId" to startId,
+                ),
+            )
+            promoted = true
         } catch (e: Exception) {
-            NativeLogger.logFailure(this, "unlock_service_foreground_failed", e)
+            NativeLogger.logFailure(
+                this,
+                "unlock_service_foreground_failed",
+                e,
+                mapOf("notificationId" to NOTIFICATION_ID),
+            )
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -80,12 +103,21 @@ class ScreenUnlockService : Service() {
                 persistentBarEnabled(this) -> "bar_is_host"
                 else -> "feature_disabled"
             }
-            NativeLogger.log(this, "UnlockAyah event=unlock_service_stopping reason=$stopReason")
+            NativeLogger.logEvent(
+                this,
+                "notification_cancelled",
+                mapOf(
+                    "notificationId" to NOTIFICATION_ID,
+                    "type" to "unlock_ayah_host",
+                    "reason" to stopReason,
+                ),
+            )
             try {
                 stopForeground(STOP_FOREGROUND_REMOVE)
             } catch (e: Exception) {
                 NativeLogger.logFailure(this, "unlock_service_stop_foreground_failed", e, mapOf("reason" to stopReason))
             }
+            promoted = false
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -93,6 +125,21 @@ class ScreenUnlockService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (persistentBarEnabled(this) || !unlockFeatureEnabled(this)) {
+            NativeLogger.logEvent(
+                this,
+                "unlock_service_restart_skipped",
+                mapOf(
+                    "reason" to if (persistentBarEnabled(this)) {
+                        "bar_is_host"
+                    } else {
+                        "feature_disabled"
+                    },
+                ),
+            )
+            super.onTaskRemoved(rootIntent)
+            return
+        }
         // Recents swipe must not kill unlock detection.
         try {
             val restart = Intent(applicationContext, ScreenUnlockService::class.java)
@@ -109,6 +156,7 @@ class ScreenUnlockService : Service() {
     }
 
     override fun onDestroy() {
+        promoted = false
         isRunning = false
         NativeLogger.log(this, "UnlockAyah event=host_service_destroyed source=unlock_service")
         super.onDestroy()
@@ -202,7 +250,8 @@ class ScreenUnlockService : Service() {
                     NativeLogger.log(
                         app,
                         "UnlockAyah event=unlock_service_ensured reason=$reason " +
-                            "host=unlock_service ayah=$ayah salawat=$salawat bar=$bar",
+                            "host=unlock_service ayah=$ayah salawat=$salawat bar=$bar " +
+                            "wasRunning=$isRunning replacedExisting=$isRunning",
                     )
                 } else {
                     // Dec 28: bar enabled in prefs is NOT proof the bar

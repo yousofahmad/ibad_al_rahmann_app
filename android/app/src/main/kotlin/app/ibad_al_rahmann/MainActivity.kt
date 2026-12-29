@@ -105,12 +105,8 @@ class MainActivity: AudioServiceFragmentActivity() {
                 context, id, Intent(context, AlarmReceiver::class.java),
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
             ) != null
-            if (replacedExisting) {
-                NativeLogger.logEvent(
-                    context, "alarm_replaced",
-                    mapOf("alarmId" to id, "reason" to "reschedule_same_id"),
-                )
-            }
+            val previousEpoch = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                .getLong("alarm_${id}_scheduled_epoch", -1L)
 
             editor.putInt("alarm_${id}_year", year)
             editor.putInt("alarm_${id}_month", month)
@@ -170,11 +166,11 @@ class MainActivity: AudioServiceFragmentActivity() {
                            while (calendar.timeInMillis <= System.currentTimeMillis()) {
                                 calendar.add(Calendar.MINUTE, intervalMinutes)
                            }
-                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "interval_catch_up", "nextEpoch" to calendar.timeInMillis))
+                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "interval_catch_up", "nextEpoch" to calendar.timeInMillis))
                       } else {
                            // Standard daily/repeating alarm
                            calendar.add(Calendar.DAY_OF_YEAR, 1)
-                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "daily_roll_to_tomorrow", "nextEpoch" to calendar.timeInMillis))
+                           NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "daily_roll_to_tomorrow", "nextEpoch" to calendar.timeInMillis))
                       }
                  }
             } else {
@@ -189,15 +185,37 @@ class MainActivity: AudioServiceFragmentActivity() {
                             "type" to NotificationLogPolicy.typeFor(id, payload, title),
                             "reason" to "past_specific_date",
                             "nextEpoch" to calendar.timeInMillis,
+                            "previousEpoch" to previousEpoch,
+                            "replacedExisting" to replacedExisting,
+                            "staleAlarmRetained" to false,
                         ),
                     )
+                    if (replacedExisting) {
+                        try {
+                            val stale = PendingIntent.getBroadcast(
+                                context, id, Intent(context, AlarmReceiver::class.java),
+                                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+                            )
+                            val am = context.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
+                            if (stale != null && am != null) {
+                                am.cancel(stale)
+                                stale.cancel()
+                            }
+                            NativeLogger.logEvent(
+                                context, "alarm_cancelled",
+                                mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "stale_alarm_removed_after_past_drop", "previousEpoch" to previousEpoch, "existed" to (stale != null)),
+                            )
+                        } catch (error: Exception) {
+                            NativeLogger.logFailure(context, "stale_alarm_cancel_failed", error, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "previousEpoch" to previousEpoch))
+                        }
+                    }
                     return "dropped_past"
                 }
                 
                 // If it's in the past few seconds (due to truncation), push it slightly forward
                 if (calendar.timeInMillis <= System.currentTimeMillis()) {
                     calendar.timeInMillis = System.currentTimeMillis() + 2000 // 2 seconds from now
-                    NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "reason" to "recent_past_pushed_forward", "nextEpoch" to calendar.timeInMillis))
+                    NativeLogger.logEvent(context, "alarm_time_adjusted", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "recent_past_pushed_forward", "nextEpoch" to calendar.timeInMillis))
                 }
             }
 
@@ -223,14 +241,22 @@ class MainActivity: AudioServiceFragmentActivity() {
                         "exact" to outcome.exact,
                         "method" to outcome.method,
                         "reason" to (outcome.reason ?: "exact_access_granted"),
+                        "previousEpoch" to previousEpoch,
+                        "replacedExisting" to replacedExisting,
                     ),
                 )
+                if (replacedExisting) {
+                    NativeLogger.logEvent(
+                        context, "alarm_replaced",
+                        mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "reschedule_same_id", "previousEpoch" to previousEpoch, "nextEpoch" to calendar.timeInMillis, "outcome" to if (outcome.exact) "scheduled_exact" else "scheduled_inexact"),
+                    )
+                }
                 if (outcome.exact) "scheduled_exact" else "scheduled_inexact"
             } catch (error: Exception) {
                 editor.putBoolean("alarm_${id}_active", false)
                 NativeLogger.logFailure(
                     context, "alarm_schedule_failed", error,
-                    mapOf("alarmId" to id, "reason" to "alarm_manager_exception"),
+                    mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "nextEpoch" to calendar.timeInMillis, "previousEpoch" to previousEpoch, "replacedExisting" to replacedExisting, "staleAlarmRetained" to replacedExisting, "reason" to "alarm_manager_exception"),
                 )
                 "failed"
             }
@@ -375,12 +401,14 @@ class MainActivity: AudioServiceFragmentActivity() {
             idsToCancel.add(2003) // Old native fasting alarm (now handled by Flutter only)
             
             // Wipe standard IDs
+            var cancelledCount = 0
             for (id in idsToCancel) {
                 val intent = Intent(this, AlarmReceiver::class.java)
                 val pi = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
                 if (pi != null) {
                     alarmManager.cancel(pi)
                     pi.cancel()
+                    cancelledCount++
                 }
             }
 
@@ -396,7 +424,7 @@ class MainActivity: AudioServiceFragmentActivity() {
             editor.apply()
             NativeLogger.logEvent(
                 this, "alarms_cancelled",
-                mapOf("count" to idsToCancel.size, "reason" to "migration_v12_wipe"),
+                mapOf("count" to cancelledCount, "requested" to idsToCancel.size, "reason" to "migration_v12_wipe"),
             )
             // A pre-v12 install also needs the v13 stale sweep: the
             // huge wipe above cancels alarms but only flips _active
@@ -516,8 +544,26 @@ class MainActivity: AudioServiceFragmentActivity() {
             try {
                 (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(alarmId)
                 cancelSucceeded = true
+                NativeLogger.logEvent(
+                    this,
+                    "notification_cancelled",
+                    mapOf(
+                        "notificationId" to alarmId,
+                        "type" to NotificationLogPolicy.typeFor(alarmId, null, null),
+                        "reason" to "notification_tapped",
+                    ),
+                )
             } catch (e: Exception) {
-                NativeLogger.log(this, "MainActivity: tapped notification cancellation failed; errorType=${e.javaClass.simpleName}")
+                NativeLogger.logFailure(
+                    this,
+                    "notification_cancel_failed",
+                    e,
+                    mapOf(
+                        "notificationId" to alarmId,
+                        "type" to NotificationLogPolicy.typeFor(alarmId, null, null),
+                        "reason" to "notification_tapped",
+                    ),
+                )
             }
             NotificationDismissReceiver.cleanupEmptyGroupSummaries(this, dismissedNotificationIds = if (cancelSucceeded) setOf(alarmId) else emptySet())
         } else {
@@ -562,12 +608,13 @@ class MainActivity: AudioServiceFragmentActivity() {
     private fun cancelAlarm(id: Int) {
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(this, AlarmReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val existingPendingIntent = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+        val pendingIntent = existingPendingIntent ?: PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         alarmManager.cancel(pendingIntent)
         // Mark as inactive so chaining logic won't restart it after it fires
         getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
             .edit().putBoolean("alarm_${id}_active", false).apply()
-        NativeLogger.logEvent(this, "alarm_cancelled", mapOf("alarmId" to id, "reason" to "main_activity"))
+        NativeLogger.logEvent(this, "alarm_cancelled", mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "existed" to (existingPendingIntent != null), "reason" to "main_activity"))
     }
 
     private fun createNotificationChannels() {

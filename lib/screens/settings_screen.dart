@@ -94,6 +94,10 @@ class _SettingsScreenState extends State<SettingsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLogger.logEvent('Settings', 'screen_opened');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppLogger.logEvent('Settings', 'first_frame');
+    });
     _loadSettings();
     _loadQuranVideosStats();
   }
@@ -101,6 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   /// Case 47: exported Quran videos live in documents/quran_videos
   /// and are NOT part of any backup — show size/count + cleanup.
   Future<void> _loadQuranVideosStats() async {
+    final stopwatch = Stopwatch()..start();
     try {
       final docs = await getApplicationDocumentsDirectory();
       final dir = Directory('${docs.path}/quran_videos');
@@ -120,7 +125,16 @@ class _SettingsScreenState extends State<SettingsScreen>
           _quranVideosBytes = bytes;
         });
       }
-    } catch (_) {}
+      AppLogger.logEvent('Settings', 'quran_video_stats_loaded', {
+        'count': count,
+        'bytes': bytes,
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('Settings', 'quran_video_stats_failed', e, stack, {
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+      });
+    }
   }
 
   Future<void> _deleteQuranVideos() async {
@@ -172,11 +186,16 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {}
     final m = manufacturer.toLowerCase();
     final steps = switch (m) {
-      'samsung' => 'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
-      'xiaomi' || 'redmi' || 'poco' => 'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
-      'huawei' || 'honor' => 'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
-      'oppo' || 'realme' || 'oneplus' || 'vivo' => 'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
-      _ => 'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
+      'samsung' =>
+        'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
+      'xiaomi' || 'redmi' || 'poco' =>
+        'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
+      'huawei' || 'honor' =>
+        'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
+      'oppo' || 'realme' || 'oneplus' || 'vivo' =>
+        'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+      _ =>
+        'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
     };
     if (!mounted) return;
     final open = await GoldPopup.show<bool>(
@@ -290,25 +309,41 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Future<void> _loadSettings() async {
-    final prefs = CacheHelper.prefs;
-    final email = await BackupService.getSignedInEmail();
-    final syncTime = await BackupService.getLastSyncTime();
-    if (mounted) {
-      setState(() {
-        _hijriSystem = PrayerService.hijriSystem;
-        _persistentNotification =
-            prefs.getBool('persistent_notification_enabled') ?? true;
-        _autoSyncDrive = prefs.getBool('auto_sync_drive') ?? false;
-        _flipToMute = prefs.getBool('flip_to_mute') ?? false;
-        _overrideSilent = prefs.getBool('override_silent_mode') ?? false;
-        _overrideDnd = prefs.getBool('override_dnd_mode') ?? false;
-        _announcements = prefs.getBool('announcements_enabled') ?? true;
-        _useCustomVolume = prefs.getBool('use_custom_notif_volume') ?? false;
-        _customVolume = prefs.getInt('custom_notif_volume_level') ?? 100;
-        _audioStream = prefs.getString('audio_stream_channel') ?? 'alarm';
-        _azkarFontFamily = AzkarFontHelper.currentFamily();
-        _googleEmail = email;
-        _lastSyncTime = syncTime;
+    final stopwatch = Stopwatch()..start();
+    AppLogger.logEvent('Settings', 'load_started');
+    try {
+      final prefs = CacheHelper.prefs;
+      final email = await BackupService.getSignedInEmail();
+      final syncTime = await BackupService.getLastSyncTime();
+      if (mounted) {
+        setState(() {
+          _hijriSystem = PrayerService.hijriSystem;
+          _persistentNotification =
+              prefs.getBool('persistent_notification_enabled') ?? true;
+          _autoSyncDrive = prefs.getBool('auto_sync_drive') ?? false;
+          _flipToMute = prefs.getBool('flip_to_mute') ?? false;
+          _overrideSilent = prefs.getBool('override_silent_mode') ?? false;
+          _overrideDnd = prefs.getBool('override_dnd_mode') ?? false;
+          _announcements = prefs.getBool('announcements_enabled') ?? true;
+          _useCustomVolume = prefs.getBool('use_custom_notif_volume') ?? false;
+          _customVolume = prefs.getInt('custom_notif_volume_level') ?? 100;
+          _audioStream = prefs.getString('audio_stream_channel') ?? 'alarm';
+          _azkarFontFamily = AzkarFontHelper.currentFamily();
+          _googleEmail = email;
+          _lastSyncTime = syncTime;
+        });
+      }
+      AppLogger.logEvent('Settings', 'load_finished', {
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+        'mounted': mounted,
+        'persistentBar': _persistentNotification,
+        'autoSyncDrive': _autoSyncDrive,
+        'announcements': _announcements,
+        'hijriSystem': _hijriSystem,
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure('Settings', 'load_failed', e, stack, {
+        'elapsedMs': stopwatch.elapsedMilliseconds,
       });
     }
   }
@@ -471,8 +506,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                     final reduceMotion = MediaQuery.disableAnimationsOf(
                       context,
                     );
-                    final bottomInset = MediaQuery.viewPaddingOf(context)
-                        .bottom;
+                    final bottomInset = MediaQuery.viewPaddingOf(
+                      context,
+                    ).bottom;
                     setState(() {
                       _hijriSystem = selected;
                     });
@@ -695,8 +731,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(val)
-                        .timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(
+                      val,
+                    ).timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -800,7 +837,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   final open = await GoldPopup.show<bool>(
                     context,
                     title: 'تخطي عدم الإزعاج محتاج إذن مرة واحدة',
-                    message: 'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
+                    message:
+                        'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
                     variant: GoldPopupVariant.info,
                     icon: Icons.do_not_disturb_on_rounded,
                     primaryLabel: 'افتح الإعدادات',
@@ -1154,9 +1192,23 @@ class _SettingsScreenState extends State<SettingsScreen>
           value: _autoSyncDrive,
           onChanged: (val) async {
             final prefs = CacheHelper.prefs;
+            final previous = _autoSyncDrive;
             await prefs.setBool('auto_sync_drive', val);
-            await BackupService.toggleAutoSync(val);
-            setState(() => _autoSyncDrive = val);
+            try {
+              await BackupService.toggleAutoSync(val);
+            } catch (error, stack) {
+              await prefs.setBool('auto_sync_drive', previous);
+              AppLogger.logFailure(
+                'Settings',
+                'drive_auto_sync_toggle_failed',
+                error,
+                stack,
+                {'requested': val, 'revertedTo': previous},
+              );
+              if (mounted) setState(() => _autoSyncDrive = previous);
+              return;
+            }
+            if (mounted) setState(() => _autoSyncDrive = val);
             if (val && mounted) {
               final sTime = await BackupService.getNextAutoSyncTime();
               final timeStr =

@@ -351,6 +351,21 @@ object PrayerSilenceScheduler {
                 "action=cancel_app_silence_no_restore " +
                 "manual_quiet_until=${fmtTime(managedUntil)}",
         )
+        NativeLogger.logEvent(
+            context,
+            "silence_state_transition",
+            mapOf(
+                "transition" to "managed_to_manual_cancelled",
+                "prayer" to (prayer ?: "unknown"),
+                "kind" to (kind ?: "unknown"),
+                "expectedMode" to modeName(expectedMode),
+                "observedMode" to modeName(observedMode),
+                "windowStartMs" to managedStart,
+                "windowEndMs" to managedUntil,
+                "trigger" to reason,
+                "restore" to false,
+            ),
+        )
         if (observedMode == AudioManager.RINGER_MODE_SILENT ||
             observedMode == AudioManager.RINGER_MODE_VIBRATE
         ) {
@@ -729,10 +744,11 @@ object PrayerSilenceScheduler {
         )
     }
 
-    fun onBoundary(context: Context) {
-        NativeLogger.log(
-            context,
-            "PrayerSilence: event=silence_boundary time=${fmtTime(System.currentTimeMillis())}",
+    fun onBoundary(context: Context, alarmId: Int = -1, scheduledEpoch: Long = -1L) {
+        val firedAt = System.currentTimeMillis()
+        NativeLogger.logEvent(
+            context, "silence_boundary_fired",
+            mapOf("alarmId" to alarmId, "type" to "prayer_silence_boundary", "scheduledEpoch" to scheduledEpoch, "firedAt" to firedAt, "driftMs" to if (scheduledEpoch > 0) firedAt - scheduledEpoch else -1L, "late" to (scheduledEpoch > 0 && firedAt - scheduledEpoch > 5_000L)),
         )
         schedule(context, "boundary")
     }
@@ -1167,7 +1183,7 @@ object PrayerSilenceScheduler {
             ) ?: continue
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
-            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "reason" to "redundant_end_replaced"))
+            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "type" to "prayer_silence_boundary", "reason" to "redundant_end_replaced", "existed" to true))
         }
     }
 
@@ -1216,19 +1232,13 @@ object PrayerSilenceScheduler {
             // Alarm-clock exactness: a late end boundary is a phone
             // left silent; a late start is a ringing phone in prayer.
             val outcome = ExactAlarmScheduler.schedule(context, triggerAt, pendingIntent)
-            if (!outcome.exact) {
-                NativeLogger.log(
-                    context,
-                    "PrayerSilence: boundary $alarmId scheduled inexactly " +
-                        "method=${outcome.method} reason=${outcome.reason}",
-                )
-            }
+            NativeLogger.logEvent(
+                context, "alarm_scheduled",
+                mapOf("alarmId" to alarmId, "type" to "prayer_silence_boundary", "nextEpoch" to triggerAt, "exact" to outcome.exact, "method" to outcome.method, "reason" to (outcome.reason ?: "exact_access_granted")),
+            )
             if (outcome.exact) "exact" else "inexact"
         } catch (fallback: Exception) {
-            NativeLogger.log(
-                context,
-                "PrayerSilence: failed to schedule boundary: ${fallback.message}",
-            )
+            NativeLogger.logFailure(context, "alarm_schedule_failed", fallback, mapOf("alarmId" to alarmId, "type" to "prayer_silence_boundary", "nextEpoch" to triggerAt))
             "failed"
         }
     }
@@ -1244,15 +1254,16 @@ object PrayerSilenceScheduler {
             ) ?: continue
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
-            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "bank" to bank, "reason" to "boundary_reschedule"))
+            NativeLogger.logEvent(context, "silence_boundary_cancelled", mapOf("alarmId" to alarmId, "type" to "prayer_silence_boundary", "bank" to bank, "reason" to "boundary_reschedule", "existed" to true))
         }
     }
 
-    private fun boundaryIntent(context: Context, alarmId: Int): Intent =
+    private fun boundaryIntent(context: Context, alarmId: Int, scheduledEpoch: Long = -1L): Intent =
         Intent(context, AlarmReceiver::class.java).apply {
             action = BOUNDARY_ACTION
             putExtra("alarm_id", alarmId)
             putExtra("payload", BOUNDARY_PAYLOAD)
+            if (scheduledEpoch > 0) putExtra("scheduled_epoch", scheduledEpoch)
         }
 
     private fun safeInt(value: Any?, default: Int): Int = when (value) {

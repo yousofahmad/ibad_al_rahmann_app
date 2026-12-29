@@ -1225,6 +1225,11 @@ class PrayerService extends ChangeNotifier {
         await _syncNativeEngineConfig();
         final times = getPrayerTimes();
         if (times == null) {
+          AppLogger.logEvent('PrayerService', 'schedule_skipped', {
+            'reason': 'no_prayer_times',
+            'isUserAction': userAction,
+            'force': force,
+          });
           if (force) {
             throw StateError('timing_save_no_prayer_times');
           }
@@ -2614,8 +2619,9 @@ class PrayerService extends ChangeNotifier {
     final surveyLast = calendar.surveyLastDate;
     if (bundleLast == null || surveyLast == null) return false;
     if (surveyLast.isBefore(bundleLast)) return false;
-    return EgyptianHijriCalendar.civilKey(date)
-            .compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
+    return EgyptianHijriCalendar.civilKey(
+          date,
+        ).compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
         0;
   }
 

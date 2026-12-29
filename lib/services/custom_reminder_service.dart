@@ -313,7 +313,15 @@ class CustomReminderService {
 
   static Future<bool> _invokeNative(String method, [dynamic arguments]) async {
     try {
-      await _channel.invokeMethod(method, arguments);
+      final result = await _channel.invokeMethod(method, arguments);
+      if (method == 'scheduleAlarm') {
+        final outcome = result?.toString() ?? 'unknown';
+        AppLogger.logEvent(_logTag, 'native_schedule_outcome', {
+          'method': method,
+          'outcome': outcome,
+        });
+        return outcome.startsWith('scheduled');
+      }
       return true;
     } on MissingPluginException catch (e) {
       // Background isolates have no channel handler: the persisted JSON
@@ -335,8 +343,18 @@ class CustomReminderService {
 
   /// Cancels every slot in the range (also used before re-scheduling, so
   /// a deleted/disabled reminder can never keep a stale alarm).
-  static Future<bool> cancelAllSlots() {
-    return _invokeNative('cancelAlarms', {'ids': allAlarmIds});
+  static Future<bool> cancelAllSlots() async {
+    final cancelled = await _invokeNative('cancelAlarms', {'ids': allAlarmIds});
+    AppLogger.logEvent(
+      _logTag,
+      cancelled ? 'alarms_cancelled' : 'alarms_cancel_deferred',
+      {
+        'type': 'custom_reminder',
+        'count': allAlarmIds.length,
+        'reason': 'custom_reminder_reschedule',
+      },
+    );
+    return cancelled;
   }
 
   /// Rebuilds the native alarms from persisted state: cancel all 12
@@ -362,7 +380,14 @@ class CustomReminderService {
     var scheduled = 0;
     for (var i = 0; i < reminders.length; i++) {
       final reminder = reminders[i];
-      if (!reminder.enabled) continue;
+      if (!reminder.enabled) {
+        AppLogger.logEvent(_logTag, 'alarm_schedule_skipped', {
+          'alarmId': alarmIdForSlot(i),
+          'type': 'custom_reminder',
+          'reason': 'reminder_disabled',
+        });
+        continue;
+      }
       final ok = await _invokeNative('scheduleAlarm', {
         'id': alarmIdForSlot(i),
         'title': 'تذكير',
@@ -378,6 +403,16 @@ class CustomReminderService {
       });
       if (ok) {
         scheduled++;
+        AppLogger.logEvent(_logTag, 'alarm_scheduled', {
+          'alarmId': alarmIdForSlot(i),
+          'type': 'custom_reminder',
+          'nextEpoch': nextOccurrence(
+            reminder.hour,
+            reminder.minute,
+            DateTime.now(),
+          ).millisecondsSinceEpoch,
+          'sound': reminder.sound ? 'default' : 'silent_notif',
+        });
       } else {
         AppLogger.logEvent(_logTag, 'reminder_schedule_failed', {
           'alarm_id': alarmIdForSlot(i),

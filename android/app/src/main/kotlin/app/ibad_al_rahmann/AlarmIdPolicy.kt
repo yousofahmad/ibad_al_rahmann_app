@@ -224,6 +224,7 @@ internal object AlarmIdPolicy {
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         val editor = prefs.edit()
         var wiped = 0
+        var existed = 0
         for (id in ids) {
             try {
                 val intent = Intent(context, AlarmReceiver::class.java)
@@ -232,11 +233,12 @@ internal object AlarmIdPolicy {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
                 )
                 if (pi != null) {
+                    existed++
                     alarmManager?.cancel(pi)
                     pi.cancel()
                 }
             } catch (e: Exception) {
-                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "native"))
+                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "identity" to "native"))
             }
             try {
                 val legacyIntent = Intent().setClassName(
@@ -252,14 +254,14 @@ internal object AlarmIdPolicy {
                     legacyPi.cancel()
                 }
             } catch (e: Exception) {
-                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "identity" to "legacy"))
+                NativeLogger.logFailure(context, "alarm_cancel_failed", e, mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, null, null), "identity" to "legacy"))
             }
             if (wipeAlarmPrefs(prefs, editor, id)) wiped++
         }
         editor.apply()
         NativeLogger.logEvent(
             context, "alarms_cancelled",
-            mapOf("count" to ids.size, "wiped" to wiped, "reason" to "cancel_and_wipe"),
+            mapOf("count" to ids.size, "existedCount" to existed, "wiped" to wiped, "types" to ids.map { NotificationLogPolicy.typeFor(it, null, null) }.toSet().joinToString(","), "reason" to "cancel_and_wipe"),
         )
         return wiped
     }

@@ -14,6 +14,27 @@ import es.antonborri.home_widget.HomeWidgetProvider
 
 class PrayerWidgetProvider : HomeWidgetProvider() {
 
+    override fun onReceive(context: Context, intent: Intent) {
+        val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+        if (scheduledEpoch > 0L) {
+            val firedAt = System.currentTimeMillis()
+            NativeLogger.logEvent(
+                context,
+                "alarm_fired",
+                mapOf(
+                    "alarmId" to 9990,
+                    "type" to "widget_refresh",
+                    "widget" to "small",
+                    "scheduledEpoch" to scheduledEpoch,
+                    "firedAt" to firedAt,
+                    "driftMs" to (firedAt - scheduledEpoch),
+                    "late" to (firedAt - scheduledEpoch > 5_000L),
+                ),
+            )
+        }
+        super.onReceive(context, intent)
+    }
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -185,6 +206,7 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
             val ids = AppWidgetManager.getInstance(context)
                 .getAppWidgetIds(android.content.ComponentName(context, PrayerWidgetProvider::class.java))
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            putExtra("scheduled_epoch", triggerAtMillis)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -195,8 +217,9 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC, triggerAtMillis, pendingIntent)
+            NativeLogger.logEvent(context, "alarm_scheduled", mapOf("alarmId" to 9990, "type" to "widget_refresh", "widget" to "small", "nextEpoch" to triggerAtMillis, "exact" to false, "method" to "setAndAllowWhileIdle"))
         } catch (e: Exception) {
-            // Fallback for devices that restrict exact alarms
+            NativeLogger.logFailure(context, "alarm_schedule_failed", e, mapOf("alarmId" to 9990, "type" to "widget_refresh", "widget" to "small", "nextEpoch" to triggerAtMillis, "fallback" to "set"))
             alarmManager.set(AlarmManager.RTC, triggerAtMillis, pendingIntent)
         }
     }

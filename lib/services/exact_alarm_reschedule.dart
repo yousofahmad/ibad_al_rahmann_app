@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import 'app_logger.dart';
+
 /// Result of the native adhan/iqama armed-state check.
 ///
 /// Truth is the ARMED exact flags native reports, never the current
@@ -109,8 +111,19 @@ Future<ExactAlarmCheckResult> forceRescheduleAfterExactGrant({
 }) async {
   try {
     final answer = await channel.invokeMethod('forceReschedulePrayerAlarms');
-    return ExactAlarmCheckResult.fromAnswer(answer);
-  } catch (_) {
+    final result = ExactAlarmCheckResult.fromAnswer(answer);
+    AppLogger.logEvent('ExactAlarm', 'force_reschedule_finished', {
+      'missing': result.missing.join(','),
+      'inexact': result.inexact.join(','),
+      'iqamaMissing': result.iqamaMissing.join(','),
+      'iqamaInexact': result.iqamaInexact.join(','),
+      'exactAccess': result.exactAccess,
+      'rescheduled': result.rescheduled,
+      'failed': result.failed,
+    });
+    return result;
+  } catch (error, stack) {
+    AppLogger.logFailure('ExactAlarm', 'force_reschedule_failed', error, stack);
     return const ExactAlarmCheckResult.failed();
   }
 }

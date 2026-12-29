@@ -502,6 +502,7 @@ object PrayerFocusOverlay {
                 putExtra("watchdog_prayer_name", prayerName)
                 putExtra("watchdog_alarm_id", alarmId)
                 putExtra("alarm_id", requestCode)
+                putExtra("scheduled_epoch", triggerAtMillis)
             }
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
@@ -1526,7 +1527,17 @@ object PrayerFocusOverlay {
         } else {
             recalculateTrueStreak(context).coerceAtLeast(1)
         }
-        NativeLogger.log(context, "PrayerFocus: $prayerName ✓ onTime=$isOnTime streak=$newStreak isPreview=$isPreview")
+        NativeLogger.logEvent(
+            context,
+            "salati_prayer_recorded",
+            mapOf(
+                "prayer" to prayerName,
+                "alarmId" to alarmId,
+                "onTime" to isOnTime,
+                "streak" to newStreak,
+                "isPreview" to isPreview,
+            ),
+        )
 
         showAchievementScreen(context, prayerName, newStreak, palette)
     }
@@ -1694,6 +1705,7 @@ object PrayerFocusOverlay {
         )
 
         val triggerAtMillis = System.currentTimeMillis() + (snoozeMins * 60 * 1000L)
+        intent.putExtra("scheduled_epoch", triggerAtMillis)
         // Persist BEFORE scheduling so a reboot (or a process kill) inside
         // the window can still bring the overlay back: AlarmReceiver
         // .rescheduleAllAlarms rebuilds the alarm from these keys.
@@ -1863,6 +1875,9 @@ object PrayerFocusOverlay {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         var streak = 0
         var shouldContinue = true
+        var breakReason = "history_exhausted"
+        var breakDate: String? = null
+        var breakPrayer: String? = null
         val now = System.currentTimeMillis()
         val ptToday = try {
             NativePrayerManager.calculatePrayerTimes(context, Date(now))
@@ -1944,6 +1959,9 @@ object PrayerFocusOverlay {
                             continue
                         } else if (isPassed) {
                             shouldContinue = false
+                            breakReason = "passed_unlogged"
+                            breakDate = dateStr
+                            breakPrayer = k
                             break
                         }
                     }
@@ -1958,6 +1976,9 @@ object PrayerFocusOverlay {
                             streak++
                         } else if (foundLatest) {
                             shouldContinue = false
+                            breakReason = "unlogged_before_latest_without_prayer_times"
+                            breakDate = dateStr
+                            breakPrayer = k
                             break
                         }
                     }
@@ -1971,6 +1992,9 @@ object PrayerFocusOverlay {
                         continue
                     } else {
                         shouldContinue = false
+                        breakReason = "unlogged"
+                        breakDate = dateStr
+                        breakPrayer = k
                         break
                     }
                 }
@@ -1978,6 +2002,19 @@ object PrayerFocusOverlay {
         }
 
         prefs.edit().putLong("flutter.prayer_streak_unified", streak.toLong()).apply()
+        NativeLogger.logEvent(
+            context,
+            "salati_streak_computed",
+            mapOf(
+                "streak" to streak,
+                "pendingDate" to (pendingDateStr ?: "none"),
+                "pendingPrayer" to (pendingPrayer ?: "none"),
+                "prayerTimesAvailable" to (ptToday != null),
+                "breakReason" to breakReason,
+                "breakDate" to (breakDate ?: "none"),
+                "breakPrayer" to (breakPrayer ?: "none"),
+            ),
+        )
         return streak
     }
 

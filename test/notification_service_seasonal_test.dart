@@ -134,7 +134,9 @@ void main() {
     'full rebuild preserves native azkar IDs when native rescheduling fails',
     () async {
       await configure(
-        settings: {'active_alarm_ids': ['1', '3', '4', '5']},
+        settings: {
+          'active_alarm_ids': ['1', '3', '4', '5'],
+        },
       );
       failNativeAzkarReschedule = true;
 
@@ -271,50 +273,53 @@ void main() {
     },
   );
 
-  test('disabling the Monday fasting reminder cancels the stale alarm',
-      () async {
-    await configure(
-      settings: {'notif_fasting_monday': false},
-      dates: {
-        '2026-11-08': hijri(19, 5),
-        '2026-11-09': hijri(20, 5),
-        '2026-11-10': hijri(21, 5),
-        '2026-11-11': hijri(22, 5),
-      },
-    );
-    await rebuild(now: DateTime(2026, 11, 8, 0, 30));
-    expect(alarms.where((a) => a['id'] == 2407), isEmpty);
-    expect(
-      calls
-          .where((c) => c.method == 'cancelAlarms')
-          .any((c) => (c.arguments['ids'] as List).contains(2407)),
-      isTrue,
-    );
-  });
+  test(
+    'disabling the Monday fasting reminder cancels the stale alarm',
+    () async {
+      await configure(
+        settings: {'notif_fasting_monday': false},
+        dates: {
+          '2026-11-08': hijri(19, 5),
+          '2026-11-09': hijri(20, 5),
+          '2026-11-10': hijri(21, 5),
+          '2026-11-11': hijri(22, 5),
+        },
+      );
+      await rebuild(now: DateTime(2026, 11, 8, 0, 30));
+      expect(alarms.where((a) => a['id'] == 2407), isEmpty);
+      expect(
+        calls
+            .where((c) => c.method == 'cancelAlarms')
+            .any((c) => (c.arguments['ids'] as List).contains(2407)),
+        isTrue,
+      );
+    },
+  );
 
-  test('disabling the Thursday fasting reminder cancels the stale alarm',
-      () async {
-    await configure(
-      settings: {'notif_fasting_thursday': false},
-      dates: {
-        '2026-11-10': hijri(21, 5),
-        '2026-11-11': hijri(22, 5),
-        '2026-11-12': hijri(23, 5),
-        '2026-11-13': hijri(24, 5),
-      },
-    );
-    await rebuild(now: DateTime(2026, 11, 10, 0, 30));
-    expect(alarms.where((a) => a['id'] == 2453), isEmpty);
-    expect(
-      calls
-          .where((c) => c.method == 'cancelAlarms')
-          .any((c) => (c.arguments['ids'] as List).contains(2453)),
-      isTrue,
-    );
-  });
+  test(
+    'disabling the Thursday fasting reminder cancels the stale alarm',
+    () async {
+      await configure(
+        settings: {'notif_fasting_thursday': false},
+        dates: {
+          '2026-11-10': hijri(21, 5),
+          '2026-11-11': hijri(22, 5),
+          '2026-11-12': hijri(23, 5),
+          '2026-11-13': hijri(24, 5),
+        },
+      );
+      await rebuild(now: DateTime(2026, 11, 10, 0, 30));
+      expect(alarms.where((a) => a['id'] == 2453), isEmpty);
+      expect(
+        calls
+            .where((c) => c.method == 'cancelAlarms')
+            .any((c) => (c.arguments['ids'] as List).contains(2453)),
+        isTrue,
+      );
+    },
+  );
 
-  test('disabling the white-days reminder cancels the stale alarms',
-      () async {
+  test('disabling the white-days reminder cancels the stale alarms', () async {
     await configure(
       settings: {'notif_fasting_white_days': false},
       dates: {
@@ -376,6 +381,7 @@ void main() {
           }
           if (call.method == 'scheduleAlarm') {
             alarms.add(Map<String, dynamic>.from(copied.arguments as Map));
+            return 'scheduled_exact';
           }
           return null;
         });
@@ -842,45 +848,42 @@ void main() {
     await rebuild();
     expect(
       alarms
-          .where(
-            (a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752,
-          )
+          .where((a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752)
           .map((a) => a['id'] as int)
           .toList(),
       [2752],
     );
   });
 
-  test("qadaa fasting 'أسبوع' reminds the night before the chosen weekday",
-      () async {
-    await configure(
-      settings: {
-        'qadaa_fasting_reminder_freq': 'أسبوع',
-        'qadaa_fasting_reminder_day': 1,
-        'qadaa_fasting_reminder_start_month': 7,
-      },
-      dates: {
-        '2026-01-10': hijri(5, 7),
-        '2026-01-11': hijri(6, 7),
-        '2026-01-12': hijri(7, 7),
-        '2026-01-13': hijri(8, 7),
-      },
-    );
-    await rebuild();
-    // Monday fast (day 1): remind on Sunday night (targetDate Jan 11).
-    expect(
-      alarms
-          .where(
-            (a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752,
-          )
-          .map((a) => a['id'] as int)
-          .toList(),
-      [2751],
-    );
-  });
+  test(
+    "qadaa fasting 'أسبوع' reminds the night before the chosen weekday",
+    () async {
+      await configure(
+        settings: {
+          'qadaa_fasting_reminder_freq': 'أسبوع',
+          'qadaa_fasting_reminder_day': 1,
+          'qadaa_fasting_reminder_start_month': 7,
+        },
+        dates: {
+          '2026-01-10': hijri(5, 7),
+          '2026-01-11': hijri(6, 7),
+          '2026-01-12': hijri(7, 7),
+          '2026-01-13': hijri(8, 7),
+        },
+      );
+      await rebuild();
+      // Monday fast (day 1): remind on Sunday night (targetDate Jan 11).
+      expect(
+        alarms
+            .where((a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752)
+            .map((a) => a['id'] as int)
+            .toList(),
+        [2751],
+      );
+    },
+  );
 
-  test("qadaa fasting '14 يومًا' reminds before Hijri days 1 and 15",
-      () async {
+  test("qadaa fasting '14 يومًا' reminds before Hijri days 1 and 15", () async {
     await configure(
       settings: {
         'qadaa_fasting_reminder_freq': '14 يومًا',
@@ -898,9 +901,7 @@ void main() {
     // the nights before, i.e. targetDates Jan 10 (2750) and Jan 12 (2752).
     expect(
       alarms
-          .where(
-            (a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752,
-          )
+          .where((a) => (a['id'] as int) >= 2750 && (a['id'] as int) <= 2752)
           .map((a) => a['id'] as int)
           .toList(),
       [2750, 2752],
@@ -909,9 +910,7 @@ void main() {
 
   test("qadaa fasting 'إيقاف' schedules no reminder", () async {
     await configure(
-      settings: {
-        'qadaa_fasting_reminder_freq': 'إيقاف',
-      },
+      settings: {'qadaa_fasting_reminder_freq': 'إيقاف'},
       dates: {
         '2026-01-10': hijri(5, 7),
         '2026-01-11': hijri(6, 7),
@@ -1167,32 +1166,33 @@ void main() {
     },
   );
 
-  test('Takbeerat range thirteen extends the chain to day 13 Maghrib',
-      () async {
-    await configure(
-      settings: {
-        'notif_takbeerat': true,
-        'takbeerat_interval_hours': 2,
-        'takbeerat_range': 'thirteen',
-      },
-      dates: {
-        '2026-01-10': hijri(10, 12),
-        '2026-01-11': hijri(11, 12),
-        '2026-01-12': hijri(12, 12),
-        '2026-01-13': hijri(13, 12),
-        '2026-01-14': hijri(14, 12),
-      },
-    );
-    await rebuild();
-    final day13Times =
-        (await PrayerService.getPrayerTimesForDateStatic(
-          DateTime(2026, 1, 13),
-        ))!;
-    expect(
-      alarm(9000)['season_end_epoch'],
-      day13Times.maghrib.millisecondsSinceEpoch,
-    );
-  });
+  test(
+    'Takbeerat range thirteen extends the chain to day 13 Maghrib',
+    () async {
+      await configure(
+        settings: {
+          'notif_takbeerat': true,
+          'takbeerat_interval_hours': 2,
+          'takbeerat_range': 'thirteen',
+        },
+        dates: {
+          '2026-01-10': hijri(10, 12),
+          '2026-01-11': hijri(11, 12),
+          '2026-01-12': hijri(12, 12),
+          '2026-01-13': hijri(13, 12),
+          '2026-01-14': hijri(14, 12),
+        },
+      );
+      await rebuild();
+      final day13Times = (await PrayerService.getPrayerTimesForDateStatic(
+        DateTime(2026, 1, 13),
+      ))!;
+      expect(
+        alarm(9000)['season_end_epoch'],
+        day13Times.maghrib.millisecondsSinceEpoch,
+      );
+    },
+  );
 
   test(
     'Takbeerat restricted schedules one-shots from Dhuhr on Eid day',

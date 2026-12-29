@@ -560,6 +560,7 @@ object NekhtemOverlay {
                 putExtra("payload", WATCHDOG_PAYLOAD)
                 putExtra("watchdog_attempt", attempt)
                 putExtra("alarm_id", requestCode)
+                putExtra("scheduled_epoch", triggerAtMillis)
             }
             val pendingIntent = PendingIntent.getBroadcast(
                 context,

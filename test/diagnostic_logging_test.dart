@@ -45,7 +45,7 @@ void main() {
       expect(main, contains('AppLogger.installGlobalErrorHandlers()'));
       expect(logger, contains('_nativeProbeAndStats'));
       expect(logger, contains('nativeLinesInSharedLog'));
-      expect(logger, contains('unlockReceiverRegistered'));
+      expect(logger, contains('diagnosticSnapshotSchema=2'));
     });
 
     test('boot reschedule result and permission results are recorded', () {

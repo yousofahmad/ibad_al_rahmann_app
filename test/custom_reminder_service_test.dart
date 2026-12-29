@@ -21,7 +21,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return null;
+          return call.method == 'scheduleAlarm' ? 'scheduled_exact' : null;
         });
   });
 
@@ -70,10 +70,7 @@ void main() {
       await addOne(i);
     }
     final loaded = await CustomReminderService.loadReminders();
-    expect(
-      await CustomReminderService.deleteReminder(loaded.first.id),
-      isTrue,
-    );
+    expect(await CustomReminderService.deleteReminder(loaded.first.id), isTrue);
     expect((await CustomReminderService.loadReminders()).length, 11);
 
     final added = await CustomReminderService.addReminder(
@@ -109,11 +106,11 @@ void main() {
     await prefs.setString(
       'custom_reminders_v1',
       '[{"id":"ok","label":"ذكر صحيح","hour":6,"minute":0},'
-      '{"id":"","label":"بلا معرّف","hour":7,"minute":0},'
-      '{"id":"bad-hour","label":"ساعة خاطئة","hour":25,"minute":0},'
-      '{"id":"bad-label","label":"   ","hour":8,"minute":0},'
-      '"not-an-object",'
-      '{"id":"ok2","label":"ذكر ثان","hour":21,"minute":15,"sound":false}]',
+          '{"id":"","label":"بلا معرّف","hour":7,"minute":0},'
+          '{"id":"bad-hour","label":"ساعة خاطئة","hour":25,"minute":0},'
+          '{"id":"bad-label","label":"   ","hour":8,"minute":0},'
+          '"not-an-object",'
+          '{"id":"ok2","label":"ذكر ثان","hour":21,"minute":15,"sound":false}]',
     );
 
     final loaded = await CustomReminderService.loadReminders();
@@ -123,11 +120,7 @@ void main() {
 
   test('invalid add inputs are rejected', () async {
     expect(
-      await CustomReminderService.addReminder(
-        label: '   ',
-        hour: 8,
-        minute: 0,
-      ),
+      await CustomReminderService.addReminder(label: '   ', hour: 8, minute: 0),
       isNull,
     );
     expect(
@@ -149,8 +142,7 @@ void main() {
     expect((await CustomReminderService.loadReminders()).isEmpty, isTrue);
   });
 
-  test('rescheduleAll cancels all slots then schedules enabled only',
-      () async {
+  test('rescheduleAll cancels all slots then schedules enabled only', () async {
     await addOne(6);
     final silent = await CustomReminderService.addReminder(
       label: 'ذكر صامت',
@@ -187,12 +179,7 @@ void main() {
     expect((scheduled[1].arguments as Map)['id'], 10002);
     expect((scheduled[1].arguments as Map)['hour'], 8);
     // The disabled reminder produced no scheduleAlarm call.
-    expect(
-      scheduled.any(
-        (c) => (c.arguments as Map)['id'] == 10001,
-      ),
-      isFalse,
-    );
+    expect(scheduled.any((c) => (c.arguments as Map)['id'] == 10001), isFalse);
   });
 
   test('rescheduleAll with no reminders only cancels', () async {
@@ -202,8 +189,7 @@ void main() {
     expect(calls.first.method, 'cancelAlarms');
   });
 
-  test('nextOccurrence: later today stays today, past time goes tomorrow',
-      () {
+  test('nextOccurrence: later today stays today, past time goes tomorrow', () {
     final now = DateTime(2026, 12, 3, 10, 30);
     expect(
       CustomReminderService.nextOccurrence(11, 0, now),

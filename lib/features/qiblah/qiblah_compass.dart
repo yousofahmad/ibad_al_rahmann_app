@@ -129,7 +129,8 @@ class _QiblahCompassState extends State<QiblahCompass>
       if (mounted) {
         setState(() {
           _sensorWorking = false;
-          _sensorMessage = 'حساس البوصلة لا يستجيب. حرّك الجهاز بشكل ∞ ثم اضغط تحديث، وإن استمرت المشكلة فالحساس غير متاح.';
+          _sensorMessage =
+              'حساس البوصلة لا يستجيب. حرّك الجهاز بشكل ∞ ثم اضغط تحديث، وإن استمرت المشكلة فالحساس غير متاح.';
         });
       }
       return false;
@@ -217,14 +218,23 @@ class _QiblahCompassState extends State<QiblahCompass>
       onListen: () {
         final events = FlutterCompass.events;
         if (events == null) {
+          AppLogger.logEvent('Qibla', 'sensor_unavailable', {
+            'reason': 'compass_event_stream_null',
+          });
           controller.addError(StateError('compass unavailable'));
           return;
         }
-        compassSub = events.listen((event) {
-          lastEvent = event;
-          _lastCompassEventAt = DateTime.now();
-          emit();
-        }, onError: controller.addError);
+        compassSub = events.listen(
+          (event) {
+            lastEvent = event;
+            _lastCompassEventAt = DateTime.now();
+            emit();
+          },
+          onError: (Object error, StackTrace stack) {
+            AppLogger.logFailure('Qibla', 'sensor_stream_failed', error, stack);
+            controller.addError(error, stack);
+          },
+        );
         _qiblahCompassSub = compassSub;
         unawaited(resolvePosition());
       },
@@ -279,6 +289,14 @@ class _QiblahCompassState extends State<QiblahCompass>
       final acc = event.accuracy;
       final working = event.heading != null;
       final accChanged = acc != null && acc >= 0 && acc != _accuracy;
+      if (working != _sensorWorking || accChanged) {
+        AppLogger.logEvent('Qibla', 'sensor_state_changed', {
+          'working': working,
+          'accuracy': acc,
+          'previousAccuracy': _accuracy,
+          'lastCompassEventAt': _lastCompassEventAt?.toIso8601String(),
+        });
+      }
       if (!accChanged && working == _sensorWorking && _sensorMessage == null) {
         return;
       }
@@ -525,7 +543,8 @@ class _QiblahCompassState extends State<QiblahCompass>
           return _PermissionPanel(
             icon: Icons.location_disabled,
             title: 'خدمة الموقع متوقفة',
-            message: 'فعّل خدمة الموقع من شريط الإشعارات أو الإعدادات لتحديد اتجاه القبلة.',
+            message:
+                'فعّل خدمة الموقع من شريط الإشعارات أو الإعدادات لتحديد اتجاه القبلة.',
             primaryLabel: 'فتح إعدادات الموقع',
             onPrimaryPressed: _openLocationSettings,
             secondaryLabel: 'تحديث الحالة',
@@ -537,7 +556,8 @@ class _QiblahCompassState extends State<QiblahCompass>
           return _PermissionPanel(
             icon: Icons.lock,
             title: 'الصلاحية مرفوضة دائمًا',
-            message: 'لا يمكن للتطبيق العمل دون صلاحية الموقع. افتح الإعدادات ومنح الإذن.',
+            message:
+                'لا يمكن للتطبيق العمل دون صلاحية الموقع. افتح الإعدادات ومنح الإذن.',
             primaryLabel: 'فتح إعدادات التطبيق',
             onPrimaryPressed: _openAppSettings,
             secondaryLabel: 'تحديث الحالة',
@@ -902,7 +922,9 @@ class _PermissionPanel extends StatelessWidget {
                     Text(
                       message,
                       style: AppStyles.style16.copyWith(
-                        color: dark ? AppTokens.goldSoft : AppTokens.goldOnLight,
+                        color: dark
+                            ? AppTokens.goldSoft
+                            : AppTokens.goldOnLight,
                       ),
                       textAlign: TextAlign.center,
                     ),

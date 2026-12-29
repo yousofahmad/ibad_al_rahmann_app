@@ -20,10 +20,31 @@ object PrayerRelativeAlarmScheduler {
                 putExtra("alarm_id", ALARM_ID)
             },
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-        ) ?: return
+        )
+        if (pendingIntent == null) {
+            NativeLogger.logEvent(
+                context,
+                "alarm_cancel_skipped",
+                mapOf(
+                    "alarmId" to ALARM_ID,
+                    "type" to "legacy_prayer_relative",
+                    "reason" to "not_armed",
+                ),
+            )
+            return
+        }
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.cancel(pendingIntent)
         pendingIntent.cancel()
-        NativeLogger.log(context, "Legacy PrayerRelativeAlarm: cancelled")
+        NativeLogger.logEvent(
+            context,
+            "alarm_cancelled",
+            mapOf(
+                "alarmId" to ALARM_ID,
+                "type" to "legacy_prayer_relative",
+                "existed" to true,
+                "reason" to "legacy_cleanup",
+            ),
+        )
     }
 }

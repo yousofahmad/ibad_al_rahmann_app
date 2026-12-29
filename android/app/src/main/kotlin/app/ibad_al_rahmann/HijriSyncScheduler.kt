@@ -136,6 +136,7 @@ object HijriSyncScheduler {
         }
         val intent = Intent(context, HijriSyncReceiver::class.java).apply {
             action = ACTION_MIDNIGHT_CHECK
+            putExtra("scheduled_epoch", next.timeInMillis)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -167,9 +168,16 @@ object HijriSyncScheduler {
                 alarmManager.set(AlarmManager.RTC_WAKEUP, next.timeInMillis, pendingIntent)
             }
         }
-        NativeLogger.log(
+        NativeLogger.logEvent(
             context,
-            "HijriSyncScheduler: MIDNIGHT_ALARM_SCHEDULED reason=daily_check scheduledFor=${java.time.Instant.ofEpochMilli(next.timeInMillis)} exact=$exact",
+            "alarm_scheduled",
+            mapOf(
+                "alarmId" to MIDNIGHT_REQUEST_CODE,
+                "type" to "hijri_midnight_check",
+                "nextEpoch" to next.timeInMillis,
+                "exact" to exact,
+                "reason" to "daily_check",
+            ),
         )
     }
 

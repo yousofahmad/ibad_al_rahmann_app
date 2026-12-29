@@ -66,6 +66,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   final _interruptionResume = QuranInterruptionResume();
 
   final AudioPlayer player;
+  String? _lastMediaNotificationState;
   final Future<Map<String, VerseTiming>> Function(ReciterAudioModel)
   _timingLoader;
   final PairedSurahLoader _surahLoader;
@@ -779,7 +780,7 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   }
 
   void _play(int generation) {
-    AppLogger.logEvent('VersePlayer', 'play_started', {
+    AppLogger.logEvent('VersePlayer', 'play_requested', {
       'surah': currnetVerse?.surahNumber,
       'verse': currnetVerse?.verseNumber,
       'source_kind': _activeOfflinePath != null ? 'downloaded_file' : 'stream',
@@ -789,6 +790,13 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     AppLogger.flushNow();
     unawaited(
       _guarded('play', player.play).then((started) {
+        if (started && _isCurrent(generation)) {
+          AppLogger.logEvent('VersePlayer', 'play_started', {
+            'owner': 'verse',
+            'surah': currnetVerse?.surahNumber,
+            'verse': currnetVerse?.verseNumber,
+          });
+        }
         if (!started && _isCurrent(generation)) {
           _emitPlayback(
             loading: false,
@@ -845,10 +853,41 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     playerStateSubscription = player.playerStateStream.listen((playerState) {
       if (isClosed || !hasAudioSession) return;
       final processing = playerState.processingState;
+      final mediaState =
+          '${processing.name}_${playerState.playing ? 'playing' : 'paused'}';
+      if (mediaState != _lastMediaNotificationState) {
+        _lastMediaNotificationState = mediaState;
+        AppLogger.logEvent('VersePlayer', 'media_notification_state', {
+          'owner': 'verse',
+          'state': mediaState,
+          'surah': currnetVerse?.surahNumber,
+          'verse': currnetVerse?.verseNumber,
+          'channel': 'app.ibad_al_rahmann.audio_v2',
+          'prefsApplied': false,
+          'reason': 'verse_player_fixed_tag',
+        });
+      }
       if (processing == ProcessingState.ready && playerState.playing) {
         _startHideTimer();
       }
       if (processing == ProcessingState.completed && _sourceReady) {
+        AppLogger.logEvent('VersePlayer', 'playback_completed', {
+          'owner': 'verse',
+          'surah': currnetVerse?.surahNumber,
+          'verse': currnetVerse?.verseNumber,
+          'nextAction': _isSingleWordPlayback
+              ? 'pause_rewind'
+              : autoPlayNext && !isLooping
+              ? 'auto_advance'
+              : 'pause_rewind',
+          'reason': _isSingleWordPlayback
+              ? 'single_word'
+              : isLooping
+              ? 'loop_enabled'
+              : !autoPlayNext
+              ? 'auto_play_next_disabled'
+              : 'auto_advance',
+        });
         _sourceReady =
             false; // Consume completion once, before the next async load.
         if (_isSingleWordPlayback) {

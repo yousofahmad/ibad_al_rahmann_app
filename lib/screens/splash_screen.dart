@@ -76,15 +76,25 @@ class _SplashScreenState extends State<SplashScreen> {
       // window behind the native splash, so the mosque splash could
       // navigate away before the user ever saw it.
       _imageReady = precacheFuture.then((_) async {
-        if (!mounted) return;
+        if (!mounted) {
+          AppLogger.logEvent('Splash', 'reveal_skipped', {
+            'reason': 'not_mounted',
+          });
+          return;
+        }
         FlutterNativeSplash.remove();
         await WidgetsBinding.instance.endOfFrame;
+        AppLogger.logEvent('Splash', 'revealed', {
+          'elapsedMs': imageStopwatch.elapsedMilliseconds,
+        });
       });
       unawaited(_checkUser());
     }
   }
 
   Future<void> _checkUser() async {
+    final stopwatch = Stopwatch()..start();
+    AppLogger.logEvent('Splash', 'check_started');
     NotificationService.nativeLog('SplashScreen._checkUser: started');
 
     // Splash stays visible at least 1.4s AFTER reveal (see above);
@@ -98,6 +108,11 @@ class _SplashScreenState extends State<SplashScreen> {
     final permissionFuture = Permission.notification.status;
 
     final results = await Future.wait([payloadFuture, permissionFuture]);
+    AppLogger.logEvent('Splash', 'check_inputs_ready', {
+      'elapsedMs': stopwatch.elapsedMilliseconds,
+      'hasPayload': results[0] != null,
+      'notificationPermission': (results[1] as PermissionStatus).name,
+    });
 
     final String? startPayload = results[0] as String?;
     final PermissionStatus notificationStatus = results[1] as PermissionStatus;
@@ -144,6 +159,11 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!permissionDecided &&
         (notificationStatus.isDenied ||
             notificationStatus.isPermanentlyDenied)) {
+      AppLogger.logEvent('Splash', 'navigation_decided', {
+        'destination': 'permissions',
+        'reason': 'notification_permission_not_decided',
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+      });
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const PermissionsScreen()),
@@ -155,6 +175,11 @@ class _SplashScreenState extends State<SplashScreen> {
     bool seen = prefs.getBool('seenOnboarding') ?? false;
 
     if (!seen) {
+      AppLogger.logEvent('Splash', 'navigation_decided', {
+        'destination': 'onboarding',
+        'reason': 'onboarding_not_seen',
+        'elapsedMs': stopwatch.elapsedMilliseconds,
+      });
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const OnboardingScreen()),
@@ -169,6 +194,12 @@ class _SplashScreenState extends State<SplashScreen> {
     final tab = ResumeStateService.lastHomeTab;
     final screen = ResumeStateService.lastScreen;
     ResumeStateService.logRestored(tab: tab, screen: screen);
+    AppLogger.logEvent('Splash', 'navigation_decided', {
+      'destination': 'home',
+      'tab': tab,
+      'restoredScreen': screen ?? 'none',
+      'elapsedMs': stopwatch.elapsedMilliseconds,
+    });
     final navigator = Navigator.of(context);
     navigator.pushReplacement(
       MaterialPageRoute(builder: (context) => HomeScreen(initialIndex: tab)),
