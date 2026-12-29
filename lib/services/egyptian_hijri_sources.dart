@@ -21,6 +21,23 @@ class OfficialHijriValue {
   int get hashCode => Object.hash(day, month, year);
 }
 
+/// The ESA monthly form has no year selector: it always serves the
+/// currently published year's table. Asking for a year ESA has not
+/// published yet (the December next-year prefetch) is therefore not a
+/// failure — the served January rows simply still belong to the old
+/// year. Callers retry once a day until ESA switches the table.
+class EsaTableNotPublishedException implements Exception {
+  const EsaTableNotPublishedException({
+    required this.requestedYear,
+    required this.servedYear,
+  });
+  final int requestedYear;
+  final int servedYear;
+  @override
+  String toString() =>
+      'ESA table for $requestedYear not published yet (serving $servedYear)';
+}
+
 class DarIftaSnapshot {
   final DateTime civilDate;
   final OfficialHijriValue hijri;
@@ -429,6 +446,75 @@ class EgyptianHijriSources {
     if (month < 1 || month > 12 || year < 1 || year > 9999) {
       throw ArgumentError('Invalid requested Gregorian year/month');
     }
+    return parseSurveyMonth(
+      await _fetchSurveyMonthHtml(month),
+      month: month,
+      expectedYear: year,
+    );
+  }
+
+  /// One month with the year ESA actually served, detected from the
+  /// returned civil dates (never assumed from the request).
+  Future<({int year, Map<String, Map<String, int>> data})>
+  fetchSurveyMonthDetected(int month) async {
+    if (month < 1 || month > 12) {
+      throw ArgumentError('Invalid requested Gregorian month');
+    }
+    final body = await _fetchSurveyMonthHtml(month);
+    final year = detectSurveyMonthYear(body, month: month);
+    if (year == null) {
+      throw const FormatException('ESA month has no dated Cairo rows');
+    }
+    return (
+      year: year,
+      data: parseSurveyMonth(body, month: month, expectedYear: year),
+    );
+  }
+
+  /// Year of the Cairo rows in an ESA monthly response, or null when
+  /// no dated Cairo row for [month] is present.
+  static int? detectSurveyMonthYear(String body, {required int month}) {
+    final doc = html_parser.parse(body);
+    var table = doc.querySelector('table#placeholder1_GridView1');
+    if (table == null) {
+      for (final candidate in doc.querySelectorAll('table')) {
+        if (candidate.text.contains('القاهرة')) {
+          table = candidate;
+          break;
+        }
+      }
+    }
+    if (table == null) return null;
+    for (final row in table.querySelectorAll('tr').skip(1)) {
+      final cells = row
+          .querySelectorAll('td')
+          .map((cell) => _clean(cell.text))
+          .toList();
+      if (cells.length < 3 || cells[0].replaceAll(' ', '') != 'القاهرة') {
+        continue;
+      }
+      final iso = RegExp(
+        r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$',
+      ).firstMatch(cells[1]);
+      final dmy = RegExp(
+        r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$',
+      ).firstMatch(cells[1]);
+      final y = iso != null
+          ? int.parse(iso.group(1)!)
+          : dmy != null
+          ? int.parse(dmy.group(3)!)
+          : null;
+      final m = iso != null
+          ? int.parse(iso.group(2)!)
+          : dmy != null
+          ? int.parse(dmy.group(2)!)
+          : null;
+      if (y != null && m == month) return y;
+    }
+    return null;
+  }
+
+  Future<String> _fetchSurveyMonthHtml(int month) async {
     final initial = await _get(
       surveyUrl,
       source: 'survey_authority_month_form',
@@ -469,7 +555,7 @@ class EgyptianHijriSources {
       extraHeaders: headers,
     );
     _check(response);
-    return parseSurveyMonth(_body(response), month: month, expectedYear: year);
+    return _body(response);
   }
 
   /// Normalised Hijri month lookup: ة/ه and ى/ي spellings and the
@@ -593,9 +679,25 @@ class EgyptianHijriSources {
     return result;
   }
 
+  /// Full ESA year. January is probed first with year detection: when
+  /// ESA still serves the previous year (December prefetch before the
+  /// new table is published) this throws [EsaTableNotPublishedException]
+  /// after that single month request instead of twelve doomed ones.
   Future<Map<String, Map<String, int>>> fetchSurveyYear(int year) async {
-    final result = <String, Map<String, int>>{};
-    for (var month = 1; month <= 12; month++) {
+    final january = await fetchSurveyMonthDetected(1);
+    if (january.year != year) {
+      AppLogger.logEvent('EgyptianHijriSources', 'esa_table_not_published', {
+        'source': 'survey_authority_annual_calendar',
+        'requestedYear': year,
+        'servedYear': january.year,
+      });
+      throw EsaTableNotPublishedException(
+        requestedYear: year,
+        servedYear: january.year,
+      );
+    }
+    final result = <String, Map<String, int>>{...january.data};
+    for (var month = 2; month <= 12; month++) {
       result.addAll(await fetchSurveyMonth(month, year));
     }
     return result;

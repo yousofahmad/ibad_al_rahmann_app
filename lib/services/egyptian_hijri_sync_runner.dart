@@ -4,11 +4,61 @@ import 'dart:ui';
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'egyptian_hijri_sync.dart';
 import 'app_logger.dart';
+
+/// Posts the anti-spam-gated "needs internet" notice when the annual
+/// ESA table cannot be pulled offline. The sync engine decides WHEN
+/// (once per target year, then weekly at most); this only posts it.
+/// Direct plugin use (not NotificationService) keeps this background
+/// entry-point file free of the prayer/notification import cycle.
+void wireEsaInternetNotice() {
+  EgyptianHijriSync.instance.esaInternetNotice = (targetYear) async {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_hijri'),
+      ),
+    );
+    final androidPlugin = plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'hijri_updates_channel',
+        'تحديثات التاريخ الهجري',
+        description: 'تنبيهات تحديث جدول الهيئة المصرية العامة للمساحة',
+        importance: Importance.defaultImportance,
+      ),
+    );
+    await plugin.show(
+      id: 888004,
+      title: 'جدول التاريخ الهجري الجديد',
+      body:
+          'محتاج إنترنت عشان نحدّث جدول سنة $targetYear من الهيئة '
+          'المصرية العامة للمساحة. هنحاول تاني تلقائيًا.',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'hijri_updates_channel',
+          'تحديثات التاريخ الهجري',
+          icon: 'ic_stat_hijri',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      ),
+    );
+    AppLogger.logEvent('HijriSyncScheduler', 'esa_internet_notice_posted', {
+      'year': targetYear,
+      'notificationId': 888004,
+      'channel': 'hijri_updates_channel',
+    });
+  };
+}
 
 /// Calendar-only task, deliberately separate from prayer alarms and their IDs.
 const int egyptianHijriSyncAlarmId = 874321;
@@ -26,6 +76,7 @@ Future<void> egyptianHijriNightUpdateCallback() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   await AppLogger.init();
+  wireEsaInternetNotice();
   final stopwatch = Stopwatch()..start();
   AppLogger.logEvent('HijriSyncScheduler', 'night_update_started', {
     'scheduledFor': '00:30',
@@ -59,6 +110,7 @@ Future<void> egyptianHijriNightUpdateRetryCallback() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   await AppLogger.init();
+  wireEsaInternetNotice();
   final stopwatch = Stopwatch()..start();
   AppLogger.logEvent('HijriSyncScheduler', 'night_update_started', {
     'scheduledFor': '01:30',
@@ -100,6 +152,7 @@ Future<void> egyptianHijriSyncBackgroundCallback() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   await AppLogger.init();
+  wireEsaInternetNotice();
   final startedAt = DateTime.now();
   final stopwatch = Stopwatch()..start();
   AppLogger.logEvent('HijriSyncScheduler', 'background_callback_started', {
@@ -133,6 +186,7 @@ class EgyptianHijriSyncRunner with WidgetsBindingObserver {
   Future<void> start() async {
     if (_started) return;
     _started = true;
+    wireEsaInternetNotice();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshSafely('app_start'));
     _foregroundTimer = Timer.periodic(const Duration(minutes: 15), (_) {

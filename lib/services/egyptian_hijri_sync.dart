@@ -56,15 +56,44 @@ class EgyptianHijriSync {
   final EgyptianHijriSources sources;
   final Future<SharedPreferences> Function() _prefsFactory;
   final DateTime Function() _clock;
+
+  /// Wired by the runner (foreground + background entry points) to post
+  /// the "needs internet to update the new-year ESA table" notice.
+  /// Anti-spam gating lives here, not in the callback: at most once per
+  /// target year, then at most once every [esaInternetNoticeInterval]
+  /// while the table is still missing.
+  Future<void> Function(int targetYear)? esaInternetNotice;
+  static const esaInternetNoticeInterval = Duration(days: 7);
   bool _busy = false;
   static bool _zonesReady = false;
   EgyptianHijriSync({
     EgyptianHijriSources? sources,
     Future<SharedPreferences> Function()? prefsFactory,
     DateTime Function()? clock,
+    this.esaInternetNotice,
   }) : sources = sources ?? EgyptianHijriSources(),
        _prefsFactory = prefsFactory ?? SharedPreferences.getInstance,
        _clock = clock ?? DateTime.now;
+
+  /// True when [error] looks like "no internet" rather than a broken
+  /// payload or an unpublished table. Type-name/message based so this
+  /// file needs no dart:io import.
+  static bool isOfflineError(Object error) {
+    const offlineTypes = {
+      'SocketException',
+      'ClientException',
+      'TimeoutException',
+      'HandshakeException',
+    };
+    if (offlineTypes.contains(error.runtimeType.toString())) return true;
+    final text = error.toString().toLowerCase();
+    return text.contains('failed host lookup') ||
+        text.contains('network is unreachable') ||
+        text.contains('connection refused') ||
+        text.contains('connection reset') ||
+        text.contains('connection timed out') ||
+        text.contains('no address associated with hostname');
+  }
 
   static DateTime cairoToday([DateTime? instant]) {
     if (!_zonesReady) {
@@ -468,35 +497,74 @@ class EgyptianHijriSync {
         await save();
       }
 
-      final annualDue =
-          force ||
-          state['annualYear'] != today.year ||
-          state['annualSuccess'] == null ||
-          !_hasCompleteYear(survey, today.year);
+      // Annual ESA table: the current year when incomplete, and from
+      // Dec 1 the NEXT year too, retried once per Cairo day until ESA
+      // publishes it (the form has no year selector, so December probes
+      // return the old year until the switch). A not-yet-published
+      // table is logged, never an error; Dar Al-Ifta still wins daily
+      // and the calculated fallback covers a missing table meanwhile.
+      // Fetched years merge into [survey] and persist in the state
+      // cache, so January starts with the table already on device.
+      final annualTargets = <int>[
+        if (force ||
+            !_hasCompleteYear(survey, today.year) ||
+            (state['annualYear'] != today.year &&
+                state['nextYearAnnualYear'] != today.year))
+          today.year,
+        if (today.month == 12 && !_hasCompleteYear(survey, today.year + 1))
+          today.year + 1,
+      ];
       var downloadedToday = false;
-      if (annualDue &&
-          (force ||
-              nightUpdate ||
-              _due(state['annualAttempt'], now, const Duration(days: 1)))) {
+      for (final targetYear in annualTargets) {
+        final isNextYear = targetYear > today.year;
+        final attemptDayKey = isNextYear
+            ? 'nextYearAnnualAttemptDay'
+            : 'annualAttemptDay';
+        if (!force && state[attemptDayKey] == key) {
+          AppLogger.logEvent('EgyptianHijriSync', 'esa_annual_skipped', {
+            'source': 'survey_authority_annual_calendar',
+            'trigger': trigger,
+            'year': targetYear,
+            'reason': 'already_attempted_today',
+            'civilDate': key,
+          });
+          continue;
+        }
         attempted = true;
+        state[attemptDayKey] = key;
         state['annualAttempt'] = stamp;
         final sourceStartedAt = _clock().toUtc();
         final sourceStopwatch = Stopwatch()..start();
         AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_started', {
           'source': 'survey_authority_annual_calendar',
           'trigger': trigger,
-          'year': today.year,
-          'reason': force ? 'manual_force' : 'annual_calendar_due',
+          'year': targetYear,
+          'reason': force
+              ? 'manual_force'
+              : isNextYear
+              ? 'december_next_year_prefetch'
+              : 'annual_calendar_due',
           'startedAt': sourceStartedAt.toIso8601String(),
         });
         try {
           final data = EgyptianHijriCalendar.parseDates(
-            await sources.fetchSurveyYear(today.year),
+            await sources.fetchSurveyYear(targetYear),
           );
-          _validateSpan(data, DateTime(today.year), DateTime(today.year + 1));
+          _validateSpan(
+            data,
+            DateTime(targetYear),
+            DateTime(targetYear + 1),
+          );
           survey.addAll(data);
-          state['annualYear'] = today.year;
-          state['annualSuccess'] = stamp;
+          if (!isNextYear) {
+            state['annualYear'] = targetYear;
+            state['annualSuccess'] = stamp;
+          } else {
+            state['nextYearAnnualYear'] = targetYear;
+            state['nextYearAnnualSuccess'] = stamp;
+            state.remove('esaInternetNoticeYear');
+            state.remove('esaInternetNoticeAt');
+          }
           state['surveySuccessDay'] = key;
           downloadedToday = true;
           freshSurvey = true;
@@ -505,17 +573,33 @@ class EgyptianHijriSync {
             'source': 'survey_authority_annual_calendar',
             'trigger': trigger,
             'outcome': 'success',
+            'year': targetYear,
             'daysReceived': data.length,
+            'cached': true,
+            'finishedAt': _clock().toUtc().toIso8601String(),
+            'durationMs': sourceStopwatch.elapsedMilliseconds,
+          });
+        } on EsaTableNotPublishedException catch (error) {
+          AppLogger.logEvent('EgyptianHijriSync', 'esa_table_not_published', {
+            'source': 'survey_authority_annual_calendar',
+            'trigger': trigger,
+            'year': targetYear,
+            'servedYear': error.servedYear,
+            'reason': 'not_published_yet_retry_tomorrow',
+            'fallback': 'dar_alifta_daily_or_calculated',
             'finishedAt': _clock().toUtc().toIso8601String(),
             'durationMs': sourceStopwatch.elapsedMilliseconds,
           });
         } catch (error) {
-          errors.add('ESA year: $error');
+          errors.add('ESA year $targetYear: $error');
+          final offline = isOfflineError(error);
           AppLogger.logEvent('EgyptianHijriSync', 'source_fetch_failed', {
             'source': 'survey_authority_annual_calendar',
             'trigger': trigger,
-            'year': today.year,
+            'year': targetYear,
             'reason': 'exception_${error.runtimeType}',
+            'offline': offline,
+            'fallback': 'dar_alifta_daily_or_calculated',
             'retryAfter': _clock()
                 .toUtc()
                 .add(const Duration(days: 1))
@@ -523,6 +607,49 @@ class EgyptianHijriSync {
             'finishedAt': _clock().toUtc().toIso8601String(),
             'durationMs': sourceStopwatch.elapsedMilliseconds,
           });
+          if (offline) {
+            final noticeYear = state['esaInternetNoticeYear'];
+            final noticeAt = DateTime.tryParse(
+              state['esaInternetNoticeAt']?.toString() ?? '',
+            );
+            final noticeDue =
+                noticeYear != targetYear ||
+                noticeAt == null ||
+                now.difference(noticeAt.toUtc()) >=
+                    esaInternetNoticeInterval;
+            AppLogger.logEvent(
+              'EgyptianHijriSync',
+              noticeDue
+                  ? 'esa_internet_notice_due'
+                  : 'esa_internet_notice_suppressed',
+              {
+                'source': 'survey_authority_annual_calendar',
+                'year': targetYear,
+                'reason': noticeDue
+                    ? 'offline_annual_table_missing'
+                    : 'anti_spam_interval',
+              },
+            );
+            if (noticeDue) {
+              state['esaInternetNoticeYear'] = targetYear;
+              state['esaInternetNoticeAt'] = stamp;
+              final notice = esaInternetNotice;
+              if (notice != null) {
+                try {
+                  await notice(targetYear);
+                } catch (noticeError) {
+                  AppLogger.logEvent(
+                    'EgyptianHijriSync',
+                    'esa_internet_notice_failed',
+                    {
+                      'year': targetYear,
+                      'reason': 'exception_${noticeError.runtimeType}',
+                    },
+                  );
+                }
+              }
+            }
+          }
         }
       }
       final effective =
@@ -682,6 +809,12 @@ class EgyptianHijriSync {
         'attemptedSources': attempted,
         'darAvailable': dar != null,
         'surveyAvailable': survey[key] != null,
+        'esaAnnualCachedYears': [
+          for (final y in [today.year, today.year + 1])
+            if (_hasCompleteYear(survey, y)) y,
+        ],
+        if (dar == null && survey[key] == null)
+          'fallback': 'calculated_hijri',
         'sourcesDisagree': conflict,
         'errorCount': errors.length,
         'confirmationPending': pending() != null,

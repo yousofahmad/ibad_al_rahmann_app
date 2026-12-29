@@ -142,6 +142,28 @@ class ChangingMonthSources extends FakeSources {
   }
 }
 
+
+class NextYearSources extends FakeSources {
+  NextYearSources({this.mode = 'published'}) : super(darDay: 20);
+  // published | notPublished | offline
+  String mode;
+  final annualYears = <int>[];
+  @override
+  Future<Map<String, Map<String, int>>> fetchSurveyYear(int year) async {
+    annualYears.add(year);
+    if (mode == 'notPublished') {
+      throw EsaTableNotPublishedException(
+        requestedYear: year,
+        servedYear: year - 1,
+      );
+    }
+    if (mode == 'offline') {
+      throw Exception('Failed host lookup: www.esa.gov.eg');
+    }
+    return _fullYear(year);
+  }
+}
+
 Map<String, dynamic> _state({
   Map<String, dynamic>? survey,
   String? annualYear,
@@ -724,5 +746,79 @@ void main() {
     final blocked = FakeSources();
     await _refresh(blocked);
     expect(blocked.darCalls, 0);
+  });
+
+  test('December prefetches and caches next-year ESA table; Dar still wins daily', () async {
+    await _seed(
+      _state(
+        survey: _fullYear(2026),
+        annualYear: '2026',
+        annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+      ),
+    );
+    final source = NextYearSources();
+    final dec10 = DateTime.utc(2026, 12, 10, 12);
+    await _refreshAt(source, dec10);
+    expect(source.annualYears, [2027]);
+    final saved = await _savedState();
+    expect(saved['nextYearAnnualYear'], 2027);
+    expect((saved['survey'] as Map).length, 365 + 365);
+    // Dar (20) overrides the Survey row for today.
+    expect(EgyptianHijriCalendar.instance.lookup(dec10)?.hDay, 20);
+    expect(
+      EgyptianHijriCalendar.instance.dateSourceLabel(dec10),
+      EgyptianHijriCalendar.darSourceName,
+    );
+    // January needs no new annual download: the cache already has it.
+    await _refreshAt(source, DateTime.utc(2027, 1, 1, 12));
+    expect(source.annualYears, [2027]);
+  });
+
+  test('December unpublished next-year table retries daily, never an error', () async {
+    await _seed(
+      _state(
+        survey: _fullYear(2026),
+        annualYear: '2026',
+        annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+      ),
+    );
+    final source = NextYearSources(mode: 'notPublished');
+    final notices = <int>[];
+    Future<void> run(DateTime at) => EgyptianHijriSync(
+      sources: source,
+      clock: () => at,
+      esaInternetNotice: (year) async => notices.add(year),
+    ).refresh();
+    await run(DateTime.utc(2026, 12, 10, 12));
+    await run(DateTime.utc(2026, 12, 10, 18));
+    expect(source.annualYears, [2027]); // once per Cairo day
+    await run(DateTime.utc(2026, 12, 11, 12));
+    expect(source.annualYears, [2027, 2027]); // daily retry
+    expect(notices, isEmpty); // unpublished is not offline
+    expect(EgyptianHijriCalendar.instance.lastError, isNull);
+  });
+
+  test('offline annual pull notifies needs-internet once, then weekly at most', () async {
+    await _seed(
+      _state(
+        survey: _fullYear(2026),
+        annualYear: '2026',
+        annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+      ),
+    );
+    final source = NextYearSources(mode: 'offline');
+    final notices = <int>[];
+    Future<void> run(DateTime at) => EgyptianHijriSync(
+      sources: source,
+      clock: () => at,
+      esaInternetNotice: (year) async => notices.add(year),
+    ).refresh();
+    await run(DateTime.utc(2026, 12, 10, 12));
+    expect(notices, [2027]);
+    await run(DateTime.utc(2026, 12, 11, 12));
+    await run(DateTime.utc(2026, 12, 16, 12));
+    expect(notices, [2027]); // anti-spam inside the week
+    await run(DateTime.utc(2026, 12, 18, 12));
+    expect(notices, [2027, 2027]); // weekly reminder while still missing
   });
 }
