@@ -272,14 +272,14 @@ object NekhtemOverlay {
     /** Previous fixed dark-gold card — used whenever theme prefs are absent/incomplete. */
     private val FALLBACK_PALETTE = OverlayPalette(
         label = "fallback",
-        cardBg = 0xEE1E1C1A.toInt(),
+        cardBg = 0xEE000000.toInt(),
         ayahText = Color.WHITE,
-        mutedText = 0xFFCBB894.toInt(),
-        accent = 0xFFD0A871.toInt(),
-        reference = 0xFFE2BA84.toInt(),
-        playBg = 0xFF9E6E2E.toInt(),
+        mutedText = 0xFFF3E3B3.toInt(),
+        accent = 0xFFC9A84C.toInt(),
+        reference = 0xFFE9CE85.toInt(),
+        playBg = 0xFFAA771C.toInt(),
         onPlay = Color.WHITE,
-        divider = 0x33D0A871.toInt(),
+        divider = 0x33C9A84C.toInt(),
         scrim = 0x5912100E.toInt(),
     )
 
@@ -809,12 +809,12 @@ object NekhtemOverlay {
 
                 // ── 2. Card (updated spec, Yousef 2026-12-21) ──
                 // bg_overlay_card radial glow, radius 24dp, 1.5dp
-                // #E6C675; medallion 88dp top centre half outside,
-                // inner circle 76dp, 14 petals #B8964A, app logo
-                // 64dp #E6C675; side band 13dp X/diamonds fading
-                // 4dp at corners; controls 32dp done #2ECC71 gold
-                // #F0D388; ayah 22sp/0.8 #F8F4E6; nav 28dp;
-                // tafsir 13/12sp #CCCCCC, scroll capped 120dp.
+                // #E9CE85; medallion 88dp top centre half outside,
+                // inner circle 76dp, 14 petals #C9A84C, app logo
+                // 64dp #E9CE85; side band 13dp X/diamonds fading
+                // 4dp at corners; controls 32dp done #4CAF50 gold
+                // #F0CD7E; ayah 22sp/0.8 #FFF6E3; nav 28dp;
+                // tafsir 13/12sp #FFF6E3, scroll capped 120dp.
                 val inflater = android.view.LayoutInflater.from(context)
                 val controlsRoot = inflater.inflate(
                     R.layout.nekhtem_overlay, null,

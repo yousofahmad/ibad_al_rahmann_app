@@ -157,14 +157,14 @@ class _NawawiScreenState extends State<NawawiScreen> {
                 AppTokens.goldMetal1,
                 AppTokens.goldPale,
                 AppTokens.goldDeep,
-                AppTokens.cFFFBF5B7,
+                AppTokens.goldPaleSoft,
                 AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: AppTokens.c59B38728,
+                color: AppTokens.dividerGoldAlpha,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -284,19 +284,15 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                 _searchQuery,
                                                 TextStyle(
                                                   backgroundColor: isDark
-                                                      ? const Color(
-                                                          0xFFC9A84C,
-                                                        ).withValues(
+                                                      ? AppTokens.goldFrame.withValues(
                                                           alpha: 0.45,
                                                         )
-                                                      : const Color(
-                                                          0xFFFFE082,
-                                                        ).withValues(
+                                                      : AppTokens.goldMid.withValues(
                                                           alpha: 0.8,
                                                         ),
                                                   color: isDark
-                                                      ? AppTokens.cFFFFF8E1
-                                                      : AppTokens.cFF4E342E,
+                                                      ? AppTokens.cream
+                                                      : AppTokens.goldOnLight,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                                 baseStyle: TextStyle(
@@ -342,23 +338,15 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                                       _searchQuery,
                                                       TextStyle(
                                                         backgroundColor: isDark
-                                                            ? const Color(
-                                                                0xFFC9A84C,
-                                                              ).withValues(
+                                                            ? AppTokens.goldFrame.withValues(
                                                                 alpha: 0.45,
                                                               )
-                                                            : const Color(
-                                                                0xFFFFE082,
-                                                              ).withValues(
+                                                            : AppTokens.goldMid.withValues(
                                                                 alpha: 0.8,
                                                               ),
                                                         color: isDark
-                                                            ? const Color(
-                                                                0xFFFFF8E1,
-                                                              )
-                                                            : const Color(
-                                                                0xFF4E342E,
-                                                              ),
+                                                            ? AppTokens.creamLight
+                                                            : AppTokens.goldOnLight,
                                                         fontWeight:
                                                             FontWeight.bold,
                                                       ),
@@ -383,7 +371,7 @@ class _NawawiScreenState extends State<NawawiScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: AppTokens.goldBright,
+                                  backgroundColor: AppTokens.goldFrame,
                                   child: Text(
                                     '${_allHadiths.indexOf(hadith) + 1}',
                                     style: const TextStyle(
@@ -480,9 +468,9 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
     // white is 1.54:1, 7A5A00 is 6.38:1).
     final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final textColor = isDark ? AppTokens.white : AppTokens.cFF2D2D2D;
-    final descBgColor = isDark ? AppTokens.black54 : AppTokens.grey50;
-    final descTextColor = isDark ? AppTokens.grey300 : AppTokens.grey800;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
+    final descBgColor = isDark ? AppTokens.black54 : AppTokens.creamLight;
+    final descTextColor = isDark ? AppTokens.goldCream : AppTokens.black87;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -504,7 +492,7 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
-              color: _isFav ? AppTokens.cFF8E0000 : AppTokens.warmBlack,
+              color: _isFav ? AppTokens.salatiRedDark : AppTokens.warmBlack,
             ),
             onPressed: _toggle,
           ),
@@ -520,14 +508,14 @@ class _NawawiDetailScreenState extends State<NawawiDetailScreen> {
                 AppTokens.goldMetal1,
                 AppTokens.goldPale,
                 AppTokens.goldDeep,
-                AppTokens.cFFFBF5B7,
+                AppTokens.goldPaleSoft,
                 AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: AppTokens.c59B38728,
+                color: AppTokens.dividerGoldAlpha,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),

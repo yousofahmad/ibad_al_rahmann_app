@@ -98,7 +98,7 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget build(BuildContext context) {
     // Theme Colors
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF8F9FA;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
     final cardColor = isDark ? AppTokens.black : AppTokens.white;
     final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final goldColor = context.goldText;

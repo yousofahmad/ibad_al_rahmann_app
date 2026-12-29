@@ -9,8 +9,6 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
-const _gold = AppTokens.goldBright;
-
 /// Custom reminders screen — Raddid comparison item #6.
 ///
 /// Up to 12 reminders, each at a fixed clock time with a label/dhikr
@@ -64,7 +62,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => GoldAlertDialog(
           title: Text(
             existing == null ? 'تذكير جديد' : 'تعديل التذكير',
             style: TextStyle(
@@ -234,7 +232,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
   Future<void> _confirmDelete(CustomReminder reminder) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           'حذف التذكير؟',
           style: TextStyle(
@@ -379,7 +377,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
           MetallicButton(
             onPressed: () => _showEditor(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _gold,
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14.r),
@@ -446,7 +443,6 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
         ),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: _gold,
         padding: EdgeInsets.symmetric(vertical: 14.h),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14.r),
@@ -484,7 +480,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
             fontWeight: FontWeight.bold,
             color: reminder.enabled
                 ? (isDark ? AppTokens.white : AppTokens.black87)
-                : AppTokens.greyMaterial,
+                : AppTokens.dividerGold,
           ),
           textDirection: TextDirection.rtl,
           maxLines: 2,

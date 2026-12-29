@@ -107,8 +107,8 @@ class _QiblahScreenState extends State<QiblahScreen> {
                 "يشير السهم إلى اتجاه القبلة. وللحصول على نتيجة دقيقة حرّك جهازك يمينًا أو يسارًا بشكل دائري.\nواحرص على أن يكون جهازك بعيدًا عن أي أجهزة إلكترونية أو مجال مغناطيسي حول الجهاز؛ حتى لا يؤثر ذلك في دقة البوصلة.",
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? AppTokens.cFFF2D69D
-                      : AppTokens.cFF5C4300,
+                      ? AppTokens.goldSoft
+                      : AppTokens.goldOnLight,
                   fontSize: 12.sp,
                   height: 1.5,
                   fontFamily: 'Cairo',

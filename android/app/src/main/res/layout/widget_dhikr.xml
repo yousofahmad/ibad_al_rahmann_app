@@ -18,10 +18,11 @@
     android:padding="8dp">
 
     <TextView
+        android:id="@+id/tv_dhikr_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="ذكر اليوم"
-        android:textColor="#E8C766"
+        android:textColor="#E9CE85"
         android:textSize="13sp"
         android:textStyle="bold"
         android:gravity="center"
@@ -49,7 +50,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:text="أذكار الصباح"
-        android:textColor="#E8C766"
+        android:textColor="#E9CE85"
         android:textSize="11sp"
         android:gravity="center"
         android:singleLine="true"
@@ -58,6 +59,7 @@
 
     <!-- Divider: empty TextView, NOT <View> (see header comment). -->
     <TextView
+        android:id="@+id/tv_dhikr_divider"
         android:layout_width="35dp"
         android:layout_height="2dp"
         android:layout_marginTop="3dp"

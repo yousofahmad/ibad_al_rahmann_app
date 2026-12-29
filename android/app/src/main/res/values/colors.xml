@@ -1,24 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Widget Backgrounds -->
-    <color name="widget_background">#F5F5F5</color>       <!-- Soft white -->
-    <color name="widget_inner_background">#0D000000</color> <!-- 5% Black tint -->
-    <color name="widget_card_bg">#FFFFFF</color>            <!-- Pure white card -->
+    <!-- ONE native gold palette, mirroring lib/core/theme/app_tokens.dart.
+         No grey/brown/beige/blue native surfaces: dark = pure black +
+         metallic gold, light = cream + deep metallic gold. Semantic
+         green (unlock-ayah done) is the only non-gold accent. -->
+    <color name="gold_bright">#E9CE85</color>
+    <color name="gold_light">#F7E2A4</color>
+    <color name="gold_mid">#F0CD7E</color>
+    <color name="gold_frame">#C9A84C</color>
+    <color name="gold_deep">#B38728</color>
+    <color name="gold_on_light">#96690A</color>
+    <color name="gold_metal_1">#BF953F</color>
+    <color name="gold_metal_2">#AA771C</color>
+    <color name="gold_pale">#FCF6BA</color>
+    <color name="cream">#FFF6E3</color>
+    <color name="cream_light">#FFF9EC</color>
+    <color name="warm_black">#201500</color>
+    <color name="dark_surface_warm">#171006</color>
+    <color name="dark_card_warm">#2A1D0B</color>
+    <color name="ink_on_gold">#0F1520</color>
+    <color name="semantic_done">#4CAF50</color>
 
-    <!-- Widget Text -->
-    <color name="widget_text_primary">#FFF6E3</color>       <!-- Cream on black, 19.54:1 (was #1A1A1A = 1.21:1 on the dark widget, unreadable) -->
-    <color name="widget_text_secondary">#E0BE6A</color>     <!-- Bright gold on black, 11.74:1 (was grey #888888) -->
-
-    <!-- Widget Accents -->
-    <color name="widget_accent">#C9983D</color>             <!-- Warm deep gold -->
-    <color name="widget_accent_soft">#B89860</color>        <!-- Muted gold -->
-
-    <!-- Timeline -->
-    <color name="widget_dot_inactive">#D0D0D0</color>      <!-- Light grey dot -->
-    <color name="widget_dot_active">#E8C766</color>         <!-- Gold active dot -->
-    <color name="widget_timeline_line">#E0E0E0</color>      <!-- Line between dots -->
-
-    <!-- Misc -->
-    <color name="widget_divider">#12000000</color>          <!-- Subtle divider -->
-    <color name="widget_highlight_bg">#33E8C766</color>     <!-- Next-prayer glow tint -->
+    <!-- Widget roles (light values; values-night overrides) -->
+    <color name="widget_background">#FFF9EC</color>
+    <color name="widget_inner_background">#0D000000</color>
+    <color name="widget_card_bg">#FFFFFF</color>
+    <color name="widget_text_primary">#201500</color>
+    <color name="widget_text_secondary">#96690A</color>
+    <color name="widget_accent">#96690A</color>
+    <color name="widget_accent_soft">#C9A84C</color>
+    <color name="widget_dot_inactive">#E2C97E</color>
+    <color name="widget_dot_active">#C9A84C</color>
+    <color name="widget_timeline_line">#E2C97E</color>
+    <color name="widget_divider">#33C9A84C</color>
+    <color name="widget_highlight_bg">#33C9A84C</color>
 </resources>

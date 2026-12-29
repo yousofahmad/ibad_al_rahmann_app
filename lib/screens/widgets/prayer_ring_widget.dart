@@ -21,7 +21,7 @@ class PrayerRingWidget extends StatelessWidget {
     AppTokens.goldMetal1,
     AppTokens.goldPale,
     AppTokens.goldDeep,
-    AppTokens.cFFFBF5B7,
+    AppTokens.goldPaleSoft,
     AppTokens.goldMetal2,
     AppTokens.goldMetal1,
   ];

@@ -617,7 +617,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                         size: 10.sp,
                         color: isActive
                             ? context.goldText
-                            : AppTokens.cFF7D6A45,
+                            : AppTokens.mutedGold,
                       ),
                       SizedBox(width: 4.w),
                       Text(
@@ -626,7 +626,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
                           fontFamily: AppConsts.cairo,
                           color: isActive
                               ? context.goldText
-                              : AppTokens.cFF7D6A45,
+                              : AppTokens.mutedGold,
                           fontSize: 10.sp,
                         ),
                       ),

@@ -3,7 +3,7 @@
      Tapping anywhere increments the shared tasbih counter WITHOUT opening
      the app (TasbihWidgetReceiver -> WidgetTasbihHelper.incrementTasbih).
      Pure black + warm inner glow + bright gold frame/text, matching
-     the persistent bar and the app cards (was flat tan #D0A871). -->
+     the persistent bar and the app cards (was flat tan #C9A84C). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_tasbih_root"
     android:layout_width="match_parent"
@@ -15,10 +15,11 @@
     android:padding="8dp">
 
     <TextView
+        android:id="@+id/tv_tasbih_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="المسبحة"
-        android:textColor="#E8C766"
+        android:textColor="#E9CE85"
         android:textSize="13sp"
         android:textStyle="bold"
         android:gravity="center"
@@ -56,6 +57,7 @@
         android:textDirection="locale" />
 
     <TextView
+        android:id="@+id/tv_tasbih_hint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"

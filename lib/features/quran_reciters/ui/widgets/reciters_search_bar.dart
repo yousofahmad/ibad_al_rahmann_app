@@ -49,7 +49,7 @@ class RecitersSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: context.isLandscape ? 12.sp : 13.sp,
-            color: isDark ? AppTokens.white60 : AppTokens.cFF7D6A45,
+            color: isDark ? AppTokens.white60 : AppTokens.mutedGold,
           ),
           hintTextDirection: TextDirection.rtl,
           contentPadding: EdgeInsets.symmetric(

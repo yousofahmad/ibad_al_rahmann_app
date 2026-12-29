@@ -671,7 +671,7 @@ class _AzkarPageState extends State<AzkarPage> {
                                 ),
                               ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTokens.red800,
+                                backgroundColor: AppTokens.redDeep,
                                 padding: EdgeInsets.symmetric(
                                   horizontal: 30.w,
                                   vertical: 15.h,
@@ -987,7 +987,7 @@ class _AzkarPageState extends State<AzkarPage> {
             fontFamily: AppConsts.expoArabic,
             fontSize: (_fontSize - 6).clamp(13.0, 30.0).sp,
             height: 1.7,
-            color: isDark ? AppTokens.cream : AppTokens.cFF5C4300,
+            color: isDark ? AppTokens.cream : AppTokens.goldOnLight,
           ),
         ),
       ],
@@ -1056,7 +1056,7 @@ class _AzkarPageState extends State<AzkarPage> {
                             height: 1.8,
                             color: (isDark
                                 ? AppTokens.white
-                                : AppTokens.cFF2D2D2D),
+                                : AppTokens.black87),
                             fontWeight: FontWeight.w500,
                           ),
                         ),

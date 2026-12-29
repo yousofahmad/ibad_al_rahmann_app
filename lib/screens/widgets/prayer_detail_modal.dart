@@ -116,7 +116,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppTokens.goldBright.withValues(alpha: 0.3)
-                          : AppTokens.grey300,
+                          : AppTokens.goldCream,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -269,7 +269,6 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                 MetallicButton(
                   onPressed: () => Navigator.pop(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTokens.goldBright,
                     foregroundColor: AppTokens.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -363,7 +362,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
   Widget _buildModeSelector(String current, ValueChanged<String> onChanged) {
     final modes = [
       ('sound', Icons.volume_up, AppTokens.goldBright),
-      ('silent_notif', Icons.notifications_outlined, AppTokens.blueGrey),
+      ('silent_notif', Icons.notifications_outlined, AppTokens.goldFrame),
       ('none', Icons.block_outlined, AppTokens.redDeep),
     ];
     return Row(
@@ -381,7 +380,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
               color: selected ? m.$3 : AppTokens.transparent,
               shape: BoxShape.circle,
               border: Border.all(
-                color: selected ? m.$3 : AppTokens.greyMaterial.withAlpha(80),
+                color: selected ? m.$3 : AppTokens.dividerGold.withAlpha(80),
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -390,7 +389,7 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
               size: 15,
               color: selected
                   ? (m.$1 == 'sound' ? AppTokens.inkOnGold : AppTokens.white)
-                  : AppTokens.cFF7D6A45,
+                  : AppTokens.mutedGold,
             ),
           ),
         );

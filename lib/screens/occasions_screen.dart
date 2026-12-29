@@ -97,7 +97,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     final goldColor = context.goldText;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF8F9FA,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           "المناسبات الإسلامية",
@@ -144,7 +144,7 @@ class _OccasionsScreenState extends State<OccasionsScreen> {
     );
     final Color emptyPartColor = isDark
         ? AppTokens.white.withValues(alpha: 0.03)
-        : AppTokens.greyMaterial.withValues(alpha: 0.05);
+        : AppTokens.dividerGold.withValues(alpha: 0.05);
 
     final textGold = isDark ? activeColor : AppTokens.goldOnLight;
     return GoldCard(

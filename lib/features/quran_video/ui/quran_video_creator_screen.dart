@@ -605,7 +605,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
 
   Widget _emptyPreviewBackground(String message, ThemeData theme) {
     return ColoredBox(
-      color: AppTokens.cFF111111,
+      color: AppTokens.black,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),

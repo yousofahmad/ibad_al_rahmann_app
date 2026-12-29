@@ -60,7 +60,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           "سجل القضاء",
@@ -143,7 +143,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                       style: TextStyle(
                         fontFamily: AppConsts.expoArabic,
                         color: isFuture
-                            ? (isDark ? AppTokens.white54 : AppTokens.grey400)
+                            ? (isDark ? AppTokens.white54 : AppTokens.disabledOnDark)
                             : (isDark ? AppTokens.white : AppTokens.black),
                         fontWeight: FontWeight.bold,
                         fontSize: 16.sp,
@@ -156,7 +156,7 @@ class _QadaListScreenState extends State<QadaListScreen> {
                               fontFamily: AppConsts.expoArabic,
                               color: isDark
                                   ? AppTokens.white54
-                                  : AppTokens.grey800,
+                                  : AppTokens.black87,
                               fontSize: 10.sp,
                             ),
                           )

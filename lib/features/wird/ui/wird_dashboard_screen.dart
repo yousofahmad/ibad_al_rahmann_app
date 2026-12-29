@@ -66,7 +66,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: GoldAlertDialog(
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -133,7 +133,6 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -261,7 +260,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -609,7 +608,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
           const SizedBox(height: 30),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTokens.cFFD0A871,
+              backgroundColor: AppTokens.goldOnLight,
               foregroundColor: AppTokens.warmBlack,
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
               shape: RoundedRectangleBorder(
@@ -870,7 +869,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
   void _showDeleteDialog(BuildContext context, String khatmaId) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تنبيه",
           style: TextStyle(

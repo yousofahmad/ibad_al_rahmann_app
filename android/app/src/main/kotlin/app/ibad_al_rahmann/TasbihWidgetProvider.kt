@@ -55,7 +55,7 @@ class TasbihWidgetProvider : AppWidgetProvider() {
                 try {
                     appWidgetManager.updateAppWidget(
                         appWidgetId,
-                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                        NativeThemeMode.fallbackViews(context),
                     )
                 } catch (_: Exception) { }
             }
@@ -106,6 +106,8 @@ class TasbihWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.widget_tasbih_root, "setBackgroundResource", R.drawable.widget_bg_light)
                 views.setTextColor(R.id.tv_tasbih_count, NativeThemeMode.accentText(false))
                 views.setTextColor(R.id.tv_tasbih_zekr, NativeThemeMode.primaryText(false))
+                views.setTextColor(R.id.tv_tasbih_title, NativeThemeMode.accentText(false))
+                views.setTextColor(R.id.tv_tasbih_hint, NativeThemeMode.accentText(false))
             }
             // Defaults first — the widget is never blank even if the read
             // below fails.

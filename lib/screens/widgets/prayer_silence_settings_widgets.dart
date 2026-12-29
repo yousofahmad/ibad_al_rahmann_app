@@ -300,7 +300,7 @@ class _TaraweehSilenceCardState extends State<TaraweehSilenceCard> {
               fontFamily: AppConsts.cairo,
               fontSize: 11.sp,
               height: 1.45,
-              color: isDark ? AppTokens.cFF7D6A45 : AppTokens.grey600,
+              color: isDark ? AppTokens.mutedGold : AppTokens.mutedOnLight,
             ),
           ),
           if (_enabled) ...[

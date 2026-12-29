@@ -173,7 +173,6 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                   MetallicButton(
                     onPressed: _addStudent,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryGold,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -263,7 +262,6 @@ class _MushafModesScreenState extends State<MushafModesScreen> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryGold,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

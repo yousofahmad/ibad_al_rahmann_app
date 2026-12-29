@@ -19,8 +19,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
-
-const _gold = AppTokens.goldBright;
+import '../core/widgets/gold_popup.dart';
 
 class AlarmsScreen extends StatefulWidget {
   const AlarmsScreen({super.key});
@@ -155,7 +154,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تفعيل الإشعارات",
           style: TextStyle(
@@ -439,7 +438,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: _gold,
                 padding: EdgeInsets.symmetric(vertical: 14.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
@@ -471,7 +469,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                 _refreshCustomReminderCount();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: _gold,
                 padding: EdgeInsets.symmetric(vertical: 14.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14.r),
@@ -1155,7 +1152,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           Icons.notifications_outlined,
           'silent_notif',
           current,
-          AppTokens.blueGrey,
+          AppTokens.goldFrame,
           onChanged,
         ),
         _modeBtn(
@@ -1190,7 +1187,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           border: Border.all(
             color: selected
                 ? activeColor
-                : AppTokens.greyMaterial.withAlpha(70),
+                : AppTokens.dividerGold.withAlpha(70),
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -1199,7 +1196,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           size: 13,
           color: selected
               ? (value == 'sound' ? AppTokens.inkOnGold : AppTokens.white)
-              : AppTokens.cFF7D6A45,
+              : AppTokens.mutedGold,
         ),
       ),
     );

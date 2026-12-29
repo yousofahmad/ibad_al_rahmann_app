@@ -53,9 +53,7 @@ void main() {
     // no Dart run before native can resolve it.
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('light', 'card_bg')),
-      AppThemes.goldLight.colorScheme.surfaceContainerHigh
-          .withAlpha(0xEE)
-          .toARGB32(),
+      const Color(0xFFFFF6E3).withAlpha(0xEE).toARGB32(),
     );
     // Dark card is pure black (grey backgrounds rejected entirely).
     expect(
@@ -64,11 +62,11 @@ void main() {
     );
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'accent')),
-      AppThemes.goldDark.colorScheme.primary.toARGB32(),
+      const Color(0xFFE9CE85).toARGB32(),
     );
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'ayah_text')),
-      AppThemes.goldDark.colorScheme.onSurface.toARGB32(),
+      const Color(0xFFFFF6E3).toARGB32(),
     );
     for (final brightness in ['light', 'dark']) {
       for (final suffix in NekhtemOverlayThemeSync.colorSuffixes) {
@@ -117,7 +115,7 @@ void main() {
     expect(prefs.getString(NekhtemOverlayThemeSync.modeKey), 'light');
     expect(
       prefs.getInt(NekhtemOverlayThemeSync.colorKey('dark', 'accent')),
-      AppThemes.goldDark.colorScheme.primary.toARGB32(),
+      const Color(0xFFE9CE85).toARGB32(),
     );
   });
 

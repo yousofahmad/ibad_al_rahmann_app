@@ -363,7 +363,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
           showHeader: true,
           showPageNumber: true,
           paperColorOverride: bgColor,
-          textColorOverride: isActuallyDark ? Colors.white : Colors.black,
+          textColorOverride: isActuallyDark ? AppTokens.white : AppTokens.black,
           startSuraNumber: sSura,
           startAyah: sAyah,
           endSuraNumber: eSura,
@@ -969,7 +969,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                 child: GestureDetector(
                                   onTap: () => _toggleMenu(context),
                                   behavior: HitTestBehavior.translucent,
-                                  child: Container(color: Colors.transparent),
+                                  child: Container(color: AppTokens.transparent),
                                 ),
                               ),
                             if (_showMenu && !hasAudioSession)
@@ -995,7 +995,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                   value: _itemCount > 1
                                       ? (_currentIndex / (_itemCount - 1))
                                       : 1.0,
-                                  backgroundColor: Colors.transparent,
+                                  backgroundColor: AppTokens.transparent,
                                   valueColor: AlwaysStoppedAnimation(
                                     QuranColors.mushafGold(bgColor),
                                   ),

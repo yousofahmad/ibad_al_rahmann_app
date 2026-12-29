@@ -3,6 +3,7 @@ package app.ibad_al_rahmann
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.widget.RemoteViews
 
 /**
  * App light/dark for native surfaces (persistent bar + widgets),
@@ -17,7 +18,7 @@ import android.graphics.Color
  * via UI_MODE_NIGHT at build time.
  *
  * Light palette: cream #FFF6E3 surface, dark warm text #201500
- * (~15:1), deep gold accent #7A5A00 (~5.9:1 on cream) — bright gold
+ * (~15:1), deep gold accent #96690A (~5.9:1 on cream) — bright gold
  * text on cream would be unreadable, the exact light-mode failure
  * fixed app-wide on 2026-12-19. Distinction levels stay: CURRENT =
  * filled metallic gold + dark text (both modes), NEXT = pale-gold
@@ -45,23 +46,34 @@ object NativeThemeMode {
 
     /** Accent text (countdown, headings). */
     fun accentText(dark: Boolean): Int =
-        Color.parseColor(if (dark) "#F7E2A4" else "#7A5A00")
+        Color.parseColor(if (dark) "#F7E2A4" else "#96690A")
 
     /** Secondary text (Hijri date). م/ص marker always takes the time colour. */
     fun mutedText(dark: Boolean): Int =
-        Color.parseColor(if (dark) "#E0BE6A" else "#8A6D1F")
+        Color.parseColor(if (dark) "#F2D69D" else "#96690A")
 
     /** NEXT-prayer name text (stronger than rest, weaker than filled). */
     fun nextNameText(dark: Boolean): Int =
-        Color.parseColor(if (dark) "#FFE9A8" else "#201500")
+        Color.parseColor(if (dark) "#F7E2A4" else "#201500")
 
     /** NEXT-prayer time text. */
     fun nextTimeText(dark: Boolean): Int =
-        Color.parseColor(if (dark) "#FFF6E3" else "#7A5A00")
+        Color.parseColor(if (dark) "#FFF6E3" else "#96690A")
 
     /** Prayer-name text for non-active cells. */
     fun nameText(dark: Boolean): Int =
-        Color.parseColor(if (dark) "#E8C766" else "#7A5A00")
+        Color.parseColor(if (dark) "#E9CE85" else "#96690A")
+
+    /** Themed last-resort widget views (light cream / dark black-gold). */
+    fun fallbackViews(context: Context): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_fallback)
+        if (!isDark(context)) {
+            views.setInt(R.id.widget_fallback_root, "setBackgroundResource", R.drawable.widget_bg_light)
+            views.setTextColor(R.id.tv_widget_fallback_title, accentText(false))
+            views.setTextColor(R.id.tv_widget_fallback_subtitle, primaryText(false))
+        }
+        return views
+    }
 
     /** NEXT cell background drawable for the mode. */
     fun nextCellDrawable(dark: Boolean): Int =

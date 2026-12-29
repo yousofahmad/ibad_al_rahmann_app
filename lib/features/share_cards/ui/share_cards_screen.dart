@@ -179,7 +179,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
     final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           "بطاقات المشاركة",
@@ -191,7 +191,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
           ),
         ),
         centerTitle: true,
-        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+        backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
         elevation: 0,
         iconTheme: IconThemeData(color: gold),
       ),
@@ -280,7 +280,7 @@ class _ShareCardsScreenState extends State<ShareCardsScreen> {
                   placeholder: (context, url) => Shimmer.fromColors(
                     baseColor: isDark
                         ? AppTokens.darkSurfaceWarm
-                        : AppTokens.cFFF5E6B8,
+                        : AppTokens.goldContainerLight,
                     highlightColor: isDark
                         ? AppTokens.darkCardWarm
                         : AppTokens.creamLight,

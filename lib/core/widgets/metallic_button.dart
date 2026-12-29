@@ -14,7 +14,7 @@ abstract final class MetallicGold {
     AppTokens.goldMetal1,
     AppTokens.goldPale,
     AppTokens.goldDeep,
-    AppTokens.cFFFBF5B7,
+    AppTokens.goldPaleSoft,
     AppTokens.goldMetal2,
   ];
 
@@ -26,7 +26,7 @@ abstract final class MetallicGold {
   static const Color onGold = AppTokens.inkOnGold;
 
   /// Pressed glow (`rgba(201,168,76,.5)` on Laz2a hover).
-  static const Color glow = AppTokens.c80C9A84C;
+  static const Color glow = AppTokens.frameAlpha;
 
   /// Cream text for the secondary (black + bright-gold frame)
   /// button / unselected chip in dark mode; light mode uses a
@@ -68,14 +68,14 @@ abstract final class MetallicGold {
 abstract final class MetallicRed {
   static const List<Color> stops = [
     AppTokens.redBright,
-    AppTokens.cFFF6C9C6,
-    AppTokens.cFFEF5350,
-    AppTokens.cFFFCE4E4,
+    AppTokens.onErrorContainerDark,
+    AppTokens.redSoft,
+    AppTokens.errorContainerLight,
     AppTokens.redBright,
   ];
   static const Color border = AppTokens.redDeep;
-  static const Color onRed = AppTokens.cFF200404;
-  static const Color glow = AppTokens.c80C62828;
+  static const Color onRed = AppTokens.errorInk;
+  static const Color glow = AppTokens.errorAlphaStrong;
   static LinearGradient gradient({bool pressed = false}) {
     return LinearGradient(
       colors: stops,
@@ -257,7 +257,7 @@ class _MetallicButtonState extends State<MetallicButton> {
         (styleText ?? theme.textTheme.labelLarge ?? const TextStyle()).copyWith(
           color: enabled
               ? (isRed ? MetallicRed.onRed : MetallicGold.onGold)
-              : (dark ? AppTokens.goldCream : AppTokens.cFF5C4A22),
+              : (dark ? AppTokens.goldCream : AppTokens.mutedGoldOnLight),
           fontWeight: styleText?.fontWeight ?? FontWeight.w800,
         );
     final elevation = style?.elevation?.resolve(states) ?? 2;
@@ -270,7 +270,7 @@ class _MetallicButtonState extends State<MetallicButton> {
           : null,
       color: enabled
           ? null
-          : (dark ? AppTokens.cFF3A352C : AppTokens.cFFE3DED2),
+          : (dark ? AppTokens.darkSurfaceWarm : AppTokens.goldContainerLight),
       borderRadius: radius,
       border: Border.all(
         color: enabled
@@ -447,7 +447,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
     final fg = !enabled
         ? dark
               ? AppTokens.goldCream
-              : AppTokens.cFF5C4A22
+              : AppTokens.mutedGoldOnLight
         : (dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight);
     final styleText = style?.textStyle?.resolve(states);
     final textStyle =
@@ -487,7 +487,7 @@ class _MetallicOutlinedButtonState extends State<MetallicOutlinedButton> {
                   : null,
             ),
             child: Material(
-              color: dark ? AppTokens.cFF0B0803 : AppTokens.creamLight,
+              color: dark ? AppTokens.black : AppTokens.creamLight,
               borderRadius: radius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(

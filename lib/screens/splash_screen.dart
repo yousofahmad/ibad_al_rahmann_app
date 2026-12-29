@@ -224,7 +224,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   AppTokens.goldMetal1,
                   AppTokens.goldPale,
                   AppTokens.goldDeep,
-                  AppTokens.cFFFBF5B7,
+                  AppTokens.goldPaleSoft,
                   AppTokens.goldMetal2,
                 ],
               ).createShader(bounds),

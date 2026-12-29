@@ -184,7 +184,7 @@ class _FiqhScreenState extends State<FiqhScreen> {
                     padding: EdgeInsets.all(20.w),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [goldColor, AppTokens.cFFB8860B],
+                        colors: [goldColor, AppTokens.goldOnLight],
                       ),
                       borderRadius: BorderRadius.circular(20.r),
                       boxShadow: [

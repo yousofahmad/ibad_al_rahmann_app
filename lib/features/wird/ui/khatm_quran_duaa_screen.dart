@@ -55,14 +55,14 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
               'name': 'فحمي ذهبي',
               'bg': AppTokens.black,
               'border': AppTokens.goldBright,
-              'text': AppTokens.cFFF0ECE1,
+              'text': AppTokens.creamLight,
               'accent': AppTokens.goldBright,
             },
             {
               'name': 'عاجي فاتح',
-              'bg': AppTokens.cFFFAF7F2,
+              'bg': AppTokens.creamLight,
               'border': AppTokens.goldBright,
-              'text': AppTokens.cFF2C2523,
+              'text': AppTokens.darkSurfaceWarm,
               'accent': AppTokens.goldOnLight,
             },
             {
@@ -143,9 +143,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 color: isSel
                                     ? AppTokens.goldBright
                                     : (isDark
-                                          ? const Color(
-                                              0xFFE9CE85,
-                                            ).withValues(alpha: 0.3)
+                                          ? AppTokens.goldBright.withValues(alpha: 0.3)
                                           : AppTokens.black.withValues(
                                               alpha: 0.05,
                                             )),
@@ -166,7 +164,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                       ? AppTokens.black
                                       : (isDark
                                             ? AppTokens.cream
-                                            : AppTokens.cFF5C430E),
+                                            : AppTokens.goldOnLight),
                                 ),
                               ),
                             ),
@@ -405,7 +403,6 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                       Expanded(
                         child: MetallicButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTokens.goldBright,
                             padding: EdgeInsets.symmetric(vertical: 12.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14.r),
@@ -465,7 +462,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF9F9F9;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
     final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Directionality(
@@ -633,9 +630,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               height: 28.w,
                               margin: EdgeInsets.only(top: 4.h, left: 12.w),
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFE9CE85,
-                                ).withValues(alpha: 0.15),
+                                color: AppTokens.goldBright.withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                                 border: Border.all(color: gold, width: 1),
                               ),
@@ -659,8 +654,8 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                   fontSize: _fontSize.sp,
                                   height: 1.9,
                                   color: isDark
-                                      ? AppTokens.cFFECECEC
-                                      : AppTokens.cFF1E1E1E,
+                                      ? AppTokens.creamLight
+                                      : AppTokens.darkSurfaceWarm,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

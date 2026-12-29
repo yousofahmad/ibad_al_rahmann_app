@@ -15,6 +15,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import '../../../core/widgets/gold_popup.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -170,7 +171,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+        backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
         appBar: AppBar(
           title: Text(
             "القضاء والزكاة",
@@ -380,7 +381,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setStateDialog) {
-            return AlertDialog(
+            return GoldAlertDialog(
               title: Text(
                 "إضافة فوائت",
                 textAlign: TextAlign.right,
@@ -1036,7 +1037,6 @@ class _QadaaScreenState extends State<QadaaScreen> {
             },
             icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTokens.goldBright,
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1140,7 +1140,6 @@ class _QadaaScreenState extends State<QadaaScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),

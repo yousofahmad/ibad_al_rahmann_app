@@ -63,7 +63,7 @@ class _RuqyahScreenState extends State<RuqyahScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                AppTokens.cFFF2D69D,
+                AppTokens.goldSoft,
                 AppTokens.goldBright,
                 AppTokens.goldFrame,
               ],

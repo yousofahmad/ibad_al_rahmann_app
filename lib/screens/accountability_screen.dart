@@ -582,7 +582,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             context: context,
             builder: (ctx) {
               final textColor = isDark ? AppTokens.white : AppTokens.black87;
-              return AlertDialog(
+              return GoldAlertDialog(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20.r),
                 ),
@@ -770,7 +770,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                           filled: true,
                           fillColor: isDark
                               ? AppTokens.black54
-                              : AppTokens.grey100,
+                              : AppTokens.creamLight,
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 14.w,
                             vertical: 10.h,
@@ -790,7 +790,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                     SizedBox(width: 8.w),
                     MetallicButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTokens.goldBright,
                         foregroundColor: MetallicGold.onGold,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12.r),
@@ -988,7 +987,6 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                             Expanded(
                               child: MetallicButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppTokens.goldBright,
                                   foregroundColor: MetallicGold.onGold,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(15.r),
@@ -1020,8 +1018,8 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                               child: MetallicOutlinedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: isDark
-                                      ? AppTokens.cFF455A64
-                                      : AppTokens.blueGrey,
+                                      ? AppTokens.goldFrame
+                                      : AppTokens.goldFrame,
                                   foregroundColor: MetallicGold.frameTextDark,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(15.r),
@@ -1235,7 +1233,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
             child: LinearProgressIndicator(
               value: (_todayTotalScore / 100.0).clamp(0.0, 1.0),
               minHeight: 10.h,
-              backgroundColor: isDark ? AppTokens.black : AppTokens.grey200,
+              backgroundColor: isDark ? AppTokens.black : AppTokens.skeletonBaseLight,
               valueColor: AlwaysStoppedAnimation<Color>(context.goldText),
             ),
           ),
@@ -1942,7 +1940,7 @@ class _AccountabilityScreenState extends State<AccountabilityScreen>
                                         key,
                                       )
                                   ? (_prayerStatuses[key] == 'late'
-                                        ? AppTokens.cFFD84315
+                                        ? AppTokens.orangeSalati
                                         : AppTokens.greenOnTime)
                                   : (Theme.of(context).brightness ==
                                             Brightness.dark

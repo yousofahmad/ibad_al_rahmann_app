@@ -64,7 +64,7 @@ class SurahPlayerControllers extends StatelessWidget {
                       gradient: MetallicGold.gradient(),
                       boxShadow: const [
                         BoxShadow(
-                          color: AppTokens.c80C9A84C,
+                          color: AppTokens.frameAlpha,
                           blurRadius: 14,
                           offset: Offset(0, 3),
                         ),

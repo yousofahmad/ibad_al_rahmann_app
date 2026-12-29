@@ -29,7 +29,7 @@ class _BubbleOverlayState extends State<BubbleOverlay> {
             width: 75,
             height: 75,
             decoration: BoxDecoration(
-              color: isMorning() ? AppTokens.goldBright : AppTokens.cFF2C3E50,
+              color: isMorning() ? AppTokens.goldBright : AppTokens.warmBlack,
               shape: BoxShape.circle,
               border: Border.all(
                 color: isMorning() ? AppTokens.inkOnGold : AppTokens.white,

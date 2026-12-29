@@ -78,7 +78,7 @@
                 android:padding="4dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_nekhtem_check"
-                android:tint="#2ECC71" />
+                android:tint="#4CAF50" />
 
             <ImageButton
                 android:id="@+id/nekhtem_btn_later"
@@ -91,7 +91,7 @@
                 android:padding="4dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_nekhtem_clock"
-                android:tint="#F0D388" />
+                android:tint="#F0CD7E" />
 
             <ImageButton
                 android:id="@+id/nekhtem_btn_help"
@@ -104,7 +104,7 @@
                 android:padding="4dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_nekhtem_help"
-                android:tint="#F0D388" />
+                android:tint="#F0CD7E" />
 
             <FrameLayout
                 android:id="@+id/nekhtem_btn_play"
@@ -124,13 +124,13 @@
                     android:contentDescription="@null"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_nekhtem_play"
-                    android:tint="#F0D388" />
+                    android:tint="#F0CD7E" />
 
                 <ProgressBar
                     android:id="@+id/nekhtem_play_spinner"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:indeterminateTint="#F0D388"
+                    android:indeterminateTint="#F0CD7E"
                     android:visibility="gone" />
             </FrameLayout>
         </FrameLayout>
@@ -163,7 +163,7 @@
                     android:lineSpacingMultiplier="0.8"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
-                    android:textColor="#F8F4E6"
+                    android:textColor="#FFF6E3"
                     android:textSize="22sp" />
             </ScrollView>
 
@@ -185,7 +185,7 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_nekhtem_next"
-                    android:tint="#F0D388" />
+                    android:tint="#F0CD7E" />
 
                 <ImageButton
                     android:id="@+id/nekhtem_btn_share"
@@ -197,7 +197,7 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_nekhtem_share"
-                    android:tint="#F0D388" />
+                    android:tint="#F0CD7E" />
 
                 <TextView
                     android:id="@+id/nekhtem_reference"
@@ -208,7 +208,7 @@
                     android:maxLines="1"
                     android:paddingLeft="8dp"
                     android:paddingRight="8dp"
-                    android:textColor="#E6C675"
+                    android:textColor="#E9CE85"
                     android:textDirection="rtl"
                     android:textSize="13sp" />
 
@@ -221,7 +221,7 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_nekhtem_prev"
-                    android:tint="#F0D388" />
+                    android:tint="#F0CD7E" />
             </LinearLayout>
 
             <!-- التفسير المختصر -->
@@ -253,7 +253,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:textColor="#E6C675"
+                        android:textColor="#E9CE85"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -264,7 +264,7 @@
                         android:layout_marginTop="6dp"
                         android:gravity="center"
                         android:lineSpacingMultiplier="1.45"
-                        android:textColor="#E0E0E0"
+                        android:textColor="#FFF6E3"
                         android:textSize="12sp" />
                 </LinearLayout>
             </ScrollView>
@@ -288,6 +288,6 @@
             android:contentDescription="عباد الرحمن"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_calligraphy"
-            android:tint="#E6C675" />
+            android:tint="#E9CE85" />
     </FrameLayout>
 </FrameLayout>

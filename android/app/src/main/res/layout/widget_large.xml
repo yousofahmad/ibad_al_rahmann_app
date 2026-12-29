@@ -26,7 +26,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:text="١ رمضان ١٤٤٧"
-            android:textColor="#EEEEEE"
+            android:textColor="#FFF6E3"
             android:textSize="14sp"
             android:textStyle="bold"
             android:gravity="center"
@@ -52,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="–"
-                android:textColor="#FFD700"
+                android:textColor="#E9CE85"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:gravity="center"
@@ -67,7 +67,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="2dp"
-                android:textColor="#FFD700"
+                android:textColor="#E9CE85"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:gravity="center"
@@ -93,7 +93,7 @@
             android:layout_height="2dp"
             android:layout_gravity="center_vertical"
             android:layout_marginHorizontal="16dp"
-            android:background="#88FFFFFF" />
+            android:background="#59D9B96A" />
 
         <!-- 5 Dots -->
         <LinearLayout
@@ -135,27 +135,27 @@
         <TextView android:id="@+id/tv_widget_large_fajr_label"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:gravity="center" android:layout_gravity="center" android:textAlignment="center"
-            android:text="الفجر" android:textColor="#EEEEEE" android:textSize="14sp" android:textStyle="bold"
+            android:text="الفجر" android:textColor="#FFF6E3" android:textSize="14sp" android:textStyle="bold"
             android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
         <TextView android:id="@+id/tv_widget_large_dhuhr_label"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:gravity="center" android:layout_gravity="center" android:textAlignment="center"
-            android:text="الظهر" android:textColor="#EEEEEE" android:textSize="14sp" android:textStyle="bold"
+            android:text="الظهر" android:textColor="#FFF6E3" android:textSize="14sp" android:textStyle="bold"
             android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
         <TextView android:id="@+id/tv_widget_large_asr_label"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:gravity="center" android:layout_gravity="center" android:textAlignment="center"
-            android:text="العصر" android:textColor="#EEEEEE" android:textSize="14sp" android:textStyle="bold"
+            android:text="العصر" android:textColor="#FFF6E3" android:textSize="14sp" android:textStyle="bold"
             android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
         <TextView android:id="@+id/tv_widget_large_maghrib_label"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:gravity="center" android:layout_gravity="center" android:textAlignment="center"
-            android:text="المغرب" android:textColor="#EEEEEE" android:textSize="14sp" android:textStyle="bold"
+            android:text="المغرب" android:textColor="#FFF6E3" android:textSize="14sp" android:textStyle="bold"
             android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
         <TextView android:id="@+id/tv_widget_large_isha_label"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:gravity="center" android:layout_gravity="center" android:textAlignment="center"
-            android:text="العشاء" android:textColor="#EEEEEE" android:textSize="14sp" android:textStyle="bold"
+            android:text="العشاء" android:textColor="#FFF6E3" android:textSize="14sp" android:textStyle="bold"
             android:shadowColor="#B3000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
     </LinearLayout>
 
@@ -228,7 +228,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="الشروق 06:08"
-                android:textColor="#EEEEEE"
+                android:textColor="#FFF6E3"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:textDirection="locale"
@@ -245,7 +245,7 @@
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
             android:text="الفجر"
-            android:textColor="#FFD700"
+            android:textColor="#E9CE85"
             android:textSize="16sp"
             android:textStyle="bold"
             android:gravity="center"
@@ -275,7 +275,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text=""
-                android:textColor="#EEEEEE"
+                android:textColor="#FFF6E3"
                 android:textSize="12sp"
                 android:gravity="center"
                 android:textDirection="locale"

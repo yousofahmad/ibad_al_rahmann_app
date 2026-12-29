@@ -222,7 +222,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
             },
             icon: const Icon(Icons.calendar_today, color: MetallicGold.onGold),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTokens.goldBright,
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -322,7 +321,6 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -374,7 +372,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تأكيد التصفير",
           textAlign: TextAlign.right,
@@ -595,7 +593,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                         Icons.access_time,
                         color: _dailyPrayerReminder
                             ? goldColor
-                            : AppTokens.cFF7D6A45,
+                            : AppTokens.mutedGold,
                       ),
                       onPressed: () => _selectPrayerTime(context),
                     ),

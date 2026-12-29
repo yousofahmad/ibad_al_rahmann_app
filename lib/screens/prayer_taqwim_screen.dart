@@ -38,12 +38,12 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   Color? _customBgColor;
 
   final List<Color> _presetColors = [
-    AppTokens.cFF161B22, // Default Dark
+    AppTokens.black, // Default Dark
     AppTokens.white,
-    AppTokens.cFFFCF9F2, // Warm Paper
-    AppTokens.cFFE8F5E9, // Soft Green
-    AppTokens.cFFE3F2FD, // Soft Blue
-    AppTokens.cFFFFF3E0, // Soft Orange
+    AppTokens.creamLight, // Warm Paper
+    AppTokens.goldContainerLight, // Soft Green
+    AppTokens.goldContainerLight, // Soft Blue
+    AppTokens.cream, // Soft Orange
   ];
 
   @override
@@ -132,7 +132,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (context, setDlgState) => AlertDialog(
+        builder: (context, setDlgState) => GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
@@ -186,7 +186,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         isSelected
                             ? Icons.radio_button_checked_rounded
                             : Icons.radio_button_off_rounded,
-                        color: isSelected ? gold : AppTokens.cFF7D6A45,
+                        color: isSelected ? gold : AppTokens.mutedGold,
                         size: 20.sp,
                       ),
                       SizedBox(width: 10.w),
@@ -218,7 +218,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                   decoration: BoxDecoration(
                                     color: isSelected
                                         ? gold.withValues(alpha: 0.2)
-                                        : AppTokens.greyMaterial.withValues(
+                                        : AppTokens.dividerGold.withValues(
                                             alpha: 0.15,
                                           ),
                                     borderRadius: BorderRadius.circular(6.r),
@@ -231,7 +231,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                       fontWeight: FontWeight.bold,
                                       color: isSelected
                                           ? gold
-                                          : AppTokens.cFF7D6A45,
+                                          : AppTokens.mutedGold,
                                     ),
                                   ),
                                 ),
@@ -244,8 +244,8 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                                 fontFamily: 'Cairo',
                                 fontSize: 11.sp,
                                 color: isDark
-                                    ? AppTokens.grey400
-                                    : AppTokens.grey600,
+                                    ? AppTokens.disabledOnDark
+                                    : AppTokens.mutedOnLight,
                               ),
                             ),
                           ],
@@ -268,7 +268,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       side: BorderSide(
-                        color: AppTokens.greyMaterial.withValues(alpha: 0.4),
+                        color: AppTokens.dividerGold.withValues(alpha: 0.4),
                       ),
                     ),
                     onPressed: () => Navigator.pop(ctx),
@@ -289,7 +289,6 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                 Expanded(
                   child: MetallicButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: gold,
                       foregroundColor: MetallicGold.onGold,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
@@ -467,7 +466,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                           border: Border.all(
                             color: _customBgColor == color
                                 ? AppTokens.goldBright
-                                : AppTokens.greyMaterial.withValues(alpha: 0.3),
+                                : AppTokens.dividerGold.withValues(alpha: 0.3),
                             width: _customBgColor == color ? 3.w : 1.w,
                           ),
                         ),
@@ -488,16 +487,16 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
                         gradient: const SweepGradient(
                           colors: [
                             AppTokens.redBright,
-                            AppTokens.yellow,
+                            AppTokens.sharePresetYellow,
                             AppTokens.greenBright,
-                            AppTokens.blue,
-                            AppTokens.purple,
+                            AppTokens.sharePresetBlue,
+                            AppTokens.sharePresetPurple,
                             AppTokens.redBright,
                           ],
                         ),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppTokens.greyMaterial.withValues(alpha: 0.3),
+                          color: AppTokens.dividerGold.withValues(alpha: 0.3),
                           width: 1.w,
                         ),
                       ),
@@ -520,14 +519,14 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
   void _pickCustomColor() {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           'اختر لوناً مخصصاً',
           style: TextStyle(fontFamily: 'Cairo', fontSize: 18.sp),
         ),
         content: SingleChildScrollView(
           child: ColorPicker(
-            pickerColor: _customBgColor ?? AppTokens.cFF161B22,
+            pickerColor: _customBgColor ?? AppTokens.black,
             onColorChanged: (color) {
               setState(() => _customBgColor = color);
             },
@@ -647,7 +646,7 @@ class _TaqwimPage extends StatelessWidget {
                 gradient: LinearGradient(
                   colors: [
                     goldColor.withValues(alpha: 0.8),
-                    AppTokens.cFF8B6E3F,
+                    AppTokens.goldOnLight,
                     goldColor.withValues(alpha: 0.8),
                   ],
                   begin: Alignment.topLeft,
@@ -870,7 +869,7 @@ class _TaqwimPage extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             AppTokens.goldPale,
-            AppTokens.cFFD9B96A,
+            AppTokens.goldFrameSoft,
             AppTokens.goldDeep,
             AppTokens.goldBright,
           ],
@@ -896,7 +895,7 @@ class _TaqwimPage extends StatelessWidget {
                     colors: isLightBg
                         ? const [AppTokens.white, AppTokens.cream]
                         : const [
-                            AppTokens.cFF33240E,
+                            AppTokens.cardInnerDarkMid,
                             AppTokens.darkSurfaceWarm,
                             AppTokens.black,
                           ],
@@ -977,7 +976,7 @@ class _WisdomSection extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             AppTokens.goldPale,
-            AppTokens.cFFD9B96A,
+            AppTokens.goldFrameSoft,
             AppTokens.goldDeep,
             AppTokens.goldBright,
           ],
@@ -993,7 +992,7 @@ class _WisdomSection extends StatelessWidget {
             colors: isLightBg
                 ? const [AppTokens.white, AppTokens.cream]
                 : const [
-                    AppTokens.cFF33240E,
+                    AppTokens.cardInnerDarkMid,
                     AppTokens.darkSurfaceWarm,
                     AppTokens.black,
                   ],

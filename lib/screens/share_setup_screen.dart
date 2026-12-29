@@ -130,10 +130,10 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
           _customPaperColor == Theme.of(context).scaffoldBackgroundColor) {
         _customPaperColor = AppTokens.white;
       } else if (_customPaperColor == AppTokens.white) {
-        _customPaperColor = AppTokens.cFFF4ECD8;
-      } else if (_customPaperColor == AppTokens.cFFF4ECD8) {
-        _customPaperColor = AppTokens.cFF151515;
-      } else if (_customPaperColor == AppTokens.cFF151515) {
+        _customPaperColor = AppTokens.cream;
+      } else if (_customPaperColor == AppTokens.cream) {
+        _customPaperColor = AppTokens.black;
+      } else if (_customPaperColor == AppTokens.black) {
         _customPaperColor = AppTokens.black;
       } else {
         _customPaperColor = Theme.of(context).scaffoldBackgroundColor;
@@ -321,8 +321,8 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                                 fontFamily: 'Cairo',
                                 fontSize: 11.sp,
                                 color: isDark
-                                    ? AppTokens.grey400
-                                    : AppTokens.grey600,
+                                    ? AppTokens.disabledOnDark
+                                    : AppTokens.mutedOnLight,
                               ),
                             ),
                           ],
@@ -364,7 +364,6 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
                 Expanded(
                   child: MetallicButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: gold,
                       foregroundColor: MetallicGold.onGold,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
@@ -826,7 +825,7 @@ class _ShareableImageCard extends StatelessWidget {
     final bgColor = paperColor;
     final textColor = paperColor.computeLuminance() > 0.5
         ? AppTokens.black87
-        : AppTokens.cFFF0F0F0;
+        : AppTokens.creamLight;
     final primary = Theme.of(context).primaryColor;
 
     return Container(
@@ -1022,7 +1021,7 @@ class _VersesSection extends StatelessWidget {
           size: fontSize * 1.26,
           fontSize: fontSize * 0.378,
           numberColor: textColor.computeLuminance() > 0.5
-              ? AppTokens.cFFFFF8E1
+              ? AppTokens.cream
               : AppTokens.darkCardWarm,
         ),
       );
@@ -1171,7 +1170,7 @@ class _VersesSection extends StatelessWidget {
                 size: normalFontSize * 0.945,
                 fontSize: normalFontSize * 0.324,
                 numberColor: textColor.computeLuminance() > 0.5
-                    ? AppTokens.cFFFFF8E1
+                    ? AppTokens.cream
                     : AppTokens.darkCardWarm,
               ),
             ),
@@ -1227,7 +1226,7 @@ class _ShareFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isLightBg ? AppTokens.cFF5C430E : AppTokens.goldCream;
+    final textColor = isLightBg ? AppTokens.goldOnLight : AppTokens.goldCream;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1670,7 +1669,7 @@ class _PremiumVerseStarPainter extends StatelessWidget {
               height: 1.0,
               shadows: const [
                 Shadow(
-                  color: AppTokens.c55000000,
+                  color: AppTokens.blackAlpha55,
                   blurRadius: 2,
                   offset: Offset(0, 1),
                 ),
@@ -1702,16 +1701,16 @@ class _PremiumStarPainter extends CustomPainter {
         center: Alignment(-0.2, -0.3),
         radius: 0.9,
         colors: [
-          AppTokens.cFFEDD08A,
+          AppTokens.goldMid,
           AppTokens.goldBright,
-          AppTokens.cFFB8894C,
+          AppTokens.goldOnLight,
         ],
         stops: [0.0, 0.55, 1.0],
       ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r));
     _drawEightStar(canvas, cx, cy, r * 0.92, gradientPaint);
 
     final borderPaint = Paint()
-      ..color = AppTokens.cFFF5DFA0
+      ..color = AppTokens.goldLight
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
     _drawEightStar(canvas, cx, cy, r * 0.92, borderPaint);

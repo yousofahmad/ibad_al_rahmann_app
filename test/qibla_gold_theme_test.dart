@@ -27,9 +27,9 @@ void main() {
     expect(compass.contains('MetallicOutlinedButton('), isTrue);
 
     // Dial: metallic frame, warm-black/cream face, gold ticks.
-    expect(painter.contains('0xFFFCF6BA'), isTrue);
-    expect(painter.contains('0xFF171006'), isTrue);
-    expect(painter.contains('0xFFFFF6E3'), isTrue);
+    expect(painter.contains('AppTokens.goldPale'), isTrue);
+    expect(painter.contains('AppTokens.darkSurfaceWarm'), isTrue);
+    expect(painter.contains('AppTokens.cream'), isTrue);
 
     // Header: metallic gradient, not flat gold.
     expect(screen.contains('MetallicGold.gradient()'), isTrue);

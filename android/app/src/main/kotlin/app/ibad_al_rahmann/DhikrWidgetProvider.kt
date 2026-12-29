@@ -48,7 +48,7 @@ class DhikrWidgetProvider : AppWidgetProvider() {
                 try {
                     appWidgetManager.updateAppWidget(
                         appWidgetId,
-                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                        NativeThemeMode.fallbackViews(context),
                     )
                 } catch (_: Exception) { }
             }
@@ -66,6 +66,8 @@ class DhikrWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.tv_dhikr_text, NativeThemeMode.primaryText(false))
             views.setTextColor(R.id.tv_dhikr_meta, NativeThemeMode.accentText(false))
             views.setTextColor(R.id.tv_azkar_today_row, NativeThemeMode.accentText(false))
+            views.setTextColor(R.id.tv_dhikr_title, NativeThemeMode.accentText(false))
+            views.setInt(R.id.tv_dhikr_divider, "setBackgroundColor", android.graphics.Color.parseColor("#59C9A84C"))
         }
         // Defaults FIRST — the widget is never blank, even if everything
         // below fails. (The layout already carries placeholder text; these

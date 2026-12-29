@@ -3,7 +3,6 @@ import '../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
-import 'package:ibad_al_rahmann/core/app_colors.dart';
 import 'package:ibad_al_rahmann/services/overlay_permission_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
@@ -106,7 +105,6 @@ class _OverlayPermissionTileState extends State<OverlayPermissionTile> {
             : MetallicButton(
                 onPressed: _requesting ? null : _onEnable,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryGold,
                   foregroundColor: MetallicGold.onGold,
                 ),
                 child: _requesting

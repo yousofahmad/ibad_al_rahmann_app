@@ -113,9 +113,13 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
                     // Distinction (Yousef 2026-12-19): CURRENT = filled
                     // metallic gold + dark text; NEXT = glow + frame +
                     // bright text; rest cream/gold on black. (The old
-                    // default was widget_text_primary #1A1A1A on the
+                    // default was widget_text_primary #171006 on the
                     // dark inner background — 1.21:1, unreadable.)
                     val darkMode = NativeThemeMode.isDark(context)
+                    if (darkMode) {
+                        setInt(R.id.widget_wide_layout, "setBackgroundResource", R.drawable.widget_bg_black_gold)
+                        setInt(R.id.ll_widget_wide_table, "setBackgroundResource", R.drawable.widget_inner_bg_dark)
+                    }
                     if (!darkMode) {
                         setInt(R.id.widget_wide_layout, "setBackgroundResource", R.drawable.widget_bg_light)
                         setInt(R.id.ll_widget_wide_table, "setBackgroundResource", R.drawable.widget_inner_bg_light)
@@ -167,7 +171,7 @@ class PrayerWidgetWideProvider : AppWidgetProvider() {
 
     private fun applyFallback(context: Context, mgr: AppWidgetManager, ids: IntArray) {
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_fallback)
+            val views = NativeThemeMode.fallbackViews(context)
             val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
             views.setOnClickPendingIntent(R.id.widget_fallback_root,
                 PendingIntent.getActivity(context, 9200 + id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

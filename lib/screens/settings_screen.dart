@@ -356,7 +356,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         children: [
           Icon(
             isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-            color: isSelected ? gold : AppTokens.cFF7D6A45,
+            color: isSelected ? gold : AppTokens.mutedGold,
             size: 20.sp,
           ),
           SizedBox(width: 12.w),
@@ -379,7 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   style: TextStyle(
                     fontFamily: AppConsts.cairo,
                     fontSize: 11.sp,
-                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
+                    color: isDark ? AppTokens.mutedGold : context.mutedText,
                   ),
                 ),
               ],
@@ -400,7 +400,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         String selected = _hijriSystem;
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
+            return GoldAlertDialog(
               title: Text(
                 "نظام التاريخ الهجري",
                 textAlign: TextAlign.right,
@@ -483,7 +483,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -1039,7 +1039,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           onTap: () async {
             showDialog(
               context: context,
-              builder: (ctx) => AlertDialog(
+              builder: (ctx) => GoldAlertDialog(
                 title: const Text(
                   "تسجيل الخروج",
                   style: TextStyle(fontFamily: AppConsts.cairo),
@@ -1184,7 +1184,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           AppLoadingDialog.hide(context);
           showDialog(
             context: context,
-            builder: (ctx) => AlertDialog(
+            builder: (ctx) => GoldAlertDialog(
               title: const Text(
                 "تشخيص المزامنة",
                 style: TextStyle(fontFamily: AppConsts.cairo),
@@ -1281,7 +1281,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
+              color: isDark ? AppTokens.mutedGold : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1324,7 +1324,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   width: 40.w,
                   height: 4.h,
                   decoration: BoxDecoration(
-                    color: AppTokens.greyMaterial.withValues(alpha: 0.4),
+                    color: AppTokens.dividerGold.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2.r),
                   ),
                 ),
@@ -1354,7 +1354,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── WhatsApp ──────────────────────────────────────────
                 _contactTile(
                   icon: Icons.chat_rounded,
-                  iconColor: isDark ? AppTokens.cFF25D366 : AppTokens.cFF128C7E,
+                  iconColor: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
                   title: 'واتساب',
                   subtitle: '+201552323060',
                   textColor: textColor,
@@ -1559,7 +1559,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.r),
         ),
@@ -1628,7 +1628,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             height: 48.h,
             child: MetallicButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryGold,
                 // Black on gold clears 4.5:1; white on gold does not.
                 foregroundColor: AppTokens.black,
                 shape: RoundedRectangleBorder(
@@ -1655,7 +1654,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => GoldAlertDialog(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20.r),
         ),
@@ -1681,7 +1680,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             width: double.infinity,
             child: MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12.r),
@@ -1741,7 +1739,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           subtitle: Text(
             subtitle,
             style: TextStyle(
-              color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
+              color: isDark ? AppTokens.mutedGold : context.mutedText,
               fontFamily: 'Cairo',
               fontSize: 12.sp,
             ),
@@ -1909,7 +1907,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 subtitle: Text(
                   'بسم الله الرحمن الرحيم',
                   style: TextStyle(
-                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
+                    color: isDark ? AppTokens.mutedGold : context.mutedText,
                     fontFamily: option.family,
                     fontSize: 14.sp,
                   ),
@@ -1953,7 +1951,7 @@ class _SettingsGroupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
@@ -2162,7 +2160,7 @@ class _ExportSelectionBottomSheetState
                                 ? (isDark ? AppTokens.white : AppTokens.black87)
                                 : (isDark
                                       ? AppTokens.goldCream
-                                      : AppTokens.cFF5C430E),
+                                      : AppTokens.goldOnLight),
                           ),
                         ),
                       ),
@@ -2189,7 +2187,6 @@ class _ExportSelectionBottomSheetState
                 Expanded(
                   child: MetallicButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: goldColor,
                       foregroundColor: AppTokens.black87,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(

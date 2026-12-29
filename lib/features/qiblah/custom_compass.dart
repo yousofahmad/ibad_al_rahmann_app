@@ -32,7 +32,7 @@ class CompassCustomPainter extends CustomPainter {
             AppTokens.goldPale,
             AppTokens.goldMetal1,
             AppTokens.goldDeep,
-            AppTokens.cFFFBF5B7,
+            AppTokens.goldPaleSoft,
             AppTokens.goldMetal2,
           ],
           begin: Alignment.topLeft,
@@ -51,7 +51,7 @@ class CompassCustomPainter extends CustomPainter {
           radius: 1.05,
           colors: dark
               ? const [
-                  AppTokens.cFF33240E,
+                  AppTokens.cardInnerDarkMid,
                   AppTokens.darkSurfaceWarm,
                   AppTokens.black,
                 ]
@@ -72,7 +72,7 @@ class CompassCustomPainter extends CustomPainter {
     canvas.rotate(-pi / 2);
 
     final minorTick = Paint()
-      ..color = dark ? AppTokens.cFF9A7B34 : AppTokens.goldDeep
+      ..color = dark ? AppTokens.goldOnLight : AppTokens.goldDeep
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
     for (int i = 1; i <= 16; i++) {
@@ -102,7 +102,7 @@ class CompassCustomPainter extends CustomPainter {
       Offset.fromDirection(rotation, radius * 0.60),
       Offset.fromDirection(rotation, radius * 0.92),
       Paint()
-        ..color = AppTokens.c66C9A84C
+        ..color = AppTokens.dividerLightAlpha
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 20
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),

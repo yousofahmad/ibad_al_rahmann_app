@@ -3,7 +3,7 @@
      widget fallback: pure black with a warm inner glow at the top and a
      bright metallic-gold frame — the same family as the persistent bar
      (bg_notification_rounded) and the app's black/gold cards. Replaces
-     the flat tan widget_bg_gold_plain (#D0A871), which matched nothing
+     the flat tan widget_bg_gold_plain (#C9A84C), which matched nothing
      else in the app. No grey, no orange, no dark brown. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
@@ -12,7 +12,7 @@
             <gradient
                 android:angle="270"
                 android:startColor="#2A1D0B"
-                android:centerColor="#0A0703"
+                android:centerColor="#000000"
                 android:endColor="#000000"
                 android:type="linear" />
             <stroke android:width="1.5dp" android:color="#C9A84C" />

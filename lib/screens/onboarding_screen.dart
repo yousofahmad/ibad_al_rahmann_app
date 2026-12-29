@@ -18,6 +18,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import '../core/widgets/gold_popup.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -38,7 +39,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => GoldAlertDialog(
           title: Text(
             "إذن الموقع",
             style: TextStyle(
@@ -124,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // 🔥 إصلاح لون الآية: أبيض في الدارك، أسود في اللايت
 
     // ألوان النصوص الفرعية
-    // final subTextColor = isDark ? AppTokens.grey400 : AppTokens.grey600;
+    // final subTextColor = isDark ? AppTokens.disabledOnDark : AppTokens.mutedOnLight;
     final goldColor = context.goldText;
 
     return Scaffold(
@@ -325,7 +326,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   children: [
                     MetallicButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: goldColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25.r),
                         ),
@@ -363,7 +363,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         activeDotColor: goldColor,
                         dotColor: isDark
                             ? AppTokens.goldBright.withValues(alpha: 0.3)
-                            : AppTokens.grey300,
+                            : AppTokens.goldCream,
                         dotHeight: 8.h,
                         dotWidth: 8.w,
                         spacing: 5.w,
@@ -432,7 +432,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 16.sp,
-              color: isDark ? AppTokens.grey300 : context.mutedText,
+              color: isDark ? AppTokens.goldCream : context.mutedText,
               height: 1.5,
             ),
           ),

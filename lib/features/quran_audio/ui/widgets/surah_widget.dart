@@ -50,7 +50,7 @@ class SurahWidget extends StatelessWidget {
                   child: Text(
                     index.toArabicNums,
                     style: AppStyles.style16BFantezy.copyWith(
-                      color: isDark ? AppTokens.white70 : AppTokens.cFF606060,
+                      color: isDark ? AppTokens.white70 : AppTokens.mutedGoldOnLight,
                       fontSize: !context.isTablet ? 18.sp : null,
                     ),
                   ),
@@ -60,7 +60,7 @@ class SurahWidget extends StatelessWidget {
               Text(
                 quranSurahs[index - 1],
                 style: AppStyles.style24harmattan.copyWith(
-                  color: isDark ? AppTokens.white : AppTokens.cFF2D2D2D,
+                  color: isDark ? AppTokens.white : AppTokens.black87,
                   fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
@@ -171,7 +171,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
           );
         } else {
           return IconButton(
-            icon: const Icon(Icons.download, color: AppTokens.cFF7D6A45),
+            icon: const Icon(Icons.download, color: AppTokens.mutedGold),
             onPressed: () {
               QuranAudioDownloadService().downloadSurah(
                 widget.reciterId,

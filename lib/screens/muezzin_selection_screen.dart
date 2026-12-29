@@ -472,7 +472,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
     final primaryColor = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           widget.title ?? "اختيار المؤذن",
@@ -482,7 +482,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+        backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
         iconTheme: IconThemeData(color: primaryColor),
         centerTitle: true,
         elevation: 0,
@@ -502,7 +502,7 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                 decoration: InputDecoration(
                   hintText: "بحث عن مؤذن...",
                   hintStyle: TextStyle(
-                    color: isDark ? AppTokens.cFF7D6A45 : context.mutedText,
+                    color: isDark ? AppTokens.mutedGold : context.mutedText,
                     fontFamily: AppConsts.cairo,
                   ),
                   prefixIcon: Icon(Icons.search, color: primaryColor),
@@ -651,8 +651,8 @@ class _MuezzinSelectionScreenState extends State<MuezzinSelectionScreen> {
                                         Icon(
                                           Icons.radio_button_unchecked,
                                           color: isDark
-                                              ? AppTokens.greyMaterial
-                                              : AppTokens.grey400,
+                                              ? AppTokens.dividerGold
+                                              : AppTokens.disabledOnDark,
                                         ),
                                     ],
                                   ),
@@ -687,7 +687,7 @@ class _SectionHeaderDelegate extends SliverPersistentHeaderDelegate {
     return Container(
       color: isDark
           ? AppTokens.black
-          : AppTokens.cFFF5F5F5, // Background to cover
+          : AppTokens.creamLight, // Background to cover
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
       alignment: Alignment.centerRight,
       child: Text(

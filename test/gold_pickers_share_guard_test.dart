@@ -41,7 +41,8 @@ void main() {
         expect(date.cancelButtonStyle!.alignment, Alignment.center);
         expect(date.confirmButtonStyle!.alignment, Alignment.center);
         expect(time.shape, isNotNull);
-        expect(time.dialHandColor, MetallicGold.border);
+        expect(time.dialHandColor,
+            name == 'light' ? MetallicGold.frameTextLight : MetallicGold.border);
         expect(
           WidgetStateProperty.resolveAs<Color>(time.hourMinuteColor!, {
             WidgetState.selected,
@@ -143,7 +144,7 @@ void main() {
       );
       expect(source, contains("'مشاركة'"));
       expect(source, contains("'حفظ'"));
-      expect(source, contains('0xFF856404'));
+      expect(source, contains('AppTokens.goldOnLight'));
       expect(source, isNot(contains('Colors.grey[300]')));
     });
   });

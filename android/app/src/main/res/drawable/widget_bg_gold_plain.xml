@@ -7,6 +7,6 @@
      no mosque. Same corner radius as widget_bg.xml (24dp). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#D0A871" />
+    <solid android:color="#C9A84C" />
     <corners android:radius="24dp" />
 </shape>

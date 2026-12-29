@@ -143,6 +143,7 @@ class PrayerWidgetProvider : HomeWidgetProvider() {
             views.setTextColor(R.id.tv_prayer_name, NativeThemeMode.primaryText(false))
             views.setTextColor(R.id.tv_countdown, NativeThemeMode.accentText(false))
             views.setTextColor(R.id.tv_hijri_date, NativeThemeMode.mutedText(false))
+            views.setTextColor(R.id.tv_prayer_label, NativeThemeMode.primaryText(false))
         }
         val dark = android.graphics.Color.parseColor("#201500")
         val cream = NativeThemeMode.primaryText(darkMode)

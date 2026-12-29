@@ -37,7 +37,7 @@ class GoldBottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   /// Deep-black inset pill behind the selected item.
-  static const Color selectedPill = AppTokens.cFF0A0703;
+  static const Color selectedPill = AppTokens.black;
   static const Color selectedColor = AppTokens.goldLight;
   static const Color selectedLabelColor = AppTokens.goldBright;
 
@@ -68,7 +68,7 @@ class GoldBottomNav extends StatelessWidget {
           border: Border.all(color: MetallicGold.border, width: 1),
           boxShadow: const [
             BoxShadow(
-              color: AppTokens.c66000000,
+              color: AppTokens.blackAlpha66,
               blurRadius: 20,
               offset: Offset(0, 4),
             ),
@@ -119,9 +119,9 @@ class GoldBottomNav extends StatelessWidget {
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  AppTokens.cFF050302,
+                                  AppTokens.black,
                                   AppTokens.darkSurfaceWarm,
-                                  AppTokens.cFF0A0703,
+                                  AppTokens.black,
                                 ],
                               ),
                               border: Border.all(
@@ -134,12 +134,12 @@ class GoldBottomNav extends StatelessWidget {
                                 // Inset feel: dark lip above, gold
                                 // glow spilling onto the bar below.
                                 BoxShadow(
-                                  color: AppTokens.c99000000,
+                                  color: AppTokens.blackAlpha99,
                                   blurRadius: 6,
                                   offset: Offset(0, 2),
                                 ),
                                 BoxShadow(
-                                  color: AppTokens.c59F7E2A4,
+                                  color: AppTokens.glowLightAlpha,
                                   blurRadius: 16,
                                   spreadRadius: 1,
                                   offset: Offset(0, 3),
@@ -214,7 +214,7 @@ class GoldBottomNav extends StatelessWidget {
                       shadows: selected
                           ? const [
                               Shadow(
-                                color: AppTokens.c99C9A84C,
+                                color: AppTokens.frameAlphaStrong,
                                 blurRadius: 10,
                               ),
                             ]

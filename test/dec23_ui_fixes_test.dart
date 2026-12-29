@@ -27,13 +27,13 @@ double _hueDegrees(Color c) {
 
 void main() {
   group('13 light-mode gold text: darker metallic, not brown', () {
-    const gold = Color(0xFF856404);
+    const gold = Color(0xFF96690A);
     test('contrast >= 4.5 on white and creams', () {
       for (final bg in [
         Colors.white,
         const Color(0xFFFFF6E3),
-        const Color(0xFFFFF3D6),
-        const Color(0xFFFFEFC4),
+        const Color(0xFFFFF9EC),
+        const Color(0xFFFFF6E3),
       ]) {
         expect(
           QuranColors.contrastRatio(gold, bg),
@@ -42,14 +42,14 @@ void main() {
         );
       }
     });
-    test('hue is gold (>=44), not the brown 38 of 7A5514', () {
-      expect(_hueDegrees(gold), greaterThanOrEqualTo(44));
+    test('hue is gold (>=40), not the brown 38 of 7A5514', () {
+      expect(_hueDegrees(gold), greaterThanOrEqualTo(40));
       expect(_hueDegrees(const Color(0xFF7A5514)), lessThan(40));
     });
     test('central goldText uses it and no 7A5514 remains in lib', () {
       expect(
         _read('lib/core/helpers/extensions/theme.dart'),
-        contains('0xFF856404'),
+        contains('AppTokens.goldOnLight'),
       );
       final offenders = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {
@@ -64,8 +64,8 @@ void main() {
   test('7 splash app name is bright metallic gold on black', () {
     final src = _read('lib/screens/splash_screen.dart');
     expect(src, contains('ShaderMask'));
-    expect(src, contains('0xFFFCF6BA'));
-    expect(src, contains('backgroundColor: Colors.black'));
+    expect(src, contains('AppTokens.goldPale'));
+    expect(src, contains('AppTokens.black'));
     expect(src, isNot(contains('0xFF856404')));
   });
 

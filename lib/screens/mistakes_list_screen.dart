@@ -537,7 +537,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
                       style: TextStyle(
                         fontFamily: 'cairo',
                         color: Theme.of(context).brightness == Brightness.dark
-                            ? AppTokens.cFFFF5252
+                            ? AppTokens.redAccent
                             : AppTokens.redDeep,
                         fontSize: 12,
                         fontWeight: FontWeight.bold,

@@ -46,7 +46,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           widget.city.name,
@@ -279,7 +279,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
                 child: const Text(
                   "إلغاء",
                   style: TextStyle(
-                    color: AppTokens.cFFCBB98A,
+                    color: AppTokens.goldSoft,
                     fontFamily: AppConsts.expoArabic,
                   ),
                 ),

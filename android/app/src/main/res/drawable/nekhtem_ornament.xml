@@ -9,16 +9,16 @@
     <path
         android:pathData="M0,1 L120,1 M0,12 L120,12"
         android:strokeWidth="0.8"
-        android:strokeColor="#B8964A" />
+        android:strokeColor="#C9A84C" />
 
     <!-- نقشة المعينات المتقاطعة (X Lattice) -->
     <path
         android:pathData="M0,1 L6,12 L12,1 L18,12 L24,1 L30,12 L36,1 L42,12 L48,1 L54,12 L60,1 L66,12 L72,1 L78,12 L84,1 L90,12 L96,1 L102,12 L108,1 L114,12 L120,1"
         android:strokeWidth="0.8"
-        android:strokeColor="#99B8964A" />
+        android:strokeColor="#99C9A84C" />
 
     <path
         android:pathData="M0,12 L6,1 L12,12 L18,1 L24,12 L30,1 L36,12 L42,1 L48,12 L54,1 L60,12 L66,1 L72,12 L78,1 L84,12 L90,1 L96,12 L102,1 L108,12 L114,1 L120,12"
         android:strokeWidth="0.8"
-        android:strokeColor="#99B8964A" />
+        android:strokeColor="#99C9A84C" />
 </vector>

@@ -90,7 +90,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     if (mounted) {
       showDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => GoldAlertDialog(
           title: Text(
             "تقبل الله منك",
             textAlign: TextAlign.center,
@@ -133,7 +133,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
     final primaryColor = context.goldText;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF9F9F9,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           "وقت لله",
@@ -166,9 +166,7 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                         ? CircularProgressIndicator(
                             value: _secondsRemaining / (_selectedMinutes * 60),
                             strokeWidth: 8.w,
-                            backgroundColor: const Color(
-                              0xFFE9CE85,
-                            ).withValues(alpha: 0.15),
+                            backgroundColor: AppTokens.goldBright.withValues(alpha: 0.15),
                             valueColor: AlwaysStoppedAnimation<Color>(
                               primaryColor,
                             ),
@@ -252,7 +250,6 @@ class _TimeForAllahScreenState extends State<TimeForAllahScreen> {
                 child: MetallicButton(
                   onPressed: _startTimer,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryColor,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15.r),
                     ),

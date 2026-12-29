@@ -291,7 +291,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
     final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final goldColor = Theme.of(context).brightness == Brightness.dark
         ? AppTokens.goldBright
@@ -1074,13 +1074,11 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                                         "بعد كل صلاة",
                                         style: TextStyle(
                                           color: !_canDistributeOverPrayers
-                                              ? AppTokens.cFF7D6A45
+                                              ? AppTokens.mutedGold
                                               : (_noneDivision == 'prayer'
                                                     ? (isDark
                                                           ? AppTokens.black
-                                                          : const Color(
-                                                              0xFFFFF6E3,
-                                                            ))
+                                                          : AppTokens.cream)
                                                     : goldColor),
                                           fontWeight: FontWeight.bold,
                                           fontFamily: AppConsts.cairo,
@@ -1142,7 +1140,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         style: TextStyle(
                           color: _canDistributeOverPrayers
                               ? null
-                              : AppTokens.cFF7D6A45,
+                              : AppTokens.mutedGold,
                         ),
                       ),
                       subtitle: !_canDistributeOverPrayers
@@ -1352,7 +1350,6 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
 
             MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: goldColor,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15),
@@ -1445,7 +1442,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),

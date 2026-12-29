@@ -24,10 +24,11 @@
             android:gravity="start|center_vertical">
 
             <TextView
+                android:id="@+id/tv_prayer_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="متبقي على الصلاة"
-                android:textColor="#4A3B00"
+                android:textColor="#201500"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -60,7 +61,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#33FFFFFF"
+        android:background="#59D9B96A"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="16dp" />
 
@@ -88,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/tv_fajr_name"
                 android:text="الفجر"
-                android:textColor="#E8C766"
+                android:textColor="#E9CE85"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <TextView
@@ -117,7 +118,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/tv_dhuhr_name"
                 android:text="الظهر"
-                android:textColor="#E8C766"
+                android:textColor="#E9CE85"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <TextView
@@ -146,7 +147,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/tv_asr_name"
                 android:text="العصـر"
-                android:textColor="#E8C766"
+                android:textColor="#E9CE85"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <TextView
@@ -175,7 +176,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/tv_maghrib_name"
                 android:text="المغرب"
-                android:textColor="#E8C766"
+                android:textColor="#E9CE85"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <TextView
@@ -204,7 +205,7 @@
                 android:layout_height="wrap_content"
                 android:id="@+id/tv_isha_name"
                 android:text="العشاء"
-                android:textColor="#E8C766"
+                android:textColor="#E9CE85"
                 android:textSize="14sp"
                 android:textStyle="bold" />
             <TextView

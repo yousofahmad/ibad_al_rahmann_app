@@ -23,7 +23,7 @@ class WirdListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -170,9 +170,7 @@ class WirdListScreen extends StatelessWidget {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFE9CE85,
-                                ).withValues(alpha: 0.1),
+                                color: AppTokens.goldBright.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(

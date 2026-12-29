@@ -60,23 +60,19 @@ class NekhtemOverlayThemeSync {
   /// > 11:1, accent/reference > 5.2:1). In dark the card itself is
   /// pure black (surfaceContainerHigh is pinned black in goldDark).
   static Map<String, Color> paletteFor(ThemeData theme) {
-    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // Explicit AppTokens only (2026-12-29): never scheme roles, which
+    // ColorScheme.fromSeed used to fill with grey/brown tones.
     return {
-      // Card fill (warm tint in light, pure black in dark), slightly
-      // translucent like the previous fixed card (0xEE alpha).
-      'card_bg': scheme.surfaceContainerHigh.withAlpha(0xEE),
-      'ayah_text': scheme.onSurface,
-      'muted_text': scheme.onSurfaceVariant,
-      // Border + ✓ ring.
-      'accent': scheme.primary,
-      // Reference line, chevrons, tafsir book and «لاحقًا» icon.
-      'reference': scheme.primary,
-      'play_bg': scheme.primary,
-      'on_play': scheme.onPrimary,
-      'divider': scheme.outlineVariant,
-      // Neutral light dim that suits both brightnesses: it darkens the
-      // wallpaper behind the card without tinting it.
-      'scrim': AppTokens.c5912100E,
+      'card_bg': (dark ? AppTokens.black : AppTokens.cream).withAlpha(0xEE),
+      'ayah_text': dark ? AppTokens.cream : AppTokens.warmBlack,
+      'muted_text': dark ? AppTokens.goldSoft : AppTokens.goldOnLight,
+      'accent': dark ? AppTokens.goldBright : AppTokens.goldOnLight,
+      'reference': dark ? AppTokens.goldBright : AppTokens.goldOnLight,
+      'play_bg': AppTokens.goldMetal2,
+      'on_play': AppTokens.inkOnGold,
+      'divider': dark ? AppTokens.glowGoldAlpha : AppTokens.dividerLightAlpha,
+      'scrim': AppTokens.scrimWarm,
     };
   }
 

@@ -24,13 +24,13 @@ class MetallicSwitch extends StatelessWidget {
     AppTokens.goldLight,
     AppTokens.goldPale,
     AppTokens.goldMid,
-    AppTokens.cFFFFF3C4,
+    AppTokens.goldContainerLight,
     AppTokens.goldBright,
   ];
 
   static const Color brightFrame = AppTokens.goldMid;
   static const Color brightGlow = AppTokens.goldBright;
-  static const Color darkThumb = AppTokens.cFF14100A;
+  static const Color darkThumb = AppTokens.darkSurfaceWarm;
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +99,7 @@ class MetallicSwitch extends StatelessWidget {
                             end: Alignment.bottomRight,
                           ),
                     color: !enabled
-                        ? AppTokens.cFFD9C48F
+                        ? AppTokens.goldSoft
                         : value
                         ? darkThumb
                         : null,

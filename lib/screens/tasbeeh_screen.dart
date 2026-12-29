@@ -184,7 +184,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     final Color borderColor = context.goldText;
     final Color scaffoldBgColor = isDark
         ? AppTokens.black
-        : AppTokens.cFFF5F5F5;
+        : AppTokens.creamLight;
     final Color appBarBgColor = isDark ? AppTokens.black : AppTokens.white;
 
     return Directionality(
@@ -495,7 +495,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           color: isSelected ? borderColor : AppTokens.transparent,
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
-            color: isSelected ? borderColor : AppTokens.cFF7D6A45,
+            color: isSelected ? borderColor : AppTokens.mutedGold,
             width: 1.0.w,
           ),
         ),

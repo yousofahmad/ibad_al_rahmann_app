@@ -148,7 +148,6 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.all(16),
-                  backgroundColor: AppTokens.goldBright,
                   foregroundColor: MetallicGold.onGold,
                 ),
               ),

@@ -51,7 +51,7 @@ object PrayerFocusOverlay {
     // the overlay must never fail because of a theme.
     // Status colours are NOT theme elements and never change: green
     // 0xFF2E7D32 (في وقتها), orange 0xFFD84315 (متأخراً), amber streak
-    // flame 0xFFFFB300.
+    // flame 0xFFFFA000.
     private const val KEY_THEME_MODE = "nekhtem_overlay_theme_mode"
     private const val KEY_THEME_PREFIX = "nekhtem_overlay_theme_"
 
@@ -78,16 +78,16 @@ object PrayerFocusOverlay {
     /** Previous fixed dark-gold look — used whenever theme prefs are absent/incomplete. */
     private val FALLBACK_PALETTE = OverlayPalette(
         label = "fallback",
-        backdrop = Color.argb(195, 12, 10, 8),
-        backdropStrong = Color.argb(210, 12, 10, 8),
-        cardBg = 0xEE1E1C1A.toInt(),
+        backdrop = Color.argb(195, 0, 0, 0),
+        backdropStrong = Color.argb(210, 0, 0, 0),
+        cardBg = 0xEE000000.toInt(),
         text = Color.WHITE,
-        mutedText = 0xFFCCCCCC.toInt(),
-        accent = 0xFFE2BA84.toInt(),
-        buttonBg = 0xFF9E6E2E.toInt(),
+        mutedText = 0xFFF3E3B3.toInt(),
+        accent = 0xFFE9CE85.toInt(),
+        buttonBg = 0xFFAA771C.toInt(),
         onButton = Color.WHITE,
-        softAccent = 0x33D0A871.toInt(),
-        streakChipBg = 0x30E2BA84.toInt(),
+        softAccent = 0x33C9A84C.toInt(),
+        streakChipBg = 0x30E9CE85.toInt(),
         timerBg = 0x22FFFFFF.toInt(),
         progressTrack = 0x33FFFFFF.toInt(),
     )
@@ -1064,7 +1064,7 @@ object PrayerFocusOverlay {
                 val streakView = android.widget.TextView(context).apply {
                     text = if (prayerStreak > 0) "🔥 $prayerStreak صلاة متتالية" else "ابدأ سلسلة الصلاة اليوم"
                     textSize = 14f; gravity = Gravity.CENTER
-                    setTextColor(if (prayerStreak > 0) 0xFFFFB300.toInt() else goldColor)
+                    setTextColor(if (prayerStreak > 0) 0xFFFFA000.toInt() else goldColor)
                     typeface = android.graphics.Typeface.DEFAULT_BOLD
                 }
                 streakContainer.addView(streakView)
@@ -1594,7 +1594,7 @@ object PrayerFocusOverlay {
         val streakNum = android.widget.TextView(context).apply {
             text = "🔥 $streak"
             textSize = 38f; gravity = Gravity.CENTER
-            setTextColor(0xFFFFB300.toInt())
+            setTextColor(0xFFFFA000.toInt())
             typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
 
@@ -2081,9 +2081,9 @@ object PrayerFocusOverlay {
         fun gradient(pressed: Boolean) = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             if (pressed) intArrayOf(
-                0xFF3A2810.toInt(), 0xFF2A1D0B.toInt(), 0xFF171006.toInt()
+                0xFF33240E.toInt(), 0xFF2A1D0B.toInt(), 0xFF171006.toInt()
             ) else intArrayOf(
-                0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF0A0703.toInt()
+                0xFF2A1D0B.toInt(), 0xFF171006.toInt(), 0xFF000000.toInt()
             )
         ).apply {
             cornerRadius = cornerRadiusDp * dm.density

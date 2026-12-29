@@ -47,10 +47,7 @@ void main() {
         // stacked it above on device). Equal-weight side zones keep
         // the fixed 124dp countdown dead-centre.
         expect(countdown, contains('android:layout_width="124dp"'));
-        expect(
-          countdown,
-          contains('android:layout_gravity="center_vertical"'),
-        );
+        expect(countdown, contains('android:layout_gravity="center_vertical"'));
         expect(countdown, contains('android:textAlignment="center"'));
         expect(xml, contains('android:orientation="horizontal"'));
         expect(xml, isNot(contains('<FrameLayout')));
@@ -69,7 +66,7 @@ void main() {
         );
         expect(
           viewBlock(xml, 'tv_hijri_date'),
-          contains('android:textColor="#E0BE6A"'),
+          contains('android:textColor="#F2D69D"'),
         );
         expect(xml, isNot(contains('#D0A871')));
         expect(xml, isNot(contains('widget_text')));
@@ -113,9 +110,8 @@ void main() {
       'bg_notification_rounded.xml',
       'notification_table_bg.xml',
     ]) {
-      final xml = File(
-        'android/app/src/main/res/drawable/$name',
-      ).readAsStringSync();
+      final xml = File('android/app/src/main/res/drawable/$name')
+          .readAsStringSync();
       expect(xml, contains('#000000'), reason: name);
       expect(xml, isNot(contains('#1E1E1E')), reason: name);
       expect(xml, isNot(contains('widget_')), reason: name);
@@ -138,29 +134,26 @@ void main() {
     );
   });
 
-  test(
-    'expanded table fonts: label 13sp, time 15sp, am/pm 13sp bold same colour as time',
-    () {
-      final xml = readLayout('custom_notification.xml');
-      for (final p in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
-        expect(
-          viewBlock(xml, 'tv_${p}_label'),
-          contains('android:textSize="13sp"'),
-          reason: p,
-        );
-        expect(
-          viewBlock(xml, 'tv_${p}_time'),
-          contains('android:textSize="15sp"'),
-          reason: p,
-        );
-        final ampm = viewBlock(xml, 'tv_${p}_am_pm');
-        expect(ampm, contains('android:textSize="13sp"'), reason: p);
-        expect(ampm, contains('android:textStyle="bold"'), reason: p);
-        // ص/م same colour as the time text (Yousef 2026-12-20).
-        expect(ampm, contains('android:textColor="#FFF6E3"'), reason: p);
-      }
-    },
-  );
+  test('expanded table fonts: label 13sp, time 15sp, am/pm 13sp bold same colour as time', () {
+    final xml = readLayout('custom_notification.xml');
+    for (final p in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+      expect(
+        viewBlock(xml, 'tv_${p}_label'),
+        contains('android:textSize="13sp"'),
+        reason: p,
+      );
+      expect(
+        viewBlock(xml, 'tv_${p}_time'),
+        contains('android:textSize="15sp"'),
+        reason: p,
+      );
+      final ampm = viewBlock(xml, 'tv_${p}_am_pm');
+      expect(ampm, contains('android:textSize="13sp"'), reason: p);
+      expect(ampm, contains('android:textStyle="bold"'), reason: p);
+      // ص/م same colour as the time text (Yousef 2026-12-20).
+      expect(ampm, contains('android:textColor="#FFF6E3"'), reason: p);
+    }
+  });
 
   test('active prayer cell: bright gold text + highlight background', () {
     final service = File(

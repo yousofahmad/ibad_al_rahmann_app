@@ -12,17 +12,17 @@ void main() {
   ]) {
     test('$path metallic header + glowing cards', () {
       final src = File(path).readAsStringSync();
-      expect(src, contains('0xFFBF953F')); // Laz2a metallic stops
-      expect(src, contains('0xFFAA771C'));
+      expect(src, contains('AppTokens.goldMetal1')); // metallic stops
+      expect(src, contains('AppTokens.goldMetal2'));
       expect(src, contains('GoldCard('));
       expect(src, isNot(contains('return Card(')));
       // Filled badge with dark text, not pale-on-transparent.
-      expect(src, contains('backgroundColor: const Color(0xFFE9CE85)'));
-      expect(src, contains('0xFF201500'));
+      expect(src, contains('AppTokens.goldBright'));
+      expect(src, contains('AppTokens.warmBlack'));
       // Readable gold on light.
-      expect(src, contains('0xFF7A5A00'));
+      expect(src, contains('AppTokens.goldOnLight'));
       // Old flat header gradient gone.
-      expect(src, isNot(contains('0xFFF2D69D')));
+      expect(src, isNot(contains('0xFF7A5A00')));
     });
   }
 }

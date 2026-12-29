@@ -188,7 +188,7 @@ class _GoldPopupDialog<T> extends StatelessWidget {
     final titleColor = dark ? MetallicGold.cream : AppTokens.darkCardWarm;
     final messageColor = dark
         ? MetallicGold.cream.withValues(alpha: 0.78)
-        : AppTokens.cFF5A4517;
+        : AppTokens.mutedGoldOnLight;
     return Dialog(
       backgroundColor: AppTokens.transparent,
       surfaceTintColor: AppTokens.transparent,
@@ -303,7 +303,7 @@ class GoldAlertDialog extends StatelessWidget {
     final titleColor = dark ? MetallicGold.cream : AppTokens.darkCardWarm;
     final contentColor = dark
         ? MetallicGold.cream.withValues(alpha: 0.88)
-        : AppTokens.cFF3A2A10;
+        : AppTokens.warmBlack;
     final media = MediaQuery.of(context);
     return Dialog(
       backgroundColor: AppTokens.transparent,

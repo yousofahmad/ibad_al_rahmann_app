@@ -3,7 +3,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
-    android:tint="#E2BA84">
+    android:tint="#E9CE85">
     <!-- Clock with a curved "later" arrow (history/snooze glyph): a
          counter-clockwise arrow around a clock face, so it reads as
          "again later" rather than a plain clock. -->

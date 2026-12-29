@@ -109,7 +109,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
     const primaryButtonFg = MetallicGold.onGold;
     final secondaryButtonFg = isDark
         ? MetallicGold.brightGold
-        : AppTokens.cFF5C3D00;
+        : AppTokens.goldOnLight;
     final wirdCardTitleFg = isDark ? MetallicGold.cream : AppTokens.warmBlack;
 
     return Stack(
@@ -170,8 +170,8 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                                 FaIcon(
                                   FontAwesomeIcons.triangleExclamation,
                                   color: isDark
-                                      ? AppTokens.cFFFFC107
-                                      : AppTokens.cFFFFD54F,
+                                      ? AppTokens.amber700
+                                      : AppTokens.videoHighlight,
                                   size: 23,
                                 ),
                                 Padding(
@@ -586,7 +586,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
                   minHeight: 12,
                   backgroundColor: isDark
                       ? MetallicGold.warmBlack
-                      : AppTokens.cFFE8DCC0,
+                      : AppTokens.goldContainerLight,
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     AppTokens.goldBright,
                   ),
@@ -727,7 +727,7 @@ class _KhatmaDetailsViewState extends State<KhatmaDetailsView> {
           final isDark = Theme.of(context).brightness == Brightness.dark;
           final gold = context.goldText;
 
-          return AlertDialog(
+          return GoldAlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
@@ -1310,7 +1310,7 @@ extension _WirdTextShare on _KhatmaDetailsViewState {
               '\n\nتطبيق عِبَادُ الرَّحْمَٰن:\nhttps://play.google.com/store/apps/details?id=app.ibad_al_rahmann';
           final displayText = withLink ? '$baseText$linkText' : baseText;
 
-          return AlertDialog(
+          return GoldAlertDialog(
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(

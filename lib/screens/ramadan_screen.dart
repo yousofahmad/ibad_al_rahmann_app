@@ -257,10 +257,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
               Padding(
                 padding: EdgeInsets.only(bottom: 20.h),
                 child: Shimmer.fromColors(
-                  baseColor: isDark ? AppTokens.grey900 : AppTokens.grey300,
+                  baseColor: isDark ? AppTokens.black : AppTokens.goldCream,
                   highlightColor: isDark
-                      ? AppTokens.grey800
-                      : AppTokens.grey100,
+                      ? AppTokens.black87
+                      : AppTokens.creamLight,
                   child: Container(
                     height: 140.h,
                     decoration: BoxDecoration(
@@ -299,7 +299,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                                   placeholder: (context, url) => Container(
                                     color: isDark
                                         ? AppTokens.black54
-                                        : AppTokens.grey100,
+                                        : AppTokens.creamLight,
                                   ),
                                   errorWidget: (context, url, error) =>
                                       const Icon(Icons.error),
@@ -658,7 +658,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: AppTokens.greyMaterial.withAlpha(30), height: 1.h),
+          Divider(color: AppTokens.dividerGold.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
@@ -694,7 +694,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
               }
             },
           ),
-          Divider(color: AppTokens.greyMaterial.withAlpha(30), height: 1.h),
+          Divider(color: AppTokens.dividerGold.withAlpha(30), height: 1.h),
           RadioListTile<int>(
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,

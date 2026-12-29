@@ -33,7 +33,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -105,7 +105,6 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
             ),
             MetallicButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -143,7 +142,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
@@ -228,7 +227,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF7F7F7;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
 
     // Active khatmas if any
     List<KhatmaModel> activeKhatmas = [];
@@ -304,7 +303,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                       ),
                       child: const FaIcon(
                         FontAwesomeIcons.trophy,
-                        color: AppTokens.cFFE8C58D,
+                        color: AppTokens.goldSoft,
                         size: 32,
                       ),
                     ),
@@ -335,7 +334,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   fontSize: 32.sp,
                                   fontWeight: FontWeight.bold,
                                   color: isDark
-                                      ? AppTokens.cFFF7D89C
+                                      ? AppTokens.goldLight
                                       : AppTokens.goldOnLight,
                                 ),
                               ),
@@ -794,9 +793,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   vertical: 3.h,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFE9CE85,
-                                  ).withValues(alpha: 0.15),
+                                  color: AppTokens.goldBright.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -828,7 +825,6 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
               // 6. Duaa Button CTA
               MetallicButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTokens.goldBright,
                   foregroundColor: MetallicGold.onGold,
                   padding: EdgeInsets.symmetric(vertical: 14.h),
                   shape: RoundedRectangleBorder(

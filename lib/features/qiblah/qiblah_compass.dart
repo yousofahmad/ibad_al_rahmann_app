@@ -705,8 +705,8 @@ class _QiblahCompassState extends State<QiblahCompass>
                               color:
                                   Theme.of(context).brightness ==
                                       Brightness.dark
-                                  ? AppTokens.cFFF2D69D
-                                  : AppTokens.cFF5C4300,
+                                  ? AppTokens.goldSoft
+                                  : AppTokens.goldOnLight,
                             ),
                           ),
                         ),
@@ -761,7 +761,7 @@ extension _AccuracyBadge on _QiblahCompassState {
       icon = Icons.gps_not_fixed;
       needsCalibration = true;
     } else {
-      color = AppTokens.cFFEF5350; // red
+      color = AppTokens.redSoft; // red
       label = 'دقة البوصلة: ضعيفة — تحتاج معايرة';
       icon = Icons.gps_off;
       needsCalibration = true;
@@ -902,7 +902,7 @@ class _PermissionPanel extends StatelessWidget {
                     Text(
                       message,
                       style: AppStyles.style16.copyWith(
-                        color: dark ? AppTokens.cFFF2D69D : AppTokens.cFF5C4300,
+                        color: dark ? AppTokens.goldSoft : AppTokens.goldOnLight,
                       ),
                       textAlign: TextAlign.center,
                     ),

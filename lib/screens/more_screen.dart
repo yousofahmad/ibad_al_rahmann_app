@@ -316,7 +316,7 @@ class _MoreScreenState extends State<MoreScreen> {
       if (!mounted) return;
       showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => GoldAlertDialog(
           title: const Text('سجل التطبيق'),
           content: SingleChildScrollView(
             child: SelectableText(content, textDirection: TextDirection.ltr),
@@ -558,7 +558,7 @@ class _MoreScreenState extends State<MoreScreen> {
     if (!context.mounted) return;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Row(
           children: [
             Icon(Icons.gps_fixed, color: gold),
@@ -1368,7 +1368,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       ],
                       Divider(
                         height: 40.h,
-                        color: AppTokens.greyMaterial.withValues(alpha: 0.2),
+                        color: AppTokens.dividerGold.withValues(alpha: 0.2),
                       ),
                       // Section 2: Lock Screen
                       Row(
@@ -1543,7 +1543,6 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       flex: 2,
                       child: MetallicButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTokens.goldBright,
                           foregroundColor: MetallicGold.onGold,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12.r),

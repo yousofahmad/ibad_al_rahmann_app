@@ -15,7 +15,7 @@ void main() {
     expect(src, contains('UI_MODE_NIGHT_YES'));
     // Light text palette is deep gold / dark, never bright gold on cream.
     expect(src, contains('#201500'));
-    expect(src, contains('#7A5A00'));
+    expect(src, contains('#96690A'));
   });
 
   test('persistent bar and widgets switch backgrounds by mode', () {
@@ -60,7 +60,9 @@ void main() {
     );
     expect(src, isNot(contains('NativeThemeMode.isDark')));
     expect(src, isNot(contains('widget_bg_light')));
-    final layout = read('android/app/src/main/res/layout/widget_large_golden.xml');
+    final layout = read(
+      'android/app/src/main/res/layout/widget_large_golden.xml',
+    );
     expect(layout, contains('@drawable/widget_bg_gold'));
     expect(layout, isNot(contains('widget_bg_light')));
     // ص/م marker defaults to the exact time colour in the layout.

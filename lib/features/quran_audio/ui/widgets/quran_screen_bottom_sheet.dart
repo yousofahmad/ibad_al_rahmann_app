@@ -29,7 +29,7 @@ class SurahOverlayPlayer extends StatelessWidget {
           gradient: MetallicGold.gradient(),
           boxShadow: const [
             BoxShadow(
-              color: AppTokens.c99C9A84C,
+              color: AppTokens.frameAlphaStrong,
               blurRadius: 18,
               offset: Offset(0, 5),
             ),

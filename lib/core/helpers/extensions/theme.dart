@@ -31,15 +31,15 @@ extension ThemeExtensions on BuildContext {
       isDarkMode ? AppTokens.goldBright : AppTokens.goldOnLight;
 
   /// Secondary/muted text that stays readable in both modes.
-  Color get mutedText => isDarkMode ? AppTokens.goldCream : AppTokens.cFF6B5A3E;
+  Color get mutedText => isDarkMode ? AppTokens.goldCream : AppTokens.mutedGoldOnLight;
 
   /// Semantic text/icon colours, darkened in light mode so small
   /// text clears 4.5:1 on white/cream (rule 65).
-  Color get redText => isDarkMode ? AppTokens.cFFFF5252 : AppTokens.redDeep;
+  Color get redText => isDarkMode ? AppTokens.redAccent : AppTokens.redDeep;
   Color get greenText =>
-      isDarkMode ? AppTokens.cFF4CAF50 : AppTokens.greenOnTime;
+      isDarkMode ? AppTokens.greenBright : AppTokens.greenOnTime;
   Color get orangeText =>
-      isDarkMode ? AppTokens.cFFF57C00 : AppTokens.orangeDeep;
+      isDarkMode ? AppTokens.orangeBright : AppTokens.orangeDeep;
 
   TextStyle get headlineLarge => Theme.of(this).textTheme.headlineLarge!;
   TextStyle get headlineMedium => Theme.of(this).textTheme.headlineMedium!;

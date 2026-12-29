@@ -29,12 +29,12 @@ class AppImageCard extends StatelessWidget {
   final VoidCallback onTap;
 
   static const Color titleColor = AppTokens.white;
-  static const Color subtitleColor = AppTokens.cFFF2D69D;
+  static const Color subtitleColor = AppTokens.goldSoft;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final titleC = dark ? titleColor : AppTokens.cFF3A2A08;
+    final titleC = dark ? titleColor : AppTokens.warmBlack;
     final subtitleC = dark ? subtitleColor : AppTokens.goldOnLight;
     return Semantics(
       button: true,
@@ -72,7 +72,7 @@ class AppImageCard extends StatelessWidget {
                   AppSpacing.md,
                 ),
                 decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppTokens.c59E9CE85)),
+                  border: Border(top: BorderSide(color: AppTokens.glowBrightAlpha)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

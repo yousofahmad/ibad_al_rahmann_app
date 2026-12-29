@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import '../core/widgets/gold_popup.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -88,7 +89,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       await showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.r),
           ),
@@ -157,7 +158,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
     if (status.isPermanentlyDenied && mounted) {
       await showDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => GoldAlertDialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15.r),
           ),
@@ -380,8 +381,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTokens.goldBright,
-                    disabledBackgroundColor: AppTokens.grey200,
+                    disabledBackgroundColor: AppTokens.skeletonBaseLight,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12.r),
                     ),
@@ -504,7 +504,7 @@ class _PermissionCard extends StatelessWidget {
                         ? (isDark
                               ? AppTokens.greenBright
                               : AppTokens.greenOnTime)
-                        : (isDark ? AppTokens.goldCream : AppTokens.grey600),
+                        : (isDark ? AppTokens.goldCream : AppTokens.mutedOnLight),
                   ),
                   textDirection: TextDirection.rtl,
                 ),

@@ -27,7 +27,7 @@
         android:layout_gravity="center_vertical"
         android:gravity="left|center_vertical"
         android:text="١ رمضان ١٤٤٧ هـ"
-        android:textColor="#E0BE6A"
+        android:textColor="#F2D69D"
         android:textDirection="locale"
         android:textSize="13sp"
         android:autoSizeTextType="uniform"

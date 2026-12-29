@@ -265,7 +265,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final subColor = isDark ? AppTokens.white70 : AppTokens.cFF6E655C;
+    final subColor = isDark ? AppTokens.white70 : AppTokens.mutedGold;
     final (remainingTimeText, progressValue) =
         _calculateRemainingTimeAndProgress();
 
@@ -324,10 +324,10 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: AppTokens.cFFFF8C00.withValues(alpha: 0.12),
+              color: AppTokens.amber700.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16.r),
               border: Border.all(
-                color: AppTokens.cFFFF8C00.withValues(alpha: 0.3),
+                color: AppTokens.amber700.withValues(alpha: 0.3),
               ),
             ),
             child: Text(
@@ -336,7 +336,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.bold,
-                color: AppTokens.cFFFF8C00,
+                color: AppTokens.amber700,
               ),
             ),
           )
@@ -491,7 +491,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final subColor = isDark ? AppTokens.white70 : AppTokens.cFF6E655C;
+    final subColor = isDark ? AppTokens.white70 : AppTokens.mutedGold;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -572,7 +572,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
     Color onGold,
     bool isDark,
   ) {
-    final textColor = isDark ? AppTokens.white : AppTokens.cFF1C1A18;
+    final textColor = isDark ? AppTokens.white : AppTokens.warmBlack;
     final streak = widget.streak + 1;
 
     // Streak popup only: metallic gold frame + inner illumination
@@ -620,7 +620,7 @@ class _PrayerAlertModalState extends State<PrayerAlertModal> {
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 34.sp,
                       fontWeight: FontWeight.bold,
-                      color: AppTokens.cFFFF8C00,
+                      color: AppTokens.amber700,
                     ),
                   ),
                   SizedBox(height: 4.h),

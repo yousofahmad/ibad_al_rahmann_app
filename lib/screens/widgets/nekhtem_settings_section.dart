@@ -190,7 +190,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         : 'الحجم التقريبي: ${_formatBytes(estimate.estimatedBytes!)}';
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => GoldAlertDialog(
         title: const Text('تحميل القارئ كاملاً'),
         content: Text(
           'سيتم تحميل ${estimate.remaining} سورة متبقية لهذا القارئ.\n'
@@ -623,7 +623,6 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                   : 'تحميل القارئ كاملاً',
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryGold,
               foregroundColor: MetallicGold.onGold,
             ),
           ),

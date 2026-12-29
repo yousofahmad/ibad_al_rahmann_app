@@ -56,7 +56,7 @@ class QuranVideoExportOptions {
     this.resolution = QuranVideoResolution.fullHd1080,
     this.fontSize = 48,
     this.textColor = AppTokens.white,
-    this.highlightColor = AppTokens.cFFFFD54F,
+    this.highlightColor = AppTokens.videoHighlight,
     this.position = 0.78,
     this.showTextPanel = true,
     this.panelOpacity = 0.58,

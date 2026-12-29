@@ -47,7 +47,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
     final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTokens.black : AppTokens.cFFF5F5F5,
+      backgroundColor: isDark ? AppTokens.black : AppTokens.creamLight,
       appBar: AppBar(
         title: Text(
           "المواقع والمدن",
@@ -135,7 +135,7 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
               // Active Indicator Icon
               Icon(
                 isActive ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: isActive ? gold : AppTokens.cFF7D6A45,
+                color: isActive ? gold : AppTokens.mutedGold,
               ),
               SizedBox(width: 16.w),
 

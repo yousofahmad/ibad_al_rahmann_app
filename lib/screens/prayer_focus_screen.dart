@@ -704,7 +704,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // never the pale tan #D0A871 (Yousef, 2026-12-19).
     final gold = isDark ? MetallicGold.brightGold : MetallicGold.frameTextLight;
     final cardBg = isDark ? AppTokens.black : AppTokens.white;
-    final textColor = isDark ? AppTokens.white : AppTokens.cFF1A1A1A;
+    final textColor = isDark ? AppTokens.white : AppTokens.warmBlack;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -841,7 +841,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 13.sp,
-                      color: isDark ? AppTokens.white : AppTokens.cFF4E342E,
+                      color: isDark ? AppTokens.white : AppTokens.goldOnLight,
                     ),
                   ),
                 ),
@@ -872,9 +872,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTokens.orangeDeep,
                   foregroundColor: AppTokens.white,
-                  disabledBackgroundColor: const Color(
-                    0xFFE65100,
-                  ).withValues(alpha: 0.5),
+                  disabledBackgroundColor: AppTokens.orangeBright.withValues(alpha: 0.5),
                   disabledForegroundColor: AppTokens.white70,
                   padding: EdgeInsets.symmetric(
                     horizontal: 14.w,
@@ -1008,10 +1006,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               child: Container(
                 padding: EdgeInsets.all(14.w),
                 decoration: BoxDecoration(
-                  color: AppTokens.amber.withValues(alpha: 0.08),
+                  color: AppTokens.goldBright.withValues(alpha: 0.08),
                   border: Border(
                     top: BorderSide(
-                      color: AppTokens.amber.withValues(alpha: 0.3),
+                      color: AppTokens.goldBright.withValues(alpha: 0.3),
                     ),
                   ),
                   borderRadius: BorderRadius.vertical(
@@ -1022,7 +1020,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   children: [
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: isDark ? AppTokens.amber : AppTokens.goldOnLight,
+                      color: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
                       size: 18.sp,
                     ),
                     SizedBox(width: 8.w),
@@ -1033,7 +1031,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                           fontFamily: AppConsts.expoArabic,
                           fontSize: 13.sp,
                           color: isDark
-                              ? AppTokens.amber700
+                              ? AppTokens.goldOnLight
                               : AppTokens.goldOnLight,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1041,7 +1039,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ),
                     Icon(
                       Icons.arrow_forward_ios_rounded,
-                      color: isDark ? AppTokens.amber : AppTokens.goldOnLight,
+                      color: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
                       size: 13.sp,
                     ),
                   ],
@@ -2143,8 +2141,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 10.sp,
             color: context.isDarkMode
-                ? AppTokens.cFFBDBDBD
-                : AppTokens.cFF6B5A3E,
+                ? AppTokens.disabledOnLight
+                : AppTokens.mutedGoldOnLight,
           ),
         ),
       ],
@@ -2475,8 +2473,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             fontFamily: AppConsts.expoArabic,
             fontSize: 9.sp,
             color: context.isDarkMode
-                ? AppTokens.cFFBDBDBD
-                : AppTokens.cFF6B5A3E,
+                ? AppTokens.disabledOnLight
+                : AppTokens.mutedGoldOnLight,
           ),
         ),
       ],
@@ -2776,7 +2774,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   fontSize: 15.sp,
                   color: dark
                       ? MetallicGold.cream.withValues(alpha: 0.78)
-                      : AppTokens.cFF5A4517,
+                      : AppTokens.mutedGoldOnLight,
                 ),
               ),
               const SizedBox(height: 22),

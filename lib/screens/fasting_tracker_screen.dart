@@ -239,9 +239,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
                             border: Border.all(
                               color: isFasted
                                   ? AppTokens.transparent
-                                  : const Color(
-                                      0xFFE9CE85,
-                                    ).withValues(alpha: 0.3),
+                                  : AppTokens.goldBright.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Center(

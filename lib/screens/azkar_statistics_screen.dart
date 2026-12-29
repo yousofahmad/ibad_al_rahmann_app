@@ -58,7 +58,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
         ),
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
-          final textColor = isDark ? AppTokens.white : AppTokens.cFF1C1A18;
+          final textColor = isDark ? AppTokens.white : AppTokens.warmBlack;
           final goldColor = context.goldText;
 
           return DraggableScrollableSheet(
@@ -81,7 +81,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                         width: 45.w,
                         height: 4.h,
                         decoration: BoxDecoration(
-                          color: AppTokens.greyMaterial.withValues(alpha: 0.4),
+                          color: AppTokens.dividerGold.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(10.r),
                         ),
                       ),
@@ -190,10 +190,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: totalRepeats > 0
-                                              ? const Color(
-                                                  0xFF2E7D32,
-                                                ).withValues(alpha: 0.15)
-                                              : AppTokens.greyMaterial
+                                              ? AppTokens.greenOnTime.withValues(alpha: 0.15)
+                                              : AppTokens.dividerGold
                                                     .withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(
                                             8.r,
@@ -207,7 +205,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                             fontWeight: FontWeight.bold,
                                             color: totalRepeats > 0
                                                 ? AppTokens.greenOnTime
-                                                : AppTokens.greyMaterial,
+                                                : AppTokens.dividerGold,
                                           ),
                                         ),
                                       ),

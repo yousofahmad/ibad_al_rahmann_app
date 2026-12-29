@@ -7,24 +7,24 @@
 
     <!-- خلفية داكنة مصمتة تخفي خط الكارت والزخرفة ورا اللوجو -->
     <path
-        android:fillColor="#0A0908"
+        android:fillColor="#000000"
         android:pathData="M44,4 A40,40 0 1,0 44,84 A40,40 0 1,0 44,4 Z" />
 
     <!-- الإطار الخارجي الرفيع -->
     <path
         android:pathData="M44,2.5 A41.5,41.5 0 1,0 44,85.5 A41.5,41.5 0 1,0 44,2.5 Z"
         android:strokeWidth="0.9"
-        android:strokeColor="#80B8964A" />
+        android:strokeColor="#80C9A84C" />
 
     <!-- الإطار الذهبي الأساسي -->
     <path
         android:pathData="M44,6 A38,38 0 1,0 44,82 A38,38 0 1,0 44,6 Z"
         android:strokeWidth="1.5"
-        android:strokeColor="#E6C675" />
+        android:strokeColor="#E9CE85" />
 
     <!-- إطار داخلي رفيع يعطي عمق للوجو -->
     <path
         android:pathData="M44,9.5 A34.5,34.5 0 1,0 44,78.5 A34.5,34.5 0 1,0 44,9.5 Z"
         android:strokeWidth="0.7"
-        android:strokeColor="#66B8964A" />
+        android:strokeColor="#66C9A84C" />
 </vector>

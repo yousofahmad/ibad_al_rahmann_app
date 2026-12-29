@@ -20,7 +20,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
   void _showDeleteWarningDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تنبيه",
           style: TextStyle(
@@ -93,7 +93,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: GoldAlertDialog(
           title: Text(
             'تعديل دقائق التأخير',
             style: TextStyle(
@@ -160,7 +160,6 @@ class KhatmaDetailsScreen extends StatelessWidget {
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTokens.goldBright,
                 foregroundColor: MetallicGold.onGold,
               ),
               child: const Text('حفظ'),
@@ -213,7 +212,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
             decoration: InputDecoration(
               suffixText: 'دقيقة',
               suffixStyle: const TextStyle(
-                color: AppTokens.cFF7D6A45,
+                color: AppTokens.mutedGold,
                 fontSize: 12,
               ),
               isDense: true,
@@ -284,7 +283,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? AppTokens.black : AppTokens.cFFF5F5F5;
+    final bgColor = isDark ? AppTokens.black : AppTokens.creamLight;
 
     return Scaffold(
       backgroundColor: bgColor,

@@ -242,7 +242,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     if (!mounted) return;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GoldAlertDialog(
         title: Text(
           "تفعيل الإشعارات",
           style: TextStyle(
@@ -522,7 +522,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 _modeLegend(
                   Icons.notifications_outlined,
                   'صامت',
-                  AppTokens.blueGrey,
+                  AppTokens.goldFrame,
                 ),
                 SizedBox(width: 14.w),
                 _modeLegend(Icons.block_outlined, 'إيقاف', context.redText),
@@ -590,7 +590,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               fontFamily: AppConsts.cairo,
               fontSize: 11.sp,
               height: 1.45,
-              color: isDark ? AppTokens.cFF7D6A45 : AppTokens.grey600,
+              color: isDark ? AppTokens.mutedGold : AppTokens.mutedOnLight,
             ),
           ),
           if (_prayerSilenceEnabled && !_silencePolicyGranted) ...[
@@ -776,7 +776,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
               style: TextStyle(
                 fontFamily: AppConsts.cairo,
                 fontSize: 10.sp,
-                color: isDark ? AppTokens.cFF7D6A45 : AppTokens.grey600,
+                color: isDark ? AppTokens.mutedGold : AppTokens.mutedOnLight,
               ),
             ),
           ],
@@ -804,7 +804,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final divColor = isDark
         ? AppTokens.goldBright.withValues(alpha: 0.3)
-        : AppTokens.greyMaterial.withAlpha(30);
+        : AppTokens.dividerGold.withAlpha(30);
     final preEnabled = _preMode[key] != 'none';
     final iqamaEnabled = _iqamaMode[key] != 'none';
     final adhanEnabled = _adhanMode[key] != 'none';
@@ -1028,7 +1028,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.dark
             ? AppTokens.white10
-            : AppTokens.greyMaterial.withValues(alpha: 0.1),
+            : AppTokens.dividerGold.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20.r),
       ),
       child: Row(
@@ -1045,7 +1045,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
             Icons.notifications_outlined,
             'silent_notif',
             currentMode,
-            AppTokens.blueGrey,
+            AppTokens.goldFrame,
             onChanged,
           ),
           _modeIconBtn(
@@ -1082,7 +1082,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         child: Icon(
           icon,
           size: 16.sp,
-          color: isActive ? activeColor : AppTokens.cFF7D6A45,
+          color: isActive ? activeColor : AppTokens.mutedGold,
         ),
       ),
     );

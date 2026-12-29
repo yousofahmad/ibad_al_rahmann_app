@@ -17,34 +17,34 @@ extension SalatiStatusStyle on SalatiStatus {
   List<Color> get gradientStops => switch (this) {
     SalatiStatus.onTime => const [
       AppTokens.greenOnTime,
-      AppTokens.cFF256B2A,
+      AppTokens.salatiGreenMid,
       AppTokens.greenOnTime,
-      AppTokens.cFF1B5E20,
+      AppTokens.salatiGreenDark,
     ],
     SalatiStatus.late => const [
       AppTokens.orangeDeep,
-      AppTokens.cFFA62E0A,
-      AppTokens.cFF8F2708,
+      AppTokens.salatiOrangeMid,
+      AppTokens.salatiOrangeDark,
       AppTokens.orangeDeep,
     ],
     SalatiStatus.missed => const [
       AppTokens.redDeep,
-      AppTokens.cFFB71C1C,
+      AppTokens.salatiRedMid,
       AppTokens.redDeep,
-      AppTokens.cFF8E0000,
+      AppTokens.salatiRedDark,
     ],
   };
 
   Color get frame => switch (this) {
-    SalatiStatus.onTime => AppTokens.cFF81C784,
-    SalatiStatus.late => AppTokens.cFFFFAB91,
-    SalatiStatus.missed => AppTokens.cFFEF9A9A,
+    SalatiStatus.onTime => AppTokens.salatiGreenLight,
+    SalatiStatus.late => AppTokens.salatiOrangeLight,
+    SalatiStatus.missed => AppTokens.salatiRedLight,
   };
 
   Color get glow => switch (this) {
-    SalatiStatus.onTime => AppTokens.c662E7D32,
-    SalatiStatus.late => AppTokens.c66D84315,
-    SalatiStatus.missed => AppTokens.c66C62828,
+    SalatiStatus.onTime => AppTokens.salatiGreenAlpha,
+    SalatiStatus.late => AppTokens.salatiOrangeAlpha,
+    SalatiStatus.missed => AppTokens.errorAlpha,
   };
 }
 

@@ -51,7 +51,7 @@ class MiniPlayerBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   boxShadow: const [
                     BoxShadow(
-                      color: AppTokens.c66000000,
+                      color: AppTokens.blackAlpha66,
                       blurRadius: 16,
                       offset: Offset(0, 4),
                     ),

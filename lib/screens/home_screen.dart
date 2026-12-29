@@ -418,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Text(
                       _isCountUp ? "مضى على" : "الصلاة القادمة",
                       style: TextStyle(
-                        color: AppTokens.cFF7D6A45,
+                        color: AppTokens.mutedGold,
                         fontSize: 13.sp,
                         fontFamily: AppConsts.expoArabic,
                       ),
@@ -547,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             : const [
                                 AppTokens.goldOnLight,
                                 AppTokens.goldOnLight,
-                                AppTokens.cFF6B4A10,
+                                AppTokens.goldOnLight,
                               ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,

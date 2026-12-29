@@ -37,7 +37,7 @@ class PrayerWidgetLargeProvider : AppWidgetProvider() {
                 try {
                     appWidgetManager.updateAppWidget(
                         appWidgetId,
-                        RemoteViews(context.packageName, R.layout.widget_fallback),
+                        NativeThemeMode.fallbackViews(context),
                     )
                 } catch (fallbackError: Exception) {
                     NativeLogger.logFailure(context, "widget_large_fallback_failed", fallbackError, mapOf("widgetId" to appWidgetId))

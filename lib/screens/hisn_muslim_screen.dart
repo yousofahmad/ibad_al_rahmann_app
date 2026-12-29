@@ -169,14 +169,14 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                 AppTokens.goldMetal1,
                 AppTokens.goldPale,
                 AppTokens.goldDeep,
-                AppTokens.cFFFBF5B7,
+                AppTokens.goldPaleSoft,
                 AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: AppTokens.c59B38728,
+                color: AppTokens.dividerGoldAlpha,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
@@ -302,19 +302,15 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                 _searchQuery,
                                                 TextStyle(
                                                   backgroundColor: isDark
-                                                      ? const Color(
-                                                          0xFFC9A84C,
-                                                        ).withValues(
+                                                      ? AppTokens.goldFrame.withValues(
                                                           alpha: 0.45,
                                                         )
-                                                      : const Color(
-                                                          0xFFFFE082,
-                                                        ).withValues(
+                                                      : AppTokens.goldMid.withValues(
                                                           alpha: 0.8,
                                                         ),
                                                   color: isDark
-                                                      ? AppTokens.cFFFFF8E1
-                                                      : AppTokens.cFF4E342E,
+                                                      ? AppTokens.cream
+                                                      : AppTokens.goldOnLight,
                                                   fontWeight: FontWeight.bold,
                                                 ),
                                                 baseStyle: TextStyle(
@@ -373,23 +369,15 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                                   _searchQuery,
                                                   TextStyle(
                                                     backgroundColor: isDark
-                                                        ? const Color(
-                                                            0xFFC9A84C,
-                                                          ).withValues(
+                                                        ? AppTokens.goldFrame.withValues(
                                                             alpha: 0.45,
                                                           )
-                                                        : const Color(
-                                                            0xFFFFE082,
-                                                          ).withValues(
+                                                        : AppTokens.goldMid.withValues(
                                                             alpha: 0.8,
                                                           ),
                                                     color: isDark
-                                                        ? const Color(
-                                                            0xFFFFF8E1,
-                                                          )
-                                                        : const Color(
-                                                            0xFF4E342E,
-                                                          ),
+                                                        ? AppTokens.creamLight
+                                                        : AppTokens.goldOnLight,
                                                     fontWeight: FontWeight.bold,
                                                   ),
                                                   baseStyle: TextStyle(
@@ -415,7 +403,7 @@ class _HisnMuslimScreenState extends State<HisnMuslimScreen> {
                                       )
                                     : null,
                                 leading: CircleAvatar(
-                                  backgroundColor: AppTokens.goldBright,
+                                  backgroundColor: AppTokens.goldFrame,
                                   // Raddid #8: print-edition chapter number in
                                   // Arabic numerals; المقدمة is unnumbered.
                                   child: chapter['number'] != null
@@ -569,7 +557,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     // white is 1.54:1, 7A5A00 is 6.38:1).
     final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final bgColor = isDark ? AppTokens.black : AppTokens.white;
-    final footnoteColor = isDark ? AppTokens.grey400 : AppTokens.grey700;
+    final footnoteColor = isDark ? AppTokens.disabledOnDark : AppTokens.mutedOnLight;
     final hasVirtue = widget.virtue?.isNotEmpty ?? false;
     final hasMeaning = widget.meaning?.isNotEmpty ?? false;
     showModalBottomSheet(
@@ -670,9 +658,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                   width: double.infinity,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      backgroundColor: const Color(
-                        0xFFE9CE85,
-                      ).withValues(alpha: 0.1),
+                      backgroundColor: AppTokens.goldBright.withValues(alpha: 0.1),
                       foregroundColor: accent,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15.r),
@@ -738,9 +724,9 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
     // white is 1.54:1, 7A5A00 is 6.38:1).
     final accent = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
     final bgColor = Theme.of(context).scaffoldBackgroundColor;
-    final textColor = isDark ? AppTokens.white : AppTokens.cFF2D2D2D;
-    final footnoteColor = isDark ? AppTokens.grey400 : AppTokens.grey700;
-    final footnoteBgColor = isDark ? AppTokens.black54 : AppTokens.grey50;
+    final textColor = isDark ? AppTokens.white : AppTokens.black87;
+    final footnoteColor = isDark ? AppTokens.disabledOnDark : AppTokens.mutedOnLight;
+    final footnoteBgColor = isDark ? AppTokens.black54 : AppTokens.creamLight;
     // Raddid #8: chapter number header shown once at the top of the
     // detail screen when the chapter is numbered. Raddid #4 virtue/meaning
     // live in the (i) info sheet instead.
@@ -775,7 +761,7 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
           IconButton(
             icon: Icon(
               _isFav ? Icons.favorite : Icons.favorite_border,
-              color: _isFav ? AppTokens.cFF8E0000 : AppTokens.warmBlack,
+              color: _isFav ? AppTokens.salatiRedDark : AppTokens.warmBlack,
             ),
             onPressed: _toggle,
           ),
@@ -791,14 +777,14 @@ class _HisnDetailScreenState extends State<HisnDetailScreen> {
                 AppTokens.goldMetal1,
                 AppTokens.goldPale,
                 AppTokens.goldDeep,
-                AppTokens.cFFFBF5B7,
+                AppTokens.goldPaleSoft,
                 AppTokens.goldMetal2,
               ],
               stops: [0, 0.25, 0.5, 0.75, 1],
             ),
             boxShadow: const [
               BoxShadow(
-                color: AppTokens.c59B38728,
+                color: AppTokens.dividerGoldAlpha,
                 blurRadius: 12,
                 offset: Offset(0, 4),
               ),
