@@ -58,6 +58,7 @@ object NativePrayerScheduler {
     @Volatile private var lastScheduleMs = 0L
     private const val DEBOUNCE_MS = 12_000L // 12 seconds minimum between calls
     private val scheduleLock = Any()
+    private val rebuildLock = Any()
     private val debounceHandler = Handler(Looper.getMainLooper())
     private var pendingRefresh: Runnable? = null
 
@@ -92,7 +93,13 @@ object NativePrayerScheduler {
             // would not block anyway; the flag makes the recovery explicit
             // and observable in the log.)
             val lostRetry = prefs.getBoolean(RESCHEDULE_PENDING_KEY, false) && pendingRefresh == null
-            if (!lostRetry && now - lastScheduleMs < DEBOUNCE_MS) {
+            // Never coalesce a rebuild that lands just before an
+            // adhan: the delayed retry could re-arm after the epoch
+            // passed and the prayer would be skipped entirely.
+            val adhanImminent = nextAdhanEpochMs(context)?.let {
+                it - now in 0..180_000L
+            } == true
+            if (!lostRetry && !adhanImminent && now - lastScheduleMs < DEBOUNCE_MS) {
                 val delay = (DEBOUNCE_MS - (now - lastScheduleMs)).coerceAtLeast(1L)
                 pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
                 val retry = Runnable {
@@ -116,21 +123,36 @@ object NativePrayerScheduler {
             pendingRefresh = null
             prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
         }
-        _scheduleTodayInternal(context)
+        // Serialize the rebuild itself, not only the debounce
+        // decision: concurrent callers (app open, method channel,
+        // flusher, receiver) interleaving cancel/schedule per ID
+        // let a stale pass cancel a fresher alarm.
+        synchronized(rebuildLock) { _scheduleTodayInternal(context) }
+    }
+
+    /** Earliest future adhan epoch already armed, if any. */
+    private fun nextAdhanEpochMs(context: Context): Long? {
+        return try {
+            val prefs = context.getSharedPreferences(
+                "AzkarNativePrefs", Context.MODE_PRIVATE,
+            )
+            val now = System.currentTimeMillis()
+            (PRAYER_IDS.toList() + 110)
+                .map { prefs.getLong("alarm_${it}_scheduled_epoch", 0L) }
+                .filter { it > now }
+                .minOrNull()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun _scheduleTodayInternal(context: Context) {
-        try {
-            NativeAzkarScheduler.scheduleAzkar(context, scheduleWirdAfter = false)
-            NativeLogger.log(context, "Native azkar and ruqyah alarms rescheduled with prayer engine.")
-        } catch (e: Exception) {
-            NativeLogger.log(context, "Native azkar reschedule failed: ${e.javaClass.simpleName}")
-        }
-        try {
-            PrayerSilenceScheduler.schedule(context)
-        } catch (e: Exception) {
-            NativeLogger.log(context, "PrayerSilence scheduling failed: ${e.message}")
-        }
+        // Prayer alarms FIRST (2026-12-29 late-adhan audit): azkar
+        // and silence rebuilds are heavy (dozens of alarms + log
+        // IO) and used to run before the adhan was re-armed; a
+        // rebuild landing just before a prayer could leave the
+        // receiver queued behind this work on the main thread.
+        // They run after the prayer self-check below.
         try {
             PrayerRelativeAlarmScheduler.cancel(context)
         } catch (e: Exception) {
@@ -306,13 +328,14 @@ object NativePrayerScheduler {
                 val preBody = "الدعاء لا يرد بين الأذان والإقامة .. استعد للصلاة"
 
                 // ── ADHAN ─────────────────────────────────────────────────────────
-                if (!adhanScheduled && epoch > now) {
+                if (!adhanScheduled && epoch > System.currentTimeMillis()) {
                     // Single source of truth for the adhan enable: adhan_mode_<Name>,
                     // falling back to the legacy notif_prayer_<name> bool only when
                     // no mode was ever saved. AlarmReceiver no longer re-checks
                     // the legacy bool, so a stale false there cannot kill an
                     // adhan this scheduler decided to fire.
                     val adhanMode = adhanMode(flutterPrefs, engName)
+                    var adhanOk = adhanMode == "none"
                     NativeLogger.log(context, "Adhan $engName (id ${PRAYER_IDS[i]}): mode=$adhanMode epoch=$epoch")
                     if (adhanMode != "none") {
                         val sound = adhanSoundFor(flutterPrefs, engName, globalDefault)
@@ -326,7 +349,7 @@ object NativePrayerScheduler {
                             customSoundName = sound,
                             payload         = payload,
                             audioPath       = adhanDirPath + sound + ".mp3"
-                        )) scheduledCount++
+                        )) { scheduledCount++; adhanOk = true }
 
                         // Remember which epoch Fajr (100) was scheduled for so
                         // tomorrow's Fajr block can dedupe against 110.
@@ -336,7 +359,7 @@ object NativePrayerScheduler {
                         val preAdhanReminderMins = getSafeInt(flutterPrefs, "flutter.pre_adhan_reminder_minutes", 0)
                         if (preAdhanReminderMins > 0) {
                             val preAdhanEpoch = epoch - (preAdhanReminderMins * 60_000L)
-                            if (preAdhanEpoch > now) {
+                            if (preAdhanEpoch > System.currentTimeMillis()) {
                                 if (safeSchedule(
                                     context, alarmManager,
                                     id              = 6000 + i,
@@ -362,15 +385,18 @@ object NativePrayerScheduler {
                         safeCancel(context, alarmManager, PRAYER_IDS[i])
                         safeCancel(context, alarmManager, 6000 + i)
                     }
-                    adhanScheduled = true
+                    // Only a landed (or disabled) adhan stops the
+                    // tomorrow candidate from being tried.
+                    adhanScheduled = adhanOk
                 }
 
                 // ── PRE-PRAYER ─────────────────────────────────────────────────────
                 val preMins  = getSafeInt(flutterPrefs, "flutter.time_pre_$engName", 15)
                 val preEpoch = epoch - (preMins * 60_000L)
-                if (!preScheduled && preEpoch > now) {
+                if (!preScheduled && preEpoch > System.currentTimeMillis()) {
                     val preMode = flutterPrefs.getString("flutter.pre_mode_$engName", null)
                         ?: if (flutterPrefs.getBoolean("flutter.notif_pre_$engName", false)) "sound" else "none"
+                    var preOk = preMode == "none"
                     if (preMode != "none") {
                         val defaultPreSound = "pre_${engName.lowercase()}"
                         val preSoundRaw = flutterPrefs.getString("flutter.pre_sound_$engName", null)
@@ -394,19 +420,20 @@ object NativePrayerScheduler {
                             customSoundName = preEffective,
                             payload         = payload,
                             audioPath       = preAudioPath
-                        )) scheduledCount++
+                        )) { scheduledCount++; preOk = true }
                     } else {
                         safeCancel(context, alarmManager, PRE_IDS[i])
                     }
-                    preScheduled = true
+                    preScheduled = preOk
                 }
 
                 // ── IQAMA ──────────────────────────────────────────────────────────
                 val iqamaMins  = getSafeInt(flutterPrefs, "flutter.iqama_minutes_$engName", 15)
                 val iqamaEpoch = epoch + (iqamaMins * 60_000L)
-                if (!iqamaScheduled && iqamaEpoch > now) {
+                if (!iqamaScheduled && iqamaEpoch > System.currentTimeMillis()) {
                     val iqamaModeFallback = if (flutterPrefs.getBoolean("flutter.iqama_enabled_$engName", false)) "sound" else "none"
                     val iqamaMode = flutterPrefs.getString("flutter.iqama_mode_$engName", null) ?: iqamaModeFallback
+                    var iqamaOk = iqamaMode == "none"
                     if (iqamaMode != "none") {
                         val iqamaSoundRaw = flutterPrefs.getString("flutter.iqama_sound_$engName", "iqama") ?: "iqama"
                         val iqamaSound = NonAdhanSoundPolicy.sanitize(iqamaSoundRaw, "iqama")
@@ -425,11 +452,11 @@ object NativePrayerScheduler {
                             customSoundName = iqamaEffective,
                             payload         = payload,
                             audioPath       = iqamaAudioPath
-                        )) scheduledCount++
+                        )) { scheduledCount++; iqamaOk = true }
                     } else {
                         safeCancel(context, alarmManager, IQAMA_IDS[i])
                     }
-                    iqamaScheduled = true
+                    iqamaScheduled = iqamaOk
                 }
             }
         }
@@ -681,6 +708,10 @@ object NativePrayerScheduler {
         // Strict here (no fired-grace): scheduling was just attempted, so a
         // still-missing alarm is a real failure, not a rebuild in flight.
         val missingAdhan = verifyAdhanAlarms(context, applyFiredGrace = false)
+        val inexactAdhan = inexactAdhanAlarms(context)
+        if (inexactAdhan.isNotEmpty()) {
+            NativeLogger.log(context, "Adhan self-check: INEXACT adhan alarms $inexactAdhan — Android may batch these minutes late; exact-alarm access is unavailable.")
+        }
         if (missingAdhan.isEmpty()) {
             NativeLogger.log(context, "Adhan self-check: all enabled adhan alarms present (100-104).")
         } else {
@@ -697,7 +728,19 @@ object NativePrayerScheduler {
             NativeLogger.log(context, "Midnight refresh arming failed: ${e.javaClass.simpleName}: ${e.message}")
         }
 
-        NativeLogger.logEvent(context, "schedule_today_completed", mapOf("scheduled" to scheduledCount, "missingAdhan" to missingAdhan.joinToString(",")))
+        NativeLogger.logEvent(context, "schedule_today_completed", mapOf("scheduled" to scheduledCount, "missingAdhan" to missingAdhan.joinToString(","), "inexactAdhan" to inexactAdhan.joinToString(","), "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context)))
+
+        try {
+            NativeAzkarScheduler.scheduleAzkar(context, scheduleWirdAfter = false)
+            NativeLogger.log(context, "Native azkar and ruqyah alarms rescheduled with prayer engine.")
+        } catch (e: Exception) {
+            NativeLogger.log(context, "Native azkar reschedule failed: ${e.javaClass.simpleName}")
+        }
+        try {
+            PrayerSilenceScheduler.schedule(context)
+        } catch (e: Exception) {
+            NativeLogger.log(context, "PrayerSilence scheduling failed: ${e.message}")
+        }
 
         // Proposal #9: persist when this scheduleToday run completed so
         // Dart can confirm a (debounced) pre-adhan reschedule actually
@@ -817,6 +860,35 @@ object NativePrayerScheduler {
         return missing
     }
 
+    /**
+     * Enabled adhan IDs armed INEXACTLY (batched delivery, minutes
+     * late possible). Existence alone used to pass the self-check;
+     * the UI banner and diagnostics use this so a degraded state
+     * is visible instead of reported as healthy.
+     */
+    fun inexactAdhanAlarms(context: Context): List<Int> {
+        if (ExactAlarmScheduler.exactAccessAvailable(context)) return emptyList()
+        val flutterPrefs = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        val nativePrefs = context.getSharedPreferences(
+            "AzkarNativePrefs", Context.MODE_PRIVATE,
+        )
+        val inexact = mutableListOf<Int>()
+        for (i in 0..4) {
+            if (adhanMode(flutterPrefs, PRAYER_NAMES_EN[i]) == "none") continue
+            val id = if (i == 0 && !isAdhanAlarmScheduled(context, 100) &&
+                isAdhanAlarmScheduled(context, 110)
+            ) 110 else PRAYER_IDS[i]
+            if (isAdhanAlarmScheduled(context, id) &&
+                !nativePrefs.getBoolean("alarm_${id}_exact", true)
+            ) {
+                inexact.add(id)
+            }
+        }
+        return inexact
+    }
+
     /** True when [alarmId] (or, for Fajr, tomorrow's Fajr 110) fired recently. */
     private fun firedWithinGraceMs(context: Context, alarmId: Int, alsoCheck110: Boolean): Boolean {
         return try {
@@ -880,41 +952,22 @@ object NativePrayerScheduler {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        // setAlarmClock is the most reliable trigger on Android — shows clock icon in status bar
-        // and is exempt from Doze mode restrictions.
-        // P2-6 (Rule 28): if exact-alarm access is unavailable/revoked,
-        // fall back to an inexact alarm instead of leaving the prayer
-        // silently unscheduled until the user opens the app — mirroring
-        // MainActivity.scheduleAlarmInternal. safeSchedule logs the failure
-        // and the self-check reports anything still missing.
-        var exactOutcome = false
-        try {
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            exactOutcome = exactAllowed
-            if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(epochMs, pi), pi)
-            } else {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMs, pi)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pi)
-                }
-                NativeLogger.log(context, "Alarm $id scheduled inexactly because exact-alarm access is unavailable")
-            }
-        } catch (e: SecurityException) {
-            // Permission can change between the check and setAlarmClock call.
-            NativeLogger.log(context, "Alarm $id exact scheduling denied (${e.message}); trying inexact fallback")
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, epochMs, pi)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pi)
-                }
-            } catch (fallback: Exception) {
-                NativeLogger.log(context, "Alarm $id scheduling failed after inexact fallback: ${fallback.javaClass.simpleName}: ${fallback.message}")
-                throw fallback
-            }
+        // Exact form via the shared writer: setAlarmClock pierces
+        // Doze; the inexact last resort is batched by Android and
+        // was the ~2-minute-late adhan (2026-12-29) — it is now
+        // reported, persisted and surfaced, never silent.
+        val outcome = ExactAlarmScheduler.schedule(context, epochMs, pi)
+        val exactOutcome = outcome.exact
+        if (!outcome.exact) {
+            NativeLogger.logEvent(
+                context, "alarm_scheduled_inexact_degraded",
+                mapOf(
+                    "alarmId" to id, "nextEpoch" to epochMs,
+                    "method" to outcome.method,
+                    "reason" to (outcome.reason ?: "unknown"),
+                    "effect" to "android_may_batch_and_deliver_minutes_late",
+                ),
+            )
         }
 
         // Cancel any legacy flutter_local_notifications alarms with the same ID
@@ -947,6 +1000,7 @@ object NativePrayerScheduler {
             putInt("alarm_${id}_month",           triggerCal.get(java.util.Calendar.MONTH) + 1)
             putInt("alarm_${id}_day",             triggerCal.get(java.util.Calendar.DAY_OF_MONTH))
             putLong("alarm_${id}_scheduled_epoch", epochMs)
+            putBoolean("alarm_${id}_exact", exactOutcome)
             // Persist the downloaded-muezzin path so a boot reschedule
             // keeps it (it was intent-only before, so reboot lost it).
             if (audioPath != null) putString("alarm_${id}_audioPath", audioPath)
@@ -956,7 +1010,7 @@ object NativePrayerScheduler {
         }
         NativeLogger.logEvent(
             context, if (replacedExisting) "alarm_replaced" else "alarm_scheduled",
-            mapOf("alarmId" to id, "nextEpoch" to epochMs, "sound" to soundName, "exact" to exactOutcome, "trigger" to "native_prayer_scheduler"),
+            mapOf("alarmId" to id, "nextEpoch" to epochMs, "sound" to soundName, "exact" to exactOutcome, "method" to outcome.method, "trigger" to "native_prayer_scheduler"),
         )
         return true
     }

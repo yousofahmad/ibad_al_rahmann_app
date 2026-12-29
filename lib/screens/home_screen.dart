@@ -135,8 +135,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             'status': notif.name,
             'source': 'home_startup',
           });
-          if (await Permission.scheduleExactAlarm.isDenied &&
-              prefs.getBool('exact_alarm_asked') != true) {
+          // Re-ask on every home open while denied: without exact
+          // access Android batches the adhan minutes late, and a
+          // one-time ask left it permanently degraded (2026-12-29).
+          if (await Permission.scheduleExactAlarm.isDenied) {
             await prefs.setBool('exact_alarm_asked', true);
             final exact = await Permission.scheduleExactAlarm.request();
             AppLogger.logEvent('Permissions', 'permission_request_result', {

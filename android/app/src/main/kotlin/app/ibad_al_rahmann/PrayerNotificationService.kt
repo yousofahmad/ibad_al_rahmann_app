@@ -71,6 +71,8 @@ open class PrayerNotificationService : Service() {
     private var audioModeAtFocusRequest = AudioManager.MODE_NORMAL
     private var focusSettleDone = true
     private var pendingStartRunnable: Runnable? = null
+    private var prepareTimeoutRunnable: Runnable? = null
+    private var activeScheduledEpochMs = 0L
     private var focusPausedPlayback = false
     private var focusDuckedPlayback = false
     private var speakerphoneForcedForPlayback = false
@@ -468,6 +470,7 @@ open class PrayerNotificationService : Service() {
     }
 
     private fun playSoundAndNotify(intent: Intent, alarmId: Int) {
+        activeScheduledEpochMs = intent.getLongExtra("scheduled_epoch", 0L)
         val soundName = intent.getStringExtra("sound_name") ?: "default"
         val cleanSoundName = soundName.replace(".mp3", "").lowercase().trim()
         val isQueuedAudio = intent.getBooleanExtra("is_queued", false)
@@ -570,9 +573,15 @@ open class PrayerNotificationService : Service() {
         // must never replace a playing higher-tier one on a direct
         // (non-queue) start. The queue normally prevents this; a
         // higher tier falls through and replaces below.
-        if (mediaPlayer != null && alarmId != activeAlarmId &&
+        val existingActuallyPlaying = try {
+            mediaPlayer?.isPlaying == true
+        } catch (_: Exception) {
+            false
+        }
+        if (existingActuallyPlaying && alarmId != activeAlarmId &&
             NotificationQueueManager.priorityFor(alarmId, soundName).value >=
-            NotificationQueueManager.priorityFor(activeAlarmId, "sound").value
+            NotificationQueueManager.priorityFor(activeAlarmId, "sound").value &&
+            !AlarmIdPolicy.isAdhanId(alarmId)
         ) {
             NativeLogger.log(
                 this,
@@ -782,6 +791,31 @@ open class PrayerNotificationService : Service() {
                     true
                 }
                 player.prepareAsync()
+                // Prepare timeout: a hung secondary (speaker) prepare
+                // used to hold the primary forever, and a hung
+                // primary never retried — the adhan simply never
+                // started. 1.5s is generous for a local file.
+                prepareTimeoutRunnable?.let { audioHandler.removeCallbacks(it) }
+                val prepareTimeout = Runnable {
+                    prepareTimeoutRunnable = null
+                    if (mediaPlayer !== player || activeSoundStartedAtElapsedMs != 0L) {
+                        return@Runnable
+                    }
+                    if (primaryPrepared && secondaryPlayer != null &&
+                        !secondaryPrepared && !secondaryFailed
+                    ) {
+                        NativeLogger.log(this, "Audio secondary prepare timeout: alarmId=$alarmId fallback=single_player")
+                        secondaryFailed = true
+                        try { secondaryPlayer?.release() } catch (_: Exception) {}
+                        secondaryPlayer = null
+                        startPreparedPlayers(alarmId)
+                    } else if (!primaryPrepared) {
+                        NativeLogger.log(this, "Audio primary prepare timeout: alarmId=$alarmId retry=fallback")
+                        retryWithNafisIfAdhan(intent, alarmId, "prepare_timeout")
+                    }
+                }
+                prepareTimeoutRunnable = prepareTimeout
+                audioHandler.postDelayed(prepareTimeout, 1_500L)
 
                 flipToMuteManager?.startListening()
 
@@ -845,7 +879,20 @@ open class PrayerNotificationService : Service() {
                 try { secondary?.release() } catch (_: Exception) {}
                 secondaryPlayer = null
             }
+            prepareTimeoutRunnable?.let { audioHandler.removeCallbacks(it) }
+            prepareTimeoutRunnable = null
             activeSoundStartedAtElapsedMs = android.os.SystemClock.elapsedRealtime()
+            if (activeScheduledEpochMs > 0L) {
+                NativeLogger.logEvent(
+                    this, "adhan_sound_started",
+                    mapOf(
+                        "alarmId" to alarmId,
+                        "scheduledEpoch" to activeScheduledEpochMs,
+                        "startedAt" to System.currentTimeMillis(),
+                        "driftMs" to (System.currentTimeMillis() - activeScheduledEpochMs),
+                    ),
+                )
+            }
             val durationMs = try { primary.duration.toLong() } catch (_: Exception) { 0L }
             val watchdogDelayMs = if (durationMs > 0L) {
                 (durationMs + 30_000L).coerceAtMost(30 * 60 * 1000L)
@@ -1135,6 +1182,8 @@ open class PrayerNotificationService : Service() {
         audioWatchdog = null
         pendingStartRunnable?.let { audioHandler.removeCallbacks(it) }
         pendingStartRunnable = null
+        prepareTimeoutRunnable?.let { audioHandler.removeCallbacks(it) }
+        prepareTimeoutRunnable = null
         focusPausedPlayback = false
         focusDuckedPlayback = false
         focusSettleDone = true
@@ -1931,14 +1980,16 @@ open class PrayerNotificationService : Service() {
                 @Suppress("DEPRECATION")
                 PendingIntent.getService(this, 9995, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             }
-            val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
             val triggerAt = System.currentTimeMillis() + delay + 1000
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) throw SecurityException("exact_alarm_denied")
-                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
-            } catch (e: SecurityException) {
-                NativeLogger.log(this, "Persistent bar refresh exact denied; inexact fallback")
-                am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, triggerAt, pi)
+                val outcome = ExactAlarmScheduler.schedule(
+                    this, triggerAt, pi, alarmClock = false,
+                )
+                if (!outcome.exact) {
+                    NativeLogger.log(this, "Persistent bar refresh inexact method=${outcome.method} reason=${outcome.reason}")
+                }
+            } catch (e: Exception) {
+                NativeLogger.log(this, "Persistent bar refresh schedule failed: ${e.javaClass.simpleName}")
             }
         }
     }

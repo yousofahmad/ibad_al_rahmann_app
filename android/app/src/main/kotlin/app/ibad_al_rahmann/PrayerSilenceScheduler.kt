@@ -1212,46 +1212,24 @@ object PrayerSilenceScheduler {
             boundaryIntent(context, alarmId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        try {
+        return try {
             // Alarm-clock exactness: a late end boundary is a phone
             // left silent; a late start is a ringing phone in prayer.
-            val exactAvailable = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAvailable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(triggerAt, pendingIntent),
-                    pendingIntent,
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent,
-                )
+            val outcome = ExactAlarmScheduler.schedule(context, triggerAt, pendingIntent)
+            if (!outcome.exact) {
                 NativeLogger.log(
                     context,
                     "PrayerSilence: boundary $alarmId scheduled inexactly " +
-                        "(exact-alarm access unavailable)",
+                        "method=${outcome.method} reason=${outcome.reason}",
                 )
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
-            return if (exactAvailable) "exact" else "inexact"
-        } catch (e: SecurityException) {
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent,
-                    )
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-                }
-                return "inexact"
-            } catch (fallback: Exception) {
-                NativeLogger.log(
-                    context,
-                    "PrayerSilence: failed to schedule boundary: ${fallback.message}",
-                )
-                return "failed"
-            }
+            if (outcome.exact) "exact" else "inexact"
+        } catch (fallback: Exception) {
+            NativeLogger.log(
+                context,
+                "PrayerSilence: failed to schedule boundary: ${fallback.message}",
+            )
+            "failed"
         }
     }
 

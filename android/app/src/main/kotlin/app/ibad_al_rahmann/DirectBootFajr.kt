@@ -169,23 +169,8 @@ object DirectBootFajr {
                 context, alarmId, intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE)
-                as AlarmManager
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(
-                    AlarmManager.AlarmClockInfo(epochMs, pendingIntent),
-                    pendingIntent,
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, epochMs, pendingIntent,
-                )
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, epochMs, pendingIntent)
-            }
-            queuePendingLog(context, "outcome=armed alarmId=$alarmId epoch=$epochMs exactAllowed=$exactAllowed")
+            val outcome = ExactAlarmScheduler.schedule(context, epochMs, pendingIntent)
+            queuePendingLog(context, "outcome=armed alarmId=$alarmId epoch=$epochMs exact=${outcome.exact} method=${outcome.method} reason=${outcome.reason}")
             true
         } catch (e: Exception) {
             queuePendingLog(context, "outcome=failure reason=arm_failed errorType=${e.javaClass.simpleName}")

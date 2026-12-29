@@ -473,6 +473,8 @@ object PrayerFocusOverlay {
     // Watchdog alarms (requestCodes 8887/8886 — 8888 is the snooze alarm).
     private const val WATCHDOG_ALARM_ID_FIRST = 8887
     private const val WATCHDOG_ALARM_ID_SECOND = 8886
+    private const val WATCHDOG_ALARM_ID_THIRD = 8879
+    private const val WATCHDOG_ALARM_ID_FOURTH = 8878
     private const val WATCHDOG_PAYLOAD = "prayer_focus_watchdog"
 
     /**
@@ -487,8 +489,8 @@ object PrayerFocusOverlay {
     private fun scheduleWatchdog(context: Context, prayerName: String, alarmId: Int) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val now = System.currentTimeMillis()
-        val attempts = listOf(1 to 2 * 60 * 1000L, 2 to 10 * 60 * 1000L)
-        val requestCodes = mapOf(1 to WATCHDOG_ALARM_ID_FIRST, 2 to WATCHDOG_ALARM_ID_SECOND)
+        val attempts = listOf(1 to 15_000L, 2 to 45_000L, 3 to 2 * 60_000L, 4 to 10 * 60_000L)
+        val requestCodes = mapOf(1 to WATCHDOG_ALARM_ID_FIRST, 2 to WATCHDOG_ALARM_ID_SECOND, 3 to WATCHDOG_ALARM_ID_THIRD, 4 to WATCHDOG_ALARM_ID_FOURTH)
         for ((attempt, delayMs) in attempts) {
             val requestCode = requestCodes[attempt] ?: WATCHDOG_ALARM_ID_FIRST
             val triggerAtMillis = now + delayMs
@@ -506,16 +508,8 @@ object PrayerFocusOverlay {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, null), pendingIntent)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                }
-                NativeLogger.log(context, "PrayerFocus: watchdog scheduled (attempt=$attempt prayer=$prayerName at=$triggerAtMillis)")
-            } catch (e: SecurityException) {
-                NativeLogger.log(context, "PrayerFocus: watchdog setAlarmClock denied (attempt=$attempt SecurityException: ${e.message})")
+                val outcome = ExactAlarmScheduler.schedule(context, triggerAtMillis, pendingIntent)
+                NativeLogger.log(context, "PrayerFocus: watchdog scheduled (attempt=$attempt prayer=$prayerName at=$triggerAtMillis exact=${outcome.exact} method=${outcome.method})")
             } catch (e: Exception) {
                 NativeLogger.log(context, "PrayerFocus: failed to schedule watchdog (attempt=$attempt): ${e.message}")
             }
@@ -1703,25 +1697,15 @@ object PrayerFocusOverlay {
         var alarmScheduled = false
         if (alarmManager != null) {
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    // setAlarmClock (not setExactAndAllowWhileIdle): an
-                    // alarm-clock alarm wakes the device out of Doze reliably
-                    // so the overlay is armed when it fires. It does NOT
-                    // turn the screen on — the overlay waits (FLAG_SHOW_WHEN_
-                    // LOCKED + the pending-overlay record) until the user
-                    // turns the screen on himself. Same PendingIntent/action
-                    // as before — AlarmReceiver already handles the snooze.
-                    val clockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, null)
-                    alarmManager.setAlarmClock(clockInfo, pendingIntent)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                }
+                // Alarm-clock exactness wakes the device out of Doze
+                // so the overlay is armed when it fires; it does NOT
+                // turn the screen on. Without exact access the shared
+                // writer still arms an inexact alarm (batched, but
+                // survives sleep/process death) instead of dropping
+                // to a Handler that dies with the process.
+                val outcome = ExactAlarmScheduler.schedule(context, triggerAtMillis, pendingIntent)
                 alarmScheduled = true
-                NativeLogger.log(context, "PrayerFocus: snooze scheduled via AlarmManager.setAlarmClock for $prayerName at $triggerAtMillis")
-            } catch (e: SecurityException) {
-                NativeLogger.log(context, "PrayerFocus: setAlarmClock denied for snooze (SecurityException: ${e.message}); falling back to in-memory Handler")
+                NativeLogger.log(context, "PrayerFocus: snooze scheduled for $prayerName at $triggerAtMillis exact=${outcome.exact} method=${outcome.method}")
             } catch (e: Exception) {
                 NativeLogger.log(context, "PrayerFocus: Failed to schedule snooze AlarmManager: ${e.message}; falling back to in-memory Handler")
             }

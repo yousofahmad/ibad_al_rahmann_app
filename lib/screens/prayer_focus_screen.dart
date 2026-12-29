@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/prayer_service.dart';
@@ -87,6 +88,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // منبّهات أذان مفقودة عند فتح الشاشة (من checkAdhanAlarms) — يظهر
   // تنبيه مرئي إذا كان أذان الفجر (100) أو أي أذان مفعّل غير مجدول.
   List<int> _missingAdhanAlarms = [];
+  List<int> _inexactAdhanAlarms = [];
   // Proposal #17: متى عمل تحديث منتصف الليل آخر مرة (يكتبها Native عند
   // تشغيل التحديث 9999 في `flutter.last_midnight_refresh_ms`)، وهل فشل
   // فحص المنبهات نفسه (قناة غير متوفرة) فتكون حالة التسلح غير معروفة.
@@ -199,6 +201,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     // الدقيقة أو فشلت الجدولة). يُعاد الفحص عند كل استئناف للتطبيق.
     final adhanCheck = await _checkAdhanAlarms();
     final missingAdhanAlarms = adhanCheck.missing;
+    final inexactAdhanAlarms = adhanCheck.inexact;
     final adhanCheckFailed = adhanCheck.failed;
 
     // Proposal #17: آخر تحديث لمنتصف الليل (يكتبه Native عند تشغيل
@@ -267,6 +270,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
         _preAdhanMinutes = preAdhanMinutes;
         _snoozeDuration = snoozeDuration;
         _missingAdhanAlarms = missingAdhanAlarms;
+        _inexactAdhanAlarms = inexactAdhanAlarms;
         _adhanCheckFailed = adhanCheckFailed;
         _lastMidnightRefreshMs = lastMidnightRefreshMs;
       });
@@ -279,16 +283,29 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   /// so a re-check right after a reschedule settles the banner.
   /// Returns the missing adhan ids and whether the check itself failed
   /// (channel unavailable — the armed state is then unknown, not "armed").
-  Future<({List<int> missing, bool failed})> _checkAdhanAlarms() async {
+  Future<({List<int> missing, List<int> inexact, bool failed})> _checkAdhanAlarms() async {
     List<int> missingAdhanAlarms = [];
+    List<int> inexactAdhanAlarms = [];
     var failed = false;
-    try {
-      final missing = await _channel.invokeMethod('checkAdhanAlarms');
-      if (missing is List) {
-        missingAdhanAlarms = missing
+    List<int> parseIds(Object? raw) => raw is List
+        ? raw
             .map((e) => e is int ? e : int.tryParse(e.toString()) ?? -1)
             .where((id) => id >= 0)
-            .toList();
+            .toList()
+        : <int>[];
+    try {
+      final answer = await _channel.invokeMethod('checkAdhanAlarms');
+      if (answer is Map) {
+        missingAdhanAlarms = parseIds(answer['missing']);
+        inexactAdhanAlarms = parseIds(answer['inexact']);
+      } else {
+        missingAdhanAlarms = parseIds(answer);
+      }
+      if (inexactAdhanAlarms.isNotEmpty) {
+        AppLogger.log(
+          'PrayerFocusOverlay',
+          'checkAdhanAlarms inexact=$inexactAdhanAlarms (may fire minutes late)',
+        );
       }
       // P2-12 (Rule 28): the missing-adhans result is the Dart-side
       // evidence when an adhan (and its overlay) never fires.
@@ -311,7 +328,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
         'checkAdhanAlarms FAILED ${e.runtimeType}: $e',
       );
     }
-    return (missing: missingAdhanAlarms, failed: failed);
+    return (missing: missingAdhanAlarms, inexact: inexactAdhanAlarms, failed: failed);
   }
 
   /// Proposal #8: the banner's "أعد الجدولة الآن" — calls the reschedule
@@ -331,6 +348,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     if (!mounted) return;
     setState(() {
       _missingAdhanAlarms = check.missing;
+      _inexactAdhanAlarms = check.inexact;
       _adhanCheckFailed = check.failed;
       _lastMidnightRefreshMs = lastRefresh;
       _isReschedulingAdhan = false;
@@ -765,7 +783,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // ── 0. تحذير منبّه أذان مفقود ─────────────────────────────
-                if (_missingAdhanAlarms.isNotEmpty) ...[
+                if (_missingAdhanAlarms.isNotEmpty || _inexactAdhanAlarms.isNotEmpty) ...[
                   _buildMissingAdhanWarning(isDark),
                   SizedBox(height: 16.h),
                 ],
@@ -838,7 +856,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   child: Text(
                     missingFajr
                         ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. تأكد من منح إذن المنبهات الدقيقة.'
-                        : 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).',
+                        : _missingAdhanAlarms.isNotEmpty
+                        ? 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).'
+                        : 'تنبيه: الأذان قد يتأخر دقائق لأن إذن المنبهات الدقيقة غير مفعّل — فعّله ليصلك الأذان في موعده تماماً.',
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 13.sp,
@@ -852,7 +872,14 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             Align(
               alignment: Alignment.centerLeft,
               child: MetallicButton.icon(
-                onPressed: _isReschedulingAdhan ? null : _rescheduleAdhanNow,
+                onPressed: _isReschedulingAdhan
+                    ? null
+                    : () async {
+                        if (_inexactAdhanAlarms.isNotEmpty) {
+                          await Permission.scheduleExactAlarm.request();
+                        }
+                        await _rescheduleAdhanNow();
+                      },
                 icon: _isReschedulingAdhan
                     ? SizedBox(
                         width: 14.w,

@@ -536,15 +536,13 @@ class AlarmReceiver : BroadcastReceiver() {
             }
         }
 
-        // If tomorrow's Fajr fires (110), reschedule all of the new day's prayers
-        if (alarmId == 110) {
-            NativeLogger.log(context, "AlarmReceiver: Tomorrow Fajr (110) fired — rescheduling today's prayers")
-            refreshFromStoredEpochs(context)
-        }
-
-        // If it's a prayer alarm (100-104), update widget and notification autonomously
+        // Sound first (2026-12-29 late-adhan audit): the 110 full
+        // rebuild and the widget broadcasts used to run on the
+        // receiver main thread BEFORE the adhan sound/overlay, so
+        // a slow rebuild delayed the Fajr itself. The rebuild now
+        // runs after sound + overlay are started below.
+        var adhanSoundStarted = false
         if (alarmId in 100..104 || alarmId == 110) {
-            WidgetUpdateHelper.onPrayerAlarmFired(context, alarmId)
 
             // P3-7 (Rule 28): log the scheduled trigger vs the actual fire
             // time, so a late/early adhan is distinguishable in
@@ -553,6 +551,21 @@ class AlarmReceiver : BroadcastReceiver() {
             // in flight) from a genuinely missing one (P3-5).
             val firedAtMs = System.currentTimeMillis()
             val scheduledEpoch = readScheduledEpoch(context, alarmId)
+            val driftMs = scheduledEpoch?.let { firedAtMs - it }
+            NativeLogger.logEvent(
+                context, "adhan_alarm_fired",
+                mapOf(
+                    "alarmId" to alarmId,
+                    "scheduledEpoch" to (scheduledEpoch ?: 0L),
+                    "firedAt" to firedAtMs,
+                    "driftMs" to (driftMs ?: -1L),
+                    "late" to ((driftMs ?: 0L) > 5_000L),
+                    "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                    "armedExact" to context.getSharedPreferences(
+                        "AzkarNativePrefs", Context.MODE_PRIVATE,
+                    ).getBoolean("alarm_${alarmId}_exact", true),
+                ),
+            )
             if (scheduledEpoch != null) {
                 NativeLogger.log(context, "Adhan fired: alarmId=$alarmId scheduledEpoch=$scheduledEpoch firedAt=$firedAtMs driftMs=${firedAtMs - scheduledEpoch}")
             } else {
@@ -563,6 +576,24 @@ class AlarmReceiver : BroadcastReceiver() {
             NativeLogger.log(context, "Adhan fired: ${BatteryInfo.summary(context)}")
             context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
                 .putLong("alarm_${alarmId}_last_fired_ms", firedAtMs).apply()
+
+            // Start the adhan sound + its notification NOW, before
+            // overlay construction and widget broadcasts.
+            try {
+                showNotification(
+                    context, alarmId,
+                    intent.getStringExtra("title") ?: "",
+                    intent.getStringExtra("body") ?: "",
+                    intent.getStringExtra("sound_name") ?: "default",
+                    payload,
+                    intent.getStringExtra("audio_path"),
+                    intent.getStringExtra("custom_sound_name"),
+                    scheduledEpoch ?: intent.getLongExtra("scheduled_epoch", 0L),
+                )
+                adhanSoundStarted = true
+            } catch (e: Exception) {
+                NativeLogger.logFailure(context, "adhan_sound_start_failed", e, mapOf("alarmId" to alarmId))
+            }
 
             // ── Prayer Focus Overlay (شاشة التركيز) ──────────────────────────
             // PRAYER_IDS fixed: 100=Fajr, 101=Dhuhr, 102=Asr, 103=Maghrib, 104=Isha
@@ -599,6 +630,11 @@ class AlarmReceiver : BroadcastReceiver() {
                     }
                     context.sendBroadcast(updateIntent)
                 }
+            }
+            WidgetUpdateHelper.onPrayerAlarmFired(context, alarmId)
+            if (alarmId == 110) {
+                NativeLogger.log(context, "AlarmReceiver: Tomorrow Fajr (110) fired — rescheduling today's prayers after sound start")
+                refreshFromStoredEpochs(context)
             }
         }
 
@@ -866,7 +902,15 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (alarmId in 3000..3004) {
                     NativeLogger.log(context, "Pre-adhan fired: ${BatteryInfo.summary(context)}")
                 }
-                showNotification(context, alarmId, title, body, finalSoundName, finalPayload, finalAudioPath, finalCustomSoundName)
+                if (adhanSoundStarted) {
+                    NativeLogger.logEvent(context, "adhan_sound_already_started", mapOf("alarmId" to alarmId, "reason" to "sound_first_path"))
+                } else {
+                    showNotification(
+                        context, alarmId, title, body, finalSoundName,
+                        finalPayload, finalAudioPath, finalCustomSoundName,
+                        intent.getLongExtra("scheduled_epoch", 0L),
+                    )
+                }
             } else {
                 NativeLogger.log(context, "Notification skipped: type=${NotificationLogPolicy.typeFor(alarmId, finalPayload, title)} alarmId=$alarmId title=$title reason=disabled_or_quiet_hours sound=$finalSoundName")
             }
@@ -1190,12 +1234,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 context, 8888, intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerMs, pendingIntent), pendingIntent)
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMs, pendingIntent)
-            }
-            NativeLogger.log(context, "AlarmReceiver: restored pending snooze for $prayerName (alarmId $alarmId) at $triggerMs")
+            val outcome = ExactAlarmScheduler.schedule(context, triggerMs, pendingIntent)
+            NativeLogger.log(context, "AlarmReceiver: restored pending snooze for $prayerName (alarmId $alarmId) at $triggerMs exact=${outcome.exact} method=${outcome.method}")
         } catch (e: Exception) {
             NativeLogger.log(context, "AlarmReceiver: restorePendingSnooze failed: ${e.message}")
         }
@@ -1701,7 +1741,7 @@ class AlarmReceiver : BroadcastReceiver() {
         WidgetUpdateHelper.scheduleMidnightRefresh(context)
     }
 
-    private fun showNotification(context: Context, notifId: Int, title: String, content: String, soundName: String, targetPage: String, audioPath: String?, customSoundName: String? = null) {
+    private fun showNotification(context: Context, notifId: Int, title: String, content: String, soundName: String, targetPage: String, audioPath: String?, customSoundName: String? = null, scheduledEpoch: Long = 0L) {
         val cleanSoundName = soundName.replace(".mp3", "").lowercase().trim()
 
         // Absolute return for none/null — ensures no ghost notifications
@@ -1719,6 +1759,7 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra("sound_name", soundName)
             if (customSoundName != null) putExtra("custom_sound_name", customSoundName)
             if (audioPath != null) putExtra("audio_path", audioPath)
+            if (scheduledEpoch > 0L) putExtra("scheduled_epoch", scheduledEpoch)
         }
         NotificationQueueManager.processNotification(context, queueIntent)
     }

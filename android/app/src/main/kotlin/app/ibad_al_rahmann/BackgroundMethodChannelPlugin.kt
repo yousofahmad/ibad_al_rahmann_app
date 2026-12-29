@@ -289,12 +289,24 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                         } catch (e: Exception) {
                             NativeLogger.log(context, "checkAdhanAlarms failed: ${e.javaClass.simpleName}: ${e.message}")
                         }
+                        val inexact = try {
+                            NativePrayerScheduler.inexactAdhanAlarms(context)
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
                         if (missing.isEmpty()) {
                             NativeLogger.log(context, "checkAdhanAlarms: all enabled adhan alarms present.")
                         } else {
                             NativeLogger.log(context, "checkAdhanAlarms: MISSING adhan alarms: $missing")
                         }
-                        val answer = missing
+                        if (inexact.isNotEmpty()) {
+                            NativeLogger.log(context, "checkAdhanAlarms: INEXACT adhan alarms: $inexact — may fire minutes late")
+                        }
+                        val answer = mapOf(
+                            "missing" to missing,
+                            "inexact" to inexact,
+                            "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                        )
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             result.success(answer)
                         }
@@ -473,19 +485,9 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     val pi = PendingIntent.getBroadcast(context, 99999, testIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                     
                     try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) throw SecurityException("exact_alarm_denied")
-                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
-                        NativeLogger.logEvent(context, "test_adhan_scheduled", mapOf("alarmId" to 99999, "exact" to true, "nextEpoch" to triggerTime))
+                        val outcome = ExactAlarmScheduler.schedule(context, triggerTime, pi)
+                        NativeLogger.logEvent(context, "test_adhan_scheduled", mapOf("alarmId" to 99999, "exact" to outcome.exact, "method" to outcome.method, "nextEpoch" to triggerTime))
                         result.success("تمت جدولة أذان تجريبي بعد 60 ثانية")
-                    } catch (e: SecurityException) {
-                        try {
-                            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pi)
-                            NativeLogger.logEvent(context, "test_adhan_scheduled", mapOf("alarmId" to 99999, "exact" to false, "reason" to "exact_alarm_denied", "nextEpoch" to triggerTime))
-                            result.success("تمت جدولة أذان تجريبي بعد 60 ثانية")
-                        } catch (fallbackError: Exception) {
-                            NativeLogger.logFailure(context, "test_adhan_schedule_failed", fallbackError, mapOf("alarmId" to 99999))
-                            result.error("test_adhan_schedule_failed", fallbackError.message, null)
-                        }
                     } catch (e: Exception) {
                         NativeLogger.logFailure(context, "test_adhan_schedule_failed", e, mapOf("alarmId" to 99999))
                         result.error("test_adhan_schedule_failed", e.message, null)

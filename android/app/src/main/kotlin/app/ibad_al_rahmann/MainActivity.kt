@@ -97,16 +97,15 @@ class MainActivity: AudioServiceFragmentActivity() {
         }
 
         fun scheduleAlarmInternal(context: Context, editor: android.content.SharedPreferences.Editor, id: Int, year: Int, month: Int, day: Int, hour: Int, minute: Int, soundName: String, title: String?, body: String?, payload: String?, isRepeating: Boolean, audioPath: String?, intervalMinutes: Int = 0, customSoundName: String? = null, allowedDays: String? = null, seasonEndEpoch: Long? = null): String {
-            // CRITICAL: Cancel existing alarm with this ID before scheduling a new one to prevent stacking
-            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val cancelIntent = Intent(context, AlarmReceiver::class.java)
-            val oldPendingIntent = PendingIntent.getBroadcast(
-                context, id, cancelIntent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (oldPendingIntent != null) {
-                alarmManager.cancel(oldPendingIntent)
-                oldPendingIntent.cancel()
+            // No cancel-before-schedule: same requestCode + component
+            // identity means AlarmManager replaces the old alarm
+            // atomically. Cancelling first left a missing-alarm
+            // window if the process died before the new arm landed.
+            val replacedExisting = PendingIntent.getBroadcast(
+                context, id, Intent(context, AlarmReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            ) != null
+            if (replacedExisting) {
                 NativeLogger.logEvent(
                     context, "alarm_replaced",
                     mapOf("alarmId" to id, "reason" to "reschedule_same_id"),
@@ -209,36 +208,11 @@ class MainActivity: AudioServiceFragmentActivity() {
             editor.putLong("alarm_${id}_scheduled_epoch", calendar.timeInMillis)
             val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-            try {
-                val exactAlarmAccessAvailable =
-                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                        alarmManager.canScheduleExactAlarms()
-                if (exactAlarmAccessAvailable &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
-                ) {
-                    // setAlarmClock pierces deep Doze mode when special access is granted.
-                    val alarmClockInfo =
-                        AlarmManager.AlarmClockInfo(calendar.timeInMillis, pendingIntent)
-                    alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-                } else if (exactAlarmAccessAvailable) {
-                    alarmManager.setExact(
-                        AlarmManager.RTC_WAKEUP,
-                        calendar.timeInMillis,
-                        pendingIntent,
-                    )
-                } else {
-                    // Exact access may be denied or revoked on Android 12+.
-                    // Keep reminders alive; Android may deliver this fallback later.
-                    alarmManager.setAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP,
-                        calendar.timeInMillis,
-                        pendingIntent,
-                    )
-                    NativeLogger.log(
-                        context,
-                        "Alarm $id scheduled inexactly because exact-alarm access is unavailable",
-                    )
-                }
+            return try {
+                val outcome = ExactAlarmScheduler.schedule(
+                    context, calendar.timeInMillis, pendingIntent,
+                )
+                editor.putBoolean("alarm_${id}_exact", outcome.exact)
                 NativeLogger.logEvent(
                     context, "alarm_scheduled",
                     mapOf(
@@ -246,57 +220,19 @@ class MainActivity: AudioServiceFragmentActivity() {
                         "type" to NotificationLogPolicy.typeFor(id, payload, title),
                         "nextEpoch" to calendar.timeInMillis,
                         "sound" to soundName,
-                        "exact" to exactAlarmAccessAvailable,
+                        "exact" to outcome.exact,
+                        "method" to outcome.method,
+                        "reason" to (outcome.reason ?: "exact_access_granted"),
                     ),
                 )
-                return if (exactAlarmAccessAvailable) "scheduled_exact" else "scheduled_inexact"
-            } catch (error: SecurityException) {
-                // Permission can change between the check and setAlarmClock call.
-                NativeLogger.log(
-                    context,
-                    "Alarm $id exact scheduling denied (${error.message}); trying inexact fallback",
-                )
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        alarmManager.setAndAllowWhileIdle(
-                            AlarmManager.RTC_WAKEUP,
-                            calendar.timeInMillis,
-                            pendingIntent,
-                        )
-                    } else {
-                        alarmManager.setExact(
-                            AlarmManager.RTC_WAKEUP,
-                            calendar.timeInMillis,
-                            pendingIntent,
-                        )
-                    }
-                    NativeLogger.logEvent(
-                        context, "alarm_scheduled",
-                        mapOf(
-                            "alarmId" to id,
-                            "type" to NotificationLogPolicy.typeFor(id, payload, title),
-                            "nextEpoch" to calendar.timeInMillis,
-                            "sound" to soundName,
-                            "exact" to false,
-                            "reason" to "security_exception_fallback",
-                        ),
-                    )
-                    return "scheduled_inexact"
-                } catch (fallbackError: Exception) {
-                    editor.putBoolean("alarm_${id}_active", false)
-                    NativeLogger.logFailure(
-                        context, "alarm_schedule_failed", fallbackError,
-                        mapOf("alarmId" to id, "reason" to "inexact_fallback_failed"),
-                    )
-                    return "failed"
-                }
+                if (outcome.exact) "scheduled_exact" else "scheduled_inexact"
             } catch (error: Exception) {
                 editor.putBoolean("alarm_${id}_active", false)
                 NativeLogger.logFailure(
                     context, "alarm_schedule_failed", error,
                     mapOf("alarmId" to id, "reason" to "alarm_manager_exception"),
                 )
-                return "failed"
+                "failed"
             }
         }
     }

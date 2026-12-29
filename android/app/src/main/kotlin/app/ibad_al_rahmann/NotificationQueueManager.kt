@@ -72,7 +72,15 @@ object NotificationQueueManager {
         synchronized(this) {
             val current = currentRequest
             if (isAudioPlaying && current != null) {
-                if (priority.value < current.priority.value) {
+                // An adhan never waits: it preempts lower tiers,
+                // an equal-tier (previous adhan/test) sound, and a
+                // stale slot whose finish callback never arrived
+                // (service killed) — each of those queued the adhan
+                // behind a ~2-minute sound (2026-12-29 report).
+                val currentAgeMs = System.currentTimeMillis() - current.timestamp
+                val adhanPreempts = priority == Priority.ADHAN &&
+                    (priority.value <= current.priority.value || currentAgeMs > 150_000L)
+                if (priority.value < current.priority.value || adhanPreempts) {
                     // Higher tier preempts; the interrupted sound is
                     // re-queued with a refreshed timestamp (case 16).
                     // No STOP intent: PLAY_SOUND replaces the current
@@ -202,9 +210,20 @@ object NotificationQueueManager {
             } else {
                 context.startService(serviceIntent)
             }
+            val scheduledEpoch = request.intent.getLongExtra("scheduled_epoch", 0L)
             NativeLogger.logEvent(
                 context, "notification_queue_audio_started",
-                mapOf("alarmId" to request.intent.getIntExtra("notification_id", -1), "priority" to request.priority.name),
+                mapOf(
+                    "alarmId" to request.intent.getIntExtra("notification_id", -1),
+                    "priority" to request.priority.name,
+                    "queueWaitMs" to (System.currentTimeMillis() - request.timestamp),
+                    "scheduledEpoch" to scheduledEpoch,
+                    "driftMs" to if (scheduledEpoch > 0L) {
+                        System.currentTimeMillis() - scheduledEpoch
+                    } else {
+                        -1L
+                    },
+                ),
             )
         } catch (e: Exception) {
             NativeLogger.logFailure(

@@ -1165,7 +1165,7 @@ class PrayerService extends ChangeNotifier {
         expectedPrayerAt.add(const Duration(minutes: 3)),
         _prayerLocationRefreshAlarmId,
         prayerLocationRefreshCallback,
-        exact: false,
+        exact: true,
         wakeup: true,
         rescheduleOnReboot: true,
       );
@@ -1294,7 +1294,7 @@ class PrayerService extends ChangeNotifier {
         scheduledAt,
         _prayerLocationRefreshAlarmId,
         prayerLocationRefreshCallback,
-        exact: false,
+        exact: true,
         wakeup: true,
         rescheduleOnReboot: true,
       );

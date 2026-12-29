@@ -215,30 +215,9 @@ object WidgetUpdateHelper {
      * MainActivity.scheduleAlarmInternal. Throws only when both fail.
      */
     private fun scheduleExactOrInexact(context: Context, alarmManager: AlarmManager, triggerAtMillis: Long, pendingIntent: PendingIntent) {
-        try {
-            val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                alarmManager.canScheduleExactAlarms()
-            if (exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, pendingIntent), pendingIntent)
-            } else {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                }
-                NativeLogger.log(context, "Midnight refresh scheduled inexactly because exact-alarm access is unavailable")
-            }
-        } catch (e: SecurityException) {
-            NativeLogger.log(context, "Midnight refresh exact scheduling denied (${e.message}); trying inexact fallback")
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                }
-            } catch (fallback: Exception) {
-                throw fallback
-            }
+        val outcome = ExactAlarmScheduler.schedule(context, triggerAtMillis, pendingIntent)
+        if (!outcome.exact) {
+            NativeLogger.log(context, "Midnight refresh scheduled inexactly method=${outcome.method} reason=${outcome.reason} — rebuild may land minutes late")
         }
     }
 
