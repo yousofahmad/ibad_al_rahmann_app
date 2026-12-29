@@ -56,7 +56,7 @@ object PendingNativeWorkFlusher {
             ) != 0L ||
             prefs.getBoolean("flutter.native_reschedule_pending", false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
-)            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty() ||
+            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty() ||
             prefs.getBoolean(PERSISTENT_BAR_SYNC_KEY, false)
     }
 
@@ -72,7 +72,7 @@ object PendingNativeWorkFlusher {
         val prefs = context.getSharedPreferences(
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
-)        return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
+        return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
             !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty() ||
             prefs.getBoolean(PERSISTENT_BAR_SYNC_KEY, false)
