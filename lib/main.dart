@@ -187,6 +187,12 @@ Future<void> main() async {
         // User customisation (settings > إشعار تشغيل القرآن); icon /
         // ongoing / colour are init-time only, so they apply on the
         // next app start. CacheHelper is ready by this point.
+        // Resume-on-click keeps the media notification detached in
+        // the shade after the service stops (audio_service
+        // STOP_FOREGROUND_DETACH), so the square stop button and the
+        // in-app stop left a dead notification behind (2026-12-30).
+        // False makes stop remove the notification completely.
+        androidResumeOnClick: false,
         androidNotificationOngoing: AudioNotificationPrefs.keepWhilePaused,
         androidStopForegroundOnPause: !AudioNotificationPrefs.keepWhilePaused,
         androidNotificationIcon: AudioNotificationPrefs.iconDrawable,
@@ -197,6 +203,8 @@ Future<void> main() async {
         'icon': AudioNotificationPrefs.iconDrawable,
         'ongoing': AudioNotificationPrefs.keepWhilePaused,
         'stopForegroundOnPause': !AudioNotificationPrefs.keepWhilePaused,
+        'resumeOnClick': false,
+        'notificationRemovedOnStop': true,
       });
     } catch (error, stack) {
       AppLogger.logFailure(

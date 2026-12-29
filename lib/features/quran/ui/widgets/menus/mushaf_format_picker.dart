@@ -421,7 +421,7 @@ class _MushafFormatPickerState extends State<MushafFormatPicker> {
           'دليل ألوان أحكام التجويد',
           style: TextStyle(color: onPaper.withValues(alpha: 0.7)),
         ),
-        trailing: Icon(Icons.chevron_left, color: onPaper),
+        trailing: Icon(Icons.chevron_right, color: onPaper),
         onTap: () => unawaited(TajweedColorLegend.show(context)),
       ),
     );

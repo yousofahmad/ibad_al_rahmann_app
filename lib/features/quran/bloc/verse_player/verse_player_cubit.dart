@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/audio/quran_interruption_resume.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -23,8 +24,10 @@ typedef PairedSurahLoader =
 /// Resolves the downloaded surah file for a reciter, or null when the surah
 /// was not downloaded. The verse player uses it so a paired-surah clip plays
 /// from the offline file instead of re-streaming the same recording.
-typedef OfflineSurahPathResolver =
-    Future<String?> Function(ReciterAudioModel reciter, int surahNumber);
+typedef OfflineSurahPathResolver = Future<String?> Function(
+  ReciterAudioModel reciter,
+  int surahNumber,
+);
 
 class VersePlayerCubit extends Cubit<VersePlayerState> {
   VersePlayerCubit({
@@ -1218,7 +1221,15 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
   Future<void> stopPlayback() async {
     _interruptionResume.cancelPendingResume();
     _loadGeneration++;
-    await _guarded('stop_playback', player.stop);
+    final stopped = await _guarded('stop_playback', player.stop);
+    AppLogger.logEvent('VersePlayer', 'media_notification_removed', {
+      'owner': 'verse',
+      'state': 'idle_paused',
+      'surah': currnetVerse?.surahNumber,
+      'verse': currnetVerse?.verseNumber,
+      'reason': stopped ? 'in_app_stop' : 'in_app_stop_failed',
+      'channel': 'app.ibad_al_rahmann.audio_v2',
+    });
     _emitPlayback(loading: false, clearError: true);
   }
 
@@ -1237,8 +1248,21 @@ class VersePlayerCubit extends Cubit<VersePlayerState> {
     _wordSegments = const [];
     positionSubscription?.cancel();
     positionSubscription = null;
+    final hiddenSurah = currnetVerse?.surahNumber;
+    final hiddenVerse = currnetVerse?.verseNumber;
     currnetVerse = null;
-    unawaited(_guarded('hide_stop', player.stop));
+    unawaited(
+      _guarded('hide_stop', player.stop).then((stopped) {
+        AppLogger.logEvent('VersePlayer', 'media_notification_removed', {
+          'owner': 'verse',
+          'state': 'idle_paused',
+          'surah': hiddenSurah,
+          'verse': hiddenVerse,
+          'reason': stopped ? 'in_app_hide' : 'in_app_hide_failed',
+          'channel': 'app.ibad_al_rahmann.audio_v2',
+        });
+      }),
+    );
     _emitPlayback(
       showed: false,
       loading: false,

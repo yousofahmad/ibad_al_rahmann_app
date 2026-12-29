@@ -186,16 +186,11 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {}
     final m = manufacturer.toLowerCase();
     final steps = switch (m) {
-      'samsung' =>
-        'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
-      'xiaomi' || 'redmi' || 'poco' =>
-        'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
-      'huawei' || 'honor' =>
-        'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
-      'oppo' || 'realme' || 'oneplus' || 'vivo' =>
-        'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
-      _ =>
-        'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
+      'samsung' => 'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
+      'xiaomi' || 'redmi' || 'poco' => 'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
+      'huawei' || 'honor' => 'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
+      'oppo' || 'realme' || 'oneplus' || 'vivo' => 'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+      _ => 'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
     };
     if (!mounted) return;
     final open = await GoldPopup.show<bool>(
@@ -506,9 +501,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                     final reduceMotion = MediaQuery.disableAnimationsOf(
                       context,
                     );
-                    final bottomInset = MediaQuery.viewPaddingOf(
-                      context,
-                    ).bottom;
+                    final bottomInset = MediaQuery.viewPaddingOf(context)
+                        .bottom;
                     setState(() {
                       _hijriSystem = selected;
                     });
@@ -731,9 +725,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(
-                      val,
-                    ).timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(val)
+                        .timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -837,8 +830,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   final open = await GoldPopup.show<bool>(
                     context,
                     title: 'تخطي عدم الإزعاج محتاج إذن مرة واحدة',
-                    message:
-                        'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
+                    message: 'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
                     variant: GoldPopupVariant.info,
                     icon: Icons.do_not_disturb_on_rounded,
                     primaryLabel: 'افتح الإعدادات',
@@ -1318,7 +1310,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     required VoidCallback onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return GoldCard(
       margin: EdgeInsets.only(bottom: 10.h),
       borderRadius: BorderRadius.circular(14.r),
@@ -1355,7 +1346,8 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
           ),
           trailing: Icon(
-            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+            // chevron_right mirrors to point left (forward) in RTL.
+            Icons.chevron_right_rounded,
             color: (Theme.of(context).brightness == Brightness.dark
                 ? AppTokens.goldBright
                 : AppTokens.goldOnLight),

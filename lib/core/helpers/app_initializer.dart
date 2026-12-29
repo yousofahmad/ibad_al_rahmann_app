@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 
 import '../../core/theme/app_tokens.dart';
@@ -34,6 +35,7 @@ class AppInitializer {
         // Case 23: Arabic media channel name + new ID (matches main.dart).
         androidNotificationChannelId: 'app.ibad_al_rahmann.audio_v2',
         androidNotificationChannelName: 'تشغيل القرآن',
+        androidResumeOnClick: false,
         androidNotificationOngoing: true,
         androidNotificationIcon: 'drawable/ic_stat_audio',
         notificationColor: AppTokens.goldFrame,

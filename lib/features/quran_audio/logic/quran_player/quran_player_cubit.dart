@@ -76,6 +76,10 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
   Future<void> _playbackQueue = Future<void>.value();
   bool _isLoadingSource = false;
 
+  /// True while an in-app stop is in flight, so the idle state it
+  /// produces is not mistaken for the notification square-stop.
+  bool _internalStopInFlight = false;
+
   /// Runs a player operation so a platform-channel failure (disposed
   /// player, foreground-service start refused, ExoPlayer error) is
   /// logged with its reason instead of escaping as an unhandled async
@@ -157,6 +161,27 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
               ? 'downloaded_file'
               : 'stream',
         });
+      }
+      if (state.processingState == ProcessingState.idle &&
+          !_internalStopInFlight &&
+          !_isLoadingSource &&
+          selectedSurah != null) {
+        // Square stop in the media notification (or any external
+        // stop): the handler disposed the platform player and the
+        // service removed its notification. Mirror that here so the
+        // mini-player and player window do not keep a dead surah.
+        AppLogger.logEvent('QuranAudio', 'media_notification_removed', {
+          'owner': 'surah',
+          'state': mediaState,
+          'surah': selectedSurah,
+          'reason': 'external_stop',
+          'channel': 'app.ibad_al_rahmann.audio_v2',
+        });
+        selectedSurah = null;
+        _loadedSurah = null;
+        sliderPosition = Duration.zero;
+        emit(QuranBottomSheetUnshowed());
+        return;
       }
       if (state.processingState == ProcessingState.completed) {
         AppLogger.logEvent('QuranAudio', 'playback_completed', {
@@ -334,8 +359,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
       unawaited(_guarded('load_timeout_stop', player.stop));
       emit(
         QuranPlayerFailure(
-          errMessage:
-              'التحميل أخد وقت طويل. تحقق من الإنترنت واضغط تشغيل للمحاولة مرة أخرى.',
+          errMessage: 'التحميل أخد وقت طويل. تحقق من الإنترنت واضغط تشغيل للمحاولة مرة أخرى.',
         ),
       );
       emit(QuranBottomSheetShowed());
@@ -440,9 +464,8 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     int requestId,
   ) async {
     try {
-      final segments = await ReciterAudioHelper.getSegments(
-        reciterModel,
-      ).timeout(const Duration(seconds: 8));
+      final segments = await ReciterAudioHelper.getSegments(reciterModel)
+          .timeout(const Duration(seconds: 8));
       if (isClosed || requestId != _playbackRequestId) return;
       currentSegments = segments;
       _updateActivePlaybackPosition(player.position);
@@ -657,7 +680,16 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
     _interruptionResume.cancelPendingResume();
     _loadingTimer?.cancel();
     ++_playbackRequestId;
-    await _guarded('stop_and_clear', player.stop);
+    _internalStopInFlight = true;
+    final stopped = await _guarded('stop_and_clear', player.stop);
+    _internalStopInFlight = false;
+    AppLogger.logEvent('QuranAudio', 'media_notification_removed', {
+      'owner': 'surah',
+      'state': 'idle_paused',
+      'surah': selectedSurah,
+      'reason': stopped ? 'in_app_stop' : 'in_app_stop_failed',
+      'channel': 'app.ibad_al_rahmann.audio_v2',
+    });
     selectedSurah = null;
     _loadedSurah = null;
     sliderPosition = Duration.zero;

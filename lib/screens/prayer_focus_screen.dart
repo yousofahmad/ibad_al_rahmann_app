@@ -1650,14 +1650,18 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(Icons.chevron_right, color: gold, size: 22.sp),
+                  // Right button = previous month; chevron_left mirrors
+                  // to point right in RTL.
+                  icon: Icon(Icons.chevron_left, color: gold, size: 22.sp),
                   onPressed: () => setState(() => _calendarMonthOffset--),
                   padding: EdgeInsets.zero,
                   constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
                 ),
                 IconButton(
                   icon: Icon(
-                    Icons.chevron_left,
+                    // Left button = next month; chevron_right mirrors
+                    // to point left in RTL.
+                    Icons.chevron_right,
                     color: _calendarMonthOffset < 0
                         ? gold
                         : gold.withValues(alpha: 0.3),

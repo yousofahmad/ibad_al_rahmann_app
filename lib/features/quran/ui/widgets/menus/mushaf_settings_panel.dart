@@ -405,7 +405,7 @@ class _SettingTile extends StatelessWidget {
         leading: Icon(icon, color: accent),
         title: Text(title),
         subtitle: Text(subtitle),
-        trailing: Icon(Icons.chevron_left, color: accent),
+        trailing: Icon(Icons.chevron_right, color: accent),
         onTap: onTap,
       ),
     );

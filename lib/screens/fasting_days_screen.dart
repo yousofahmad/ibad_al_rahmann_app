@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -735,8 +737,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
                   SizedBox(height: 10.h),
                   _buildChoiceCard(
                     title: 'جدول الصيام الشهري',
-                    subtitle:
-                        'هجري ويوم وميلادي ونوع وخانة متابعة، والأيام البيض مميزة',
+                    subtitle: 'هجري ويوم وميلادي ونوع وخانة متابعة، والأيام البيض مميزة',
                     icon: Icons.table_chart_rounded,
                     isSelected: _isTableShareLayout,
                     isDark: isDark,
@@ -1322,9 +1323,13 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // RTL navigation logic everywhere: right = previous month,
+          // left = next month. arrow_back_ios mirrors to point right
+          // in RTL, arrow_forward_ios mirrors to point left.
           IconButton(
             icon: const Icon(Icons.arrow_back_ios),
-            onPressed: () => _changeMonth(1),
+            tooltip: 'الشهر السابق',
+            onPressed: () => _changeMonth(-1),
           ),
           Text(
             "${_currentHijri.longMonthName} ${_currentHijri.hYear} هـ",
@@ -1337,7 +1342,8 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.arrow_forward_ios),
-            onPressed: () => _changeMonth(-1),
+            tooltip: 'الشهر التالي',
+            onPressed: () => _changeMonth(1),
           ),
         ],
       ),

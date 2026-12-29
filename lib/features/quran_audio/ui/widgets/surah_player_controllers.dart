@@ -6,6 +6,7 @@ import 'package:zoom_tap_animation/zoom_tap_animation.dart';
 
 import '../../logic/quran_player/quran_player_cubit.dart';
 import '../../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 class SurahPlayerControllers extends StatelessWidget {
@@ -17,10 +18,14 @@ class SurahPlayerControllers extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 6,
       children: [
+        // Right = previous, left = next (RTL logic everywhere).
+        // skip_* icons do not mirror, so the previous button on the
+        // right carries the right-pointing glyph and vice versa.
         IconButton(
           iconSize: 40,
+          tooltip: 'السورة السابقة',
           onPressed: () async {
-            context.read<QuranPlayerCubit>().playNextSurah(context);
+            context.read<QuranPlayerCubit>().playPreviousSurah(context);
           },
           icon: const Icon(Icons.skip_next_rounded),
         ),
@@ -85,8 +90,9 @@ class SurahPlayerControllers extends StatelessWidget {
         ),
         IconButton(
           iconSize: 40,
+          tooltip: 'السورة التالية',
           onPressed: () async {
-            context.read<QuranPlayerCubit>().playPreviousSurah(context);
+            context.read<QuranPlayerCubit>().playNextSurah(context);
           },
           icon: const Icon(Icons.skip_previous_rounded),
         ),

@@ -18,6 +18,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+
 import '../core/widgets/gold_popup.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -205,8 +206,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "يعمل بدون إنترنت تماماً",
-                    subtitle:
-                        "المصحف، الأذكار، والقبلة متاحة دائماً بدون نت. نحتاج للإنترنت فقط عند: تحميل أصوات الأذان، تحديث موقعك، أو استقبال التنبيهات.",
+                    subtitle: "المصحف، الأذكار، والقبلة متاحة دائماً بدون نت. نحتاج للإنترنت فقط عند: تحميل أصوات الأذان، تحديث موقعك، أو استقبال التنبيهات.",
                     isDark: isDark,
                   ),
 
@@ -219,8 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "مشاركة القرآن بجودة HD",
-                    subtitle:
-                        "حول أي آية إلى بطاقة دعوية جميلة بجودة فائقة (HD) وشاركها بلمسة واحدة مع أهلك وأصحابك.",
+                    subtitle: "حول أي آية إلى بطاقة دعوية جميلة بجودة فائقة (HD) وشاركها بلمسة واحدة مع أهلك وأصحابك.",
                     isDark: isDark,
                   ),
 
@@ -233,8 +232,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 90.w,
                     ),
                     title: "مزامنة بياناتك وسجلاتك",
-                    subtitle:
-                        "اربط حسابك بـ Google Drive لتضمن حفظ ختماتك، صلواتك، وإعداداتك واستعادتها بسهولة على أي جهاز.",
+                    subtitle: "اربط حسابك بـ Google Drive لتضمن حفظ ختماتك، صلواتك، وإعداداتك واستعادتها بسهولة على أي جهاز.",
                     isDark: isDark,
                   ),
 
@@ -247,8 +245,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "إشعارات ذكية ومستمرة",
-                    subtitle:
-                        "شريط مواقيت الصلاة يرافقك دائماً بالعد التنازلي، مع دعم كامل لوضع رمضان والتعديل اليدوي للمواقيت.",
+                    subtitle: "شريط مواقيت الصلاة يرافقك دائماً بالعد التنازلي، مع دعم كامل لوضع رمضان والتعديل اليدوي للمواقيت.",
                     isDark: isDark,
                   ),
 
@@ -263,8 +260,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       height: 120.h,
                     ),
                     title: "خطط لختمتك القادمة",
-                    subtitle:
-                        "نظام ذكي لجدولة الختمات ومتابعة وردك اليومي، مع تنبيهات ذكية لتذكيرك في الوقت الذي تحدده.",
+                    subtitle: "نظام ذكي لجدولة الختمات ومتابعة وردك اليومي، مع تنبيهات ذكية لتذكيرك في الوقت الذي تحدده.",
                     isDark: isDark,
                   ),
 
@@ -277,8 +273,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 80.w,
                     ),
                     title: "مكتبة شاملة في جيبك",
-                    subtitle:
-                        "أذكار حصن المسلم، الأربعون النووية، الرقية الشرعية، وأكثر.. كلها بين يديك بتصميم مريح للعين.",
+                    subtitle: "أذكار حصن المسلم، الأربعون النووية، الرقية الشرعية، وأكثر.. كلها بين يديك بتصميم مريح للعين.",
                     isDark: isDark,
                   ),
 
@@ -291,8 +286,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 80.w,
                     ),
                     title: "حاسب نفسك",
-                    subtitle:
-                        "سجل صلواتك، صيامك، وسننك اليومية لتقيم أداءك وتستمر في التقدم والنمو الإيماني.",
+                    subtitle: "سجل صلواتك، صيامك، وسننك اليومية لتقيم أداءك وتستمر في التقدم والنمو الإيماني.",
                     isDark: isDark,
                   ),
 
@@ -304,8 +298,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       style: TextStyle(fontSize: 70.sp, color: goldColor),
                     ),
                     title: "الصلاة على النبي ﷺ",
-                    subtitle:
-                        "نظام تنبيهات خاص للصلاة على النبي ﷺ تذكراً بسنته الشريفة، مع اهتمام خاص بيوم الجمعة.",
+                    subtitle: "نظام تنبيهات خاص للصلاة على النبي ﷺ تذكراً بسنته الشريفة، مع اهتمام خاص بيوم الجمعة.",
                     isDark: isDark,
                   ),
 
@@ -318,8 +311,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       size: 100.w,
                     ),
                     title: "تحكم كامل وتنبيهات ذكية",
-                    subtitle:
-                        "يمكنك الآن تخطي وضع الصامت للأذان، وتحديد مستوى صوت مخصص للإشعارات يستعيد نفسه تلقائياً.. ستجد هذه الخيارات في 'الإعدادات المتقدمة'.",
+                    subtitle: "يمكنك الآن تخطي وضع الصامت للأذان، وتحديد مستوى صوت مخصص للإشعارات يستعيد نفسه تلقائياً.. ستجد هذه الخيارات في 'الإعدادات المتقدمة'.",
                     isDark: isDark,
                   ),
                 ],
@@ -333,6 +325,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    SmoothPageIndicator(
+                      controller: _controller,
+                      count: 10, // 1 Welcome + 9 Features
+                      effect: ExpandingDotsEffect(
+                        activeDotColor: goldColor,
+                        dotColor: isDark
+                            ? AppTokens.goldBright.withValues(alpha: 0.3)
+                            : AppTokens.goldCream,
+                        dotHeight: 8.h,
+                        dotWidth: 8.w,
+                        spacing: 5.w,
+                      ),
+                    ),
                     MetallicButton(
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
@@ -362,20 +367,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           color: MetallicGold.onGold,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    ),
-
-                    SmoothPageIndicator(
-                      controller: _controller,
-                      count: 10, // 1 Welcome + 9 Features
-                      effect: ExpandingDotsEffect(
-                        activeDotColor: goldColor,
-                        dotColor: isDark
-                            ? AppTokens.goldBright.withValues(alpha: 0.3)
-                            : AppTokens.goldCream,
-                        dotHeight: 8.h,
-                        dotWidth: 8.w,
-                        spacing: 5.w,
                       ),
                     ),
                   ],

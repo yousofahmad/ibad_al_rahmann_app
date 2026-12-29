@@ -101,7 +101,9 @@ class MiniPlayerBar extends StatelessWidget {
                         onPressed: surah >= 114
                             ? null
                             : () => cubit.playNextSurah(context),
-                        icon: const Icon(Icons.skip_next_rounded),
+                        // Next sits left of play in RTL and skip_* icons do
+                        // not mirror: left-pointing glyph for next.
+                        icon: const Icon(Icons.skip_previous_rounded),
                       ),
                       StreamBuilder<PlayerState>(
                         stream: cubit.player.playerStateStream,
