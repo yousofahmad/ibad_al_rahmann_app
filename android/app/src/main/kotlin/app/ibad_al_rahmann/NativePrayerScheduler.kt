@@ -82,7 +82,11 @@ object NativePrayerScheduler {
      * ignored; this is important when a user changes settings immediately after
      * granting notification/service permission.
      */
-    fun scheduleToday(context: Context) {
+    fun scheduleToday(
+        context: Context,
+        force: Boolean = false,
+        reason: String = "unspecified",
+    ) {
         val now = System.currentTimeMillis()
         synchronized(scheduleLock) {
             val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -99,13 +103,18 @@ object NativePrayerScheduler {
             val adhanImminent = nextAdhanEpochMs(context)?.let {
                 it - now in 0..180_000L
             } == true
-            if (!lostRetry && !adhanImminent && now - lastScheduleMs < DEBOUNCE_MS) {
+            // Force (exact-alarm grant, checkAdhan finding missing/
+            // inexact, iqama chaining) must re-arm NOW: coalescing a
+            // grant for 12s left the just-granted exact access unused
+            // and the banner/toast claiming a reschedule that had not
+            // landed yet.
+            if (!force && !lostRetry && !adhanImminent && now - lastScheduleMs < DEBOUNCE_MS) {
                 val delay = (DEBOUNCE_MS - (now - lastScheduleMs)).coerceAtLeast(1L)
                 pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
                 val retry = Runnable {
                     synchronized(scheduleLock) { pendingRefresh = null }
                     prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
-                    scheduleToday(context)
+                    scheduleToday(context, reason = "debounce_retry")
                 }
                 pendingRefresh = retry
                 // Persist BEFORE posting: commit() is synchronous, so the
@@ -117,6 +126,9 @@ object NativePrayerScheduler {
             }
             if (lostRetry) {
                 NativeLogger.log(context, "scheduleToday: recovering a coalesced reschedule lost to a restart — running now")
+            }
+            if (force) {
+                NativeLogger.log(context, "scheduleToday: forced rebuild reason=$reason (debounce bypassed)")
             }
             lastScheduleMs = now
             pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
@@ -289,7 +301,7 @@ object NativePrayerScheduler {
             var preScheduled = false
             var iqamaScheduled = false
 
-            for (epoch in candidates) {
+            for ((candidateIndex, epoch) in candidates.withIndex()) {
                 var engName = PRAYER_NAMES_EN[i]
                 var arName  = PRAYER_NAMES_AR[i]
                 var payload = "prayer"
@@ -431,8 +443,7 @@ object NativePrayerScheduler {
                 val iqamaMins  = getSafeInt(flutterPrefs, "flutter.iqama_minutes_$engName", 15)
                 val iqamaEpoch = epoch + (iqamaMins * 60_000L)
                 if (!iqamaScheduled && iqamaEpoch > System.currentTimeMillis()) {
-                    val iqamaModeFallback = if (flutterPrefs.getBoolean("flutter.iqama_enabled_$engName", false)) "sound" else "none"
-                    val iqamaMode = flutterPrefs.getString("flutter.iqama_mode_$engName", null) ?: iqamaModeFallback
+                    val iqamaMode = iqamaMode(flutterPrefs, engName)
                     var iqamaOk = iqamaMode == "none"
                     if (iqamaMode != "none") {
                         val iqamaSoundRaw = flutterPrefs.getString("flutter.iqama_sound_$engName", "iqama") ?: "iqama"
@@ -452,9 +463,30 @@ object NativePrayerScheduler {
                             customSoundName = iqamaEffective,
                             payload         = payload,
                             audioPath       = iqamaAudioPath
-                        )) { scheduledCount++; iqamaOk = true }
+                        )) {
+                            scheduledCount++; iqamaOk = true
+                            // A landed arm for THIS epoch clears only
+                            // its own failure record. Arming tomorrow
+                            // must never silently overwrite today's
+                            // still-future iqama failure (audit): the
+                            // record stays until today lands or passes,
+                            // and verify/banner keep reporting it.
+                            clearIqamaFailureIfEpoch(context, IQAMA_IDS[i], iqamaEpoch)
+                            if (candidateIndex > 0) {
+                                val failedEpoch = iqamaFailureEpoch(context, IQAMA_IDS[i])
+                                if (failedEpoch > System.currentTimeMillis()) {
+                                    NativeLogger.logEvent(
+                                        context, "iqama_tomorrow_armed_today_failure_preserved",
+                                        mapOf("alarmId" to IQAMA_IDS[i], "failedEpoch" to failedEpoch, "armedEpoch" to iqamaEpoch, "reason" to "today_iqama_schedule_failed"),
+                                    )
+                                }
+                            }
+                        } else {
+                            recordIqamaFailure(context, IQAMA_IDS[i], iqamaEpoch, candidateIndex)
+                        }
                     } else {
                         safeCancel(context, alarmManager, IQAMA_IDS[i])
+                        clearIqamaFailure(context, IQAMA_IDS[i], "iqama_disabled")
                     }
                     iqamaScheduled = iqamaOk
                 }
@@ -709,6 +741,14 @@ object NativePrayerScheduler {
         // still-missing alarm is a real failure, not a rebuild in flight.
         val missingAdhan = verifyAdhanAlarms(context, applyFiredGrace = false)
         val inexactAdhan = inexactAdhanAlarms(context)
+        val missingIqama = verifyIqamaAlarms(context, applyFiredGrace = false)
+        val inexactIqama = inexactIqamaAlarms(context)
+        if (missingIqama.isNotEmpty()) {
+            NativeLogger.log(context, "Iqama self-check: MISSING iqama alarms: $missingIqama — iqama will NOT fire for these prayers!")
+        }
+        if (inexactIqama.isNotEmpty()) {
+            NativeLogger.log(context, "Iqama self-check: INEXACT iqama alarms $inexactIqama — Android may batch these minutes late.")
+        }
         if (inexactAdhan.isNotEmpty()) {
             NativeLogger.log(context, "Adhan self-check: INEXACT adhan alarms $inexactAdhan — Android may batch these minutes late; exact-alarm access is unavailable.")
         }
@@ -728,7 +768,7 @@ object NativePrayerScheduler {
             NativeLogger.log(context, "Midnight refresh arming failed: ${e.javaClass.simpleName}: ${e.message}")
         }
 
-        NativeLogger.logEvent(context, "schedule_today_completed", mapOf("scheduled" to scheduledCount, "missingAdhan" to missingAdhan.joinToString(","), "inexactAdhan" to inexactAdhan.joinToString(","), "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context)))
+        NativeLogger.logEvent(context, "schedule_today_completed", mapOf("scheduled" to scheduledCount, "missingAdhan" to missingAdhan.joinToString(","), "inexactAdhan" to inexactAdhan.joinToString(","), "missingIqama" to missingIqama.joinToString(","), "inexactIqama" to inexactIqama.joinToString(","), "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context)))
 
         try {
             NativeAzkarScheduler.scheduleAzkar(context, scheduleWirdAfter = false)
@@ -867,7 +907,10 @@ object NativePrayerScheduler {
      * is visible instead of reported as healthy.
      */
     fun inexactAdhanAlarms(context: Context): List<Int> {
-        if (ExactAlarmScheduler.exactAccessAvailable(context)) return emptyList()
+        // Armed-flag truth, NOT current permission: after the user
+        // grants exact access the already-armed alarms are still the
+        // inexact ones until a rebuild lands. Returning empty on
+        // permission alone hid that state and the banner lied.
         val flutterPrefs = context.getSharedPreferences(
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
@@ -881,7 +924,104 @@ object NativePrayerScheduler {
                 isAdhanAlarmScheduled(context, 110)
             ) 110 else PRAYER_IDS[i]
             if (isAdhanAlarmScheduled(context, id) &&
-                !nativePrefs.getBoolean("alarm_${id}_exact", true)
+                (!nativePrefs.contains("alarm_${id}_exact") ||
+                    !nativePrefs.getBoolean("alarm_${id}_exact", false))
+            ) {
+                inexact.add(id)
+            }
+        }
+        return inexact
+    }
+
+    /** Iqama enable, same single-source rule as [adhanMode]. */
+    fun iqamaMode(flutterPrefs: SharedPreferences, engName: String): String {
+        return flutterPrefs.getString("flutter.iqama_mode_$engName", null)
+            ?: if (flutterPrefs.getBoolean("flutter.iqama_enabled_$engName", false)) "sound" else "none"
+    }
+
+    private fun iqamaFailureEpoch(context: Context, id: Int): Long =
+        context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+            .getLong("alarm_${id}_schedule_failed_epoch", 0L)
+
+    private fun recordIqamaFailure(context: Context, id: Int, epochMs: Long, candidateIndex: Int) {
+        // Keep the EARLIEST still-future failure: a tomorrow failure
+        // must not replace today's, and vice versa the record is the
+        // banner's evidence until that epoch lands or passes.
+        val existing = iqamaFailureEpoch(context, id)
+        if (existing > System.currentTimeMillis() && existing <= epochMs) {
+            NativeLogger.logEvent(
+                context, "iqama_schedule_failed_earlier_failure_preserved",
+                mapOf("alarmId" to id, "failedEpoch" to existing, "alsoFailedEpoch" to epochMs, "candidateIndex" to candidateIndex),
+            )
+            return
+        }
+        context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
+            .putLong("alarm_${id}_schedule_failed_epoch", epochMs)
+            .putLong("alarm_${id}_schedule_failed_at_ms", System.currentTimeMillis())
+            .putString("alarm_${id}_schedule_failed_reason", "safe_schedule_returned_false")
+            .apply()
+        NativeLogger.logEvent(
+            context, "iqama_schedule_failed_recorded",
+            mapOf("alarmId" to id, "failedEpoch" to epochMs, "candidateIndex" to candidateIndex, "reason" to "safe_schedule_returned_false"),
+        )
+    }
+
+    private fun clearIqamaFailureIfEpoch(context: Context, id: Int, epochMs: Long) {
+        if (iqamaFailureEpoch(context, id) == epochMs) {
+            clearIqamaFailure(context, id, "iqama_armed_for_failed_epoch")
+        }
+    }
+
+    private fun clearIqamaFailure(context: Context, id: Int, reason: String) {
+        val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+        if (!prefs.contains("alarm_${id}_schedule_failed_epoch")) return
+        prefs.edit()
+            .remove("alarm_${id}_schedule_failed_epoch")
+            .remove("alarm_${id}_schedule_failed_at_ms")
+            .remove("alarm_${id}_schedule_failed_reason")
+            .apply()
+        NativeLogger.logEvent(context, "iqama_schedule_failure_cleared", mapOf("alarmId" to id, "reason" to reason))
+    }
+
+    /**
+     * Enabled iqama IDs (5000-5004) with no PendingIntent, plus any
+     * whose recorded schedule failure is still in the future even if
+     * tomorrow's arm overwrote the PendingIntent. The iqama family
+     * previously had NO verify at all: a missing/inexact iqama was
+     * invisible to self-check, banner and log summary.
+     */
+    fun verifyIqamaAlarms(context: Context, applyFiredGrace: Boolean = true): List<Int> {
+        val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val missing = mutableListOf<Int>()
+        for (i in 0..4) {
+            if (iqamaMode(flutterPrefs, PRAYER_NAMES_EN[i]) == "none") continue
+            val id = IQAMA_IDS[i]
+            val failedEpoch = iqamaFailureEpoch(context, id)
+            if (failedEpoch > System.currentTimeMillis()) {
+                missing.add(id)
+                continue
+            }
+            if (isAdhanAlarmScheduled(context, id)) continue
+            if (applyFiredGrace && firedWithinGraceMs(context, id, false)) {
+                NativeLogger.log(context, "verifyIqamaAlarms: $id treated as covered — fired within the last 5 min, chaining rebuild in flight")
+                continue
+            }
+            missing.add(id)
+        }
+        return missing
+    }
+
+    /** Enabled iqama IDs armed inexactly, by armed flag (not permission). */
+    fun inexactIqamaAlarms(context: Context): List<Int> {
+        val flutterPrefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val nativePrefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+        val inexact = mutableListOf<Int>()
+        for (i in 0..4) {
+            if (iqamaMode(flutterPrefs, PRAYER_NAMES_EN[i]) == "none") continue
+            val id = IQAMA_IDS[i]
+            if (isAdhanAlarmScheduled(context, id) &&
+                (!nativePrefs.contains("alarm_${id}_exact") ||
+                    !nativePrefs.getBoolean("alarm_${id}_exact", false))
             ) {
                 inexact.add(id)
             }

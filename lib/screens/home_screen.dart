@@ -22,6 +22,10 @@ import '../services/notification_schedule_helpers.dart';
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 
 import '../services/notification_service.dart';
+import '../services/exact_alarm_reschedule.dart';
+
+import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+
 import '../services/app_logger.dart';
 import 'prayer_times_screen.dart';
 import 'muslim_azkar_screen.dart';
@@ -146,6 +150,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               'status': exact.name,
               'source': 'home_startup',
             });
+            if (exact.isGranted) {
+              // Grant force-reschedules the inexact-armed alarms
+              // now; toast reports the verified armed state, not
+              // the permission alone.
+              final check = await forceRescheduleAfterExactGrant();
+              AppLogger.logEvent(
+                'Permissions',
+                'exact_alarm_grant_reschedule',
+                {
+                  'healthy': check.healthy,
+                  'missing': check.missing.join(','),
+                  'inexact': check.inexact.join(','),
+                  'iqamaMissing': check.iqamaMissing.join(','),
+                  'iqamaInexact': check.iqamaInexact.join(','),
+                  'source': 'home_startup',
+                },
+              );
+              if (mounted) {
+                GoldToast.show(
+                  context,
+                  check.toastMessage,
+                  variant: check.toastIsError
+                      ? GoldPopupVariant.error
+                      : GoldPopupVariant.success,
+                );
+              }
+            }
           }
         } catch (e, stack) {
           AppLogger.logFailure(
@@ -241,8 +272,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           prefs.setBool(notificationKey, true);
           NotificationService.showImmediateNotification(
             title: 'تأكيد التاريخ الهجري',
-            body:
-                'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
+            body: 'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
             payload: 'hijri_confirmation',
           );
         }

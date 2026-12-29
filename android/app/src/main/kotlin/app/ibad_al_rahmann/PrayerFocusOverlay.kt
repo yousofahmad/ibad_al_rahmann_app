@@ -363,9 +363,14 @@ object PrayerFocusOverlay {
     }
 
     /**
-     * Arms a pending overlay. Returns the armed timestamp, or 0 when nothing
-     * was armed (screen already on, so the window shows immediately). The
-     * armed timestamp is preserved across re-arms so the 60-minute expiry
+     * Arms a pending overlay record ALWAYS (rule 71 audit): even with
+     * the screen on and unlocked, an OEM/process drop of the just-added
+     * window otherwise left the +15s/+45s/+2m/+10m watchdog with no
+     * record to verify against, so صلاتي vanished silently. Arming
+     * never wakes the screen and never shows over the lock screen:
+     * watchdogCheck stays in awaiting_unlock while keyguard-locked
+     * (case 33) and only re-shows after USER_PRESENT. The armed
+     * timestamp is preserved across re-arms so the 60-minute expiry
      * always counts from the original fire, never restarts.
      */
     private fun armPendingOverlay(
@@ -376,11 +381,8 @@ object PrayerFocusOverlay {
         minutesBefore: Int = 0,
         armedMs: Long = System.currentTimeMillis(),
     ): Long {
-        // Case 33: arm while the screen is off OR the keyguard is
-        // locked. A locked phone must not get the صلاتي window over
-        // the lock screen; it waits armed and shows on USER_PRESENT
-        // (the adhan sound itself is never delayed by this).
-        if (isScreenInteractive(context) && !isKeyguardLocked(context)) return 0L
+        val screenInteractive = isScreenInteractive(context)
+        val keyguardLocked = isKeyguardLocked(context)
         context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE).edit()
             .putBoolean(PENDING_OVERLAY_KEY, true)
             .putString(PENDING_OVERLAY_PRAYER_KEY, prayerName)
@@ -389,7 +391,7 @@ object PrayerFocusOverlay {
             .putInt(PENDING_OVERLAY_MINUTES_KEY, minutesBefore)
             .putLong(PENDING_OVERLAY_ARMED_MS_KEY, armedMs)
             .apply()
-        NativeLogger.log(context, "PrayerFocus: overlay armed while screen off (kind=$kind prayer=$prayerName id=$alarmId) — will show when the user turns the screen on")
+        NativeLogger.log(context, "PrayerFocus: watchdog record armed (kind=$kind prayer=$prayerName id=$alarmId screenInteractive=$screenInteractive keyguardLocked=$keyguardLocked reason=watchdog_record_always noWakeLocked=true)")
         return armedMs
     }
 
@@ -556,7 +558,10 @@ object PrayerFocusOverlay {
         // Case 33: still locked — stay armed, show on USER_PRESENT.
         // (ScreenUnlockReceiver calls watchdogCheck on unlock; the
         // SCREEN_ON call while locked lands here and does nothing.)
-        if (keyguardLocked && !isShowing()) {
+        // No-wake-locked, unconditionally: even a window dropped
+        // while locked is NOT re-added over the lock screen; the
+        // record stays armed for USER_PRESENT.
+        if (keyguardLocked) {
             NativeLogger.log(
                 context,
                 PrayerFocusOverlayDiagnostics.watchdogChecked(pending.prayerName, pending.alarmId, attempt, false, screenInteractive, keyguardLocked, "awaiting_unlock"),
@@ -581,7 +586,7 @@ object PrayerFocusOverlay {
         )
         try {
             if (pending.kind == "pre_adhan") {
-                showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore, preserveArmedMs = pending.armedMs)
+                showPreAdhan(context, pending.prayerName, pending.alarmId, pending.minutesBefore, preserveArmedMs = pending.armedMs, scheduleWatchdogAlarms = false)
             } else {
                 show(context, pending.prayerName, pending.alarmId, bypassDebounce = true, preserveArmedMs = pending.armedMs, scheduleWatchdogAlarms = false)
             }
@@ -683,7 +688,7 @@ object PrayerFocusOverlay {
 
     // ─── Pre-Adhan Reminder Overlay ───────────────────────────────────────────
 
-    fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int, preserveArmedMs: Long = 0L) {
+    fun showPreAdhan(context: Context, prayerName: String, alarmId: Int, minutesBefore: Int, preserveArmedMs: Long = 0L, scheduleWatchdogAlarms: Boolean = true) {
         OverlayCoordinator.onSalatiShowing(context)
         // P3-6: re-check the feature flag on every show, including the
         // safety-net consume path (ScreenUnlockReceiver): the user may have
@@ -723,14 +728,14 @@ object PrayerFocusOverlay {
             )
             return
         }
-        // Arm the pending overlay if the screen is off (never wake it): the
+        // Arm the watchdog record always (never wake the screen): the
         // window is still added below; this record is the safety net that
         // the watchdog verifies (and ScreenUnlockReceiver checks on
         // screen-on). It is NOT cleared when the window goes up — it lives
         // until the prayer is resolved, so a dropped window can be
         // re-shown (see the header comment above).
         val preAdhanArmedAt = armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis())
-        if (preAdhanArmedAt != 0L) scheduleWatchdog(context, prayerName, alarmId)
+        if (preAdhanArmedAt != 0L && scheduleWatchdogAlarms) scheduleWatchdog(context, prayerName, alarmId)
         // Case 33: locked — stay armed, show on USER_PRESENT.
         if (isKeyguardLocked(context)) {
             NativeLogger.log(context, "PrayerFocus: pre-adhan overlay armed while locked (prayer=$prayerName) — will show on unlock")
@@ -900,7 +905,7 @@ object PrayerFocusOverlay {
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
-                if (preAdhanArmedAt != 0L && (!isScreenInteractive(context) || isKeyguardLocked(context))) {
+                if (preAdhanArmedAt != 0L) {
                     armPendingOverlay(context, "pre_adhan", prayerName, alarmId, minutesBefore, preAdhanArmedAt)
                 }
             }
@@ -958,7 +963,7 @@ object PrayerFocusOverlay {
             }
         }
 
-        // Arm the pending overlay if the screen is off (never wake it): the
+        // Arm the watchdog record always (never wake the screen): the
         // window is still added below; this record is what the watchdog
         // verifies and what ScreenUnlockReceiver checks on screen-on. It is
         // NOT cleared when the window goes up — it lives until the prayer
@@ -1307,7 +1312,7 @@ object PrayerFocusOverlay {
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still
                 // applies) if the screen is still off.
-                if (showArmedAt != 0L && (!isScreenInteractive(context) || isKeyguardLocked(context))) {
+                if (showArmedAt != 0L) {
                     armPendingOverlay(context, "prayer_focus", prayerName, alarmId, 0, showArmedAt)
                 }
             }

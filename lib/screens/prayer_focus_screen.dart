@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
@@ -15,6 +17,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/prayer_service.dart';
+import '../services/exact_alarm_reschedule.dart';
 
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -22,6 +25,7 @@ import '../core/helpers/prayer_day_helper.dart';
 import '../core/helpers/prayer_focus_helpers.dart';
 import '../core/helpers/prayer_streak.dart';
 import '../core/design/widgets/gold_card.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
@@ -89,6 +93,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   // تنبيه مرئي إذا كان أذان الفجر (100) أو أي أذان مفعّل غير مجدول.
   List<int> _missingAdhanAlarms = [];
   List<int> _inexactAdhanAlarms = [];
+  List<int> _missingIqamaAlarms = [];
+  List<int> _inexactIqamaAlarms = [];
   // Proposal #17: متى عمل تحديث منتصف الليل آخر مرة (يكتبها Native عند
   // تشغيل التحديث 9999 في `flutter.last_midnight_refresh_ms`)، وهل فشل
   // فحص المنبهات نفسه (قناة غير متوفرة) فتكون حالة التسلح غير معروفة.
@@ -202,6 +208,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     final adhanCheck = await _checkAdhanAlarms();
     final missingAdhanAlarms = adhanCheck.missing;
     final inexactAdhanAlarms = adhanCheck.inexact;
+    final missingIqamaAlarms = adhanCheck.iqamaMissing;
+    final inexactIqamaAlarms = adhanCheck.iqamaInexact;
     final adhanCheckFailed = adhanCheck.failed;
 
     // Proposal #17: آخر تحديث لمنتصف الليل (يكتبه Native عند تشغيل
@@ -271,6 +279,8 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
         _snoozeDuration = snoozeDuration;
         _missingAdhanAlarms = missingAdhanAlarms;
         _inexactAdhanAlarms = inexactAdhanAlarms;
+        _missingIqamaAlarms = missingIqamaAlarms;
+        _inexactIqamaAlarms = inexactIqamaAlarms;
         _adhanCheckFailed = adhanCheckFailed;
         _lastMidnightRefreshMs = lastMidnightRefreshMs;
       });
@@ -283,52 +293,35 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
   /// so a re-check right after a reschedule settles the banner.
   /// Returns the missing adhan ids and whether the check itself failed
   /// (channel unavailable — the armed state is then unknown, not "armed").
-  Future<({List<int> missing, List<int> inexact, bool failed})> _checkAdhanAlarms() async {
-    List<int> missingAdhanAlarms = [];
-    List<int> inexactAdhanAlarms = [];
-    var failed = false;
-    List<int> parseIds(Object? raw) => raw is List
-        ? raw
-            .map((e) => e is int ? e : int.tryParse(e.toString()) ?? -1)
-            .where((id) => id >= 0)
-            .toList()
-        : <int>[];
+  Future<ExactAlarmCheckResult> _checkAdhanAlarms() async {
     try {
       final answer = await _channel.invokeMethod('checkAdhanAlarms');
-      if (answer is Map) {
-        missingAdhanAlarms = parseIds(answer['missing']);
-        inexactAdhanAlarms = parseIds(answer['inexact']);
-      } else {
-        missingAdhanAlarms = parseIds(answer);
-      }
-      if (inexactAdhanAlarms.isNotEmpty) {
+      final result = ExactAlarmCheckResult.fromAnswer(answer);
+      if (!result.healthy) {
         AppLogger.log(
           'PrayerFocusOverlay',
-          'checkAdhanAlarms inexact=$inexactAdhanAlarms (may fire minutes late)',
+          'checkAdhanAlarms missing=${result.missing} '
+              'inexact=${result.inexact} '
+              'iqamaMissing=${result.iqamaMissing} '
+              'iqamaInexact=${result.iqamaInexact} '
+              'exactAccess=${result.exactAccess} '
+              'rescheduled=${result.rescheduled} (may fire minutes late)',
         );
       }
-      // P2-12 (Rule 28): the missing-adhans result is the Dart-side
-      // evidence when an adhan (and its overlay) never fires.
-      if (missingAdhanAlarms.isNotEmpty) {
-        AppLogger.log(
-          'PrayerFocusOverlay',
-          'checkAdhanAlarms missing=$missingAdhanAlarms',
-        );
-      }
+      return result;
     } on MissingPluginException catch (e) {
-      failed = true;
       AppLogger.log(
         'PrayerFocusOverlay',
         'checkAdhanAlarms FAILED MissingPluginException: $e',
       );
+      return const ExactAlarmCheckResult.failed();
     } catch (e) {
-      failed = true;
       AppLogger.log(
         'PrayerFocusOverlay',
         'checkAdhanAlarms FAILED ${e.runtimeType}: $e',
       );
+      return const ExactAlarmCheckResult.failed();
     }
-    return (missing: missingAdhanAlarms, inexact: inexactAdhanAlarms, failed: failed);
   }
 
   /// Proposal #8: the banner's "أعد الجدولة الآن" — calls the reschedule
@@ -349,19 +342,21 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
     setState(() {
       _missingAdhanAlarms = check.missing;
       _inexactAdhanAlarms = check.inexact;
+      _missingIqamaAlarms = check.iqamaMissing;
+      _inexactIqamaAlarms = check.iqamaInexact;
       _adhanCheckFailed = check.failed;
       _lastMidnightRefreshMs = lastRefresh;
       _isReschedulingAdhan = false;
     });
     if (!mounted) return;
+    // Truthful toast: success only when adhan AND iqama are all
+    // present and armed exactly; inexact/missing iqama included.
     GoldToast.show(
       context,
-      check.failed
-          ? 'تعذّر فحص المنبهات — تحقق من السجل'
-          : check.missing.isEmpty
-          ? 'تمت إعادة جدولة منبهات الأذان'
-          : 'ما زالت بعض المنبهات مفقودة (${check.missing.join('، ')}) — تحقق من إذن المنبهات الدقيقة',
-      variant: GoldPopupVariant.error,
+      check.toastMessage,
+      variant: check.toastIsError
+          ? GoldPopupVariant.error
+          : GoldPopupVariant.success,
     );
   }
 
@@ -783,7 +778,10 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             sliver: SliverList(
               delegate: SliverChildListDelegate([
                 // ── 0. تحذير منبّه أذان مفقود ─────────────────────────────
-                if (_missingAdhanAlarms.isNotEmpty || _inexactAdhanAlarms.isNotEmpty) ...[
+                if (_missingAdhanAlarms.isNotEmpty ||
+                    _inexactAdhanAlarms.isNotEmpty ||
+                    _missingIqamaAlarms.isNotEmpty ||
+                    _inexactIqamaAlarms.isNotEmpty) ...[
                   _buildMissingAdhanWarning(isDark),
                   SizedBox(height: 16.h),
                 ],
@@ -858,7 +856,9 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                         ? 'تنبيه: منبّه أذان الفجر غير مجدول حالياً، وقد لا يصلك الأذان. تأكد من منح إذن المنبهات الدقيقة.'
                         : _missingAdhanAlarms.isNotEmpty
                         ? 'تنبيه: بعض منبّهات الأذان غير مجدولة (${_missingAdhanAlarms.join('، ')}).'
-                        : 'تنبيه: الأذان قد يتأخر دقائق لأن إذن المنبهات الدقيقة غير مفعّل — فعّله ليصلك الأذان في موعده تماماً.',
+                        : _missingIqamaAlarms.isNotEmpty
+                        ? 'تنبيه: بعض منبّهات الإقامة غير مجدولة (${_missingIqamaAlarms.join('، ')}).'
+                        : 'تنبيه: الأذان قد يتأخر دقائق، والإقامة كذلك، لأن المنبهات مسلّحة بشكل غير دقيق — فعّل إذن المنبهات الدقيقة ليصلك في موعده تماماً.',
                     style: TextStyle(
                       fontFamily: AppConsts.expoArabic,
                       fontSize: 13.sp,
@@ -875,8 +875,24 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                 onPressed: _isReschedulingAdhan
                     ? null
                     : () async {
-                        if (_inexactAdhanAlarms.isNotEmpty) {
-                          await Permission.scheduleExactAlarm.request();
+                        if (_inexactAdhanAlarms.isNotEmpty ||
+                            _inexactIqamaAlarms.isNotEmpty) {
+                          final status = await Permission.scheduleExactAlarm
+                              .request();
+                          AppLogger.logEvent(
+                            'Permissions',
+                            'permission_request_result',
+                            {
+                              'permission': 'exactAlarm',
+                              'status': status.name,
+                              'source': 'salati_banner',
+                            },
+                          );
+                          if (status.isGranted) {
+                            // Grant must re-arm the inexact alarms
+                            // now, not at the next rebuild.
+                            await forceRescheduleAfterExactGrant();
+                          }
                         }
                         await _rescheduleAdhanNow();
                       },

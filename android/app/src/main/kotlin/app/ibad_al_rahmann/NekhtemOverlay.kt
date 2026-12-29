@@ -549,7 +549,7 @@ object NekhtemOverlay {
 
     // ─── Watchdog ────────────────────────────────────────────────────────────
     private fun scheduleWatchdog(context: Context) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        if (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager == null) return
         val now = System.currentTimeMillis()
         val attempts = listOf(1 to 2 * 60 * 1000L, 2 to 10 * 60 * 1000L)
         val requestCodes = mapOf(1 to WATCHDOG_ALARM_ID_FIRST, 2 to WATCHDOG_ALARM_ID_SECOND)
@@ -568,18 +568,15 @@ object NekhtemOverlay {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMillis, null), pendingIntent)
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
-                }
-                NativeLogger.log(context, "$TAG: watchdog scheduled (attempt=$attempt at=$triggerAtMillis)")
-            } catch (e: SecurityException) {
-                NativeLogger.log(context, "$TAG: watchdog setAlarmClock denied (attempt=$attempt SecurityException: ${e.message})")
+                // Shared writer with inexact fallback (audit): the
+                // raw setAlarmClock here threw SecurityException
+                // without exact access and the unlock-ayah watchdog
+                // was simply never armed — no fallback, unlike
+                // every other time-critical alarm.
+                val outcome = ExactAlarmScheduler.schedule(context, triggerAtMillis, pendingIntent)
+                NativeLogger.log(context, "$TAG: watchdog scheduled (attempt=$attempt at=$triggerAtMillis exact=${outcome.exact} method=${outcome.method} reason=${outcome.reason ?: "none"})")
             } catch (e: Exception) {
-                NativeLogger.log(context, "$TAG: failed to schedule watchdog (attempt=$attempt): ${e.message}")
+                NativeLogger.log(context, "$TAG: failed to schedule watchdog (attempt=$attempt reason=${e.javaClass.simpleName}): ${e.message}")
             }
         }
     }

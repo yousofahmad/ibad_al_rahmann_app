@@ -267,45 +267,130 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
                     // method); prayer_focus_screen.dart itself is untouched.
                     Thread {
                         var missing: List<Int> = emptyList()
-                        try {
+                        var inexact: List<Int> = emptyList()
+                        var iqamaMissing: List<Int> = emptyList()
+                        var iqamaInexact: List<Int> = emptyList()
+                        fun refresh() {
                             missing = NativePrayerScheduler.verifyAdhanAlarms(context)
-                            if (missing.isNotEmpty()) {
-                                NativeLogger.log(context, "checkAdhanAlarms: $missing missing — re-driving scheduleToday before answering")
+                            inexact = NativePrayerScheduler.inexactAdhanAlarms(context)
+                            iqamaMissing = NativePrayerScheduler.verifyIqamaAlarms(context)
+                            iqamaInexact = NativePrayerScheduler.inexactIqamaAlarms(context)
+                        }
+                        var rescheduled = false
+                        fun hasProblem() =
+                            missing.isNotEmpty() || inexact.isNotEmpty() ||
+                                iqamaMissing.isNotEmpty() || iqamaInexact.isNotEmpty()
+                        try {
+                            refresh()
+                            if (hasProblem()) {
+                                // Missing OR inexact (adhan or iqama)
+                                // re-drives a FORCED rebuild before
+                                // answering. Inexact alone previously
+                                // never rescheduled, so granting exact
+                                // access left the degraded arms in
+                                // place while the banner cleared on
+                                // permission alone.
+                                NativeLogger.logEvent(
+                                    context, "check_adhan_alarms_reschedule",
+                                    mapOf(
+                                        "missing" to missing.joinToString(","),
+                                        "inexact" to inexact.joinToString(","),
+                                        "iqamaMissing" to iqamaMissing.joinToString(","),
+                                        "iqamaInexact" to iqamaInexact.joinToString(","),
+                                        "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                                        "reason" to "missing_or_inexact_force_reschedule",
+                                    ),
+                                )
                                 try {
-                                    NativePrayerScheduler.scheduleToday(context)
+                                    NativePrayerScheduler.scheduleToday(
+                                        context, force = true,
+                                        reason = "check_adhan_alarms_missing_or_inexact",
+                                    )
+                                    rescheduled = true
                                 } catch (e: Exception) {
                                     NativeLogger.log(context, "checkAdhanAlarms reschedule failed: ${e.javaClass.simpleName}: ${e.message}")
                                 }
+                                refresh()
+                                // Wait only while a rebuild could
+                                // still settle it: without exact
+                                // access inexact cannot clear, so
+                                // answer truthfully at once instead
+                                // of stalling the banner for 3s.
                                 val deadlineMs = System.currentTimeMillis() + 3000L
-                                while (missing.isNotEmpty() && System.currentTimeMillis() < deadlineMs) {
+                                while (hasProblem() &&
+                                    System.currentTimeMillis() < deadlineMs &&
+                                    (missing.isNotEmpty() || iqamaMissing.isNotEmpty() ||
+                                        ExactAlarmScheduler.exactAccessAvailable(context))
+                                ) {
                                     try {
                                         Thread.sleep(250L)
                                     } catch (_: InterruptedException) {
                                         break
                                     }
-                                    missing = NativePrayerScheduler.verifyAdhanAlarms(context)
+                                    refresh()
                                 }
                             }
                         } catch (e: Exception) {
                             NativeLogger.log(context, "checkAdhanAlarms failed: ${e.javaClass.simpleName}: ${e.message}")
                         }
-                        val inexact = try {
-                            NativePrayerScheduler.inexactAdhanAlarms(context)
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
-                        if (missing.isEmpty()) {
-                            NativeLogger.log(context, "checkAdhanAlarms: all enabled adhan alarms present.")
-                        } else {
-                            NativeLogger.log(context, "checkAdhanAlarms: MISSING adhan alarms: $missing")
-                        }
-                        if (inexact.isNotEmpty()) {
-                            NativeLogger.log(context, "checkAdhanAlarms: INEXACT adhan alarms: $inexact — may fire minutes late")
-                        }
+                        NativeLogger.logEvent(
+                            context, "check_adhan_alarms_result",
+                            mapOf(
+                                "missing" to missing.joinToString(","),
+                                "inexact" to inexact.joinToString(","),
+                                "iqamaMissing" to iqamaMissing.joinToString(","),
+                                "iqamaInexact" to iqamaInexact.joinToString(","),
+                                "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                                "outcome" to if (hasProblem()) "degraded" else "healthy",
+                            ),
+                        )
                         val answer = mapOf(
                             "missing" to missing,
                             "inexact" to inexact,
+                            "iqamaMissing" to iqamaMissing,
+                            "iqamaInexact" to iqamaInexact,
                             "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                            "rescheduled" to rescheduled,
+                        )
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(answer)
+                        }
+                    }.start()
+                }
+                "forceReschedulePrayerAlarms" -> {
+                    // Exact-alarm grant (home / permissions / banner):
+                    // rebuild NOW, bypassing the 12s debounce, then
+                    // answer with the verified armed state so the
+                    // Dart toast/banner tell the truth.
+                    Thread {
+                        var failure: String? = null
+                        try {
+                            NativePrayerScheduler.scheduleToday(
+                                context, force = true,
+                                reason = "dart_exact_alarm_grant_force_reschedule",
+                            )
+                        } catch (e: Exception) {
+                            failure = "${e.javaClass.simpleName}: ${e.message}"
+                            NativeLogger.logFailure(context, "force_reschedule_prayer_alarms_failed", e)
+                        }
+                        val answer = mapOf(
+                            "missing" to NativePrayerScheduler.verifyAdhanAlarms(context),
+                            "inexact" to NativePrayerScheduler.inexactAdhanAlarms(context),
+                            "iqamaMissing" to NativePrayerScheduler.verifyIqamaAlarms(context),
+                            "iqamaInexact" to NativePrayerScheduler.inexactIqamaAlarms(context),
+                            "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                            "rescheduled" to (failure == null),
+                        )
+                        NativeLogger.logEvent(
+                            context, "force_reschedule_prayer_alarms_result",
+                            mapOf(
+                                "missing" to (answer["missing"] as List<*>).joinToString(","),
+                                "inexact" to (answer["inexact"] as List<*>).joinToString(","),
+                                "iqamaMissing" to (answer["iqamaMissing"] as List<*>).joinToString(","),
+                                "iqamaInexact" to (answer["iqamaInexact"] as List<*>).joinToString(","),
+                                "exactAccess" to answer["exactAccess"].toString(),
+                                "outcome" to if (failure == null) "rescheduled" else "failed:$failure",
+                            ),
                         )
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             result.success(answer)

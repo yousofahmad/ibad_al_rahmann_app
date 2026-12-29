@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
+
 import 'splash_screen.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+
 import '../core/widgets/gold_popup.dart';
+import '../services/exact_alarm_reschedule.dart';
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key});
@@ -240,6 +246,26 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
       'status': status.name,
     });
     if (status.isGranted) {
+      // Grant force-reschedules inexact-armed adhan/iqama alarms
+      // now; the toast reports the verified armed state.
+      final check = await forceRescheduleAfterExactGrant();
+      AppLogger.logEvent('Permissions', 'exact_alarm_grant_reschedule', {
+        'healthy': check.healthy,
+        'missing': check.missing.join(','),
+        'inexact': check.inexact.join(','),
+        'iqamaMissing': check.iqamaMissing.join(','),
+        'iqamaInexact': check.iqamaInexact.join(','),
+        'source': 'permissions_screen',
+      });
+      if (mounted) {
+        GoldToast.show(
+          context,
+          check.toastMessage,
+          variant: check.toastIsError
+              ? GoldPopupVariant.error
+              : GoldPopupVariant.success,
+        );
+      }
       await _checkPermissions();
     } else {
       // On Android 12+ the system may send to settings directly.

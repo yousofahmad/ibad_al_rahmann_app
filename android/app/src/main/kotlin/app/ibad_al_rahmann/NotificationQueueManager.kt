@@ -44,6 +44,60 @@ object NotificationQueueManager {
     var isAudioPlaying = false
     private var currentRequest: NotificationRequest? = null
 
+    /**
+     * Prayer index for adhan IDs: today 100-104 and tomorrow
+     * 110-114 are the SAME prayer (100/110 both Fajr). Pure.
+     */
+    fun adhanPrayerIndex(alarmId: Int): Int = when (alarmId) {
+        in 100..104 -> alarmId - 100
+        in 110..114 -> alarmId - 110
+        else -> -1
+    }
+
+    /** Same-prayer adhan duplicate (e.g. 100 vs 110), pure. */
+    fun isSamePrayerAdhan(a: Int, b: Int): Boolean {
+        val index = adhanPrayerIndex(a)
+        return index >= 0 && index == adhanPrayerIndex(b)
+    }
+
+    /**
+     * Stuck-slot escape age for iqama/pre-alert, pure: a slot held
+     * this long with no finish callback is treated as wedged
+     * (service killed / callback lost), not as a legitimately
+     * playing sound, when an iqama/pre-alert arrives. Matches the
+     * adhan stale-slot age; a normal adhan/iqama/pre sound is
+     * shorter, and the interrupted request is dropped with a log
+     * reason instead of re-queued to play stale minutes later.
+     */
+    const val STUCK_SLOT_ESCAPE_MS: Long = 150_000L
+
+    fun isStuckSlot(currentAgeMs: Long): Boolean =
+        currentAgeMs > STUCK_SLOT_ESCAPE_MS
+
+    /**
+     * Eviction choice, pure: index of the LOWEST-priority queued
+     * request (largest tier value; oldest within that tier), or -1
+     * when the incoming request itself is lower priority than
+     * everything queued and must be dropped instead. The old
+     * queue.poll() evicted the HIGHEST priority (adhan first).
+     */
+    fun evictionIndex(
+        priorities: List<Priority>,
+        timestamps: List<Long>,
+        incoming: Priority,
+    ): Int {
+        if (priorities.isEmpty()) return -1
+        var worst = 0
+        for (i in priorities.indices) {
+            val lowerPriority = priorities[i].value > priorities[worst].value
+            val sameTierOlder = priorities[i].value == priorities[worst].value &&
+                timestamps.getOrElse(i) { Long.MAX_VALUE } <
+                timestamps.getOrElse(worst) { Long.MAX_VALUE }
+            if (lowerPriority || sameTierOlder) worst = i
+        }
+        return if (incoming.value > priorities[worst].value) -1 else worst
+    }
+
     /** Tier for an alarm ID (case 16), pure for tests. */
     fun priorityFor(alarmId: Int, soundName: String?): Priority = when {
         isSilent(soundName) -> Priority.SILENT
@@ -71,19 +125,40 @@ object NotificationQueueManager {
 
         synchronized(this) {
             val current = currentRequest
-            // Duplicate adhan for the same prayer/epoch (100+110):
-            // drop it instead of queueing/preempting — a second
-            // adhan minutes later is the reported defect.
-            if (isAudioPlaying && current != null &&
-                priority == Priority.ADHAN && current.priority == Priority.ADHAN &&
-                intent.getIntExtra("notification_id", -1) ==
-                    current.intent.getIntExtra("notification_id", -2)
-            ) {
-                NativeLogger.logEvent(
-                    context, "notification_queue_duplicate_adhan_dropped",
-                    mapOf("alarmId" to intent.getIntExtra("notification_id", -1)),
-                )
-                return
+            // Duplicate adhan for the same PRAYER (100 today vs 110
+            // tomorrow-Fajr are different IDs, same prayer): drop it
+            // instead of queueing/preempting — a second adhan
+            // minutes later is the reported defect. The old check
+            // compared IDs only, so 100+110 both played. Queued
+            // duplicates drop too, not only the playing one.
+            if (priority == Priority.ADHAN) {
+                val playingDuplicate = isAudioPlaying && current != null &&
+                    current.priority == Priority.ADHAN &&
+                    isSamePrayerAdhan(
+                        alarmId,
+                        current.intent.getIntExtra("notification_id", -2),
+                    )
+                val queuedDuplicate = queue.any {
+                    it.priority == Priority.ADHAN && isSamePrayerAdhan(
+                        alarmId,
+                        it.intent.getIntExtra("notification_id", -2),
+                    )
+                }
+                if (playingDuplicate || queuedDuplicate) {
+                    NativeLogger.logEvent(
+                        context, "notification_queue_duplicate_adhan_dropped",
+                        mapOf(
+                            "alarmId" to alarmId,
+                            "prayerIndex" to adhanPrayerIndex(alarmId),
+                            "reason" to if (playingDuplicate) {
+                                "same_prayer_adhan_playing"
+                            } else {
+                                "same_prayer_adhan_queued"
+                            },
+                        ),
+                    )
+                    return
+                }
             }
             if (isAudioPlaying && current != null) {
                 // An adhan never waits: it preempts lower tiers,
@@ -93,8 +168,29 @@ object NotificationQueueManager {
                 // behind a ~2-minute sound (2026-12-29 report).
                 val currentAgeMs = System.currentTimeMillis() - current.timestamp
                 val adhanPreempts = priority == Priority.ADHAN &&
-                    (priority.value <= current.priority.value || currentAgeMs > 150_000L)
-                if (priority.value < current.priority.value || adhanPreempts) {
+                    (priority.value <= current.priority.value || isStuckSlot(currentAgeMs))
+                // Iqama/pre-alert stuck-slot escape: previously only
+                // an adhan could escape a wedged slot, so an iqama
+                // queued behind a dead OTHER/adhan slot waited for
+                // the 10-min stale drop (iqama in the silent gap).
+                val preIqamaEscapesStuck = priority == Priority.PRE_IQAMA &&
+                    isStuckSlot(currentAgeMs)
+                if (preIqamaEscapesStuck && priority.value >= current.priority.value) {
+                    NativeLogger.logEvent(
+                        context, "notification_queue_stuck_slot_escape",
+                        mapOf(
+                            "alarmId" to alarmId,
+                            "priority" to priority.name,
+                            "stuckAlarmId" to current.intent.getIntExtra("notification_id", -1),
+                            "stuckPriority" to current.priority.name,
+                            "stuckAgeMs" to currentAgeMs,
+                            "reason" to "stuck_slot_age_escape_iqama_prealert",
+                        ),
+                    )
+                    // Dropped, not re-queued: it already held the
+                    // slot past the escape age with no finish.
+                    startAudioService(context, request)
+                } else if (priority.value < current.priority.value || adhanPreempts) {
                     // Higher tier preempts; the interrupted sound is
                     // re-queued with a refreshed timestamp (case 16).
                     // No STOP intent: PLAY_SOUND replaces the current
@@ -129,10 +225,37 @@ object NotificationQueueManager {
             NativeLogger.logEvent(context, "notification_queue_deduped", mapOf("alarmId" to id, "removed" to deduped, "reason" to "same_alarm_requeued"))
         }
         if (queue.size >= 6) {
-            val evicted = queue.poll()
+            // Evict the LOWEST priority (oldest in that tier), never
+            // queue.poll() — that removed the highest priority
+            // (an adhan) to make room for a lesser sound. If the
+            // incoming request is itself the lowest, drop it.
+            val queued = queue.toList()
+            val evictAt = evictionIndex(
+                queued.map { it.priority },
+                queued.map { it.timestamp },
+                request.priority,
+            )
+            if (evictAt < 0) {
+                NativeLogger.logEvent(
+                    context, "notification_queue_evicted",
+                    mapOf(
+                        "alarmId" to id,
+                        "priority" to request.priority.name,
+                        "reason" to "queue_bound_incoming_lowest_priority_dropped",
+                    ),
+                )
+                return
+            }
+            val evicted = queued[evictAt]
+            queue.remove(evicted)
             NativeLogger.logEvent(
                 context, "notification_queue_evicted",
-                mapOf("alarmId" to (evicted?.intent?.getIntExtra("notification_id", -1) ?: -1), "reason" to "queue_bound", "replacedBy" to id),
+                mapOf(
+                    "alarmId" to evicted.intent.getIntExtra("notification_id", -1),
+                    "priority" to evicted.priority.name,
+                    "reason" to "queue_bound_lowest_priority_evicted",
+                    "replacedBy" to id,
+                ),
             )
         }
         queue.add(request)

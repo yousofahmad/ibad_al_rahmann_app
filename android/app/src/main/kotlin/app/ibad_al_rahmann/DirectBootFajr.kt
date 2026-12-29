@@ -17,8 +17,9 @@ import android.os.Build
  * unlock used to be lost entirely.
  *
  * Minimal contract: whenever the prayer engine arms a Fajr adhan
- * (100 today / 110 tomorrow), a tiny snapshot — epoch, title, body,
- * sound, alarm id, nothing else — is written to DEVICE-PROTECTED
+ * (100 today / 110 tomorrow) or the Fajr iqama (5000), a tiny
+ * snapshot — epoch, title, body, sound, alarm id, nothing else —
+ * is written to DEVICE-PROTECTED
  * storage, which is readable while locked. [DirectBootReceiver]
  * (directBootAware) reads it on LOCKED_BOOT_COMPLETED and arms an
  * AlarmClock for it; the alarm fires into AlarmReceiver with the
@@ -37,6 +38,13 @@ object DirectBootFajr {
     private const val KEY_SOUND = "sound"
     private const val KEY_CUSTOM_SOUND = "custom_sound"
     private const val KEY_ALARM_ID = "alarm_id"
+    // Fajr iqama (5000) snapshot, same shape, own keys: a locked
+    // reboot used to keep the Fajr adhan but silently lose its iqama.
+    private const val KEY_IQAMA_EPOCH = "iqama_epoch_ms"
+    private const val KEY_IQAMA_TITLE = "iqama_title"
+    private const val KEY_IQAMA_BODY = "iqama_body"
+    private const val KEY_IQAMA_SOUND = "iqama_sound"
+    private const val KEY_IQAMA_CUSTOM_SOUND = "iqama_custom_sound"
     const val EXTRA_DIRECT_BOOT = "direct_boot_fajr"
     private const val KEY_PENDING_LOG = "pending_unified_log"
     private const val MAX_PENDING_LOG_CHARS = 12000
@@ -94,22 +102,32 @@ object DirectBootFajr {
         sound: String,
         customSound: String?,
     ) {
-        if (alarmId != 100 && alarmId != 110) return
+        if (alarmId != 100 && alarmId != 110 && alarmId != 5000) return
         if (epochMs <= System.currentTimeMillis()) return
         try {
             val prefs = deviceProtectedPrefs(context)
-            val existing = prefs.getLong(KEY_EPOCH, 0L)
+            val isIqama = alarmId == 5000
+            val epochKey = if (isIqama) KEY_IQAMA_EPOCH else KEY_EPOCH
+            val existing = prefs.getLong(epochKey, 0L)
             if (existing > System.currentTimeMillis() && existing <= epochMs) {
                 return
             }
-            prefs.edit()
-                .putLong(KEY_EPOCH, epochMs)
-                .putString(KEY_TITLE, title)
-                .putString(KEY_BODY, body)
-                .putString(KEY_SOUND, sound)
-                .putString(KEY_CUSTOM_SOUND, customSound)
-                .putInt(KEY_ALARM_ID, alarmId)
-                .commit()
+            val editor = prefs.edit()
+            if (isIqama) {
+                editor.putLong(KEY_IQAMA_EPOCH, epochMs)
+                    .putString(KEY_IQAMA_TITLE, title)
+                    .putString(KEY_IQAMA_BODY, body)
+                    .putString(KEY_IQAMA_SOUND, sound)
+                    .putString(KEY_IQAMA_CUSTOM_SOUND, customSound)
+            } else {
+                editor.putLong(KEY_EPOCH, epochMs)
+                    .putString(KEY_TITLE, title)
+                    .putString(KEY_BODY, body)
+                    .putString(KEY_SOUND, sound)
+                    .putString(KEY_CUSTOM_SOUND, customSound)
+                    .putInt(KEY_ALARM_ID, alarmId)
+            }
+            editor.commit()
             NativeLogger.log(
                 context,
                 "DirectBootFajr: snapshot saved alarmId=$alarmId epoch=$epochMs",
@@ -121,9 +139,21 @@ object DirectBootFajr {
 
     /** Fajr disabled/cancelled: drop the snapshot if it was that id. */
     fun clearIfMatches(context: Context, alarmId: Int) {
-        if (alarmId != 100 && alarmId != 110) return
+        if (alarmId != 100 && alarmId != 110 && alarmId != 5000) return
         try {
             val prefs = deviceProtectedPrefs(context)
+            if (alarmId == 5000) {
+                prefs.edit()
+                    .remove(KEY_IQAMA_EPOCH).remove(KEY_IQAMA_TITLE)
+                    .remove(KEY_IQAMA_BODY).remove(KEY_IQAMA_SOUND)
+                    .remove(KEY_IQAMA_CUSTOM_SOUND)
+                    .commit()
+                NativeLogger.log(
+                    context,
+                    "DirectBootFajr: iqama snapshot cleared alarmId=5000 reason=iqama_disabled_or_cancelled",
+                )
+                return
+            }
             if (prefs.getInt(KEY_ALARM_ID, -1) == alarmId) {
                 prefs.edit()
                     .remove(KEY_EPOCH).remove(KEY_TITLE).remove(KEY_BODY)
@@ -147,20 +177,58 @@ object DirectBootFajr {
      * the unified log after unlock. A past epoch is never fired late.
      */
     fun armFromSnapshot(context: Context): Boolean {
+        var armedAny = false
+        // Adhan and iqama arm independently: a past/missing adhan
+        // snapshot must not lose a still-future Fajr iqama, and a
+        // failed iqama arm must not lose the adhan.
+        val snapshotAlarmId = try {
+            deviceProtectedPrefs(context).getInt(KEY_ALARM_ID, 100)
+        } catch (_: Exception) {
+            100
+        }
+        armedAny = armOne(
+            context,
+            alarmId = snapshotAlarmId,
+            epochKey = KEY_EPOCH, titleKey = KEY_TITLE, bodyKey = KEY_BODY,
+            soundKey = KEY_SOUND, customSoundKey = KEY_CUSTOM_SOUND,
+            defaultTitle = "أذان الفجر", defaultSound = "nafis", kind = "adhan",
+        ) || armedAny
+        armedAny = armOne(
+            context,
+            alarmId = 5000,
+            epochKey = KEY_IQAMA_EPOCH, titleKey = KEY_IQAMA_TITLE,
+            bodyKey = KEY_IQAMA_BODY, soundKey = KEY_IQAMA_SOUND,
+            customSoundKey = KEY_IQAMA_CUSTOM_SOUND,
+            defaultTitle = "إقامة الفجر", defaultSound = "iqama", kind = "iqama",
+        ) || armedAny
+        return armedAny
+    }
+
+    private fun armOne(
+        context: Context,
+        alarmId: Int,
+        epochKey: String,
+        titleKey: String,
+        bodyKey: String,
+        soundKey: String,
+        customSoundKey: String,
+        defaultTitle: String,
+        defaultSound: String,
+        kind: String,
+    ): Boolean {
         return try {
             val prefs = deviceProtectedPrefs(context)
-            val epochMs = prefs.getLong(KEY_EPOCH, 0L)
-            val alarmId = prefs.getInt(KEY_ALARM_ID, 100)
+            val epochMs = prefs.getLong(epochKey, 0L)
             if (epochMs <= System.currentTimeMillis()) {
-                queuePendingLog(context, "outcome=skipped reason=no_future_snapshot epoch=$epochMs alarmId=$alarmId")
+                queuePendingLog(context, "outcome=skipped kind=$kind reason=no_future_snapshot epoch=$epochMs alarmId=$alarmId")
                 return false
             }
             val intent = Intent(context, AlarmReceiver::class.java).apply {
                 putExtra("alarm_id", alarmId)
-                putExtra("title", prefs.getString(KEY_TITLE, "أذان الفجر"))
-                putExtra("body", prefs.getString(KEY_BODY, ""))
-                putExtra("sound_name", prefs.getString(KEY_SOUND, "nafis"))
-                putExtra("custom_sound_name", prefs.getString(KEY_CUSTOM_SOUND, null))
+                putExtra("title", prefs.getString(titleKey, defaultTitle))
+                putExtra("body", prefs.getString(bodyKey, ""))
+                putExtra("sound_name", prefs.getString(soundKey, defaultSound))
+                putExtra("custom_sound_name", prefs.getString(customSoundKey, null))
                 putExtra("payload", "prayer")
                 putExtra("scheduled_epoch", epochMs)
                 putExtra(EXTRA_DIRECT_BOOT, true)
@@ -170,10 +238,10 @@ object DirectBootFajr {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val outcome = ExactAlarmScheduler.schedule(context, epochMs, pendingIntent)
-            queuePendingLog(context, "outcome=armed alarmId=$alarmId epoch=$epochMs exact=${outcome.exact} method=${outcome.method} reason=${outcome.reason}")
+            queuePendingLog(context, "outcome=armed kind=$kind alarmId=$alarmId epoch=$epochMs exact=${outcome.exact} method=${outcome.method} reason=${outcome.reason}")
             true
         } catch (e: Exception) {
-            queuePendingLog(context, "outcome=failure reason=arm_failed errorType=${e.javaClass.simpleName}")
+            queuePendingLog(context, "outcome=failure kind=$kind alarmId=$alarmId reason=arm_failed errorType=${e.javaClass.simpleName}")
             false
         }
     }

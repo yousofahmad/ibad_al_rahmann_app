@@ -47,10 +47,10 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (epochMs > 0L &&
                     kotlin.math.abs(System.currentTimeMillis() - epochMs) > 10 * 60 * 1000L
                 ) {
-                    DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=epoch_drift_too_large epoch=$epochMs")
+                    DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=epoch_drift_too_large alarmId=${intent.getIntExtra("alarm_id", 100)} epoch=$epochMs driftMs=${System.currentTimeMillis() - epochMs}")
                     return
                 }
-                DirectBootFajr.queuePendingLog(context, "outcome=firing_locked epoch=$epochMs")
+                DirectBootFajr.queuePendingLog(context, "outcome=firing_locked kind=${if (intent.getIntExtra("alarm_id", 100) == 5000) "iqama" else "adhan"} alarmId=${intent.getIntExtra("alarm_id", 100)} epoch=$epochMs driftMs=${System.currentTimeMillis() - epochMs}")
                 showNotification(
                     context,
                     intent.getIntExtra("alarm_id", 100),
@@ -199,10 +199,26 @@ class AlarmReceiver : BroadcastReceiver() {
                 ),
             )
             try {
+                // Exact-alarm grant/revoke: force the prayer rebuild
+                // NOW (no 12s debounce). Alarms armed inexactly
+                // before the grant stay inexact until this lands;
+                // log the armed-flag state before/after so the
+                // grant's effect is provable from the one log.
+                val inexactBefore = NativePrayerScheduler.inexactAdhanAlarms(context) +
+                    NativePrayerScheduler.inexactIqamaAlarms(context)
+                NativeLogger.logEvent(
+                    context, "exact_alarm_permission_reschedule_started",
+                    mapOf(
+                        "trigger" to trigger,
+                        "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                        "inexactBefore" to inexactBefore.joinToString(","),
+                        "reason" to "permission_state_changed_force_reschedule",
+                    ),
+                )
                 rescheduleAllAlarms(context)
                 PendingNativeWorkFlusher.flush(context, trigger)
                 rescheduleAzkar(context)
-                refreshFromStoredEpochs(context)
+                refreshFromStoredEpochs(context, force = true, reason = trigger)
                 PrayerSilenceScheduler.schedule(context, trigger)
                 ScreenUnlockService.ensureRunning(context, trigger)
                 WidgetUpdateHelper.scheduleMidnightRefresh(context)
@@ -211,6 +227,10 @@ class AlarmReceiver : BroadcastReceiver() {
                     mapOf(
                         "trigger" to trigger, "outcome" to "success",
                         "missingAdhanAlarms" to NativePrayerScheduler.verifyAdhanAlarms(context, applyFiredGrace = true).toString(),
+                        "inexactAdhanAlarms" to NativePrayerScheduler.inexactAdhanAlarms(context).toString(),
+                        "missingIqamaAlarms" to NativePrayerScheduler.verifyIqamaAlarms(context, applyFiredGrace = true).toString(),
+                        "inexactIqamaAlarms" to NativePrayerScheduler.inexactIqamaAlarms(context).toString(),
+                        "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
                     ),
                 )
             } catch (e: Exception) {
@@ -641,6 +661,32 @@ class AlarmReceiver : BroadcastReceiver() {
             }
         }
 
+        // ── Iqama fired: drift log + marker (audit) ─────────────────────
+        // Iqama previously fired with no scheduled-vs-fired record at
+        // all, so a late iqama (silent-gap cluster) was undiagnosable.
+        if (alarmId in 5000..5004) {
+            val firedAtMs = System.currentTimeMillis()
+            val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+                .takeIf { it > 0L } ?: readScheduledEpoch(context, alarmId) ?: 0L
+            val driftMs = if (scheduledEpoch > 0L) firedAtMs - scheduledEpoch else -1L
+            NativeLogger.logEvent(
+                context, "iqama_alarm_fired",
+                mapOf(
+                    "alarmId" to alarmId,
+                    "scheduledEpoch" to scheduledEpoch,
+                    "firedAt" to firedAtMs,
+                    "driftMs" to driftMs,
+                    "late" to (driftMs > 5_000L),
+                    "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
+                    "armedExact" to context.getSharedPreferences(
+                        "AzkarNativePrefs", Context.MODE_PRIVATE,
+                    ).getBoolean("alarm_${alarmId}_exact", false),
+                ),
+            )
+            context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
+                .putLong("alarm_${alarmId}_last_fired_ms", firedAtMs).apply()
+        }
+
         // ── تذكير ما قبل الأذان (IDs 6000-6004) ──────────────────────────────────
         if (alarmId in 6000..6004) {
             val fp = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
@@ -930,6 +976,38 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         handleAlarmChaining(context, intent, alarmId, chainSoundName, title, body, chainPayload, audioPath)
+
+        // Iqama chaining: the fired iqama ID is a dated one-shot
+        // (chaining NONE above deactivated it) and tomorrow's same
+        // iqama was only armed by the next scheduleToday/midnight —
+        // a lost midnight refresh silently dropped it. Rebuild now
+        // (forced) so the next iqama is armed from this firing.
+        // Guard: a rebuild while this iqama's epoch is still future
+        // would re-arm the SAME iqama and fire it twice.
+        if (alarmId in 5000..5004) {
+            val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+                .takeIf { it > 0L } ?: readScheduledEpoch(context, alarmId) ?: 0L
+            if (scheduledEpoch > System.currentTimeMillis() + 1_000L) {
+                NativeLogger.logEvent(
+                    context, "iqama_chain_next_skipped",
+                    mapOf("alarmId" to alarmId, "scheduledEpoch" to scheduledEpoch, "reason" to "fired_early_rebuild_would_rearm_same_iqama"),
+                )
+            } else {
+                try {
+                    NativePrayerScheduler.scheduleToday(context, force = true, reason = "iqama_fired_chain_next")
+                    NativeLogger.logEvent(
+                        context, "iqama_chain_next_completed",
+                        mapOf(
+                            "alarmId" to alarmId,
+                            "missingIqamaAlarms" to NativePrayerScheduler.verifyIqamaAlarms(context, applyFiredGrace = true).toString(),
+                            "inexactIqamaAlarms" to NativePrayerScheduler.inexactIqamaAlarms(context).toString(),
+                        ),
+                    )
+                } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "iqama_chain_next_failed", e, mapOf("alarmId" to alarmId))
+                }
+            }
+        }
     }
 
     private fun isNotificationExplicitlyDisabled(context: Context, alarmId: Int, soundName: String): Boolean {
@@ -1708,8 +1786,12 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun refreshFromStoredEpochs(context: Context) {
-        NativePrayerScheduler.scheduleToday(context)
+    private fun refreshFromStoredEpochs(
+        context: Context,
+        force: Boolean = false,
+        reason: String = "refresh_from_stored_epochs",
+    ) {
+        NativePrayerScheduler.scheduleToday(context, force = force, reason = reason)
         NativeAzkarScheduler.scheduleAzkar(context)
 
         // START FIX: Start persistent notification service when alarm fires
