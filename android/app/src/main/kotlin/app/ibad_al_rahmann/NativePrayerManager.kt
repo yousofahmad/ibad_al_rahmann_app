@@ -1,33 +1,42 @@
 package app.ibad_al_rahmann
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.batoulapps.adhan.*
 import com.batoulapps.adhan.data.DateComponents
 import java.util.*
 
 object NativePrayerManager {
+    // Flutter saves doubles as Long bits sometimes, or as a
+    // base64-prefixed String; decode every stored shape safely.
+    private fun getSafeDouble(
+        prefs: SharedPreferences,
+        key: String,
+        def: Double,
+    ): Double {
+        val v = prefs.all[key]
+        return when (v) {
+            is Double -> v
+            is Float -> v.toDouble()
+            is Long -> Double.fromBits(v)
+            is Int -> v.toDouble()
+            is String -> {
+                val doublePrefix = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
+                if (v.startsWith(doublePrefix)) {
+                    v.removePrefix(doublePrefix).toDoubleOrNull() ?: def
+                } else {
+                    v.toDoubleOrNull() ?: def
+                }
+            }
+            else -> def
+        }
+    }
+
     fun calculatePrayerTimes(context: Context, date: Date = Date()): PrayerTimes? {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         
-        // Use double/long safe reading as Flutter saves as Long sometimes, or as a base64-prefixed String
-        fun getSafeDouble(key: String, def: Double): Double {
-            val v = prefs.all[key]
-            return when (v) {
-                is Double -> v
-                is Float -> v.toDouble()
-                is Long -> Double.fromBits(v)
-                is Int -> v.toDouble()
-                is String -> {
-                    val doublePrefix = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
-                    if (v.startsWith(doublePrefix)) {
-                        v.removePrefix(doublePrefix).toDoubleOrNull() ?: def
-                    } else {
-                        v.toDoubleOrNull() ?: def
-                    }
-                }
-                else -> def
-            }
-        }
+        fun getSafeDouble(key: String, def: Double): Double =
+            getSafeDouble(prefs, key, def)
 
         var lat = getSafeDouble("flutter.latitude", 0.0)
         if (lat == 0.0) lat = getSafeDouble("flutter.last_lat", 0.0)
