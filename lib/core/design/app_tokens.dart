@@ -48,9 +48,11 @@ abstract final class AppSurface {
       ? AppTokens.black
       : theme.scaffoldBackgroundColor;
 
-  /// Bottom-sheet background: pure black in dark.
-  static Color sheet(ColorScheme scheme) =>
-      _isDark(scheme) ? AppTokens.black : scheme.surfaceContainerLow;
+  /// Bottom-sheet background: warm gold surface in both modes, never a
+  /// plain black/white slab separate from the gold theme.
+  static Color sheet(ColorScheme scheme) => _isDark(scheme)
+      ? AppTokens.darkSurfaceWarm
+      : AppTokens.goldContainerLight;
 
   /// Card background: lifted warm inner tone in dark (#171006 —
   /// brighter inner glow per Yousef 2026-12-17, not gloomy pure

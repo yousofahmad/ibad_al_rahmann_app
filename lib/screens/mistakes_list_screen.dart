@@ -11,6 +11,7 @@ import 'package:ibad_al_rahmann/screens/mushaf_modes_screen.dart';
 import 'package:ibad_al_rahmann/screens/widgets/mistakes_share_actions.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 /// قائمة أخطاء المصحف الشخصي.
 ///
@@ -493,7 +494,7 @@ class _MistakesListScreenState extends State<MistakesListScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontFamily: 'cairo', fontSize: 12)),
-        DropdownButton<T>(
+        GoldDropdownButton<T>(
           alignment: AlignmentDirectional.center,
           value: value,
           items: items,

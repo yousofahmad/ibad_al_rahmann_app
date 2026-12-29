@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class CityConfigScreen extends StatefulWidget {
   final CityProfile city;
@@ -119,7 +120,7 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
       padding: EdgeInsets.symmetric(horizontal: 16.w),
       borderRadius: BorderRadius.circular(12),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
+        child: GoldDropdownButton<String>(
           alignment: AlignmentDirectional.center,
           value: methods.containsKey(_method) ? _method : 'egypt',
           iconEnabledColor: isDark

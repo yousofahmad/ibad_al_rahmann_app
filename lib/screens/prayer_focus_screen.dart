@@ -22,6 +22,7 @@ import '../core/helpers/prayer_focus_helpers.dart';
 import '../core/helpers/prayer_streak.dart';
 import '../core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 /// شاشة "صلاتي" — التركيز للصلاة
 /// • Streak موحد لجميع الصلوات (سلسلة واحدة)
@@ -850,7 +851,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             SizedBox(height: 10.h),
             Align(
               alignment: Alignment.centerLeft,
-              child: ElevatedButton.icon(
+              child: MetallicButton.icon(
                 onPressed: _isReschedulingAdhan ? null : _rescheduleAdhanNow,
                 icon: _isReschedulingAdhan
                     ? SizedBox(
@@ -1060,7 +1061,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               gold: gold,
               textColor: textColor,
               isDark: isDark,
-              child: DropdownButton<int>(
+              child: GoldDropdownButton<int>(
                 alignment: AlignmentDirectional.center,
                 value: _preAdhanMinutes,
                 underline: const SizedBox(),
@@ -1153,7 +1154,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
               gold: gold,
               textColor: textColor,
               isDark: isDark,
-              child: DropdownButton<int>(
+              child: GoldDropdownButton<int>(
                 alignment: AlignmentDirectional.center,
                 value: _snoozeDuration,
                 underline: const SizedBox(),
@@ -1218,7 +1219,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                     ),
                   ),
                   SizedBox(width: 8.w),
-                  DropdownButton<int>(
+                  GoldDropdownButton<int>(
                     alignment: AlignmentDirectional.center,
                     value: _previewPrayerIndex,
                     underline: const SizedBox(),

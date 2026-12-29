@@ -642,7 +642,7 @@ class _AzkarPageState extends State<AzkarPage> {
                         } else if (isLastItemMaxed && !isCompletedAll) {
                           return Padding(
                             padding: EdgeInsets.only(bottom: 20.h),
-                            child: ElevatedButton.icon(
+                            child: MetallicButton.icon(
                               onPressed: () {
                                 int incompleteIdx = _currentCounts
                                     .asMap()

@@ -16,6 +16,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import '../../../core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class QadaaScreen extends StatefulWidget {
   const QadaaScreen({super.key});
@@ -498,7 +499,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
                     }
                     Navigator.pop(context);
                   },
-                  style: ElevatedButton.styleFrom(backgroundColor: goldColor),
+
                   child: const Text(
                     "إضافة",
                     style: TextStyle(color: MetallicGold.onGold),
@@ -958,8 +959,14 @@ class _QadaaScreenState extends State<QadaaScreen> {
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.r),
+            side: BorderSide(
+              color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+              width: 1.5,
+            ),
           ),
-          backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+          backgroundColor: isDark
+              ? AppTokens.darkSurfaceWarm
+              : AppTokens.goldContainerLight,
           child: Container(
             height: 400.h,
             padding: EdgeInsets.all(16.w),
@@ -1166,7 +1173,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
     required bool isDark,
     String Function(T)? labelBuilder,
   }) {
-    return DropdownButton<T>(
+    return GoldDropdownButton<T>(
       alignment: AlignmentDirectional.center,
       value: value,
       underline: const SizedBox(),
@@ -1175,11 +1182,7 @@ class _QadaaScreenState extends State<QadaaScreen> {
           value: item,
           child: Text(
             labelBuilder != null ? labelBuilder(item) : item.toString(),
-            style: TextStyle(
-              color: isDark ? AppTokens.white : AppTokens.black,
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 13.sp,
-            ),
+            style: TextStyle(fontFamily: AppConsts.expoArabic, fontSize: 13.sp),
           ),
         );
       }).toList(),

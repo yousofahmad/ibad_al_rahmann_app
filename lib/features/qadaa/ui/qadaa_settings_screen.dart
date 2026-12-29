@@ -14,6 +14,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import '../qadaa_input_sanitizer.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class QadaaSettingsScreen extends StatefulWidget {
   final VoidCallback? onSettingsChanged;
@@ -140,8 +141,14 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20.r),
+            side: BorderSide(
+              color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+              width: 1.5,
+            ),
           ),
-          backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+          backgroundColor: isDark
+              ? AppTokens.darkSurfaceWarm
+              : AppTokens.goldContainerLight,
           child: Container(
             height: 400.h,
             padding: EdgeInsets.all(16.w),
@@ -347,7 +354,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
     required bool isDark,
     String Function(T)? labelBuilder,
   }) {
-    return DropdownButton<T>(
+    return GoldDropdownButton<T>(
       alignment: AlignmentDirectional.center,
       value: value,
       underline: const SizedBox(),
@@ -356,11 +363,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
           value: item,
           child: Text(
             labelBuilder != null ? labelBuilder(item) : item.toString(),
-            style: TextStyle(
-              color: isDark ? AppTokens.white : AppTokens.black,
-              fontFamily: AppConsts.expoArabic,
-              fontSize: 13.sp,
-            ),
+            style: TextStyle(fontFamily: AppConsts.expoArabic, fontSize: 13.sp),
           ),
         );
       }).toList(),
@@ -402,7 +405,7 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               ),
             ),
           ),
-          ElevatedButton(
+          MetallicButton(
             onPressed: () async {
               final prefs = CacheHelper.prefs;
               await prefs.remove('qadaa_fajr');

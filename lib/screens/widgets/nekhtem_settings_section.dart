@@ -22,6 +22,7 @@ import 'package:ibad_al_rahmann/screens/widgets/overlay_permission_tile.dart';
 import 'package:ibad_al_rahmann/services/nekhtem_stats_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 /// Nekhtem settings section (2026-12-11 redesign).
 ///
@@ -416,7 +417,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: MetallicOutlinedButton.icon(
                     onPressed: () => _pickWindowTime(isStart: true),
                     icon: const Icon(Icons.schedule_rounded),
                     label: Text('من ${_formatMinutes(_windowStartMin)}'),
@@ -424,7 +425,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                 ),
                 SizedBox(width: 10.w),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: MetallicOutlinedButton.icon(
                     onPressed: () => _pickWindowTime(isStart: false),
                     icon: const Icon(Icons.schedule_rounded),
                     label: Text('إلى ${_formatMinutes(_windowEndMin)}'),
@@ -467,9 +468,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           GoldCard(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
             borderRadius: BorderRadius.circular(12.r),
-            child: DropdownButtonFormField<int>(
+            child: GoldDropdownButton<int>(
               alignment: AlignmentDirectional.center,
-              initialValue: _surah,
+              value: _surah,
               decoration: const InputDecoration(
                 labelText: 'السورة',
                 filled: false,
@@ -498,9 +499,9 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
           GoldCard(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
             borderRadius: BorderRadius.circular(12.r),
-            child: DropdownButtonFormField<int>(
+            child: GoldDropdownButton<int>(
               alignment: AlignmentDirectional.center,
-              initialValue: _ayah,
+              value: _ayah,
               decoration: const InputDecoration(
                 labelText: 'الآية',
                 filled: false,
@@ -555,7 +556,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                 _surah,
               );
               if (state == AudioDownloadState.downloaded) {
-                return OutlinedButton.icon(
+                return MetallicOutlinedButton.icon(
                   onPressed: () =>
                       downloadService.deleteSurah(_reciterDownloadId, _surah),
                   icon: const Icon(Icons.check_circle_rounded),
@@ -576,7 +577,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
                   ],
                 );
               }
-              return OutlinedButton.icon(
+              return MetallicOutlinedButton.icon(
                 onPressed: () =>
                     downloadService.downloadSurah(_reciterDownloadId, _surah),
                 icon: const Icon(Icons.download_rounded),
@@ -789,7 +790,7 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               'مخفي، ويظهر عند الضغط على علامة الاستفهام — الكتاب الحالي: $_tafsirBookName',
             ),
           ),
-          OutlinedButton.icon(
+          MetallicOutlinedButton.icon(
             onPressed: _openTafsir,
             icon: const Icon(Icons.menu_book_rounded),
             label: const Text('تفسير الآية الحالية والتبديل بين الكتب'),

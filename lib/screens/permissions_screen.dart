@@ -184,8 +184,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 style: TextStyle(
                   fontFamily: AppConsts.expoArabic,
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? AppTokens.white70
-                      : AppTokens.black54,
+                      ? AppTokens.goldCream
+                      : AppTokens.mutedGoldOnLight,
                   fontSize: 14.sp,
                 ),
               ),
@@ -298,8 +298,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 14.sp,
                   color: Theme.of(context).brightness == Brightness.dark
-                      ? AppTokens.white70
-                      : AppTokens.black54,
+                      ? AppTokens.goldCream
+                      : AppTokens.mutedGoldOnLight,
                 ),
               ),
               SizedBox(height: 32.h),
@@ -418,8 +418,8 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   style: TextStyle(
                     fontFamily: AppConsts.expoArabic,
                     color: Theme.of(context).brightness == Brightness.dark
-                        ? AppTokens.white70
-                        : AppTokens.black54,
+                        ? AppTokens.goldCream
+                        : AppTokens.mutedGoldOnLight,
                     fontSize: 13.sp,
                     decoration: TextDecoration.underline,
                   ),
@@ -504,7 +504,9 @@ class _PermissionCard extends StatelessWidget {
                         ? (isDark
                               ? AppTokens.greenBright
                               : AppTokens.greenOnTime)
-                        : (isDark ? AppTokens.goldCream : AppTokens.mutedOnLight),
+                        : (isDark
+                              ? AppTokens.goldCream
+                              : AppTokens.mutedOnLight),
                   ),
                   textDirection: TextDirection.rtl,
                 ),

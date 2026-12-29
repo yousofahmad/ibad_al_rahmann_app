@@ -606,7 +606,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             ),
           ),
           const SizedBox(height: 30),
-          ElevatedButton(
+          MetallicButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTokens.goldOnLight,
               foregroundColor: AppTokens.warmBlack,
@@ -638,7 +638,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
               if (completedCount <= 0) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.only(top: 16),
-                child: OutlinedButton.icon(
+                child: MetallicOutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: AppTokens.goldBright),
                     padding: const EdgeInsets.symmetric(
@@ -887,7 +887,7 @@ class _WirdDashboardScreenState extends State<WirdDashboardScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text("إلغاء"),
           ),
-          ElevatedButton(
+          MetallicButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTokens.redDeep,
               foregroundColor: AppTokens.white,

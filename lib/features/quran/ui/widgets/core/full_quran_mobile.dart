@@ -1,4 +1,5 @@
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/easy_page_scroll_physics.dart';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,7 +75,7 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
     );
 
     // Start in immersive mode (status bar hidden) as it's full Mushaf view by default.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
 
     super.initState();
     _showIntroIfNeeded();
@@ -108,7 +109,7 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
     _hideMenuTimer?.cancel();
     // #19: _pageController is repo-owned — never dispose it here.
     _engine.dispose();
@@ -138,13 +139,13 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
     setState(() {
       _showOverlays = !_showOverlays;
       if (_showOverlays) {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
         final playerCubit = context.read<VersePlayerCubit>();
         if (playerCubit.currnetVerse != null) {
           playerCubit.showPlayer();
         }
       } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+        SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
       }
     });
   }
@@ -174,7 +175,7 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
               _showAutoScrollMenu = true;
               _showOverlays = false;
             });
-            SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+            SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
             _startHideMenuTimer();
             _engine.startAt(
               _currentIndex,
@@ -344,9 +345,7 @@ class _FullQuranWidgetState extends State<FullQuranWidget>
                           },
                           onStop: () {
                             context.read<QuranCubit>().stopAutoScroll();
-                            SystemChrome.setEnabledSystemUIMode(
-                              SystemUiMode.edgeToEdge,
-                            );
+                            SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
                           },
                         ),
                       ),

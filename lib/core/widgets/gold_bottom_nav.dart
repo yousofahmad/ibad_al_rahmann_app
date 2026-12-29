@@ -51,7 +51,7 @@ class GoldBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     // Float above the screen edge: side margins + a bottom gap that
     // never drops below the system safe-area inset.
     return Padding(

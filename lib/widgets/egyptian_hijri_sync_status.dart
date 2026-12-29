@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 import '../services/egyptian_hijri_calendar.dart';
@@ -177,7 +178,7 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
             for (final choice in choices)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: OutlinedButton(
+                child: MetallicOutlinedButton(
                   onPressed: choice.date == null
                       ? null
                       : () => Navigator.of(dialogContext).pop(choice),

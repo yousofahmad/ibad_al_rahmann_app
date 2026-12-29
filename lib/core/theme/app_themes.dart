@@ -54,7 +54,7 @@ class AppThemes {
           dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight,
         ),
         backgroundColor: WidgetStatePropertyAll(
-          dark ? AppTokens.black : AppTokens.creamLight,
+          dark ? AppTokens.darkSurfaceWarm : AppTokens.goldContainerLight,
         ),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w700),
@@ -74,9 +74,44 @@ class AppThemes {
     );
   }
 
-  static const _metallicFabTheme = FloatingActionButtonThemeData(
+  static ButtonStyle _goldTextButtonStyle(bool dark) => ButtonStyle(
+    foregroundColor: WidgetStatePropertyAll(
+      dark ? MetallicGold.frameTextDark : MetallicGold.frameTextLight,
+    ),
+    backgroundColor: WidgetStatePropertyAll(
+      dark ? AppTokens.darkSurfaceWarm : AppTokens.goldContainerLight,
+    ),
+    shadowColor: WidgetStatePropertyAll(
+      MetallicGold.border.withValues(alpha: 0.45),
+    ),
+    elevation: const WidgetStatePropertyAll(2),
+    side: WidgetStatePropertyAll(
+      BorderSide(
+        color: dark ? MetallicGold.brightGold : MetallicGold.border,
+        width: 1.2,
+      ),
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    padding: const WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    ),
+    minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+    alignment: Alignment.center,
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(fontWeight: FontWeight.w700),
+    ),
+  );
+
+  static final _metallicFabTheme = FloatingActionButtonThemeData(
     backgroundColor: MetallicGold.border,
     foregroundColor: MetallicGold.onGold,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: MetallicGold.brightGold, width: 1.5),
+    ),
+    elevation: 6,
   );
 
   // Chip/segmented/switch system (Yousef 2026-12-17): selected =
@@ -381,7 +416,9 @@ class AppThemes {
         fontWeight: FontWeight.w800,
         fontSize: 15,
       ),
-      dialBackgroundColor: dark ? MetallicGold.warmBlack : AppTokens.goldContainerLight,
+      dialBackgroundColor: dark
+          ? MetallicGold.warmBlack
+          : AppTokens.goldContainerLight,
       dialHandColor: dark ? MetallicGold.border : MetallicGold.frameTextLight,
       dialTextColor: WidgetStateColor.resolveWith(
         (states) =>
@@ -438,7 +475,7 @@ class AppThemes {
   // must not set a local dropdownColor.
   static PopupMenuThemeData _goldPopupMenuTheme(bool dark) {
     return PopupMenuThemeData(
-      color: dark ? AppTokens.black : AppTokens.creamLight,
+      color: dark ? AppTokens.darkSurfaceWarm : AppTokens.goldContainerLight,
       elevation: 16,
       shadowColor: MetallicGold.border.withValues(alpha: 0.55),
       surfaceTintColor: AppTokens.transparent,
@@ -473,7 +510,7 @@ class AppThemes {
     return MenuThemeData(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(
-          dark ? AppTokens.black : AppTokens.creamLight,
+          dark ? AppTokens.darkSurfaceWarm : AppTokens.goldContainerLight,
         ),
         elevation: const WidgetStatePropertyAll(16),
         shadowColor: WidgetStatePropertyAll(
@@ -505,7 +542,6 @@ class AppThemes {
       menuStyle: _goldMenuTheme(dark).style,
     );
   }
-
 
   // Explicit schemes (2026-12-29): ColorScheme.fromSeed silently
   // generated grey/brown surface and container roles behind the gold
@@ -628,8 +664,9 @@ class AppThemes {
       TextSelectionThemeData(
         cursorColor: dark ? AppTokens.goldBright : AppTokens.goldOnLight,
         selectionColor: AppTokens.goldBright.withValues(alpha: 0.35),
-        selectionHandleColor:
-            dark ? AppTokens.goldBright : AppTokens.goldOnLight,
+        selectionHandleColor: dark
+            ? AppTokens.goldBright
+            : AppTokens.goldOnLight,
       );
 
   // Standard App Themes (Gold - The Core Identity)
@@ -678,7 +715,7 @@ class AppThemes {
     popupMenuTheme: _goldPopupMenuTheme(false),
     menuTheme: _goldMenuTheme(false),
     dropdownMenuTheme: _goldDropdownMenuTheme(false),
-    canvasColor: AppTokens.creamLight,
+    canvasColor: AppTokens.goldContainerLight,
     navigationBarTheme: const NavigationBarThemeData(
       indicatorColor: AppTokens.goldContainerLight,
     ),
@@ -699,14 +736,7 @@ class AppThemes {
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
     filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
     outlinedButtonTheme: _metallicOutlinedTheme(false),
-    textButtonTheme: const TextButtonThemeData(
-      style: ButtonStyle(
-        foregroundColor: WidgetStatePropertyAll(MetallicGold.frameTextLight),
-        textStyle: WidgetStatePropertyAll(
-          TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-    ),
+    textButtonTheme: TextButtonThemeData(style: _goldTextButtonStyle(false)),
     floatingActionButtonTheme: _metallicFabTheme,
     // Unified toast shape (Yousef 2026-12-18): any SnackBar that
     // remains anywhere floats with the gold frame; routine
@@ -867,7 +897,7 @@ class AppThemes {
     popupMenuTheme: _goldPopupMenuTheme(true),
     menuTheme: _goldMenuTheme(true),
     dropdownMenuTheme: _goldDropdownMenuTheme(true),
-    canvasColor: AppTokens.black,
+    canvasColor: AppTokens.darkSurfaceWarm,
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppTokens.black,
       surfaceTintColor: AppTokens.transparent,
@@ -974,14 +1004,7 @@ class AppThemes {
     elevatedButtonTheme: ElevatedButtonThemeData(style: _metallicPrimaryStyle),
     filledButtonTheme: FilledButtonThemeData(style: _metallicPrimaryStyle),
     outlinedButtonTheme: _metallicOutlinedTheme(true),
-    textButtonTheme: const TextButtonThemeData(
-      style: ButtonStyle(
-        foregroundColor: WidgetStatePropertyAll(MetallicGold.frameTextDark),
-        textStyle: WidgetStatePropertyAll(
-          TextStyle(fontWeight: FontWeight.w700),
-        ),
-      ),
-    ),
+    textButtonTheme: TextButtonThemeData(style: _goldTextButtonStyle(true)),
     floatingActionButtonTheme: _metallicFabTheme,
     textTheme: TextTheme(
       headlineLarge: AppStyles.style24u.copyWith(color: AppTokens.white),

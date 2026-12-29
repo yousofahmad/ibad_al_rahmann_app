@@ -261,7 +261,7 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: MetallicOutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
@@ -431,6 +431,12 @@ class _PrayerTaqwimScreenState extends State<PrayerTaqwimScreen> {
       backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppTokens.goldBright
+              : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (ctx) => Container(
         padding: EdgeInsets.all(20.w),

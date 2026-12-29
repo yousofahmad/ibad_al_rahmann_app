@@ -25,6 +25,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:share_plus/share_plus.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class QuranVideoCreatorScreen extends StatefulWidget {
   const QuranVideoCreatorScreen({
@@ -718,7 +719,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                 },
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
+        MetallicOutlinedButton.icon(
           onPressed: _isExporting ? null : _pickBackground,
           icon: const Icon(Icons.add_photo_alternate_outlined),
           label: Text(
@@ -793,14 +794,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<ReciterAudioModel>(
+        GoldDropdownButton<ReciterAudioModel>(
           alignment: AlignmentDirectional.center,
-          initialValue: _reciter,
+          value: _reciter,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'القارئ',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'القارئ'),
           items: _reciters
               .map(
                 (reciter) => DropdownMenuItem(
@@ -829,14 +827,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                 },
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<int>(
+        GoldDropdownButton<int>(
           alignment: AlignmentDirectional.center,
-          initialValue: _surahNumber,
+          value: _surahNumber,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'السورة',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'السورة'),
           items: List<DropdownMenuItem<int>>.generate(
             quranSurahs.length,
             (index) => DropdownMenuItem(
@@ -892,14 +887,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<QuranVideoDisplayMode>(
+        GoldDropdownButton<QuranVideoDisplayMode>(
           alignment: AlignmentDirectional.center,
-          initialValue: _options.displayMode,
+          value: _options.displayMode,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'طريقة ظهور الآيات',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'طريقة ظهور الآيات'),
           items: modes
               .map(
                 (mode) => DropdownMenuItem(
@@ -995,7 +987,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton.icon(
+            MetallicOutlinedButton.icon(
               onPressed: _isExporting
                   ? null
                   : () => _chooseColor(
@@ -1007,7 +999,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
               icon: _colorDot(o.textColor),
               label: const Text('لون النص'),
             ),
-            OutlinedButton.icon(
+            MetallicOutlinedButton.icon(
               onPressed: _isExporting
                   ? null
                   : () => _chooseColor(
@@ -1042,7 +1034,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
         if (o.showTextPanel) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
+            child: MetallicOutlinedButton.icon(
               onPressed: _isExporting
                   ? null
                   : () => _chooseColor(
@@ -1169,14 +1161,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<QuranVideoAspectRatio>(
+        GoldDropdownButton<QuranVideoAspectRatio>(
           alignment: AlignmentDirectional.center,
-          initialValue: _options.aspectRatio,
+          value: _options.aspectRatio,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'أبعاد الفيديو',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'أبعاد الفيديو'),
           items: QuranVideoAspectRatio.values
               .map(
                 (ratio) =>
@@ -1195,14 +1184,11 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                 },
         ),
         const SizedBox(height: 10),
-        DropdownButtonFormField<QuranVideoResolution>(
+        GoldDropdownButton<QuranVideoResolution>(
           alignment: AlignmentDirectional.center,
-          initialValue: _options.resolution,
+          value: _options.resolution,
           isExpanded: true,
-          decoration: const InputDecoration(
-            labelText: 'الدقة والضغط',
-            border: OutlineInputBorder(),
-          ),
+          decoration: const InputDecoration(labelText: 'الدقة والضغط'),
           items: QuranVideoResolution.values
               .map(
                 (resolution) => DropdownMenuItem(
@@ -1304,7 +1290,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          MetallicOutlinedButton.icon(
             onPressed: _showResultDialog,
             icon: const Icon(Icons.open_in_new_rounded),
             label: const Text('إظهار نافذة الحفظ والمشاركة'),
@@ -1313,7 +1299,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: MetallicOutlinedButton.icon(
                   onPressed: _isSaving ? null : _saveToGallery,
                   icon: _isSaving
                       ? const SizedBox(
@@ -1327,7 +1313,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: MetallicOutlinedButton.icon(
                   onPressed: _shareVideo,
                   icon: const Icon(Icons.share_rounded),
                   label: const Text('مشاركة'),
@@ -1406,7 +1392,7 @@ class _QuranVideoCreatorScreenState extends State<QuranVideoCreatorScreen> {
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   child: const Text('إغلاق'),
                 ),
-                OutlinedButton.icon(
+                MetallicOutlinedButton.icon(
                   onPressed: _isSaving
                       ? null
                       : () async {

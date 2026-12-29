@@ -38,7 +38,7 @@ class KhatmaDetailsScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx),
             child: const Text("إلغاء"),
           ),
-          ElevatedButton(
+          MetallicButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTokens.redAccent,
             ),

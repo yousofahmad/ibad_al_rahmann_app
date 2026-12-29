@@ -52,9 +52,17 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? AppTokens.darkSurfaceWarm
+            : AppTokens.goldContainerLight,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          side: BorderSide(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppTokens.goldBright
+                : AppTokens.goldFrame,
+            width: 1.5,
+          ),
         ),
         builder: (ctx) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
@@ -190,7 +198,8 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: totalRepeats > 0
-                                              ? AppTokens.greenOnTime.withValues(alpha: 0.15)
+                                              ? AppTokens.greenOnTime
+                                                    .withValues(alpha: 0.15)
                                               : AppTokens.dividerGold
                                                     .withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(

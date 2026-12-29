@@ -398,7 +398,7 @@ class MistakesShareButtons extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: OutlinedButton.icon(
+          child: MetallicOutlinedButton.icon(
             onPressed: () => importMistakesFile(context),
             icon: const Icon(Icons.file_download_rounded),
             label: const Text(
@@ -695,7 +695,7 @@ class _MistakesDriveLinkSectionState extends State<MistakesDriveLinkSection> {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton.icon(
+              child: MetallicOutlinedButton.icon(
                 onPressed: _busy ? null : _join,
                 icon: const Icon(Icons.add_link_rounded),
                 label: const Text(

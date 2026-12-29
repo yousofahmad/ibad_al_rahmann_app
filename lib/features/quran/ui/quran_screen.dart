@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
@@ -57,7 +58,7 @@ class _QuranScreenState extends State<QuranScreen> {
     super.initState();
     // Default to edgeToEdge (shows status bar).
     // It will be toggled to immersiveSticky only when in "Full Screen" Mushaf mode.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
     WakelockPlus.enable();
     _initializeCache();
   }
@@ -114,7 +115,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,

@@ -163,7 +163,7 @@ class AppErrorState extends StatelessWidget {
             style: AppText.labelLarge(MetallicGold.onGold),
           ),
         ),
-        OutlinedButton(
+        MetallicOutlinedButton(
           onPressed: onBack,
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(0, AppSizes.touchTarget),

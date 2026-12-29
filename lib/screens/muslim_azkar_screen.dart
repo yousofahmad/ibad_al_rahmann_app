@@ -142,9 +142,7 @@ class MuslimAzkarScreen extends StatelessWidget {
       backgroundColor: AppSurface.sheet(scheme),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadii.sheetTopRadius,
-        side: scheme.brightness == Brightness.dark
-            ? AppSurface.border(scheme)
-            : BorderSide.none,
+        side: AppSurface.border(scheme),
       ),
       builder: (context) => const _AzkarAlertsSheet(),
     );
@@ -449,6 +447,9 @@ class _AzkarModeSection extends StatelessWidget {
                                         ? Icons.radio_button_checked
                                         : Icons.radio_button_unchecked,
                                     size: AppSizes.iconSmall,
+                                    color: option == delayMinutes
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: AppSpacing.sm),
                                   Text(

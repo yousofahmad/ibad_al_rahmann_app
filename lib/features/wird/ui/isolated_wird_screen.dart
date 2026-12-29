@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 import '../../../core/theme/app_tokens.dart';
 
 import 'package:flutter/material.dart';
@@ -96,7 +97,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
     WakelockPlus.enable();
 
     // Hide status bar for immersive reading
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
 
     _itemCount = widget.targetEndPage - widget.targetStartPage + 1;
     _localQuranCubit = QuranCubit(
@@ -177,7 +178,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
   void dispose() {
     // Restore status bar
     WakelockPlus.disable();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
 
     _hideMenuTimer?.cancel();
     _engine.dispose();
@@ -213,7 +214,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
 
     if (!mounted) return;
     // Restore UI before navigating to avoid black screen
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
 
     if (isFinished) {
       await showKhatmaCompletionCelebrationDialog(
@@ -271,7 +272,7 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
             ? khatma!.name
             : 'ختمة القرآن الكريم';
         // Restore UI before leaving the immersive reader, as _onFinishWird does.
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
         await showKhatmaCompletionCelebrationDialog(
           context,
           khatmaName: khatmaName,
@@ -309,9 +310,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
     setState(() {
       _showOverlays = !_showOverlays;
       if (_showOverlays) {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
       } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+        SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
       }
     });
   }
@@ -612,7 +613,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                         color: barColor,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppTokens.black.withAlpha(40),
+                                            color: AppTokens.black.withAlpha(
+                                              40,
+                                            ),
                                             blurRadius: 10,
                                             offset: const Offset(0, 2),
                                           ),
@@ -726,7 +729,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                             ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: AppTokens.black.withAlpha(40),
+                                            color: AppTokens.black.withAlpha(
+                                              40,
+                                            ),
                                             blurRadius: 15,
                                             offset: const Offset(0, -4),
                                           ),
@@ -969,7 +974,9 @@ class _IsolatedWirdScreenState extends State<IsolatedWirdScreen>
                                 child: GestureDetector(
                                   onTap: () => _toggleMenu(context),
                                   behavior: HitTestBehavior.translucent,
-                                  child: Container(color: AppTokens.transparent),
+                                  child: Container(
+                                    color: AppTokens.transparent,
+                                  ),
                                 ),
                               ),
                             if (_showMenu && !hasAudioSession)

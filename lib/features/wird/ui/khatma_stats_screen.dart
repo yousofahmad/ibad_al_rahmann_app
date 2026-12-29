@@ -171,7 +171,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                 ),
               ),
             ),
-            ElevatedButton(
+            MetallicButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTokens.redAccent,
                 foregroundColor: AppTokens.white,
@@ -484,7 +484,7 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                         ],
                       ),
                     ),
-                    OutlinedButton(
+                    MetallicOutlinedButton(
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppTokens.goldBright),
                         shape: RoundedRectangleBorder(
@@ -793,7 +793,9 @@ class _KhatmaStatsScreenState extends State<KhatmaStatsScreen> {
                                   vertical: 3.h,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppTokens.goldBright.withValues(alpha: 0.15),
+                                  color: AppTokens.goldBright.withValues(
+                                    alpha: 0.15,
+                                  ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(

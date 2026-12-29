@@ -25,6 +25,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry – kept for backward compat; now wraps the bottom sheet.
@@ -338,7 +339,7 @@ class _ShareSheetBodyState extends State<_ShareSheetBody>
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: MetallicOutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
@@ -1571,7 +1572,7 @@ class _VerseDropdown extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 0),
           borderRadius: BorderRadius.circular(8.r),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<int>(
+            child: GoldDropdownButton<int>(
               alignment: AlignmentDirectional.center,
               value: value,
               isExpanded: true,

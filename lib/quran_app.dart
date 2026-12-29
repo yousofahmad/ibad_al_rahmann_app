@@ -10,6 +10,7 @@ import 'package:ibad_al_rahmann/main.dart'; // Import to access global keys
 import 'package:ibad_al_rahmann/screens/home_screen.dart';
 import 'package:ibad_al_rahmann/screens/hijri_confirmation_screen.dart';
 import 'package:ibad_al_rahmann/services/app_route_observer.dart';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 
 class QuranApp extends StatelessWidget {
   const QuranApp({super.key, required this.showCustomSplash});
@@ -36,6 +37,9 @@ class QuranApp extends StatelessWidget {
               locale: const Locale('ar'),
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               supportedLocales: const [Locale('ar')],
+              builder: (context, child) => SystemNavigationInset(
+                child: child ?? const SizedBox.shrink(),
+              ),
               home: showCustomSplash
                   ? const SplashScreen()
                   : const HomeScreen(),

@@ -20,11 +20,17 @@ class AppLoadingDialog {
             margin: EdgeInsets.symmetric(horizontal: 32.w),
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
             decoration: BoxDecoration(
-              color: isDark ? AppTokens.black : AppTokens.white,
+              color: isDark
+                  ? AppTokens.darkSurfaceWarm
+                  : AppTokens.goldContainerLight,
+              border: Border.all(
+                color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+                width: 1.5,
+              ),
               borderRadius: BorderRadius.circular(16.r),
               boxShadow: [
                 BoxShadow(
-                  color: AppTokens.black.withValues(alpha: 0.15),
+                  color: AppTokens.goldFrame.withValues(alpha: 0.35),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
@@ -49,7 +55,7 @@ class AppLoadingDialog {
                       fontFamily: AppConsts.cairo,
                       fontSize: 13.sp,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppTokens.white : AppTokens.black87,
+                      color: isDark ? AppTokens.goldCream : AppTokens.warmBlack,
                       decoration: TextDecoration.none,
                     ),
                   ),

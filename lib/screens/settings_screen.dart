@@ -33,6 +33,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/features/quran_audio/ui/widgets/audio_notification_settings_section.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -170,11 +171,16 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {}
     final m = manufacturer.toLowerCase();
     final steps = switch (m) {
-      'samsung' => 'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
-      'xiaomi' || 'redmi' || 'poco' => 'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
-      'huawei' || 'honor' => 'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
-      'oppo' || 'realme' || 'oneplus' || 'vivo' => 'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
-      _ => 'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
+      'samsung' =>
+        'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
+      'xiaomi' || 'redmi' || 'poco' =>
+        'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
+      'huawei' || 'honor' =>
+        'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
+      'oppo' || 'realme' || 'oneplus' || 'vivo' =>
+        'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+      _ =>
+        'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
     };
     if (!mounted) return;
     final open = await GoldPopup.show<bool>(
@@ -682,8 +688,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(val)
-                        .timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(
+                      val,
+                    ).timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -787,7 +794,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   final open = await GoldPopup.show<bool>(
                     context,
                     title: 'تخطي عدم الإزعاج محتاج إذن مرة واحدة',
-                    message: 'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
+                    message:
+                        'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
                     variant: GoldPopupVariant.info,
                     icon: Icons.do_not_disturb_on_rounded,
                     primaryLabel: 'افتح الإعدادات',
@@ -879,16 +887,13 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
             SizedBox(height: 8.h),
-            DropdownButtonFormField<String>(
+            GoldDropdownButton<String>(
               alignment: AlignmentDirectional.center,
-              initialValue: _audioStream,
+              value: _audioStream,
               decoration: InputDecoration(
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12.w,
                   vertical: 8.h,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12.r),
                 ),
               ),
               items: const [
@@ -939,9 +944,15 @@ class _SettingsScreenState extends State<SettingsScreen>
         onTap: () async {
           showModalBottomSheet(
             context: context,
-            backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+            backgroundColor: isDark
+                ? AppTokens.darkSurfaceWarm
+                : AppTokens.goldContainerLight,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+              side: BorderSide(
+                color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+                width: 1.5,
+              ),
             ),
             isScrollControlled: true,
             builder: (context) {
@@ -1302,7 +1313,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   // ── Contact bottom-sheet ────────────────────────────────────────────────
   void _showContactSheet() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final sheetBg = isDark ? AppTokens.black : AppTokens.white;
+    final sheetBg = isDark
+        ? AppTokens.darkSurfaceWarm
+        : AppTokens.goldContainerLight;
     final textColor = isDark ? AppTokens.white : AppTokens.black87;
     final subColor = context.mutedText;
 
@@ -1311,6 +1324,10 @@ class _SettingsScreenState extends State<SettingsScreen>
       backgroundColor: sheetBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        side: BorderSide(
+          color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (ctx) {
         return SafeArea(
@@ -1354,7 +1371,9 @@ class _SettingsScreenState extends State<SettingsScreen>
                 // ── WhatsApp ──────────────────────────────────────────
                 _contactTile(
                   icon: Icons.chat_rounded,
-                  iconColor: isDark ? AppTokens.goldBright : AppTokens.goldOnLight,
+                  iconColor: isDark
+                      ? AppTokens.goldBright
+                      : AppTokens.goldOnLight,
                   title: 'واتساب',
                   subtitle: '+201552323060',
                   textColor: textColor,
@@ -1787,9 +1806,15 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+      backgroundColor: isDark
+          ? AppTokens.darkSurfaceWarm
+          : AppTokens.goldContainerLight,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        side: BorderSide(
+          color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (context) {
         return ListView(
@@ -1832,9 +1857,15 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+      backgroundColor: isDark
+          ? AppTokens.darkSurfaceWarm
+          : AppTokens.goldContainerLight,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        side: BorderSide(
+          color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (context) {
         return ListView(
@@ -1879,9 +1910,15 @@ class _SettingsScreenState extends State<SettingsScreen>
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+      backgroundColor: isDark
+          ? AppTokens.darkSurfaceWarm
+          : AppTokens.goldContainerLight,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        side: BorderSide(
+          color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (context) {
         return ListView(
@@ -2247,7 +2284,7 @@ class _ExportSelectionBottomSheetState
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: MetallicOutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: goldColor,
                       side: BorderSide(color: goldColor),

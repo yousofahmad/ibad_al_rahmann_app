@@ -118,10 +118,7 @@ class _StatsScreenState extends State<StatsScreen> {
         backgroundColor: AppTokens.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios,
-            color: isDark ? goldColor : AppTokens.black54,
-          ),
+          icon: Icon(Icons.arrow_back_ios, color: goldColor),
           onPressed: () => Navigator.pop(context),
         ),
       ),

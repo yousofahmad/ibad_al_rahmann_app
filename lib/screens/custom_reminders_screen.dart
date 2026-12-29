@@ -550,7 +550,11 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.delete_rounded, size: 20),
+                      Icon(
+                        Icons.delete_rounded,
+                        size: 20,
+                        color: AppTokens.redBright,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         'حذف',
@@ -558,6 +562,7 @@ class _CustomRemindersScreenState extends State<CustomRemindersScreen> {
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontWeight: FontWeight.bold,
+                          color: AppTokens.redBright,
                         ),
                         textDirection: TextDirection.rtl,
                       ),

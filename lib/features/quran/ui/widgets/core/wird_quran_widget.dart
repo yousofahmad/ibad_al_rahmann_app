@@ -1,4 +1,5 @@
 import 'package:ibad_al_rahmann/features/quran/ui/widgets/scroll/easy_page_scroll_physics.dart';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -117,7 +118,7 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
 
   @override
   void dispose() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
     _controller.dispose();
     _engine.dispose();
     _hideMenuTimer?.cancel();
@@ -135,13 +136,13 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
       _showMenu = !_showMenu;
       _showOverlays = !_showMenu;
       if (_showOverlays) {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
         final playerCubit = context.read<VersePlayerCubit>();
         if (playerCubit.currnetVerse != null) {
           playerCubit.showPlayer();
         }
       } else {
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+        SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
       }
     });
   }
@@ -164,9 +165,7 @@ class _WirdQuranWidgetState extends State<WirdQuranWidget>
               setState(() {
                 _showMenu = false;
                 _showOverlays = false;
-                SystemChrome.setEnabledSystemUIMode(
-                  SystemUiMode.immersiveSticky,
-                );
+                SystemUiModeGate.setMode(SystemUiMode.immersiveSticky);
               });
             }
           },

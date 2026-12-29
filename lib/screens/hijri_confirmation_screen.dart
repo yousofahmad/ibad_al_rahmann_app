@@ -169,7 +169,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: MetallicOutlinedButton(
                       onPressed: () => _manualConfirm(false),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.all(16),
@@ -183,7 +183,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: OutlinedButton(
+                    child: MetallicOutlinedButton(
                       onPressed: () => _manualConfirm(true),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.all(16),

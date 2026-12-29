@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 
 import '../../core/theme/app_tokens.dart';
 
@@ -59,7 +60,7 @@ class AppInitializer {
   }
 
   static Future<void> _handleFullScreen() async {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(

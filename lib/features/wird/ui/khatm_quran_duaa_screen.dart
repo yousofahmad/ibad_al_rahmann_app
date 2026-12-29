@@ -143,7 +143,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                                 color: isSel
                                     ? AppTokens.goldBright
                                     : (isDark
-                                          ? AppTokens.goldBright.withValues(alpha: 0.3)
+                                          ? AppTokens.goldBright.withValues(
+                                              alpha: 0.3,
+                                            )
                                           : AppTokens.black.withValues(
                                               alpha: 0.05,
                                             )),
@@ -352,7 +354,7 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
+                        child: MetallicOutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             padding: EdgeInsets.symmetric(vertical: 12.h),
                             side: const BorderSide(color: AppTokens.goldBright),
@@ -630,7 +632,9 @@ class _KhatmQuranDuaaScreenState extends State<KhatmQuranDuaaScreen> {
                               height: 28.w,
                               margin: EdgeInsets.only(top: 4.h, left: 12.w),
                               decoration: BoxDecoration(
-                                color: AppTokens.goldBright.withValues(alpha: 0.15),
+                                color: AppTokens.goldBright.withValues(
+                                  alpha: 0.15,
+                                ),
                                 shape: BoxShape.circle,
                                 border: Border.all(color: gold, width: 1),
                               ),

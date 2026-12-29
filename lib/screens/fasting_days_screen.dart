@@ -284,7 +284,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: MetallicOutlinedButton(
                     style: OutlinedButton.styleFrom(
                       padding: EdgeInsets.symmetric(vertical: 12.h),
                       shape: RoundedRectangleBorder(
@@ -570,9 +570,15 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: isDark ? AppTokens.black : AppTokens.white,
+      backgroundColor: isDark
+          ? AppTokens.darkSurfaceWarm
+          : AppTokens.goldContainerLight,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        side: BorderSide(
+          color: isDark ? AppTokens.goldBright : AppTokens.goldFrame,
+          width: 1.5,
+        ),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) => SafeArea(
@@ -1217,10 +1223,18 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 14.h),
       decoration: BoxDecoration(
-        color: isDark ? AppTokens.black : AppTokens.white,
+        // Same GoldCard surface as the screen cards: no plain
+        // black/white strip reading as a separate piece.
+        gradient: GoldCardStyle.innerGradient(isDark),
+        border: Border(
+          top: BorderSide(
+            color: (isDark ? AppTokens.goldBright : AppTokens.goldFrame)
+                .withValues(alpha: 0.55),
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppTokens.black.withValues(alpha: isDark ? 0.3 : 0.08),
+            color: AppTokens.goldFrame.withValues(alpha: isDark ? 0.25 : 0.18),
             blurRadius: 10,
             offset: const Offset(0, -3),
           ),
@@ -1249,7 +1263,7 @@ class _FastingDaysScreenState extends State<FastingDaysScreen> {
             // Save to gallery button
             Expanded(
               flex: 4,
-              child: OutlinedButton.icon(
+              child: MetallicOutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: gold,
                   side: BorderSide(color: gold, width: 1.5),
@@ -1489,14 +1503,10 @@ class FastingShareDesign extends StatelessWidget {
         ? AppTokens.white.withValues(alpha: 0.95)
         : AppTokens.darkCardWarm;
     final cardBg = isDarkBg ? AppTokens.black : AppTokens.white;
-    final cardTitleColor = isDarkBg
-        ? AppTokens.cream
-        : AppTokens.darkCardWarm;
+    final cardTitleColor = isDarkBg ? AppTokens.cream : AppTokens.darkCardWarm;
     final cardDateColor = isDarkBg ? AppTokens.white70 : AppTokens.black54;
     final hadithBg = gold.withValues(alpha: isDarkBg ? 0.14 : 0.08);
-    final hadithTextColor = isDarkBg
-        ? AppTokens.cream
-        : AppTokens.goldOnLight;
+    final hadithTextColor = isDarkBg ? AppTokens.cream : AppTokens.goldOnLight;
 
     return Container(
       width: width,
@@ -1701,7 +1711,9 @@ class FastingShareDesign extends StatelessWidget {
                                   fontFamily: AppConsts.motoNastaliq,
                                   fontSize: 36,
                                   fontWeight: FontWeight.normal,
-                                  color: isDarkBg ? gold : AppTokens.goldOnLight,
+                                  color: isDarkBg
+                                      ? gold
+                                      : AppTokens.goldOnLight,
                                   height: 1.55,
                                 ),
                               ),

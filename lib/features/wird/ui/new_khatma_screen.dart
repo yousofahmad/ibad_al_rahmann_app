@@ -11,6 +11,7 @@ import '../utils/wird_calculator.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class NewKhatmaScreen extends StatefulWidget {
   const NewKhatmaScreen({super.key});
@@ -465,7 +466,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            DropdownButton<WirdUnit>(
+                            GoldDropdownButton<WirdUnit>(
                               alignment: AlignmentDirectional.center,
                               value: _selectedUnit,
                               style: TextStyle(
@@ -615,7 +616,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
                           "ابدأ القراءة من:",
                           style: TextStyle(fontSize: 16),
                         ),
-                        DropdownButton<int>(
+                        GoldDropdownButton<int>(
                           alignment: AlignmentDirectional.center,
                           value: _startJuz,
                           style: TextStyle(
@@ -1313,7 +1314,7 @@ class _NewKhatmaScreenState extends State<NewKhatmaScreen> {
               context: context,
               title: "الربط بحاسب نفسك (المتابعة اليومية)",
               icon: FontAwesomeIcons.listCheck,
-              child: DropdownButton<String>(
+              child: GoldDropdownButton<String>(
                 alignment: AlignmentDirectional.center,
                 value: _isPerPrayer
                     ? '+ بند جديد بنفس اسم الختمة'

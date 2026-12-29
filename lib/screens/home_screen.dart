@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:ibad_al_rahmann/core/widgets/system_navigation_inset.dart';
 
 import '../core/theme/app_tokens.dart';
 
@@ -109,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemUiModeGate.setMode(SystemUiMode.edgeToEdge);
 
     // Add listener to prayer service to handle cases where it initializes late
     _prayerService.addListener(_loadPrayerTimes);
@@ -238,7 +239,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           prefs.setBool(notificationKey, true);
           NotificationService.showImmediateNotification(
             title: 'تأكيد التاريخ الهجري',
-            body: 'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
+            body:
+                'قد يبدأ الشهر الهجري الجديد بعد ثبوت الرؤية. اضغط للتأكد من التاريخ.',
             payload: 'hijri_confirmation',
           );
         }
@@ -936,7 +938,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
-                      ElevatedButton(
+                      MetallicButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTokens.redDeep,
                           padding: EdgeInsets.symmetric(horizontal: 16.w),

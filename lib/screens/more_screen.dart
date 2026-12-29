@@ -31,6 +31,7 @@ import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -1007,7 +1008,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
           borderRadius: BorderRadius.circular(12.r),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
+            child: GoldDropdownButton<String>(
               alignment: AlignmentDirectional.center,
               value:
                   (showCustom && value == 'custom') ||
@@ -1080,7 +1081,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           SizedBox(height: 8.h),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton.icon(
+            child: MetallicOutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppTokens.goldBright),
                 shape: RoundedRectangleBorder(
@@ -1115,7 +1116,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: MetallicOutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: _playingSound == previewKey
                         ? AppTokens.redBright
@@ -1250,12 +1251,14 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            "تنبيهات دورية",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                          const Expanded(
+                            child: Text(
+                              "تنبيهات دورية",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                           MetallicSwitch(
@@ -1312,13 +1315,27 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         SizedBox(height: 16.h),
                         GoldCard(
                           borderRadius: BorderRadius.circular(12.r),
-                          padding: EdgeInsets.symmetric(horizontal: 12.w),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 6.h,
+                          ),
                           child: TextField(
                             controller: _controller,
                             keyboardType: TextInputType.number,
+                            style: TextStyle(
+                              fontFamily: AppConsts.cairo,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AppTokens.goldCream
+                                  : AppTokens.warmBlack,
+                            ),
                             decoration: InputDecoration(
-                              labelText: "تكرار كل (دقيقة)",
-                              labelStyle: TextStyle(
+                              contentPadding: EdgeInsets.symmetric(
+                                vertical: 10.h,
+                              ),
+                              hintText: "تكرار كل (دقيقة)",
+                              hintStyle: TextStyle(
                                 fontFamily: AppConsts.cairo,
                                 color:
                                     (Theme.of(context).brightness ==
@@ -1334,11 +1351,13 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              "ساعات الهدوء (لن يتم التنبيه خلالها):",
-                              style: TextStyle(
-                                fontFamily: AppConsts.expoArabic,
-                                fontWeight: FontWeight.bold,
+                            const Expanded(
+                              child: Text(
+                                "ساعات الهدوء (لن يتم التنبيه خلالها):",
+                                style: TextStyle(
+                                  fontFamily: AppConsts.expoArabic,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             MetallicSwitch(
@@ -1375,12 +1394,14 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            "عند فتح قفل الشاشة",
-                            style: TextStyle(
-                              fontFamily: AppConsts.expoArabic,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                          const Expanded(
+                            child: Text(
+                              "عند فتح قفل الشاشة",
+                              style: TextStyle(
+                                fontFamily: AppConsts.expoArabic,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                           MetallicSwitch(
@@ -1508,16 +1529,21 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 ),
               ),
               Container(
+                key: const ValueKey('salawat-dialog-footer'),
                 padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                 decoration: BoxDecoration(
-                  color: isDark ? AppTokens.black : AppTokens.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTokens.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, -5),
+                  // Same GoldCard surface as the dialog body: no plain
+                  // black/white strip reading as a separate piece.
+                  gradient: GoldCardStyle.innerGradient(isDark),
+                  border: Border(
+                    top: BorderSide(
+                      color:
+                          (isDark
+                                  ? MetallicGold.brightGold
+                                  : MetallicGold.border)
+                              .withValues(alpha: 0.55),
                     ),
-                  ],
+                  ),
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(20.r),
                   ),
@@ -1525,7 +1551,7 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: TextButton(
+                      child: MetallicOutlinedButton(
                         onPressed: () => Navigator.pop(context),
                         child: Text(
                           "إلغاء",
