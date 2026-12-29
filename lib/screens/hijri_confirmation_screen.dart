@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 import 'package:provider/provider.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 
@@ -57,6 +61,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
       currentAdjustment + (isNewMonth ? 1 : 0),
     );
     prayerService.refreshUI();
+    prayerService.scheduleNotificationsDebounced(
+      reason: 'hijri_manual_adjustment',
+    );
 
     if (!mounted) return;
     GoldToast.show(context, 'تم تسجيل التأكيد اليدوي بنجاح.');
@@ -112,8 +119,7 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
             Text(
               isEgyptian
                   ? calendar.lastError == null
-                        ? calendar.verificationStatus ??
-                              'التاريخ المصري يعتمد على جدول الهيئة؛ لا نستبدله بتاريخ المكتبة.'
+                        ? calendar.verificationStatus ?? 'التاريخ المصري يعتمد على جدول الهيئة؛ لا نستبدله بتاريخ المكتبة.'
                         : [
                             calendar.verificationStatus ??
                                 'نحتفظ بآخر جدول هيئة ناجح.',
@@ -235,6 +241,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                         context,
                         listen: false,
                       ).refreshUI();
+                      PrayerService().scheduleNotificationsDebounced(
+                        reason: 'hijri_manual_adjustment',
+                      );
                       setState(() {});
                     },
                     icon: const Icon(Icons.add_circle_outline),
@@ -277,6 +286,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                         context,
                         listen: false,
                       ).refreshUI();
+                      PrayerService().scheduleNotificationsDebounced(
+                        reason: 'hijri_manual_adjustment',
+                      );
                       setState(() {});
                     },
                     icon: const Icon(Icons.remove_circle_outline),
@@ -296,6 +308,9 @@ class _HijriConfirmationScreenState extends State<HijriConfirmationScreen> {
                       context,
                       listen: false,
                     ).refreshUI();
+                    PrayerService().scheduleNotificationsDebounced(
+                      reason: 'hijri_manual_adjustment',
+                    );
                     setState(() {});
                   },
                   child: Text(

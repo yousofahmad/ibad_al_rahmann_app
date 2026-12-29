@@ -18,11 +18,14 @@ import 'non_adhan_sound_picker_screen.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/muezzin_catalog_service.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_edit_session_mixin.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+
 import 'widgets/compact_minutes_picker.dart';
 import 'widgets/prayer_silence_settings_widgets.dart';
+
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 
 class PrayerAlarmsScreen extends StatefulWidget {
@@ -32,7 +35,8 @@ class PrayerAlarmsScreen extends StatefulWidget {
   State<PrayerAlarmsScreen> createState() => _PrayerAlarmsScreenState();
 }
 
-class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
+class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen>
+    with TimingEditSessionMixin<PrayerAlarmsScreen> {
   bool _isLoading = true;
   late SharedPreferences _prefs;
   static const Color _gold = AppTokens.goldBright;
@@ -78,9 +82,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   @override
   void dispose() {
     MuezzinCatalogService.categoriesNotifier.removeListener(_onMuezzinCatalog);
-    if (_hasChanges) {
-      PrayerService().scheduleNotificationsDebounced(isUserAction: true);
-    }
+    // TimingEditSessionMixin.dispose runs the one background save
+    // and shows «جاري حفظ الاختيارات…» after leaving this page.
     super.dispose();
   }
 
@@ -115,14 +118,10 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         _fardEnabled[key] = _prefs.getBool('notif_pre_$key') ?? false;
         _fardMinutes[key] = _prefs.getInt('time_pre_$key') ?? 15;
         _iqamaMinutes[key] = _prefs.getInt('iqama_minutes_$key') ?? 15;
-        _adjustments[key] = _prefs.getInt('adjust_$key') ?? 0;
+        _adjustments[key] = PrayerService().adjustments[key] ?? 0;
       }
       _isLoading = false;
     });
-    if (_prayerSilenceEnabled &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      await PrayerSilencePlatformChannel.reschedule();
-    }
     await _refreshSilenceStatus();
   }
 
@@ -141,6 +140,8 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
   }
 
   Future<void> _setPrayerSilenceEnabled(bool enabled) async {
+    _hasChanges = true;
+    PrayerService().markTimingEditDirty('prayer_silence_enabled');
     await _prefs.setBool('prayer_silence_enabled', enabled);
     if (!mounted) return;
     setState(() => _prayerSilenceEnabled = enabled);
@@ -214,26 +215,22 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
         _silenceAfterMinutes = minutes;
       }
     });
+    _hasChanges = true;
     await _prefs.setInt(
       beforePrayer
           ? 'prayer_silence_before_minutes'
           : 'prayer_silence_after_minutes',
       minutes,
     );
-    if (_prayerSilenceEnabled &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      await PrayerSilencePlatformChannel.reschedule();
-    }
-    await _refreshSilenceStatus();
+    // No native silence rebuild per tap: the page-exit save
+    // rebuilds prayer + silence boundaries once in the background.
+    PrayerService().markTimingEditDirty('prayer_silence_duration');
   }
 
   Future<void> _saveSilenceSetting(Future<void> Function() write) async {
+    _hasChanges = true;
     await write();
-    if (_prayerSilenceEnabled &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      await PrayerSilencePlatformChannel.reschedule();
-    }
-    await _refreshSilenceStatus();
+    PrayerService().markTimingEditDirty('prayer_silence_setting');
   }
 
   Future<void> _checkNotificationPermission() async {
@@ -301,7 +298,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     await _prefs.setString(modeKey, value);
     await _prefs.setBool(legacyBoolKey, value != 'none');
     if (value != 'none') await _checkNotificationPermission();
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'prayer_mode');
   }
 
   Future<void> _openSoundPicker(String prefsKey, String title) async {
@@ -315,7 +312,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     );
     if (!mounted) return;
     setState(() {}); // Refresh to show new sound name
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'adhan_sound');
   }
 
   /// Non-adhan sounds (pre-prayer / iqama): original sounds + the
@@ -340,7 +337,7 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
     );
     if (!mounted) return;
     setState(() {});
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'non_adhan_sound');
   }
 
   /// Maps a raw sound ID to a human-readable Arabic name for display.
@@ -488,13 +485,13 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.check_circle_outline,
+                        Icons.sync_rounded,
                         color: context.goldText,
                         size: 14.sp,
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        'محفوظ',
+                        'سيُحفظ عند الخروج',
                         style: TextStyle(
                           fontFamily: AppConsts.cairo,
                           fontSize: 11.sp,
@@ -871,8 +868,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 goldColor: _gold,
                 onChanged: (v) {
                   _fardMinutes[key] = v;
+                  _hasChanges = true;
                   _prefs.setInt('time_pre_$key', v);
-                  PrayerService().scheduleNotificationsDebounced();
+                  PrayerService().scheduleNotificationsDebounced(
+                    reason: 'pre_adhan_minutes',
+                  );
                 },
               ),
             ),
@@ -947,8 +947,11 @@ class _PrayerAlarmsScreenState extends State<PrayerAlarmsScreen> {
                 goldColor: _gold,
                 onChanged: (v) {
                   _iqamaMinutes[key] = v;
+                  _hasChanges = true;
                   _prefs.setInt('iqama_minutes_$key', v);
-                  PrayerService().scheduleNotificationsDebounced();
+                  PrayerService().scheduleNotificationsDebounced(
+                    reason: 'iqama_minutes',
+                  );
                 },
               ),
             ),

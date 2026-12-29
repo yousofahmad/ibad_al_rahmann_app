@@ -164,7 +164,16 @@ class AlarmReceiver : BroadcastReceiver() {
             if (!intent.getBooleanExtra("app_reschedule_only", false)) {
                 bootStep("azkar") { rescheduleAzkar(context) }
             }
-            bootStep("prayer_refresh") { refreshFromStoredEpochs(context) }
+            bootStep("prayer_refresh") {
+                refreshFromStoredEpochs(
+                    context,
+                    // App-open reschedule must not block the UI;
+                    // a real boot waits so Fajr is armed before
+                    // the receiver returns.
+                    waitOnMainThread =
+                        !intent.getBooleanExtra("app_reschedule_only", false),
+                )
+            }
             bootStep("silence_and_unlock_host") {
                 PrayerSilenceScheduler.schedule(context, "boot")
                 ScreenUnlockService.ensureRunning(context, "boot")
@@ -393,7 +402,12 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (!fajrArmed) {
                     NativeLogger.log(context, "Pre-Fajr self-check: Fajr adhan (100) MISSING — re-running scheduleToday")
                     try {
-                        NativePrayerScheduler.scheduleToday(context)
+                        NativePrayerScheduler.scheduleToday(
+                            context, force = true,
+                            reason = "pre_fajr_self_check_missing_100",
+                            waitForCompletion = true,
+                            waitEvenOnMainThread = true,
+                        )
                     } catch (e: Exception) {
                         NativeLogger.log(context, "Pre-Fajr self-check reschedule failed: ${e.javaClass.simpleName}: ${e.message}")
                     }
@@ -1095,13 +1109,19 @@ class AlarmReceiver : BroadcastReceiver() {
                 try {
                     NativePrayerScheduler.scheduleToday(context, force = true, reason = "iqama_fired_chain_next")
                     NativeLogger.logEvent(
-                        context, "iqama_chain_next_completed",
-                        mapOf(
-                            "alarmId" to alarmId,
-                            "missingIqamaAlarms" to NativePrayerScheduler.verifyIqamaAlarms(context, applyFiredGrace = true).toString(),
-                            "inexactIqamaAlarms" to NativePrayerScheduler.inexactIqamaAlarms(context).toString(),
-                        ),
+                        context, "iqama_chain_next_queued",
+                        mapOf("alarmId" to alarmId),
                     )
+                    NativePrayerScheduler.enqueueSchedulingWork(context) {
+                        NativeLogger.logEvent(
+                            context, "iqama_chain_next_completed",
+                            mapOf(
+                                "alarmId" to alarmId,
+                                "missingIqamaAlarms" to NativePrayerScheduler.verifyIqamaAlarms(context, applyFiredGrace = true).toString(),
+                                "inexactIqamaAlarms" to NativePrayerScheduler.inexactIqamaAlarms(context).toString(),
+                            ),
+                        )
+                    }
                 } catch (e: Exception) {
                     NativeLogger.logFailure(context, "iqama_chain_next_failed", e, mapOf("alarmId" to alarmId))
                 }
@@ -1889,9 +1909,20 @@ class AlarmReceiver : BroadcastReceiver() {
         context: Context,
         force: Boolean = false,
         reason: String = "refresh_from_stored_epochs",
+        waitOnMainThread: Boolean = true,
     ) {
-        NativePrayerScheduler.scheduleToday(context, force = force, reason = reason)
-        NativeAzkarScheduler.scheduleAzkar(context)
+        val rebuildCompleted = NativePrayerScheduler.scheduleToday(
+            context, force = force, reason = reason,
+            waitForCompletion = true,
+            waitEvenOnMainThread = waitOnMainThread,
+        )
+        if (rebuildCompleted) {
+            NativeAzkarScheduler.scheduleAzkar(context)
+        } else {
+            NativePrayerScheduler.enqueueSchedulingWork(context) {
+                NativeAzkarScheduler.scheduleAzkar(context)
+            }
+        }
 
         // START FIX: Start persistent notification service when alarm fires
         try {

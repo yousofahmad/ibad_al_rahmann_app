@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../services/prayer_times_cache.dart';
 import '../../services/prayer_service.dart';
 
@@ -43,7 +44,10 @@ class AppMigrationHelper {
         } else {
           final prayerService = PrayerService();
           await prayerService.init();
-          await prayerService.scheduleNotifications(isUserAction: true);
+          await prayerService.scheduleNotifications(
+            isUserAction: true,
+            forceTimingSave: true,
+          );
         }
 
         // 4. Mark migration as done

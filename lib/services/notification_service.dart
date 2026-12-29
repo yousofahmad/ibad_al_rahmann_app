@@ -82,6 +82,13 @@ class NotificationService {
   static bool _isBatching = false;
   static final List<Map<String, dynamic>> _batchAlarms = [];
 
+  /// IDs replayed from an undelivered pending batch vs IDs freshly
+  /// computed by the current rebuild. A replayed alarm the fresh
+  /// rebuild did not re-arm (now disabled, or its weekday ID moved)
+  /// must be cancelled, never resurrected after its cancel applied.
+  static final Set<int> _replayedBatchIds = {};
+  static final Set<int> _freshBatchIds = {};
+
   /// Case 38: cancels collected during a rebuild. Dart no longer
   /// fires direct cancelAlarms/scheduleAlarms calls while building
   /// the batch (they raced the native prefs-watcher flush, which
@@ -122,6 +129,14 @@ class NotificationService {
   /// across rebuilds, so MainApplication's watcher never fired and
   /// PendingNativeWorkFlusher never ran. A nonce always changes.
   static const _nativeWorkNonceKey = 'native_work_nonce_v1';
+
+  /// Generation of a user timing save that native must apply with a
+  /// forced prayer rebuild (no 12s debounce). Persisted before the
+  /// native apply and cleared by native only after that generation's
+  /// rebuild completes, so process death cannot lose the edit or
+  /// leave the next occurrence on the old schedule.
+  static const _nativeForceRebuildGenerationKey =
+      'native_force_rebuild_generation_v1';
   static int _nonceCounter = 0;
 
   static Future<void> _bumpNativeWorkNonce(SharedPreferences prefs) async {
@@ -259,8 +274,16 @@ class NotificationService {
       return false;
     }
     try {
-      await _platform.invokeMethod(method, arguments);
+      final result = await _platform.invokeMethod(method, arguments);
       _nativeUnavailableLogged.clear();
+      if (method == 'applyPendingNativeWork' && result == false) {
+        AppLogger.logEvent(
+          'NotificationService',
+          'native_rebuild_apply_not_completed',
+          {'reason': 'native_flush_returned_false'},
+        );
+        return false;
+      }
       if (method == 'applyPendingNativeWork' ||
           method == 'updatePrayerNotification' ||
           method == 'startNativePrayerEngine' ||
@@ -635,16 +658,19 @@ class NotificationService {
     List<ExtendedPrayer>? extended,
     String? logFilter,
     bool isUserAction = false,
+    bool forceTimingSave = false,
     @visibleForTesting DateTime? nowOverride,
   }) => _scheduleRunner.run(
-    (userAction) => _scheduleAll(
+    (userAction, force) => _scheduleAll(
       times,
       extended: extended,
       logFilter: logFilter,
       isUserAction: userAction,
+      forceTimingSave: force,
       nowOverride: nowOverride,
     ),
     isUserAction: isUserAction,
+    force: forceTimingSave,
   );
 
   static Future<void> _scheduleAll(
@@ -652,10 +678,13 @@ class NotificationService {
     List<ExtendedPrayer>? extended,
     String? logFilter,
     bool isUserAction = false,
+    bool forceTimingSave = false,
     DateTime? nowOverride,
   }) async {
     final now = nowOverride ?? DateTime.now();
-    generateThirtyDayCache(); // Background refresh on native side
+    if (!forceTimingSave) {
+      generateThirtyDayCache(); // Background refresh on native side
+    }
 
     // Push Data to Home Screen Widgets (PUSH Strategy)
     try {
@@ -696,12 +725,19 @@ class NotificationService {
     _isBatching = true;
     _batchAlarms.clear();
     _deferredCancelIds.clear();
+    _replayedBatchIds.clear();
+    _freshBatchIds.clear();
 
     try {
       // ── CRITICAL: Clear all old alarms ──────────────────────────────────────
       await cancelAll(includeWird: true, excludeIntervalAlarms: !isUserAction);
 
-      await Future.delayed(const Duration(milliseconds: 300));
+      // The cancels above are deferred into the native apply, which
+      // applies them before the new batch; the settle delay only
+      // postpones a user timing save, so it is skipped there.
+      if (!forceTimingSave) {
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
 
       // Replay a batch a previous background-isolate flush could not deliver
       // (no native channel there): it was persisted instead of dropped.
@@ -711,7 +747,10 @@ class NotificationService {
         _batchAlarms.removeWhere((queued) => queued['id'] == alarm['id']);
         _batchAlarms.add(alarm);
         final id = alarm['id'];
-        if (id is int) await _addActiveAlarmId(id);
+        if (id is int) {
+          _replayedBatchIds.add(id);
+          await _addActiveAlarmId(id);
+        }
       }
 
       AppLogger.logEvent(
@@ -1392,6 +1431,22 @@ class NotificationService {
       // is flushed natively by the watcher — same contract, one
       // applier either way.
       {
+        // Drop replayed alarms the fresh rebuild did not re-arm:
+        // they belong to old settings (disabled or retimed) and
+        // would otherwise fire once after their cancel applied.
+        final staleReplayIds = _replayedBatchIds.difference(_freshBatchIds);
+        if (staleReplayIds.isNotEmpty) {
+          _batchAlarms.removeWhere(
+            (alarm) => staleReplayIds.contains(alarm['id']),
+          );
+          _deferredCancelIds.addAll(staleReplayIds);
+          await _removeActiveAlarmIds(staleReplayIds.toList());
+          AppLogger.logEvent(
+            'NotificationService',
+            'stale_pending_batch_alarms_cancelled',
+            {'count': staleReplayIds.length},
+          );
+        }
         final count = _batchAlarms.length;
         final cancelCount = _deferredCancelIds.length;
         final prefs = await SharedPreferences.getInstance();
@@ -1424,17 +1479,41 @@ class NotificationService {
           await prefs.setString(_pendingBatchKey, jsonEncode(_batchAlarms));
         }
         await prefs.setBool(_nativeRebuildRequestedKey, true);
+        int? forceGeneration;
+        if (forceTimingSave) {
+          _nonceCounter++;
+          forceGeneration =
+              DateTime.now().microsecondsSinceEpoch + _nonceCounter;
+          await prefs.setInt(_nativeForceRebuildGenerationKey, forceGeneration);
+        }
         await _bumpNativeWorkNonce(prefs);
         _batchAlarms.clear();
         _deferredCancelIds.clear();
-        final applied = await _invokeNative('applyPendingNativeWork', {});
+        _replayedBatchIds.clear();
+        _freshBatchIds.clear();
+        final applied = await _invokeNative('applyPendingNativeWork', {
+          'force': forceTimingSave,
+          if (forceGeneration != null) 'generation': forceGeneration,
+        });
         AppLogger.logEvent(
           'NotificationService',
           applied
               ? 'native_rebuild_apply_succeeded'
               : 'native_rebuild_apply_deferred_to_native_flusher',
-          {'alarm_count': count, 'cancel_count': cancelCount},
+          {
+            'alarm_count': count,
+            'cancel_count': cancelCount,
+            'forceTimingSave': forceTimingSave,
+          },
         );
+        if (forceTimingSave && isUserAction && !applied) {
+          // Persisted work will still flush natively, but the caller
+          // must not tell the user the timing is saved yet. A
+          // background forced rebuild (Hijri/location change) has no
+          // channel by design; the persisted generation flushes
+          // natively instead of failing the background sync.
+          throw StateError('native_timing_rebuild_deferred');
+        }
       }
 
       // Start/Sync the native foreground service to ensure persistent notification & widgets are updated
@@ -1448,6 +1527,7 @@ class NotificationService {
         'stack': stack.toString().split('\n').take(6).join(' | '),
       });
       debugPrint("Error in scheduleAll: $e");
+      if (forceTimingSave && isUserAction) rethrow;
     } finally {
       _isBatching = false;
     }
@@ -1875,9 +1955,10 @@ class NotificationService {
         for (final entry in prayers.entries) {
           final name = entry.key;
           final time = entry.value;
-          final t = time.add(
-            Duration(minutes: khatma.notificationOffsetMinutes),
-          );
+          final offsetMinutes =
+              khatma.notificationOffsetMinutesMap?[name] ??
+              khatma.notificationOffsetMinutes;
+          final t = time.add(Duration(minutes: offsetMinutes));
           if (t.isAfter(now)) {
             final scheduledId = idBase + (i * 10) + prayerIdx;
             final queuedOrScheduled = await _scheduleNative(
@@ -2295,6 +2376,7 @@ class NotificationService {
         final replacedExisting = _batchAlarms.any((alarm) => alarm['id'] == id);
         _batchAlarms.removeWhere((alarm) => alarm['id'] == id);
         _batchAlarms.add(alarmData);
+        _freshBatchIds.add(id);
         await _addActiveAlarmId(id);
         AppLogger.logEvent('NotificationSchedule', 'queued', {
           'alarm_id': id,
@@ -2335,5 +2417,10 @@ class NotificationService {
   static Future<void> schedulePrayerNotifications(
     PrayerTimes times, {
     bool isUserAction = false,
-  }) async => scheduleAll(times, isUserAction: isUserAction);
+    bool forceTimingSave = false,
+  }) async => scheduleAll(
+    times,
+    isUserAction: isUserAction,
+    forceTimingSave: forceTimingSave,
+  );
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ibad_al_rahmann/services/notification_schedule_runner.dart';
 
@@ -9,14 +10,14 @@ void main() {
       final runner = NotificationScheduleRunner();
       final gate = Completer<void>();
       final versions = <int>[];
-      final first = runner.run((_) async {
+      final first = runner.run((_, __) async {
         versions.add(1);
         await gate.future;
       }, isUserAction: false);
-      final second = runner.run((_) async {
+      final second = runner.run((_, __) async {
         versions.add(2);
       }, isUserAction: false);
-      final third = runner.run((_) async {
+      final third = runner.run((_, __) async {
         versions.add(3);
       }, isUserAction: true);
       gate.complete();
@@ -32,7 +33,7 @@ void main() {
       final gate = Completer<void>();
       var passes = 0;
       var active = 0;
-      Future<void> rebuild(bool userAction) async {
+      Future<void> rebuild(bool userAction, bool force) async {
         active++;
         expect(active, 1);
         passes++;
@@ -53,7 +54,7 @@ void main() {
     final runner = NotificationScheduleRunner();
     final gate = Completer<void>();
     final actions = <bool>[];
-    Future<void> rebuild(bool action) async {
+    Future<void> rebuild(bool action, bool force) async {
       actions.add(action);
       if (actions.length == 1) await gate.future;
     }
@@ -70,13 +71,13 @@ void main() {
     final runner = NotificationScheduleRunner();
     await expectLater(
       runner.run(
-        (_) async => throw StateError('test failure'),
+        (_, __) async => throw StateError('test failure'),
         isUserAction: true,
       ),
       throwsStateError,
     );
     var rebuilt = false;
-    await runner.run((_) async {
+    await runner.run((_, __) async {
       rebuilt = true;
     }, isUserAction: false);
     expect(rebuilt, isTrue);
@@ -87,7 +88,7 @@ void main() {
     () async {
       final runner = NotificationScheduleRunner();
       final actions = <bool>[];
-      Future<void> rebuild(bool action) async {
+      Future<void> rebuild(bool action, bool force) async {
         actions.add(action);
       }
 
@@ -102,14 +103,34 @@ void main() {
     () async {
       final runner = NotificationScheduleRunner();
       await expectLater(
-        runner.run((_) => throw StateError('sync failure'), isUserAction: true),
+        runner.run(
+          (_, __) => throw StateError('sync failure'),
+          isUserAction: true,
+        ),
         throwsStateError,
       );
       var rebuilt = false;
-      await runner.run((_) async {
+      await runner.run((_, __) async {
         rebuilt = true;
       }, isUserAction: false);
       expect(rebuilt, isTrue);
     },
   );
+
+  test('a forced timing save is not downgraded by a later request', () async {
+    final runner = NotificationScheduleRunner();
+    final gate = Completer<void>();
+    final forces = <bool>[];
+    Future<void> rebuild(bool action, bool force) async {
+      forces.add(force);
+      if (forces.length == 1) await gate.future;
+    }
+
+    final first = runner.run(rebuild, isUserAction: false);
+    final timingSave = runner.run(rebuild, isUserAction: true, force: true);
+    final ordinary = runner.run(rebuild, isUserAction: false);
+    gate.complete();
+    await Future.wait([first, timingSave, ordinary]);
+    expect(forces, [false, true]);
+  });
 }

@@ -369,7 +369,10 @@ class HijriSourceService {
         await _refreshHijriWidgets();
         PrayerService().refreshUI();
         if (rescheduleNotifications && hadLocalOffset) {
-          await PrayerService().scheduleNotifications(isUserAction: false);
+          await PrayerService().scheduleNotifications(
+            isUserAction: false,
+            forceTimingSave: true,
+          );
         }
         await prefs.setBool('local_hijri_library_fallback_applied', true);
         await prefs.setBool('local_hijri_native_reschedule_required', false);
@@ -573,7 +576,8 @@ class HijriSourceService {
       }
     }
 
-    final chosenDate = manualDate ??
+    final chosenDate =
+        manualDate ??
         selectLiveDate(
           darAlIftaDate: darAlIftaDate,
           surveyAuthorityDate: esaDate,
@@ -653,7 +657,10 @@ class HijriSourceService {
     PrayerService().refreshUI();
 
     if (rescheduleNotifications && (dateChanged || previousOffset != offset)) {
-      await PrayerService().scheduleNotifications(isUserAction: false);
+      await PrayerService().scheduleNotifications(
+        isUserAction: false,
+        forceTimingSave: true,
+      );
     }
 
     final newlyVerified = previousDate == null || wasTemporary;
@@ -720,7 +727,10 @@ class HijriSourceService {
     PrayerService().refreshUI();
     if (rescheduleNotifications) {
       try {
-        await PrayerService().scheduleNotifications(isUserAction: false);
+        await PrayerService().scheduleNotifications(
+          isUserAction: false,
+          forceTimingSave: true,
+        );
       } catch (e) {
         AppLogger.log(
           'HijriSync',
@@ -747,7 +757,10 @@ class HijriSourceService {
         await prefs.setBool('local_hijri_native_reschedule_required', false);
         await prefs.setBool('local_hijri_library_fallback_applied', true);
         try {
-          await PrayerService().scheduleNotifications(isUserAction: false);
+          await PrayerService().scheduleNotifications(
+            isUserAction: false,
+            forceTimingSave: true,
+          );
         } catch (e) {
           AppLogger.log(
             'HijriSync',
@@ -797,7 +810,10 @@ class HijriSourceService {
       await _refreshHijriWidgets();
       PrayerService().refreshUI();
       try {
-        await PrayerService().scheduleNotifications(isUserAction: false);
+        await PrayerService().scheduleNotifications(
+          isUserAction: false,
+          forceTimingSave: true,
+        );
       } catch (e) {
         AppLogger.log(
           'HijriSync',
@@ -855,7 +871,10 @@ class HijriSourceService {
     await _refreshHijriWidgets();
     PrayerService().refreshUI();
     if (previousOffset != offset) {
-      await PrayerService().scheduleNotifications(isUserAction: false);
+      await PrayerService().scheduleNotifications(
+        isUserAction: false,
+        forceTimingSave: true,
+      );
     }
     await prefs.remove(_lastAttemptAtKey);
     return true;
@@ -913,7 +932,10 @@ class HijriSourceService {
     await PrayerService.cacheHijriDatesForNative(offset);
     await _refreshHijriWidgets();
     PrayerService().refreshUI();
-    await PrayerService().scheduleNotifications(isUserAction: false);
+    await PrayerService().scheduleNotifications(
+      isUserAction: false,
+      forceTimingSave: true,
+    );
   }
 
   static int? getLocalOffset() => CacheHelper.prefs.getInt(_localOffsetKey);

@@ -69,7 +69,7 @@ void main() {
     final manager = read('$base/NativePrayerManager.kt');
     expect(manager, contains('getSafeDouble(prefs, "flutter.latitude"'));
     final flusher = read('$base/PendingNativeWorkFlusher.kt');
-    expect(flusher, contains('while (hasPendingWork(context)'));
+    expect(flusher, contains('while (rounds < 5 && hasPendingWork(context)'));
     expect(flusher, contains('native_reschedule_pending'));
   });
 

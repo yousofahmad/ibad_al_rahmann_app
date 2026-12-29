@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_save_toast.dart';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
+
 import 'city_config_screen.dart';
+
 import 'package:uuid/uuid.dart';
 
 class LocationsListScreen extends StatefulWidget {
@@ -122,9 +127,11 @@ class _LocationsListScreenState extends State<LocationsListScreen> {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final gold = isDark ? AppTokens.goldBright : AppTokens.goldOnLight;
         return GoldCard(
-          onTap: () async {
-            await _service.setActiveCity(city.id);
-            _refresh();
+          onTap: () {
+            TimingSaveToast.run(context, () async {
+              await _service.setActiveCity(city.id);
+              _refresh();
+            });
           },
           margin: EdgeInsets.only(bottom: 12.h),
           padding: EdgeInsets.all(16.w),

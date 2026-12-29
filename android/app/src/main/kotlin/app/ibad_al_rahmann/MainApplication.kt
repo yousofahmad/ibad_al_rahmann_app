@@ -126,7 +126,8 @@ class MainApplication : Application() {
                 if (key == PendingNativeWorkFlusher.REBUILD_REQUESTED_KEY ||
                     key == PendingNativeWorkFlusher.PENDING_BATCH_KEY ||
                     key == PendingNativeWorkFlusher.PENDING_CANCEL_IDS_KEY ||
-                    key == PendingNativeWorkFlusher.NATIVE_WORK_NONCE_KEY
+                    key == PendingNativeWorkFlusher.NATIVE_WORK_NONCE_KEY ||
+                    key == NativePrayerScheduler.FORCE_REBUILD_GENERATION_KEY
                 ) {
                     Thread {
                         // Brief settle so the batch write that follows

@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
@@ -11,7 +13,9 @@ import 'package:intl/intl.dart' as intl;
 
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
+
 import '../qadaa_input_sanitizer.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
@@ -92,21 +96,21 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
   Future<void> _saveInt(String key, int value) async {
     final prefs = CacheHelper.prefs;
     await prefs.setInt(key, value);
-    PrayerService().scheduleNotifications();
+    PrayerService().scheduleNotificationsDebounced(reason: 'qadaa_reminders');
     widget.onSettingsChanged?.call();
   }
 
   Future<void> _saveBool(String key, bool value) async {
     final prefs = CacheHelper.prefs;
     await prefs.setBool(key, value);
-    PrayerService().scheduleNotifications();
+    PrayerService().scheduleNotificationsDebounced(reason: 'qadaa_reminders');
     widget.onSettingsChanged?.call();
   }
 
   Future<void> _saveString(String key, String value) async {
     final prefs = CacheHelper.prefs;
     await prefs.setString(key, value);
-    PrayerService().scheduleNotifications();
+    PrayerService().scheduleNotificationsDebounced(reason: 'qadaa_reminders');
     widget.onSettingsChanged?.call();
   }
 
@@ -224,6 +228,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                   _zakatDate = picked.toIso8601String();
                 });
                 widget.onSettingsChanged?.call();
+                PrayerService().scheduleNotificationsDebounced(
+                  reason: 'qadaa_zakat_date',
+                );
                 if (ctx.mounted) Navigator.pop(ctx);
               }
             },
@@ -322,6 +329,9 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
                     _zakatDate = greg.toIso8601String();
                   });
                   widget.onSettingsChanged?.call();
+                  PrayerService().scheduleNotificationsDebounced(
+                    reason: 'qadaa_zakat_date',
+                  );
                   if (ctx.mounted) Navigator.pop(ctx);
                 } catch (e) {
                   // Fallback
@@ -463,11 +473,11 @@ class _QadaaSettingsScreenState extends State<QadaaSettingsScreen> {
               // their prefs are gone — never block the dialog close on
               // the rebuild (same pattern as the azkar alerts sheet).
               unawaited(
-                PrayerService().scheduleNotifications().catchError((
-                  Object error,
-                ) {
-                  debugPrint('Qadaa clear reschedule failed: $error');
-                }),
+                PrayerService()
+                    .saveTimingEditsNow(reasons: {'qadaa_cleared'})
+                    .catchError((Object error) {
+                      debugPrint('Qadaa clear reschedule failed: $error');
+                    }),
               );
             },
             style: ElevatedButton.styleFrom(

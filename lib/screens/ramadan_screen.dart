@@ -24,6 +24,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
+
 import 'widgets/prayer_silence_settings_widgets.dart';
 
 class RamadanScreen extends StatefulWidget {
@@ -202,7 +203,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
     if (val is bool) await prefs.setBool(key, val);
     if (val is int) await prefs.setInt(key, val);
     if (val is String) await prefs.setString(key, val);
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'ramadan_alarms');
   }
 
   Future<void> _pickEidTime() async {
@@ -215,7 +216,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final prefs = CacheHelper.prefs;
     await prefs.setInt('eid_fitr_hour', picked.hour);
     await prefs.setInt('eid_fitr_minute', picked.minute);
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'ramadan_alarms');
   }
 
   Future<void> _resetEidTime() async {
@@ -223,7 +224,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final prefs = CacheHelper.prefs;
     await prefs.remove('eid_fitr_hour');
     await prefs.remove('eid_fitr_minute');
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'ramadan_alarms');
   }
 
   @override

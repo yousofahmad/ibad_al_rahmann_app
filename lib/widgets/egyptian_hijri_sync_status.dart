@@ -4,6 +4,7 @@ import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
 
 import '../services/egyptian_hijri_calendar.dart';
 import '../services/egyptian_hijri_sync.dart';
+import '../services/prayer_service.dart';
 
 class EgyptianHijriSyncStatus extends StatefulWidget {
   const EgyptianHijriSyncStatus({super.key});
@@ -65,6 +66,9 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
         force: true,
         trigger: 'manual_prayer_times_calendar_refresh',
       );
+      PrayerService().scheduleNotificationsDebounced(
+        reason: 'egyptian_hijri_refresh',
+      );
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
@@ -104,6 +108,12 @@ class _EgyptianHijriSyncStatusState extends State<EgyptianHijriSyncStatus> {
           civilDate: pending.civilDate,
           displayedDate: pending.displayedDate,
           adjustment: selected.adjustment!,
+        );
+        // Occasion/Ramadan/Eid alarms follow the confirmed date:
+        // rebuild forced so old dates are deleted and the new
+        // timing applies from the next upcoming occurrence.
+        PrayerService().scheduleNotificationsDebounced(
+          reason: 'egyptian_hijri_confirmation',
         );
       } catch (error) {
         if (mounted) {

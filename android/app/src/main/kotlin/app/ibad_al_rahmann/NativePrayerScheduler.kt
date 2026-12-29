@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import java.util.Date
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Native Prayer Scheduler — the single source of truth for scheduling
@@ -59,8 +62,23 @@ object NativePrayerScheduler {
     private const val DEBOUNCE_MS = 12_000L // 12 seconds minimum between calls
     private val scheduleLock = Any()
     private val rebuildLock = Any()
-    private val debounceHandler = Handler(Looper.getMainLooper())
+
+    // Every rebuild (including the coalesced debounce retry and the
+    // stale-tomorrow sweep) runs on this one background thread, never
+    // on the main/UI thread: adjusting a prayer offset must not lag,
+    // and a rebuild landing just before an adhan must not occupy the
+    // main looper the receiver needs. One thread also serializes
+    // rebuilds by construction; rebuildLock stays as belt-and-braces
+    // for any direct internal caller.
+    private val schedulingThread: HandlerThread by lazy {
+        HandlerThread("ibad-native-scheduling").apply { start() }
+    }
+    private val schedulingHandler: Handler by lazy {
+        Handler(schedulingThread.looper)
+    }
     private var pendingRefresh: Runnable? = null
+    private var queuedRebuild: RebuildTask? = null
+    private var rebuildRunning = false
 
     // P3-2: a coalesced retry lives only as an in-memory Handler post — if
     // the process dies before it fires, the settings change is persisted
@@ -68,9 +86,89 @@ object NativePrayerScheduler {
     // restart still rebuilds (see scheduleToday).
     private const val RESCHEDULE_PENDING_KEY = "flutter.native_reschedule_pending"
 
+    // User timing save generation persisted by Dart before the native
+    // apply. Cleared here only after that generation's forced rebuild
+    // completes, so process death cannot lose the edit or leave the
+    // next occurrence on the old schedule.
+    const val FORCE_REBUILD_GENERATION_KEY =
+        "flutter.native_force_rebuild_generation_v1"
+
     // P3-5: how long a just-fired adhan counts as "covered" while its
     // replacement is being rebuilt (110-fire path + 12s debounce window).
     private const val FIRED_GRACE_MS = 5 * 60 * 1000L
+
+    private class RebuildTask(
+        val context: Context,
+        var force: Boolean,
+        var reason: String,
+    ) : Runnable {
+        val completionLatches = mutableListOf<CountDownLatch>()
+        val forceGenerations = mutableSetOf<Long>()
+
+        override fun run() {
+            synchronized(scheduleLock) {
+                if (queuedRebuild === this) queuedRebuild = null
+                rebuildRunning = true
+                lastScheduleMs = System.currentTimeMillis()
+            }
+            val startedAt = System.currentTimeMillis()
+            try {
+                synchronized(rebuildLock) { _scheduleTodayInternal(context) }
+                NativeLogger.logEvent(
+                    context, "native_prayer_rebuild_completed",
+                    mapOf(
+                        "reason" to reason,
+                        "force" to force,
+                        "duration_ms" to
+                            (System.currentTimeMillis() - startedAt),
+                        "thread" to Thread.currentThread().name,
+                    ),
+                )
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    context, "native_prayer_rebuild_failed", e,
+                    mapOf("reason" to reason, "force" to force),
+                )
+            } finally {
+                val latches: List<CountDownLatch>
+                val generations: Set<Long>
+                synchronized(scheduleLock) {
+                    rebuildRunning = false
+                    latches = completionLatches.toList()
+                    generations = forceGenerations.toSet()
+                }
+                val prefs = context.getSharedPreferences(
+                    "FlutterSharedPreferences", Context.MODE_PRIVATE,
+                )
+                val editor = prefs.edit()
+                if (generations.isNotEmpty() &&
+                    prefs.getLong(FORCE_REBUILD_GENERATION_KEY, 0L) in generations
+                ) {
+                    editor.remove(FORCE_REBUILD_GENERATION_KEY)
+                }
+                synchronized(scheduleLock) {
+                    if (pendingRefresh == null && queuedRebuild == null) {
+                        editor.remove(RESCHEDULE_PENDING_KEY)
+                    }
+                }
+                editor.apply()
+                latches.forEach { it.countDown() }
+            }
+        }
+    }
+
+    /** Runs [work] on the scheduling thread, behind any queued rebuild. */
+    fun enqueueSchedulingWork(context: Context, work: () -> Unit) {
+        schedulingHandler.post {
+            try {
+                work()
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    context, "enqueue_scheduling_work_failed", e,
+                )
+            }
+        }
+    }
 
     /**
      * Main entry point. Reads user settings from FlutterSharedPreferences,
@@ -78,68 +176,147 @@ object NativePrayerScheduler {
      * all alarms using setAlarmClock(). Safe to call repeatedly —
      * FLAG_UPDATE_CURRENT replaces existing alarms without creating duplicates.
      *
-     * Rapid calls within 12s are coalesced into one delayed refresh rather than
-     * ignored; this is important when a user changes settings immediately after
-     * granting notification/service permission.
+     * The rebuild always runs on the background scheduling thread.
+     * Rapid non-forced calls within 12s coalesce into one delayed
+     * refresh on that thread. A forced call (user timing edit,
+     * exact-alarm grant, missing/inexact heal, iqama chaining)
+     * bypasses the debounce, jumps the queue, and — when
+     * [waitForCompletion] is set and the caller is not the main
+     * thread — returns only after the rebuild actually landed, so a
+     * "saved" indication never precedes the new schedule. Returns
+     * true when the rebuild completed before this call returned.
      */
     fun scheduleToday(
         context: Context,
         force: Boolean = false,
         reason: String = "unspecified",
-    ) {
+        waitForCompletion: Boolean = false,
+        forceGeneration: Long = 0L,
+        waitEvenOnMainThread: Boolean = false,
+    ): Boolean {
+        val appContext = context.applicationContext
         val now = System.currentTimeMillis()
+        val onSchedulingThread =
+            Thread.currentThread() === schedulingThread
+        val onMainThread =
+            Looper.myLooper() == Looper.getMainLooper()
+        // Receiver-critical rebuilds (boot/midnight/pre-Fajr) may wait
+        // even on main: returning from onReceive before the rebuild
+        // lands risks process death losing tomorrow's Fajr. UI and
+        // channel callers never wait on main.
+        val latch = if (waitForCompletion && !onSchedulingThread &&
+            (!onMainThread || waitEvenOnMainThread)
+        ) {
+            CountDownLatch(1)
+        } else {
+            null
+        }
+        var runInline: RebuildTask? = null
+        var logMessage: String? = null
         synchronized(scheduleLock) {
-            val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val prefs = appContext.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            )
             // P3-2: if a coalesced retry was persisted but no retry is
             // queued, the retry was lost (e.g. process died before the
             // Handler post fired) — run now instead of coalescing again.
-            // (In a fresh process lastScheduleMs is 0, so the debounce
-            // would not block anyway; the flag makes the recovery explicit
-            // and observable in the log.)
-            val lostRetry = prefs.getBoolean(RESCHEDULE_PENDING_KEY, false) && pendingRefresh == null
+            val lostRetry = prefs.getBoolean(RESCHEDULE_PENDING_KEY, false) &&
+                pendingRefresh == null && queuedRebuild == null && !rebuildRunning
             // Never coalesce a rebuild that lands just before an
             // adhan: the delayed retry could re-arm after the epoch
             // passed and the prayer would be skipped entirely.
-            val adhanImminent = nextAdhanEpochMs(context)?.let {
+            val adhanImminent = nextAdhanEpochMs(appContext)?.let {
                 it - now in 0..180_000L
             } == true
-            // Force (exact-alarm grant, checkAdhan finding missing/
-            // inexact, iqama chaining) must re-arm NOW: coalescing a
-            // grant for 12s left the just-granted exact access unused
-            // and the banner/toast claiming a reschedule that had not
-            // landed yet.
-            if (!force && !lostRetry && !adhanImminent && now - lastScheduleMs < DEBOUNCE_MS) {
+            if (!force && !lostRetry && !adhanImminent &&
+                queuedRebuild == null && now - lastScheduleMs < DEBOUNCE_MS
+            ) {
                 val delay = (DEBOUNCE_MS - (now - lastScheduleMs)).coerceAtLeast(1L)
-                pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
+                pendingRefresh?.let { schedulingHandler.removeCallbacks(it) }
                 val retry = Runnable {
                     synchronized(scheduleLock) { pendingRefresh = null }
-                    prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
-                    scheduleToday(context, reason = "debounce_retry")
+                    scheduleToday(appContext, reason = "debounce_retry")
                 }
                 pendingRefresh = retry
                 // Persist BEFORE posting: commit() is synchronous, so the
                 // flag survives even if the process dies right after.
                 prefs.edit().putBoolean(RESCHEDULE_PENDING_KEY, true).commit()
-                debounceHandler.postDelayed(retry, delay)
-                NativeLogger.log(context, "scheduleToday: coalesced latest request (${delay}ms delay) — reschedule pending persisted")
-                return
+                schedulingHandler.postDelayed(retry, delay)
+                logMessage =
+                    "scheduleToday: coalesced latest request (${delay}ms delay, background thread) — reschedule pending persisted"
+            } else {
+                pendingRefresh?.let { schedulingHandler.removeCallbacks(it) }
+                pendingRefresh = null
+                prefs.edit().putBoolean(RESCHEDULE_PENDING_KEY, true).apply()
+                val existing = queuedRebuild
+                if (existing != null) {
+                    // Latest settings win: the queued task reads prefs
+                    // at execution time, so merging is exact. A forced
+                    // request promotes it to the head of the queue.
+                    existing.force = existing.force || force || adhanImminent
+                    existing.reason = reason
+                    if (latch != null) existing.completionLatches.add(latch)
+                    if (forceGeneration != 0L) {
+                        existing.forceGenerations.add(forceGeneration)
+                    }
+                    if (existing.force) {
+                        schedulingHandler.removeCallbacks(existing)
+                        schedulingHandler.postAtFrontOfQueue(existing)
+                    }
+                    logMessage =
+                        "scheduleToday: merged into queued rebuild reason=$reason force=${existing.force}"
+                } else {
+                    val task = RebuildTask(
+                        appContext,
+                        force || adhanImminent || lostRetry,
+                        reason,
+                    )
+                    if (latch != null) task.completionLatches.add(latch)
+                    if (forceGeneration != 0L) {
+                        task.forceGenerations.add(forceGeneration)
+                    }
+                    if (onSchedulingThread) {
+                        runInline = task
+                    } else {
+                        queuedRebuild = task
+                        if (task.force) {
+                            schedulingHandler.postAtFrontOfQueue(task)
+                        } else {
+                            schedulingHandler.post(task)
+                        }
+                    }
+                    logMessage = when {
+                        lostRetry ->
+                            "scheduleToday: recovering a coalesced reschedule lost to a restart — running now in background"
+                        force ->
+                            "scheduleToday: forced rebuild queued reason=$reason (debounce bypassed, background thread)"
+                        else ->
+                            "scheduleToday: rebuild queued reason=$reason (background thread)"
+                    }
+                }
             }
-            if (lostRetry) {
-                NativeLogger.log(context, "scheduleToday: recovering a coalesced reschedule lost to a restart — running now")
-            }
-            if (force) {
-                NativeLogger.log(context, "scheduleToday: forced rebuild reason=$reason (debounce bypassed)")
-            }
-            lastScheduleMs = now
-            pendingRefresh?.let { debounceHandler.removeCallbacks(it) }
-            pendingRefresh = null
-            prefs.edit().remove(RESCHEDULE_PENDING_KEY).apply()
         }
-        // Serialize the rebuild itself, not only the debounce
-        // decision: concurrent callers (app open, method channel,
-        // flusher, receiver) interleaving cancel/schedule per ID
-        // let a stale pass cancel a fresher alarm.
-        synchronized(rebuildLock) { _scheduleTodayInternal(context) }
+        logMessage?.let { NativeLogger.log(appContext, it) }
+        runInline?.let {
+            it.run()
+            return true
+        }
+        if (latch != null) {
+            val completed = try {
+                latch.await(30, TimeUnit.SECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+            if (!completed) {
+                NativeLogger.log(
+                    appContext,
+                    "scheduleToday: completion wait timed out reason=$reason",
+                )
+            }
+            return completed
+        }
+        return false
     }
 
     /** Earliest future adhan epoch already armed, if any. */
@@ -518,6 +695,32 @@ object NativePrayerScheduler {
                     iqamaScheduled = iqamaOk
                 }
             }
+            // Delete-old guarantee: when no future candidate landed
+            // (today passed and tomorrow unavailable, or scheduling
+            // failed), the previous arm for this identity must not
+            // survive and fire at the old timing.
+            if (!adhanScheduled) {
+                safeCancel(context, alarmManager, PRAYER_IDS[i])
+                safeCancel(context, alarmManager, 6000 + i)
+                NativeLogger.logEvent(
+                    context, "stale_prayer_alarm_cancelled",
+                    mapOf("alarmId" to PRAYER_IDS[i], "kind" to "adhan", "reason" to "no_future_candidate"),
+                )
+            }
+            if (!preScheduled) {
+                safeCancel(context, alarmManager, PRE_IDS[i])
+                NativeLogger.logEvent(
+                    context, "stale_prayer_alarm_cancelled",
+                    mapOf("alarmId" to PRE_IDS[i], "kind" to "pre_adhan", "reason" to "no_future_candidate"),
+                )
+            }
+            if (!iqamaScheduled) {
+                safeCancel(context, alarmManager, IQAMA_IDS[i])
+                NativeLogger.logEvent(
+                    context, "stale_prayer_alarm_cancelled",
+                    mapOf("alarmId" to IQAMA_IDS[i], "kind" to "iqama", "reason" to "no_future_candidate"),
+                )
+            }
         }
 
         // ── TOMORROW'S FAJR — guarantees midnight continuity ──────────────────
@@ -648,6 +851,7 @@ object NativePrayerScheduler {
             val rotatingShurouq =
                 PrayerNotificationTexts.rotatingText(context, "shurouq")
             val sunriseEpochMs = (todaySunriseEpoch / 60_000L) * 60_000L
+            var sunriseScheduled = false
             if (sunriseMode != "none") {
                 if (sunriseEpochMs > now) {
                     // Today's shurooq hasn't happened yet → schedule it
@@ -661,7 +865,7 @@ object NativePrayerScheduler {
                         customSoundName = "time_shurooq",
                         payload         = "home",
                         audioPath       = null
-                    )) scheduledCount++
+                    )) { scheduledCount++; sunriseScheduled = true }
                 } else {
                     // Today's shurooq already passed → schedule tomorrow's using cache
                     val tomorrowDate = tomorrowDate
@@ -679,8 +883,15 @@ object NativePrayerScheduler {
                             customSoundName = "time_shurooq",
                             payload         = "home",
                             audioPath       = null
-                        )) scheduledCount++
+                        )) { scheduledCount++; sunriseScheduled = true }
                     }
+                }
+                if (!sunriseScheduled) {
+                    safeCancel(context, alarmManager, 736)
+                    NativeLogger.logEvent(
+                        context, "stale_prayer_alarm_cancelled",
+                        mapOf("alarmId" to 736, "kind" to "sunrise", "reason" to "no_future_candidate"),
+                    )
                 }
             } else {
                 safeCancel(context, alarmManager, 736)
@@ -692,6 +903,7 @@ object NativePrayerScheduler {
             // A saved setting is still respected: this default applies
             // only when no "duha_mode_notif" value was ever saved.
             val duhaModeNotif = flutterPrefs.getString("flutter.duha_mode_notif", "sound") ?: "sound"
+            var duhaScheduled = false
             if (duhaModeNotif != "none") {
                 // Rotating Nusuk text for Duha (picked by day, same entry
                 // for the today and tomorrow branches). Falls back to the
@@ -724,7 +936,7 @@ object NativePrayerScheduler {
                         customSoundName = "time_duha",
                         payload         = "home",
                         audioPath       = null
-                    )) scheduledCount++
+                    )) { scheduledCount++; duhaScheduled = true }
                 } else {
                     // Today's Duha already passed → schedule tomorrow's Duha
                     val tomorrowDate = tomorrowDate
@@ -756,18 +968,27 @@ object NativePrayerScheduler {
                                 customSoundName = "time_duha",
                                 payload         = "home",
                                 audioPath       = null
-                            )) scheduledCount++
+                            )) { scheduledCount++; duhaScheduled = true }
                         }
                     }
+                }
+                if (!duhaScheduled) {
+                    safeCancel(context, alarmManager, 732)
+                    NativeLogger.logEvent(
+                        context, "stale_prayer_alarm_cancelled",
+                        mapOf("alarmId" to 732, "kind" to "duha", "reason" to "no_future_candidate"),
+                    )
                 }
             } else {
                 safeCancel(context, alarmManager, 732)
             }
         }
 
-        if (todayEpochs.size >= 5 && tomorrowFajrEpoch != null) {
+        if (todayEpochs.size >= 5) {
             try {
-                NativeEventScheduler.scheduleEvents(context, todayEpochs, tomorrowFajrEpoch)
+                NativeEventScheduler.scheduleEvents(
+                    context, todayEpochs, tomorrowFajrEpoch ?: 0L,
+                )
                 NativeLogger.log(context, "Successfully scheduled NativeEventScheduler alarms.")
             } catch (e: Exception) {
                 NativeLogger.log(context, "Exception scheduling NativeEventScheduler alarms: ${e.message}")

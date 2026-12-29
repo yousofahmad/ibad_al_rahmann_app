@@ -25,6 +25,7 @@ import 'package:ibad_al_rahmann/models/mistake_model.dart';
 import 'package:ibad_al_rahmann/services/mushaf_mistake_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/services/notification_service.dart';
+import 'package:ibad_al_rahmann/services/custom_reminder_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
@@ -1293,7 +1294,9 @@ class BackupService {
 
       // 4. Re-schedule notifications once (debounced to avoid storm) ────────
       try {
-        await PrayerService().scheduleNotificationsDebounced();
+        await PrayerService().scheduleNotificationsDebounced(
+          reason: 'backup_restore',
+        );
         debugPrint('Restore: ✅ notifications rescheduled');
       } catch (e, stack) {
         AppLogger.logFailure(
@@ -1313,6 +1316,20 @@ class BackupService {
           e,
           stack,
           {'stage': 'wird'},
+        );
+      }
+      // Custom reminder IDs live outside cancelAll: without this,
+      // pre-restore reminders keep firing and restored ones are
+      // never armed. rescheduleAll cancels all slots first.
+      try {
+        await CustomReminderService.rescheduleAll();
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'GoogleDrive',
+          'apply_reschedule_failed',
+          e,
+          stack,
+          {'stage': 'custom_reminders'},
         );
       }
 

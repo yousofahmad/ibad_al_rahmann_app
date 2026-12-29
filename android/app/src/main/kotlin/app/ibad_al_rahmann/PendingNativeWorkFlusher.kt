@@ -49,6 +49,9 @@ object PendingNativeWorkFlusher {
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
         return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
+            prefs.getLong(
+                NativePrayerScheduler.FORCE_REBUILD_GENERATION_KEY, 0L,
+            ) != 0L ||
             prefs.getBoolean("flutter.native_reschedule_pending", false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
             !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
@@ -62,8 +65,17 @@ object PendingNativeWorkFlusher {
      * being applied by the watcher, and must not race it with
      * direct cancel/schedule calls.
      */
+    private fun hasPersistedBatchWork(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
+            !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
+            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
+    }
+
     fun flushBlocking(context: Context, trigger: String): Boolean {
-        val deadlineMs = System.currentTimeMillis() + 10_000L
+        val deadlineMs = System.currentTimeMillis() + 35_000L
         while (true) {
             if (flush(context, trigger)) return true
             if (!hasPendingWork(context)) return true
@@ -93,12 +105,22 @@ object PendingNativeWorkFlusher {
           // bump dropped because we were already running) must not
           // wait for the 60s poll.
           var rounds = 0
-          while (hasPendingWork(context) && rounds < 5) {
+          // Repeat only for newly persisted batch/cancel/rebuild
+          // work. A force generation / reschedule-pending flag alone
+          // means the queued background rebuild already owns it;
+          // looping would just re-merge into the same task.
+          while (rounds < 5 && hasPendingWork(context) &&
+              (rounds == 0 || hasPersistedBatchWork(context))) {
             rounds++
             appliedAny = true
             val rebuildRequestedAtRoundStart = context.getSharedPreferences(
                 "FlutterSharedPreferences", Context.MODE_PRIVATE,
             ).getBoolean(REBUILD_REQUESTED_KEY, false)
+            // User timing save: forced rebuild, generation cleared by
+            // NativePrayerScheduler only after it completes.
+            val forceGeneration = context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            ).getLong(NativePrayerScheduler.FORCE_REBUILD_GENERATION_KEY, 0L)
             val flutterPrefs = context.getSharedPreferences(
                 "FlutterSharedPreferences", Context.MODE_PRIVATE,
             )
@@ -217,18 +239,41 @@ object PendingNativeWorkFlusher {
             if (rebuildAtStart) clearEditor.remove(REBUILD_REQUESTED_KEY)
             clearEditor.commit()
 
-            try {
-                NativePrayerManager.generateThirtyDayCache(context)
-            } catch (e: Exception) {
-                NativeLogger.logFailure(context, "pending_flush_cache_failed", e,
-                    mapOf("trigger" to trigger))
+            // Prayer alarms first: the 30-day cache and azkar/wird
+            // rebuild must never delay re-arming the next adhan with
+            // the user's new timing. A forced timing save waits for
+            // the background rebuild to land (caller is off the main
+            // thread on the Dart apply path); from the main thread it
+            // queues and the follow-up work rides the same thread.
+            val rebuildCompleted = NativePrayerScheduler.scheduleToday(
+                context,
+                force = forceGeneration != 0L,
+                reason = if (forceGeneration != 0L) {
+                    "user_timing_save"
+                } else {
+                    "pending_native_work_$trigger"
+                },
+                waitForCompletion = true,
+                forceGeneration = forceGeneration,
+            )
+            val followUp: () -> Unit = {
+                try {
+                    NativeAzkarScheduler.scheduleAzkar(context)
+                } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "pending_flush_azkar_failed", e,
+                        mapOf("trigger" to trigger))
+                }
+                try {
+                    NativePrayerManager.generateThirtyDayCache(context)
+                } catch (e: Exception) {
+                    NativeLogger.logFailure(context, "pending_flush_cache_failed", e,
+                        mapOf("trigger" to trigger))
+                }
             }
-            NativePrayerScheduler.scheduleToday(context)
-            try {
-                NativeAzkarScheduler.scheduleAzkar(context)
-            } catch (e: Exception) {
-                NativeLogger.logFailure(context, "pending_flush_azkar_failed", e,
-                    mapOf("trigger" to trigger))
+            if (rebuildCompleted) {
+                followUp()
+            } else {
+                NativePrayerScheduler.enqueueSchedulingWork(context, followUp)
             }
             NativeLogger.logEvent(
                 context, "pending_native_work_flushed",
@@ -237,6 +282,8 @@ object PendingNativeWorkFlusher {
                     "alarm_count" to scheduled,
                     "cancelled_count" to cancelled,
                     "dropped" to dropped,
+                    "forceTimingSave" to (forceGeneration != 0L),
+                    "rebuildCompleted" to rebuildCompleted,
                     "missingAdhanAlarms" to NativePrayerScheduler
                         .verifyAdhanAlarms(context, applyFiredGrace = true).toString(),
                     "battery" to BatteryInfo.summary(context).removePrefix("Battery: "),

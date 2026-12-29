@@ -6,6 +6,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_save_toast.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:ibad_al_rahmann/services/backup_service.dart';
@@ -171,16 +172,11 @@ class _SettingsScreenState extends State<SettingsScreen>
     } catch (_) {}
     final m = manufacturer.toLowerCase();
     final steps = switch (m) {
-      'samsung' =>
-        'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
-      'xiaomi' || 'redmi' || 'poco' =>
-        'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
-      'huawei' || 'honor' =>
-        'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
-      'oppo' || 'realme' || 'oneplus' || 'vivo' =>
-        'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
-      _ =>
-        'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
+      'samsung' => 'سامسونج: الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية ← التطبيقات غير الخاضعة للسكون أبدًا ← أضف عباد الرحمن. وكمان: الإعدادات ← التطبيقات ← عباد الرحمن ← البطارية ← غير مقيدة.',
+      'xiaomi' || 'redmi' || 'poco' => 'شاومي: الإعدادات ← التطبيقات ← عباد الرحمن ← موفر البطارية ← لا توجد قيود. وفعّل «التشغيل التلقائي» من نفس الصفحة، وثبّت التطبيق في الشاشة الأخيرة (قفل).',
+      'huawei' || 'honor' => 'هواوي/هونر: الإعدادات ← البطارية ← تشغيل التطبيق ← عباد الرحمن ← إدارة يدويًا وفعّل الكل (تشغيل تلقائي + تشغيل ثانوي + عمل في الخلفية).',
+      'oppo' || 'realme' || 'oneplus' || 'vivo' => 'أوبو/ريلمي/ون بلس/فيفو: الإعدادات ← البطارية ← عباد الرحمن ← السماح بالعمل في الخلفية / بدون قيود، وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+      _ => 'من إعدادات الهاتف: التطبيقات ← عباد الرحمن ← البطارية ← اختر «غير مقيدة / بدون تحسين»، ولو في خيار تشغيل تلقائي فعّله.',
     };
     if (!mounted) return;
     final open = await GoldPopup.show<bool>(
@@ -469,13 +465,24 @@ class _SettingsScreenState extends State<SettingsScreen>
                       fontFamily: AppConsts.cairo,
                     ),
                   ),
-                  onPressed: () async {
+                  onPressed: () {
                     final navigator = Navigator.of(context);
-                    await _prayerService.setHijriSystem(selected);
+                    final rootOverlay = Overlay.of(context, rootOverlay: true);
+                    final reduceMotion = MediaQuery.disableAnimationsOf(
+                      context,
+                    );
+                    final bottomInset = MediaQuery.viewPaddingOf(context)
+                        .bottom;
                     setState(() {
                       _hijriSystem = selected;
                     });
-                    if (mounted) navigator.pop();
+                    navigator.pop();
+                    TimingSaveToast.runOnOverlay(
+                      rootOverlay,
+                      () => _prayerService.setHijriSystem(selected),
+                      reduceMotion: reduceMotion,
+                      bottomInset: bottomInset,
+                    );
                   },
                 ),
               ],
@@ -688,9 +695,8 @@ class _SettingsScreenState extends State<SettingsScreen>
                   if (_isPersistentSwitchLoading) return;
                   setState(() => _isPersistentSwitchLoading = true);
                   try {
-                    await PrayerNotificationServiceHelper.setEnabled(
-                      val,
-                    ).timeout(const Duration(seconds: 12));
+                    await PrayerNotificationServiceHelper.setEnabled(val)
+                        .timeout(const Duration(seconds: 12));
                   } catch (e) {
                     debugPrint('Persistent notification toggle failed: $e');
                     if (mounted) {
@@ -794,8 +800,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   final open = await GoldPopup.show<bool>(
                     context,
                     title: 'تخطي عدم الإزعاج محتاج إذن مرة واحدة',
-                    message:
-                        'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
+                    message: 'فعّل إذن «الوصول إلى عدم الإزعاج» لعباد الرحمن من إعدادات النظام عشان الأذان يعدّي وضع عدم الإزعاج.',
                     variant: GoldPopupVariant.info,
                     icon: Icons.do_not_disturb_on_rounded,
                     primaryLabel: 'افتح الإعدادات',
@@ -1836,11 +1841,21 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontSize: 14.sp,
                   ),
                 ),
-                onTap: () async {
+                onTap: () {
                   final navigator = Navigator.of(context);
-                  await _prayerService.saveMethod(entry.key);
-                  setState(() {});
-                  if (mounted) navigator.pop();
+                  final rootOverlay = Overlay.of(context, rootOverlay: true);
+                  final reduceMotion = MediaQuery.disableAnimationsOf(context);
+                  final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+                  navigator.pop();
+                  TimingSaveToast.runOnOverlay(
+                    rootOverlay,
+                    () async {
+                      await _prayerService.saveMethod(entry.key);
+                      if (mounted) setState(() {});
+                    },
+                    reduceMotion: reduceMotion,
+                    bottomInset: bottomInset,
+                  );
                 },
               ),
             );
@@ -1887,11 +1902,21 @@ class _SettingsScreenState extends State<SettingsScreen>
                     fontSize: 14.sp,
                   ),
                 ),
-                onTap: () async {
+                onTap: () {
                   final navigator = Navigator.of(context);
-                  await _prayerService.saveMadhab(entry.key);
-                  setState(() {});
-                  if (mounted) navigator.pop();
+                  final rootOverlay = Overlay.of(context, rootOverlay: true);
+                  final reduceMotion = MediaQuery.disableAnimationsOf(context);
+                  final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+                  navigator.pop();
+                  TimingSaveToast.runOnOverlay(
+                    rootOverlay,
+                    () async {
+                      await _prayerService.saveMadhab(entry.key);
+                      if (mounted) setState(() {});
+                    },
+                    reduceMotion: reduceMotion,
+                    bottomInset: bottomInset,
+                  );
                 },
               ),
             );

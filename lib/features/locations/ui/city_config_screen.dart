@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/features/locations/models/city_profile.dart';
@@ -7,6 +9,7 @@ import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_save_toast.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
@@ -32,14 +35,22 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
     _offsets = Map.from(widget.city.offsets);
   }
 
-  Future<void> _save() async {
+  void _save() {
     CityProfile updated = widget.city.copyWith(
       calculationMethod: _method,
       madhab: _madhab,
       offsets: _offsets,
     );
-    await PrayerService().updateCity(updated);
-    if (mounted) Navigator.pop(context);
+    final rootOverlay = Overlay.of(context, rootOverlay: true);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    Navigator.pop(context);
+    TimingSaveToast.runOnOverlay(
+      rootOverlay,
+      () => PrayerService().updateCity(updated),
+      reduceMotion: reduceMotion,
+      bottomInset: bottomInset,
+    );
   }
 
   @override
@@ -300,9 +311,17 @@ class _CityConfigScreenState extends State<CityConfigScreen> {
           ),
         );
 
-        if (confirm == true) {
-          await PrayerService().removeCity(widget.city.id);
-          if (mounted) Navigator.pop(context);
+        if (confirm == true && mounted) {
+          final rootOverlay = Overlay.of(context, rootOverlay: true);
+          final reduceMotion = MediaQuery.disableAnimationsOf(context);
+          final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+          Navigator.pop(context);
+          TimingSaveToast.runOnOverlay(
+            rootOverlay,
+            () => PrayerService().removeCity(widget.city.id),
+            reduceMotion: reduceMotion,
+            bottomInset: bottomInset,
+          );
         }
       },
     );

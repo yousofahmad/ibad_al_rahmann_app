@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'notification_service.dart';
 import 'notification_schedule_runner.dart';
 import 'notification_schedule_helpers.dart';
+import 'timing_edit_session.dart';
 import 'home_widget_service.dart';
 
 import 'package:home_widget/home_widget.dart';
@@ -780,6 +781,7 @@ class PrayerService extends ChangeNotifier {
       await scheduleNotifications(
         isUserAction: false,
         scheduleLocationRefresh: false,
+        forceTimingSave: true,
       );
       await prefs.setString('last_stale_rebuild_signature', signature);
       await prefs.setInt(
@@ -1139,22 +1141,116 @@ class PrayerService extends ChangeNotifier {
   }
 
   final _notificationScheduleRunner = NotificationScheduleRunner();
+  final _timingEditSessions = TimingEditSessionCoordinator();
+  bool _cityOffsetsDirty = false;
+
+  /// Opens a page-level timing-edit session (prayer alarms page):
+  /// edits inside it only mark the session dirty, so no rebuild
+  /// runs behind the taps while the user adjusts offsets/minutes.
+  void beginTimingEditSession() => _timingEditSessions.begin();
+
+  /// Closes one session frame; returns the dirty reasons when a
+  /// save is due on leaving the page, otherwise null.
+  Set<String>? finishTimingEditSession() => _timingEditSessions.finish();
+
+  bool get timingEditSessionActive => _timingEditSessions.isActive;
+
+  /// Marks a timing edit dirty inside an open session. Returns
+  /// false when no session is open (caller schedules immediately).
+  bool markTimingEditDirty(String reason) {
+    final marked = _timingEditSessions.markDirty(reason);
+    if (marked) {
+      _debounceTimer?.cancel();
+      AppLogger.logEvent('TimingSave', 'timing_edit_deferred_to_page_exit', {
+        'reason': reason,
+        'dirty_reasons': _timingEditSessions.dirtyReasons.join(','),
+      });
+    }
+    return marked;
+  }
+
+  /// One forced background rebuild for a user timing edit: old
+  /// schedules are cancelled/replaced and the new timing applies
+  /// from the next upcoming occurrence (native debounce bypassed).
+  Future<void> saveTimingEditsNow({Set<String>? reasons}) async {
+    _debounceTimer?.cancel();
+    final effectiveReasons = <String>{
+      ...?reasons,
+      ..._timingEditSessions.consumeDirty(),
+    };
+    final startedAt = DateTime.now();
+    AppLogger.logEvent('TimingSave', 'timing_save_started', {
+      'reasons': effectiveReasons.join(','),
+    });
+    try {
+      if (_cityOffsetsDirty) {
+        await _saveCities();
+        _cityOffsetsDirty = false;
+      } else if (_activeCity == null) {
+        final prefs = CacheHelper.prefs;
+        for (final entry in _adjustments.entries) {
+          await prefs.setInt('$keyAdjustPrefix${entry.key}', entry.value);
+        }
+      }
+      notifyListeners();
+      await scheduleNotifications(isUserAction: true, forceTimingSave: true);
+      AppLogger.logEvent('TimingSave', 'timing_save_finished', {
+        'reasons': effectiveReasons.join(','),
+        'duration_ms': DateTime.now().difference(startedAt).inMilliseconds,
+        'outcome': 'next_occurrence_uses_new_timing_old_schedules_replaced',
+      });
+    } catch (error, stack) {
+      AppLogger.logFailure('TimingSave', 'timing_save_failed', error, stack, {
+        'reasons': effectiveReasons.join(','),
+      });
+      rethrow;
+    }
+  }
+
+  /// Discrete timing edit outside a page session: rebuild now in
+  /// the background. Inside a session it only marks dirty and the
+  /// page-exit save applies it.
+  Future<void> _applyTimingEdit(String reason) async {
+    if (markTimingEditDirty(reason)) return;
+    await saveTimingEditsNow(reasons: {reason});
+  }
 
   Future<void> scheduleNotifications({
     bool isUserAction = true,
     bool scheduleLocationRefresh = true,
+    bool forceTimingSave = false,
   }) async {
-    await _notificationScheduleRunner.run((userAction) async {
-      await _syncNativeEngineConfig();
-      final times = getPrayerTimes();
-      if (times != null) {
+    await _notificationScheduleRunner.run(
+      (userAction, force) async {
+        await _syncNativeEngineConfig();
+        final times = getPrayerTimes();
+        if (times == null) {
+          if (force) {
+            throw StateError('timing_save_no_prayer_times');
+          }
+          return;
+        }
         await NotificationService.schedulePrayerNotifications(
           times,
           isUserAction: userAction,
+          forceTimingSave: force,
         );
-        await updatePersistentElements();
-      }
-    }, isUserAction: isUserAction);
+        try {
+          await updatePersistentElements();
+        } catch (error, stack) {
+          // Alarms are already replaced; a widget/bar refresh
+          // failure must not report the timing save as failed.
+          AppLogger.logFailure(
+            'PrayerService',
+            'persistent_elements_update_failed',
+            error,
+            stack,
+          );
+        }
+      },
+      isUserAction: isUserAction,
+      force: forceTimingSave,
+    );
     if (scheduleLocationRefresh) {
       unawaited(
         _scheduleNextLocationRefresh(trigger: 'prayer_notification_schedule'),
@@ -2125,45 +2221,64 @@ class PrayerService extends ChangeNotifier {
     final prefs = CacheHelper.prefs;
     await prefs.setString(keyMethod, methodKey);
     _method = _getMethodFromKey(methodKey);
-    await scheduleNotifications(isUserAction: true);
+    await _applyTimingEdit('calculation_method');
   }
 
   Future<void> saveMadhab(String madhabKey) async {
     final prefs = CacheHelper.prefs;
     await prefs.setString(keyMadhab, madhabKey);
     _madhab = madhabKey == 'hanafi' ? Madhab.hanafi : Madhab.shafi;
-    await scheduleNotifications(isUserAction: true);
+    await _applyTimingEdit('madhab');
   }
 
   Timer? _debounceTimer;
 
+  /// Timing edits from stepper/toggle controls. Inside a page
+  /// session this only marks dirty (the exit save rebuilds once);
+  /// outside, taps debounce for 800ms and then one forced rebuild
+  /// applies the new timing from the next occurrence.
   Future<void> scheduleNotificationsDebounced({
     bool isUserAction = true,
+    String reason = 'notification_timing_edit',
   }) async {
+    if (markTimingEditDirty(reason)) return;
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 800), () {
-      scheduleNotifications(isUserAction: isUserAction);
+      unawaited(
+        saveTimingEditsNow(reasons: {reason}).catchError((Object error) {
+          AppLogger.logEvent('TimingSave', 'debounced_timing_save_failed', {
+            'reason': reason,
+            'safe_failure_type': error.runtimeType.toString(),
+          });
+        }),
+      );
     });
   }
 
+  /// Per-prayer time offset (تعديل وقت الصلاة). While the alarms
+  /// page session is open this is memory-only: no prefs write, no
+  /// listener storm, no rebuild behind the taps. The page-exit
+  /// save persists and rebuilds once in the background.
   Future<void> saveAdjustment(String prayer, int minutes) async {
-    final prefs = CacheHelper.prefs;
     if (_activeCity != null) {
       _activeCity!.offsets[prayer] = minutes;
-      await _saveCities();
+      _cityOffsetsDirty = true;
     } else {
-      await prefs.setInt('$keyAdjustPrefix$prayer', minutes);
       _adjustments[prayer] = minutes;
     }
+    if (markTimingEditDirty('prayer_time_offset')) return;
     notifyListeners();
-    await scheduleNotificationsDebounced(isUserAction: true);
+    await scheduleNotificationsDebounced(
+      isUserAction: true,
+      reason: 'prayer_time_offset',
+    );
   }
 
   Future<void> saveRamadanIshaDelay(int mode) async {
     final prefs = CacheHelper.prefs;
     await prefs.setInt(keyRamadanCycle, mode);
     _ramadanIshaDelayMode = mode;
-    await scheduleNotifications(isUserAction: true);
+    await _applyTimingEdit('ramadan_isha_delay');
   }
 
   Map<String, int> get adjustments =>
@@ -2194,7 +2309,7 @@ class PrayerService extends ChangeNotifier {
       await _saveCities();
       if (_activeCity?.id == city.id) {
         _activeCity = city;
-        await scheduleNotifications(isUserAction: true);
+        await _applyTimingEdit('city_offsets');
       }
     }
   }
@@ -2206,7 +2321,7 @@ class PrayerService extends ChangeNotifier {
       _activeCity = null;
       final prefs = CacheHelper.prefs;
       await prefs.remove(keyActiveCityId);
-      await scheduleNotifications(isUserAction: true);
+      await _applyTimingEdit('active_city_removed');
     }
   }
 
@@ -2223,7 +2338,7 @@ class PrayerService extends ChangeNotifier {
         _activeCity = null;
       }
     }
-    await scheduleNotifications(isUserAction: true);
+    await _applyTimingEdit('active_city');
   }
 
   Future<void> _loadCities(SharedPreferences prefs) async {
@@ -2698,7 +2813,7 @@ class PrayerService extends ChangeNotifier {
     );
     notifyListeners();
     try {
-      await scheduleNotifications(isUserAction: true);
+      await _applyTimingEdit('hijri_offset');
     } catch (_) {}
   }
 
@@ -2708,7 +2823,7 @@ class PrayerService extends ChangeNotifier {
     await prefs.setInt(keyLocalHijriDelta, delta);
     notifyListeners();
     try {
-      await scheduleNotifications(isUserAction: true);
+      await _applyTimingEdit('hijri_local_delta');
     } catch (_) {}
   }
 
@@ -2784,7 +2899,7 @@ class PrayerService extends ChangeNotifier {
     }
     notifyListeners();
     try {
-      await scheduleNotifications(isUserAction: true);
+      await _applyTimingEdit('hijri_system');
     } catch (_) {}
   }
 

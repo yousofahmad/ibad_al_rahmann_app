@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
@@ -7,7 +6,8 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
-import 'package:ibad_al_rahmann/services/prayer_silence_platform_channel.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_edit_session_mixin.dart';
+import 'package:ibad_al_rahmann/services/prayer_service.dart';
 
 import 'compact_minutes_picker.dart';
 
@@ -18,13 +18,6 @@ const prayerSilencePrayers = [
   ('maghrib', 'المغرب'),
   ('isha', 'العشاء'),
 ];
-
-Future<void> reschedulePrayerSilenceIfEnabled() async {
-  if (defaultTargetPlatform != TargetPlatform.android) return;
-  if (CacheHelper.prefs.getBool('prayer_silence_enabled') ?? false) {
-    await PrayerSilencePlatformChannel.reschedule();
-  }
-}
 
 /// Optional split page for users who want a different silence window per
 /// prayer. The main prayer-silence card stays one base field for all
@@ -40,7 +33,8 @@ class PrayerSilencePerPrayerScreen extends StatefulWidget {
 }
 
 class _PrayerSilencePerPrayerScreenState
-    extends State<PrayerSilencePerPrayerScreen> {
+    extends State<PrayerSilencePerPrayerScreen>
+    with TimingEditSessionMixin<PrayerSilencePerPrayerScreen> {
   late final _prefs = CacheHelper.prefs;
   late int _baseBefore;
   late int _baseAfter;
@@ -69,7 +63,11 @@ class _PrayerSilencePerPrayerScreenState
 
   Future<void> _save(Future<void> Function() write) async {
     await write();
-    await reschedulePrayerSilenceIfEnabled();
+    // Session page: no native rebuild per tap; leaving the page
+    // saves once and shows the saving state.
+    PrayerService().scheduleNotificationsDebounced(
+      reason: 'prayer_silence_per_prayer',
+    );
   }
 
   Future<void> _useBase(String key) async {
@@ -240,7 +238,9 @@ class _TaraweehSilenceCardState extends State<TaraweehSilenceCard> {
 
   Future<void> _save(Future<void> Function() write) async {
     await write();
-    await reschedulePrayerSilenceIfEnabled();
+    // Debounced forced rebuild: old silence boundaries are
+    // replaced and the new window applies from the next prayer.
+    PrayerService().scheduleNotificationsDebounced(reason: 'taraweeh_silence');
   }
 
   @override

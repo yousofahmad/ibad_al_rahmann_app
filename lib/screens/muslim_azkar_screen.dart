@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_save_toast.dart';
 import 'package:ibad_al_rahmann/core/design/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_components.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/app_image_card.dart';
@@ -10,9 +12,11 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/features/azkar/after_prayer_azkar_config.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
+
 import 'azkar_page.dart';
 import 'azkar_statistics_screen.dart';
 import 'ruqyah_screen.dart';
+
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 
 /// Azkar hub: standard app bar, two tonal actions, and the approved
@@ -300,18 +304,11 @@ class _AzkarAlertsSheetState extends State<_AzkarAlertsSheet> {
       return;
     }
     navigator.pop();
-    GoldToast.showOnOverlay(
+    TimingSaveToast.runOnOverlay(
       rootOverlay,
-      'تم الحفظ',
+      () => PrayerService().saveTimingEditsNow(reasons: {'azkar_alerts'}),
       reduceMotion: reduceMotion,
       bottomInset: bottomInset,
-    );
-    unawaited(
-      PrayerService().scheduleNotifications().catchError((Object error) {
-        AppLogger.logEvent('AzkarAlerts', 'reschedule_failed', {
-          'safe_failure_type': error.runtimeType.toString(),
-        });
-      }),
     );
   }
 

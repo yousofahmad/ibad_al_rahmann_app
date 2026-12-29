@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_tokens.dart';
+
 import 'package:ibad_al_rahmann/core/helpers/app_formatters.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:ibad_al_rahmann/screens/prayer_alarms_screen.dart';
 import 'package:ibad_al_rahmann/core/constants/prayer_text_data.dart';
+
 import 'dart:async';
+
 import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -235,7 +239,9 @@ class _PrayerDetailModalState extends State<PrayerDetailModal> {
                             if (widget.prayer.id == 'duha') {
                               await prefs.setString('duha_mode_notif', v);
                             }
-                            PrayerService().scheduleNotificationsDebounced();
+                            PrayerService().scheduleNotificationsDebounced(
+                              reason: 'prayer_detail_mode',
+                            );
                           }),
                         ),
                       ],

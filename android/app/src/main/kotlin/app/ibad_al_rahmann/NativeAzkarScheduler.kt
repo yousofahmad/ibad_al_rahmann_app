@@ -21,7 +21,21 @@ import android.content.SharedPreferences
  */
 object NativeAzkarScheduler {
 
+    // Serializes azkar/wird mutation: direct channel/receiver callers
+    // racing the prayer rebuild tail used separate prefs editors
+    // whose applies could resurrect a just-cancelled alarm.
+    private val scheduleLock = Any()
+
     fun scheduleAzkar(context: Context, scheduleWirdAfter: Boolean = true) {
+        synchronized(scheduleLock) {
+            scheduleAzkarInternal(context, scheduleWirdAfter)
+        }
+    }
+
+    private fun scheduleAzkarInternal(
+        context: Context,
+        scheduleWirdAfter: Boolean,
+    ) {
         val fp = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val prefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
         val editor = prefs.edit()
@@ -182,6 +196,7 @@ object NativeAzkarScheduler {
                 val khatmaName = json.optString("name", "الختمة")
                 val notifType  = json.optString("notificationType", "daily")
                 val offsetMins = json.optInt("notificationOffsetMinutes", 30)
+                val offsetMap = json.optJSONObject("notificationOffsetMinutesMap")
 
                 // Build a full deep-link payload that includes the current wird index + page range
                 val wirdsArray   = json.optJSONArray("wirds")
@@ -256,7 +271,8 @@ object NativeAzkarScheduler {
                         val dayCal = java.util.Calendar.getInstance()
                         dayCal.time = targetDate
                         for (pIdx in 0..4) {
-                            val pEpoch = prayerTimes[pIdx] + offsetMins * 60_000L
+                            val prayerOffsetMins = offsetMap?.optInt(prayerNames[pIdx], offsetMins) ?: offsetMins
+                            val pEpoch = prayerTimes[pIdx] + prayerOffsetMins * 60_000L
                             if (pEpoch <= now) continue
 
                             val targetDaysSinceStart = daysSinceStart + i

@@ -5,6 +5,7 @@ import '../core/theme/app_tokens.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_popup.dart';
+import 'package:ibad_al_rahmann/core/widgets/timing_save_toast.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,7 +18,6 @@ import 'package:ibad_al_rahmann/screens/app_features_guide_screen.dart';
 import 'package:ibad_al_rahmann/features/share_cards/ui/share_cards_screen.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
 import 'package:ibad_al_rahmann/features/quran_video/ui/quran_video_creator_screen.dart';
-import 'package:ibad_al_rahmann/services/notification_service.dart';
 import 'package:ibad_al_rahmann/services/prayer_service.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
@@ -222,8 +222,7 @@ class _MoreScreenState extends State<MoreScreen> {
       _buildMenuButton(
         context: context,
         title: 'تشخيص دقة أوقات الصلاة',
-        subtitle:
-            'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
+        subtitle: 'عرض الإحداثيات وطريقة الحساب ووقت آخر تحديث للمقارنة مع التطبيقات الأخرى',
         icon: Icons.my_location_outlined,
         onTap: () => _showAccuracyDialog(context),
       ),
@@ -916,14 +915,20 @@ class _SalawatReminderDialogState extends State<SalawatReminderDialog> {
     }
 
     if (mounted) {
+      final rootOverlay = Overlay.of(context, rootOverlay: true);
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
       Navigator.pop(context);
-      GoldToast.show(context, 'تم حفظ الإعدادات بنجاح');
-    }
-
-    if (_isEnabled && minutes > 0 && _selectedDays.isNotEmpty) {
-      NotificationService.scheduleSalawatReminders(minutes, _selectedDays);
-    } else {
-      NotificationService.scheduleSalawatReminders(0, []);
+      // Full forced rebuild: salawat chain, quiet hours and every
+      // sibling timing apply from the next occurrence, old deleted.
+      TimingSaveToast.runOnOverlay(
+        rootOverlay,
+        () => PrayerService().saveTimingEditsNow(
+          reasons: {'salawat_and_quiet_hours'},
+        ),
+        reduceMotion: reduceMotion,
+        bottomInset: bottomInset,
+      );
     }
   }
 

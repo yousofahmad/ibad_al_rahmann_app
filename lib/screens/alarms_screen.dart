@@ -19,6 +19,7 @@ import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
+
 import '../core/widgets/gold_popup.dart';
 
 class AlarmsScreen extends StatefulWidget {
@@ -346,7 +347,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
       final prefix = isAdha ? 'eid_adha' : 'eid_fitr';
       await _prefs.setInt('${prefix}_hour', picked.hour);
       await _prefs.setInt('${prefix}_minute', picked.minute);
-      PrayerService().scheduleNotificationsDebounced();
+      PrayerService().scheduleNotificationsDebounced(reason: 'general_alarms');
     }
   }
 
@@ -370,7 +371,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           : 'takbeerat_quiet_hours_end';
       await _prefs.setInt('${prefix}_hour', picked.hour);
       await _prefs.setInt('${prefix}_minute', picked.minute);
-      PrayerService().scheduleNotificationsDebounced();
+      PrayerService().scheduleNotificationsDebounced(reason: 'general_alarms');
     }
   }
 
@@ -382,7 +383,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     if (val is bool && val == true) {
       await _checkNotificationPermission(onToggle: true);
     }
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'general_alarms');
   }
 
   Future<void> _saveMode(String key, String legacyKey, String val) async {
@@ -391,7 +392,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
     if (val != 'none') {
       await _checkNotificationPermission(onToggle: true);
     }
-    PrayerService().scheduleNotificationsDebounced();
+    PrayerService().scheduleNotificationsDebounced(reason: 'general_alarms');
   }
 
   @override
@@ -939,7 +940,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       setState(() => _eidAdhaTime = null);
                       await _prefs.remove('eid_adha_hour');
                       await _prefs.remove('eid_adha_minute');
-                      PrayerService().scheduleNotificationsDebounced();
+                      PrayerService().scheduleNotificationsDebounced(
+                        reason: 'general_alarms',
+                      );
                     },
                     child: Text(
                       'العودة للحساب التلقائي (حسب الشروق)',
@@ -1068,7 +1071,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       setState(() => _eidFitrTime = null);
                       await _prefs.remove('eid_fitr_hour');
                       await _prefs.remove('eid_fitr_minute');
-                      PrayerService().scheduleNotificationsDebounced();
+                      PrayerService().scheduleNotificationsDebounced(
+                        reason: 'general_alarms',
+                      );
                     },
                     child: Text(
                       'العودة للحساب التلقائي (حسب الشروق)',

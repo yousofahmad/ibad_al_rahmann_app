@@ -305,9 +305,11 @@ class MainActivity: AudioServiceFragmentActivity() {
         // Refresh prayer times cache and reschedule all alarms on every app open
         Thread {
             try {
-                NativePrayerManager.generateThirtyDayCache(this)
-                NativePrayerScheduler.scheduleToday(this)
+                NativePrayerScheduler.scheduleToday(
+                    this, reason = "app_open",
+                )
                 NativeAzkarScheduler.scheduleAzkar(this)
+                NativePrayerManager.generateThirtyDayCache(this)
                 
                 // Reschedule any custom interval alarms via AlarmReceiver
                 val intent = Intent(this, AlarmReceiver::class.java).apply {
