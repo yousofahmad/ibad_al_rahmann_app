@@ -9,7 +9,7 @@ import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../data/surah_list.dart';
-import '../audio_notification_prefs.dart';
+import '../audio_notification_style.dart';
 
 part 'quran_player_state.dart';
 
@@ -393,7 +393,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         await player.setAudioSource(
           AudioSource.uri(
             Uri.parse(url),
-            tag: AudioNotificationPrefs.mediaItem(
+            tag: AudioNotificationStyle.mediaItem(
               surahTitle: surahTitle,
               reciterName: reciter?.name,
             ),
@@ -405,7 +405,7 @@ class QuranPlayerCubit extends Cubit<QuranPlayerState> {
         await player.setAudioSource(
           AudioSource.file(
             url,
-            tag: AudioNotificationPrefs.mediaItem(
+            tag: AudioNotificationStyle.mediaItem(
               surahTitle: surahTitle,
               reciterName: reciter?.name,
             ),

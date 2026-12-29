@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:ibad_al_rahmann/features/quran_audio/logic/audio_notification_prefs.dart';
+import 'package:ibad_al_rahmann/features/quran_audio/logic/audio_notification_style.dart';
 
 import 'package:ibad_al_rahmann/features/quran_audio/logic/quran_player/quran_player_cubit.dart';
 import 'package:flutter/material.dart';
@@ -184,25 +184,24 @@ Future<void> main() async {
         // does not keep the old English-named channel.
         androidNotificationChannelId: 'app.ibad_al_rahmann.audio_v2',
         androidNotificationChannelName: 'تشغيل القرآن',
-        // User customisation (settings > إشعار تشغيل القرآن); icon /
-        // ongoing / colour are init-time only, so they apply on the
-        // next app start. CacheHelper is ready by this point.
+        // Fixed good customisation, no settings page (2026-12-30):
+        // gold audio icon/accent, stays while paused.
         // Resume-on-click keeps the media notification detached in
         // the shade after the service stops (audio_service
         // STOP_FOREGROUND_DETACH), so the square stop button and the
         // in-app stop left a dead notification behind (2026-12-30).
         // False makes stop remove the notification completely.
         androidResumeOnClick: false,
-        androidNotificationOngoing: AudioNotificationPrefs.keepWhilePaused,
-        androidStopForegroundOnPause: !AudioNotificationPrefs.keepWhilePaused,
-        androidNotificationIcon: AudioNotificationPrefs.iconDrawable,
-        notificationColor: AudioNotificationPrefs.color,
+        androidNotificationOngoing: AudioNotificationStyle.keepWhilePaused,
+        androidStopForegroundOnPause: !AudioNotificationStyle.keepWhilePaused,
+        androidNotificationIcon: AudioNotificationStyle.iconDrawable,
+        notificationColor: AudioNotificationStyle.color,
       );
       AppLogger.logEvent('QuranAudio', 'background_audio_initialized', {
         'channel': 'app.ibad_al_rahmann.audio_v2',
-        'icon': AudioNotificationPrefs.iconDrawable,
-        'ongoing': AudioNotificationPrefs.keepWhilePaused,
-        'stopForegroundOnPause': !AudioNotificationPrefs.keepWhilePaused,
+        'icon': AudioNotificationStyle.iconDrawable,
+        'ongoing': AudioNotificationStyle.keepWhilePaused,
+        'stopForegroundOnPause': !AudioNotificationStyle.keepWhilePaused,
         'resumeOnClick': false,
         'notificationRemovedOnStop': true,
       });

@@ -33,7 +33,6 @@ import 'package:ibad_al_rahmann/widgets/app_loading_dialog.dart';
 import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/theme.dart';
-import 'package:ibad_al_rahmann/features/quran_audio/ui/widgets/audio_notification_settings_section.dart';
 import 'package:ibad_al_rahmann/core/widgets/gold_dropdown_button.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -575,15 +574,6 @@ class _SettingsScreenState extends State<SettingsScreen>
             "الإشعار الثابت ${_persistentNotification ? 'مفعّل' : 'مغلق'} • صوت الأذان ومواقيت الإقامة",
             FontAwesomeIcons.bell.data,
             onTap: () => _openGroup("التنبيهات والأذان", _notificationSettings),
-          ),
-          _buildEntryTile(
-            "إشعار تشغيل القرآن",
-            "عنوان الإشعار وصورته وأيقونته ولونه أثناء تشغيل التلاوة",
-            Icons.play_circle_outline_rounded,
-            onTap: () => _openGroup(
-              "إشعار تشغيل القرآن",
-              () => const [AudioNotificationSettingsSection()],
-            ),
           ),
           _buildEntryTile(
             "إعدادات متقدمة للتنبيهات",

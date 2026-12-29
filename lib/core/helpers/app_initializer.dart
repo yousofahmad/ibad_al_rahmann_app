@@ -37,6 +37,7 @@ class AppInitializer {
         androidNotificationChannelName: 'تشغيل القرآن',
         androidResumeOnClick: false,
         androidNotificationOngoing: true,
+        androidStopForegroundOnPause: false,
         androidNotificationIcon: 'drawable/ic_stat_audio',
         notificationColor: AppTokens.goldFrame,
       ),
