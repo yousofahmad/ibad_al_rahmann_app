@@ -12,7 +12,7 @@ import java.util.Locale
  * NativeLogger — يكتب في سجل التطبيق الرئيسي نفسه + LogCat.
  *
  * One log only (Yousef, Dec 19 2026): native lines go into the same
- * ibad_app_log.txt AppLogger writes (getDir("app_flutter")), so the
+ * ibad_app_log.txt AppLogger writes (getDir("flutter") = app_flutter/), so the
  * issue report is a single chronological file. There is no separate
  * notification log; a legacy native_prayer_log.txt is merged in once
  * and deleted.
@@ -177,20 +177,26 @@ object NativeLogger {
 
     /**
      * Main log file: EXACTLY path_provider's documents directory.
-     * On Android that is Context.getDir("app_flutter", MODE_PRIVATE)
-     * (= <data>/app_flutter), NOT File(filesDir, "app_flutter")
-     * (= <data>/files/app_flutter). Writing to the latter was the
-     * repeated "zero native lines" root cause: native lines existed,
-     * in a sibling file the Dart report never read.
+     * path_provider_android calls getDir("flutter", MODE_PRIVATE);
+     * Android prefixes getDir names with "app_", so the directory on
+     * disk is <data>/app_flutter. Calling getDir("app_flutter")
+     * instead creates <data>/app_app_flutter — a sibling file the
+     * Dart report never reads. That double prefix was the repeated
+     * "zero native lines" root cause (2026-12-29 report header:
+     * logDirName=app_app_flutter, nativeProbe=written, count=0).
      */
     fun getLogFile(context: Context): File {
-        val dir = context.getDir("app_flutter", Context.MODE_PRIVATE)
+        val dir = context.getDir("flutter", Context.MODE_PRIVATE)
         return File(dir, FILE)
     }
 
-    /** Pre-fix wrong-path native log, merged once then deleted. */
-    private fun wrongPathLogFile(context: Context): File =
-        File(File(context.filesDir, "app_flutter"), FILE)
+    /** Pre-fix wrong-path native logs, merged once then deleted. */
+    private fun wrongPathLogFiles(context: Context): List<File> = listOf(
+        // getDir("app_flutter") double-prefix sibling (Dec 28-29).
+        File(context.getDir("app_flutter", Context.MODE_PRIVATE), FILE),
+        // Even older filesDir/app_flutter sibling.
+        File(File(context.filesDir, "app_flutter"), FILE),
+    )
 
     @Volatile private var legacyMerged: Boolean = false
 
@@ -203,7 +209,7 @@ object NativeLogger {
             "logExists" to file.exists(),
             "logSizeBytes" to if (file.exists()) file.length() else 0L,
             "logLastModifiedMs" to if (file.exists()) file.lastModified() else 0L,
-            "wrongPathLogExists" to wrongPathLogFile(context).exists(),
+            "wrongPathLogExists" to wrongPathLogFiles(context).any { it.exists() },
             "nativeLoggerWriteFailures" to context
                 .getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE)
                 .getInt(KEY_WRITE_FAILURES, 0),
@@ -221,10 +227,8 @@ object NativeLogger {
     private fun mergeLegacyLogOnce(context: Context, main: File) {
         if (legacyMerged) return
         legacyMerged = true
-        for (legacy in listOf(
-            File(context.filesDir, LEGACY_FILE),
-            wrongPathLogFile(context),
-        )) {
+        for (legacy in listOf(File(context.filesDir, LEGACY_FILE)) +
+            wrongPathLogFiles(context)) {
             try {
                 if (!legacy.exists() || legacy.canonicalPath == main.canonicalPath) continue
                 val old = legacy.readText()
@@ -246,7 +250,7 @@ object NativeLogger {
     fun clear(context: Context) {
         try { getLogFile(context).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_main", e) }
         try { File(context.filesDir, LEGACY_FILE).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_legacy", e) }
-        try { wrongPathLogFile(context).delete() } catch (e: Exception) { recordHealthFailure(context, "clear_wrong_path", e) }
+        try { wrongPathLogFiles(context).forEach { it.delete() } } catch (e: Exception) { recordHealthFailure(context, "clear_wrong_path", e) }
         logEvent(context, "native_log_cleared")
     }
 

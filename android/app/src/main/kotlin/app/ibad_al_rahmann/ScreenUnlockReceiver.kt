@@ -271,16 +271,58 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     "hasPosition=$hasPosition hasAyahText=$hasText " +
                     "salatiShowing=${PrayerFocusOverlay.isShowing()} ayahShowing=${NekhtemOverlay.isShowing()}",
             )
-            if (action == Intent.ACTION_USER_PRESENT) {
+            // USER_PRESENT is the normal unlock signal, but it is not
+            // guaranteed: with no secure keyguard / swipe-only /
+            // Smart Lock, Samsung may deliver SCREEN_ON only (the
+            // 2026-12-29 report header's lastReceivedAction was
+            // SCREEN_ON and the ayah never showed). SCREEN_ON with
+            // the keyguard already gone IS an unlock; SCREEN_ON with
+            // the keyguard up gets one delayed recheck in case the
+            // dismissal broadcast is missed. The 3s dedupe below
+            // keeps USER_PRESENT + fallback from double-showing.
+            val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE)
+                as? KeyguardManager
+            val keyguardLocked = keyguard?.isKeyguardLocked ?: true
+            val isUnlockSignal = action == Intent.ACTION_USER_PRESENT ||
+                (action == Intent.ACTION_SCREEN_ON && !keyguardLocked)
+            if (isUnlockSignal) {
                 val nowMs = System.currentTimeMillis()
                 if (nowMs - lastUnlockOverlayMs < 3000L) {
                     NativeLogger.log(context, "UnlockAyah event=duplicate_registration_ignored")
                 } else {
                     lastUnlockOverlayMs = nowMs
+                    NativeLogger.log(
+                        context,
+                        "UnlockAyah event=unlock_signal action=" +
+                            "${action.substringAfterLast('.')} keyguardLocked=$keyguardLocked",
+                    )
                     NekhtemOverlay.showOnUnlock(context)
                 }
             } else if (ayahEnabled) {
-                NativeLogger.log(context, "UnlockAyah event=show_skipped reason=screen_on_not_unlock")
+                NativeLogger.log(
+                    context,
+                    "UnlockAyah event=show_skipped reason=screen_on_keyguard_locked " +
+                        "recheckInMs=1200",
+                )
+                val appContext = context.applicationContext
+                handler.postDelayed({
+                    try {
+                        val km = appContext.getSystemService(Context.KEYGUARD_SERVICE)
+                            as? KeyguardManager
+                        val stillLocked = km?.isKeyguardLocked ?: true
+                        val nowMs = System.currentTimeMillis()
+                        NativeLogger.log(
+                            appContext,
+                            "UnlockAyah event=screen_on_recheck keyguardLocked=$stillLocked",
+                        )
+                        if (!stillLocked && nowMs - lastUnlockOverlayMs >= 3000L) {
+                            lastUnlockOverlayMs = nowMs
+                            NekhtemOverlay.showOnUnlock(appContext)
+                        }
+                    } catch (e: Exception) {
+                        NativeLogger.logFailure(appContext, "unlock_ayah_recheck_failed", e)
+                    }
+                }, 1200L)
             }
         } catch (e: Exception) {
             NativeLogger.log(context, "UnlockAyah event=receiver_error error=${e.javaClass.simpleName}: ${e.message}")

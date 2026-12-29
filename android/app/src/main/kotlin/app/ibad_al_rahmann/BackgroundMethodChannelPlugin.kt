@@ -51,7 +51,7 @@ class BackgroundMethodChannelPlugin : FlutterPlugin {
             when (call.method) {
                 "nativeLog" -> {
                     val message = call.argument<String>("message") ?: ""
-                    NativeLogger.log(context, "[Flutter] $message")
+                    NativeLogger.log(context, message)
                     result.success(null)
                 }
                 // ── Log helpers ─────────────────────────────────────────────

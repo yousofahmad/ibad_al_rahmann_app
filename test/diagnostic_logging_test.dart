@@ -16,15 +16,17 @@ void main() {
       expect(logger, contains('MAX_LINE_CHARS'));
       expect(logger, contains('fun logFailure'));
       expect(logger, contains('location=[redacted]'));
-      // path_provider documents = getDir("app_flutter"), NOT
-      // filesDir/app_flutter — that sibling file was the repeated
-      // zero-native-lines root cause.
-      expect(logger, contains('context.getDir("app_flutter"'));
+      // path_provider documents = getDir("flutter") on disk as
+      // app_flutter/ (Android adds the app_ prefix). getDir(
+      // "app_flutter") double-prefixes to app_app_flutter/ — the
+      // sibling file behind the repeated zero-native-lines reports.
+      expect(logger, contains('context.getDir("flutter"'));
+      expect(logger, contains('wrongPathLogFiles'));
       expect(
         logger,
         isNot(contains('val dir = File(context.filesDir, "app_flutter")')),
       );
-      expect(logger, contains('wrongPathLogFile'));
+
       expect(logger, contains('fun diagnostics'));
     });
 
@@ -60,6 +62,16 @@ void main() {
       expect(permissions, contains('permission_request_result'));
       final overlay = read('lib/services/overlay_permission_service.dart');
       expect(overlay, contains('permission_settings_open_failed'));
+    });
+
+    test('unlock ayah does not depend on USER_PRESENT alone', () {
+      final receiver = read(
+        'android/app/src/main/kotlin/app/ibad_al_rahmann/'
+        'ScreenUnlockReceiver.kt',
+      );
+      expect(receiver, contains('isKeyguardLocked'));
+      expect(receiver, contains('screen_on_recheck'));
+      expect(receiver, contains('unlock_signal'));
     });
 
     test('native uncaught exceptions are recorded before delegating', () {

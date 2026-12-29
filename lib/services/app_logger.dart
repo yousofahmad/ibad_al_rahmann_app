@@ -911,7 +911,8 @@ class AppLogger {
       try {
         await const MethodChannel('app.ibad_al_rahmann/native_notifications')
             .invokeMethod<void>('nativeLog', {
-              'message': 'report_probe at=${DateTime.now().toIso8601String()}',
+              'message':
+                  'Diagnostics: event=report_probe at=${DateTime.now().toIso8601String()}',
             })
             .timeout(const Duration(seconds: 3));
         probe = 'written';
