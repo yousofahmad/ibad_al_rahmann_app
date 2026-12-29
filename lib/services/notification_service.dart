@@ -82,6 +82,83 @@ class NotificationService {
       ValueNotifier<String?>(null);
 
   static bool _isBatching = false;
+  static Future<Box?>? _wirdBoxOpening;
+
+  /// Built-in notification sounds shipped with the app (res/raw or
+  /// assets/audio). They are not downloads, so a missing file under
+  /// adhans/ is expected and must never be logged as an incomplete
+  /// download. Keep in sync with Kotlin NonAdhanSoundPolicy.ORIGINALS
+  /// plus the bundled muezzin/azkar assets.
+  static const Set<String> bundledNotificationSounds = {
+    'pre_fajr',
+    'pre_dhuhr',
+    'pre_asr',
+    'pre_maghrib',
+    'pre_isha',
+    'pre_iftar',
+    'iqama',
+    'sabah',
+    'masaa',
+    'saly_3ala_mo7amad',
+    'salah_2',
+    'eid_takbeerat',
+    'time_shurooq',
+    'time_duha',
+    'time_suhoor',
+    'night_first',
+    'night_mid',
+    'night_last',
+    'ibad_al_rahmann_tone',
+    'default',
+    'silent',
+    'silent_notif',
+    'none',
+    'nafis',
+    'all_morning',
+    'all_evening',
+  };
+
+  @visibleForTesting
+  static bool isBundledNotificationSound(String soundName) {
+    final clean = soundName.trim().toLowerCase().replaceAll('.mp3', '');
+    return bundledNotificationSounds.contains(clean) ||
+        RegExp(r'^\d+$').hasMatch(clean);
+  }
+
+  /// Opens appDataBox in whichever isolate is running. Background
+  /// isolates do not execute main(), so Hive may be neither
+  /// initialized nor open there; treating that as a failure made
+  /// every background wird rebuild log HiveError: Box not found and
+  /// fall back to possibly stale SharedPreferences copies.
+  static Future<Box?> _openWirdBox() {
+    if (Hive.isBoxOpen('appDataBox')) {
+      return Future.value(Hive.box('appDataBox'));
+    }
+    return _wirdBoxOpening ??= () async {
+      try {
+        try {
+          return await Hive.openBox('appDataBox');
+        } on HiveError {
+          // Hive itself is not initialized in this isolate yet.
+          final dir = await getApplicationDocumentsDirectory();
+          Hive.init(dir.path);
+          return await Hive.openBox('appDataBox');
+        }
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'NotificationService',
+          'wird_hive_unavailable',
+          e,
+          stack,
+          {'fallback': 'shared_preferences'},
+        );
+        return null;
+      } finally {
+        _wirdBoxOpening = null;
+      }
+    }();
+  }
+
   static final List<Map<String, dynamic>> _batchAlarms = [];
 
   /// IDs replayed from an undelivered pending batch vs IDs freshly
@@ -1810,20 +1887,10 @@ class NotificationService {
 
   static Future<void> rescheduleWird() async {
     final prefs = await SharedPreferences.getInstance();
-    Box? box;
-    try {
-      box = Hive.box('appDataBox');
-    } catch (e, stack) {
-      AppLogger.logFailure(
-        'NotificationService',
-        'wird_hive_unavailable',
-        e,
-        stack,
-        {'fallback': 'shared_preferences'},
-      );
-    }
+    final box = await _openWirdBox();
 
     final List<KhatmaModel> khatmas = [];
+    final seenKhatmaIds = <String>{};
 
     // Primary: read from Hive (new storage after migration)
     if (box != null) {
@@ -1833,6 +1900,7 @@ class NotificationService {
           if (data != null && data is String) {
             try {
               final k = KhatmaModel.fromJson(jsonDecode(data));
+              if (!seenKhatmaIds.add(k.id)) continue;
               khatmas.add(k);
               // Mirror to SharedPreferences so native Kotlin can read it on reboot
               await prefs.setString('khatma_${k.id}', data);
@@ -1857,17 +1925,27 @@ class NotificationService {
     // background rebuild (171x schedule_all_failed in one day on
     // 2026-12-06/07). A bad entry must never abort the rebuild, so the
     // read itself is guarded too.
-    if (khatmas.isEmpty) {
-      final keys = prefs.getKeys();
-      for (String key in keys) {
-        if (!key.startsWith('khatma_')) continue;
-        if (key.startsWith('khatma_alarm_slot')) continue;
-        try {
-          final data = prefs.getString(key);
-          if (data != null) {
-            khatmas.add(KhatmaModel.fromJson(jsonDecode(data)));
-          }
-        } catch (_) {}
+    // Merge the SharedPreferences mirror as well (Hive wins by id):
+    // a khatma created/restored while Hive was unavailable must not
+    // disappear just because another khatma exists in Hive.
+    final keys = prefs.getKeys();
+    for (String key in keys) {
+      if (!key.startsWith('khatma_')) continue;
+      if (key.startsWith('khatma_alarm_slot')) continue;
+      try {
+        final data = prefs.getString(key);
+        if (data != null) {
+          final k = KhatmaModel.fromJson(jsonDecode(data));
+          if (seenKhatmaIds.add(k.id)) khatmas.add(k);
+        }
+      } catch (e, stack) {
+        AppLogger.logFailure(
+          'NotificationService',
+          'wird_entry_skipped',
+          e,
+          stack,
+          {'reason': 'parse_failed', 'source': 'shared_preferences'},
+        );
       }
     }
 
@@ -2470,7 +2548,11 @@ class NotificationService {
   }) async {
     try {
       String? audioPath;
-      if (soundName != 'silent_notif') {
+      // Only genuinely downloadable/custom sounds live under adhans/.
+      // Bundled/default sounds resolve from res/raw natively; checking
+      // adhans/ for them logged 79 false incomplete downloads in one
+      // rebuild (default / ibad_al_rahmann_tone / saly_3ala_mo7amad).
+      if (!isBundledNotificationSound(soundName)) {
         final dir = await getApplicationSupportDirectory();
         final file = File("${dir.path}/adhans/$soundName.mp3");
         if (await file.exists()) {

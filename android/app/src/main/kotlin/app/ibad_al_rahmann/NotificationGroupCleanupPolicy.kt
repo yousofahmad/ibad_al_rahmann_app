@@ -88,8 +88,11 @@ internal object NotificationGroupCleanupPolicy {
     }
 
     /**
-     * Returns summary IDs that should be cancelled. A summary is cancelled
-     * only when its group has no active children.
+     * Returns summary IDs that should be cancelled. A summary is only
+     * useful with at least two children: with a single child Samsung
+     * shows the ongoing summary beside that child, which reads as a
+     * duplicate notification (2026-12-29: one wird child 100000 plus
+     * general summary 667). Cancel summaries below two children.
      */
     fun summariesToCancel(
         activeNotifications: Iterable<ActiveNotificationGroupEntry>,
@@ -97,8 +100,8 @@ internal object NotificationGroupCleanupPolicy {
     ): Set<Int> {
         val counts = countChildren(activeNotifications, dismissedNotificationIds)
         val summariesToCancel = mutableSetOf<Int>()
-        if (counts.prayer == 0) summariesToCancel.add(PRAYER_SUMMARY_ID)
-        if (counts.general == 0) summariesToCancel.add(GENERAL_SUMMARY_ID)
+        if (counts.prayer < 2) summariesToCancel.add(PRAYER_SUMMARY_ID)
+        if (counts.general < 2) summariesToCancel.add(GENERAL_SUMMARY_ID)
         return summariesToCancel
     }
 

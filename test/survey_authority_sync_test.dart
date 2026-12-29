@@ -60,7 +60,7 @@ void main() {
     expect(shawwalDate?.month, equals(10));
   });
 
-  test('ESA annual calendar stays primary; Dar is comparison-only', () {
+  test('Dar Al-Ifta is primary; ESA annual calendar is fallback', () {
     const darDate = HijriSourceDate(day: 1, month: 10, year: 1448);
     const staleSurveyDate = HijriSourceDate(day: 30, month: 9, year: 1448);
 
@@ -69,7 +69,7 @@ void main() {
         darAlIftaDate: darDate,
         surveyAuthorityDate: staleSurveyDate,
       ),
-      same(staleSurveyDate),
+      same(darDate),
     );
     expect(
       HijriSourceService.selectLiveDate(
@@ -83,7 +83,7 @@ void main() {
         darAlIftaDate: darDate,
         surveyAuthorityDate: null,
       ),
-      isNull,
+      same(darDate),
     );
   });
 

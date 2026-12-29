@@ -20,6 +20,10 @@ abstract final class NotificationLogPolicy {
     if (inRange(5000, 5014)) return 'iqama_$prayer';
     if (inRange(6000, 6014)) return 'pre_adhan_overlay_$prayer';
     if (inRange(2900, 2914)) return 'azkar_after_prayer_$prayer';
+    // Exact summary IDs win over the 600-699 wird range: 667 is the
+    // general group summary, not a wird notification.
+    if (alarmId == 666) return 'prayer_notification_summary';
+    if (alarmId == 667) return 'general_notification_summary';
     if (inRange(600, 699) || inRange(100000, 599999)) return 'wird_khatma';
     if (alarmId == 724618) return 'travel_location_refresh';
     if (inRange(700000, 799999)) return 'fcm_announcement';

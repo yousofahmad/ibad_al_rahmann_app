@@ -30,10 +30,33 @@ object NativeLogger {
     // (Hijri sync decisions reached 1064 copies and rotated the native
     // lines out of the shared file) is counted, not written; the count
     // is flushed as one summary line before the next different line.
-    private var lastMessage: String? = null
-    private var lastMessageMs: Long = 0L
-    private var suppressedRepeats: Int = 0
+    // Per-key state: interleaved cancel/queue types defeated the
+    // old single-last-line collapsing.
+    private val dedupeFirstAtMs = LinkedHashMap<String, Long>()
+    private val dedupeSuppressed = LinkedHashMap<String, Int>()
     private const val REPEAT_WINDOW_MS = 10 * 60 * 1000L
+    private val floodEvents = setOf(
+        "queued", "alarm_cancelled", "alarms_cancelled",
+        "cancel_all_completed", "notification_hijri_fallback",
+        "catalog_refresh_failed", "catalog_refresh_skipped",
+        "audio_source_fallback", "notification_rebuild_queued",
+        "notification_rebuild_coalesced", "notification_rebuild_started",
+        "notification_rebuild_finished",
+    )
+
+    private fun dedupeKey(message: String): String {
+        val event = Regex("event=([A-Za-z0-9_]+)")
+            .find(message)?.groupValues?.get(1)
+        if (event == null || event !in floodEvents) return message
+        fun field(name: String): String =
+            Regex("(?:^| )$name=([^ ]+)")
+                .find(message)?.groupValues?.get(1) ?: ""
+        return listOf(
+            event, field("type"), field("reason"), field("sound"),
+            field("cache_key"), field("source"), field("force"),
+            field("outcome"), field("trigger"),
+        ).joinToString("\u0000")
+    }
 
     private val dateFormat = ThreadLocal.withInitial {
         SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
@@ -100,22 +123,28 @@ object NativeLogger {
             Log.d(TAG, safeMessage)
 
             val nowMs = System.currentTimeMillis()
-            if (safeMessage == lastMessage && nowMs - lastMessageMs < REPEAT_WINDOW_MS) {
-                suppressedRepeats++
-                lastMessageMs = nowMs
+            val key = dedupeKey(safeMessage)
+            val firstAtMs = dedupeFirstAtMs[key]
+            if (firstAtMs != null && nowMs - firstAtMs < REPEAT_WINDOW_MS) {
+                dedupeSuppressed[key] = (dedupeSuppressed[key] ?: 0) + 1
                 return
             }
             val lines = StringBuilder()
-            if (suppressedRepeats > 0) {
+            val suppressed = dedupeSuppressed.remove(key) ?: 0
+            if (suppressed > 0) {
                 lines.append(
                     "[${dateFormat.get()!!.format(Date())}] " +
-                        "LogDedupe: previous line repeated ${suppressedRepeats + 1}x " +
-                        "in total; repeats suppressed\n",
+                        "LogDedupe: ${key.replace("\u0000", " ")} " +
+                        "repeated ${suppressed + 1}x in total; " +
+                        "repeats suppressed\n",
                 )
-                suppressedRepeats = 0
             }
-            lastMessage = safeMessage
-            lastMessageMs = nowMs
+            dedupeFirstAtMs[key] = nowMs
+            if (dedupeFirstAtMs.size > 256) {
+                val oldest = dedupeFirstAtMs.keys.first()
+                dedupeFirstAtMs.remove(oldest)
+                dedupeSuppressed.remove(oldest)
+            }
             lines.append("[${dateFormat.get()!!.format(Date())}] $safeMessage\n")
 
             // The ONE shared log file (same path AppLogger writes).
@@ -216,7 +245,7 @@ object NativeLogger {
             "nativeLoggerLastWriteFailure" to context
                 .getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE)
                 .getString(KEY_LAST_WRITE_FAILURE, "none"),
-            "suppressedRepeatsPending" to suppressedRepeats,
+            "suppressedRepeatsPending" to dedupeSuppressed.values.sum(),
         )
     }
 

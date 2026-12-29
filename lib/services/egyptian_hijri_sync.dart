@@ -632,6 +632,30 @@ class EgyptianHijriSync {
       state['lastAttempt'] = attempted ? stamp : state['lastAttempt'];
       publish();
       await save();
+      // Mirror the actually selected source/date into the legacy
+      // keys the diagnostic snapshot reads. Without this the
+      // snapshot kept saying survey_authority_annual_calendar while
+      // sync_decision selected dar_alifta (2026-12-29 log).
+      final mirrorDate =
+          calendar.userConfirmation?.lookup(today) ??
+          darOverrides[key] ??
+          survey[key];
+      if (mirrorDate != null) {
+        final mirrorSource = calendar.userConfirmation?.lookup(today) != null
+            ? 'manual'
+            : dar != null
+            ? 'dar_alifta'
+            : 'survey_authority_annual_calendar';
+        await prefs.setInt('local_hijri_official_day', mirrorDate.hDay);
+        await prefs.setInt('local_hijri_official_month', mirrorDate.hMonth);
+        await prefs.setInt('local_hijri_official_year', mirrorDate.hYear);
+        await prefs.setString('local_hijri_anchor_civil_date', key);
+        await prefs.setString('local_hijri_date_source', mirrorSource);
+        await prefs.setString(
+          'local_hijri_confirmed_source_$key',
+          mirrorSource,
+        );
+      }
       outcome = errors.isEmpty
           ? (attempted ? 'success' : 'skipped')
           : (attempted ? 'partial_failure' : 'failure');

@@ -1746,6 +1746,40 @@ open class PrayerNotificationService : Service() {
             mapOf("alarmId" to alarmId, "type" to NotificationLogPolicy.typeFor(alarmId, payload, title), "scheduledEpoch" to scheduledEpoch, "firedAt" to firedAtMs, "driftMs" to (firedAtMs - scheduledEpoch), "group" to notifGroup, "summaryId" to summaryId, "reason" to reason, "notificationsEnabled" to notificationsEnabled),
         )
 
+        // Group summary only when the group really has 2+ children.
+        // With one child (e.g. a single wird notification) the ongoing
+        // summary sits beside it and looks like a duplicate.
+        val groupChildCount = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                NotificationGroupCleanupPolicy.countChildren(
+                    notificationManager.activeNotifications.map {
+                        ActiveNotificationGroupEntry(it.id, it.notification.group)
+                    },
+                ).let { if (isPrayerGroup) it.prayer else it.general }
+            } else {
+                2
+            }
+        } catch (_: Exception) {
+            2
+        }
+        if (groupChildCount < 2) {
+            try {
+                notificationManager.cancel(summaryId)
+            } catch (_: Exception) {
+            }
+            NativeLogger.logEvent(
+                this,
+                "notification_group_summary_skipped",
+                mapOf(
+                    "notificationId" to summaryId,
+                    "group" to notifGroup,
+                    "childCount" to groupChildCount,
+                    "reason" to "single_child_no_summary",
+                ),
+            )
+            return
+        }
+
         // Group summary — setOngoing(true) prevents swiping it (which would dismiss ALL notifications)
         // setSilent(true) prevents the summary itself from making noise.
         // Case 6: tapping the summary opens the app (it had no

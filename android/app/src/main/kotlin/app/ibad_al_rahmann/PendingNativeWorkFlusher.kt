@@ -41,6 +41,8 @@ object PendingNativeWorkFlusher {
     // fired on 2026-12-23 and the batch sat unflushed all day. The nonce
     // always changes, so the watcher always runs.
     const val NATIVE_WORK_NONCE_KEY = "flutter.native_work_nonce_v1"
+    const val PERSISTENT_BAR_SYNC_KEY =
+        "flutter.persistent_bar_native_sync_requested_v1"
 
     private val flushing = AtomicBoolean(false)
 
@@ -54,7 +56,8 @@ object PendingNativeWorkFlusher {
             ) != 0L ||
             prefs.getBoolean("flutter.native_reschedule_pending", false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
-            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
+)            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty() ||
+            prefs.getBoolean(PERSISTENT_BAR_SYNC_KEY, false)
     }
 
     /**
@@ -69,9 +72,56 @@ object PendingNativeWorkFlusher {
         val prefs = context.getSharedPreferences(
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
-        return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
+)        return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
-            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
+            !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty() ||
+            prefs.getBoolean(PERSISTENT_BAR_SYNC_KEY, false)
+    }
+
+    /**
+     * Applies a persistent-bar update/stop deferred from a background
+     * Dart isolate (no native_notifications channel there). SYNC
+     * recalculates natively and stops the bar when disabled.
+     */
+    private fun applyPersistentBarSync(context: Context, trigger: String) {
+        val prefs = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        if (!prefs.getBoolean(PERSISTENT_BAR_SYNC_KEY, false)) return
+        prefs.edit().remove(PERSISTENT_BAR_SYNC_KEY).commit()
+        val enabled = prefs.getBoolean(
+            "flutter.persistent_notification_enabled", true,
+        )
+        if (!enabled && !PrayerNotificationService.barInstanceRunning) {
+            NativeLogger.logEvent(
+                context, "persistent_bar_sync_applied",
+                mapOf(
+                    "trigger" to trigger,
+                    "enabled" to false,
+                    "reason" to "bar_not_running_nothing_to_stop",
+                ),
+            )
+            return
+        }
+        val intent = Intent(context, PrayerNotificationService::class.java)
+            .apply { action = "SYNC" }
+        try {
+            if (PrayerNotificationService.barInstanceRunning) {
+                context.startService(intent)
+            } else {
+                androidx.core.content.ContextCompat
+                    .startForegroundService(context, intent)
+            }
+            NativeLogger.logEvent(
+                context, "persistent_bar_sync_applied",
+                mapOf("trigger" to trigger, "enabled" to enabled),
+            )
+        } catch (e: Exception) {
+            NativeLogger.logFailure(
+                context, "persistent_bar_sync_failed", e,
+                mapOf("trigger" to trigger, "enabled" to enabled),
+            )
+        }
     }
 
     fun flushBlocking(context: Context, trigger: String): Boolean {
@@ -101,6 +151,24 @@ object PendingNativeWorkFlusher {
         if (!flushing.compareAndSet(false, true)) return false
         var appliedAny = false
         try {
+          // Bar-only sync must not trigger a full prayer rebuild.
+          if (!hasPersistedBatchWork(context) ||
+              (context.getSharedPreferences(
+                  "FlutterSharedPreferences", Context.MODE_PRIVATE,
+              ).getBoolean(PERSISTENT_BAR_SYNC_KEY, false) &&
+                  !context.getSharedPreferences(
+                      "FlutterSharedPreferences", Context.MODE_PRIVATE,
+                  ).getBoolean(REBUILD_REQUESTED_KEY, false) &&
+                  context.getSharedPreferences(
+                      "FlutterSharedPreferences", Context.MODE_PRIVATE,
+                  ).getString(PENDING_BATCH_KEY, null).isNullOrEmpty() &&
+                  context.getSharedPreferences(
+                      "FlutterSharedPreferences", Context.MODE_PRIVATE,
+                  ).getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty())
+          ) {
+              applyPersistentBarSync(context, trigger)
+              if (!hasPendingWork(context)) return true
+          }
           // Loop until drained: work persisted mid-flush (its nonce
           // bump dropped because we were already running) must not
           // wait for the 60s poll.
@@ -284,6 +352,7 @@ object PendingNativeWorkFlusher {
             } else {
                 NativePrayerScheduler.enqueueSchedulingWork(context, followUp)
             }
+            applyPersistentBarSync(context, trigger)
             NativeLogger.logEvent(
                 context, "pending_native_work_flushed",
                 mapOf(

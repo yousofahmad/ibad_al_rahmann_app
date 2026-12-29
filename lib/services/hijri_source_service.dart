@@ -295,11 +295,15 @@ class HijriSourceService {
       ((CacheHelper.prefs.getBool(_temporarySourceKey) ?? false) ||
           !hasTrustedStoredDate);
 
-  /// ESA's annual Cairo table is primary; Dar Al-Ifta is comparison-only.
+  /// Dar Al-Ifta is primary whenever it returns a value for today
+  /// (Yousef, 2026-12-09); the ESA annual table is fallback only.
+  /// This legacy path previously kept ESA and overwrote the stored
+  /// source with survey_authority_annual_calendar even while the
+  /// Egyptian sync had selected dar_alifta (2026-12-29 snapshot).
   static HijriSourceDate? selectLiveDate({
     required HijriSourceDate? darAlIftaDate,
     required HijriSourceDate? surveyAuthorityDate,
-  }) => surveyAuthorityDate;
+  }) => darAlIftaDate ?? surveyAuthorityDate;
 
   static HijriSourceDate projectOfflineDate(
     HijriSourceDate savedDate,
@@ -325,8 +329,8 @@ class HijriSourceService {
     return projected;
   }
 
-  /// Applies the ESA annual table to the existing date-offset calculation;
-  /// Dar Al-Ifta remains a daily comparison source, not a replacement.
+  /// Applies the selected official date (Dar Al-Ifta primary, ESA
+  /// fallback) to the existing date-offset calculation.
   static Future<void> syncOffsetIfNeeded({
     DateTime? now,
     bool rescheduleNotifications = true,
@@ -569,8 +573,8 @@ class HijriSourceService {
           'HijriSync',
           [
             'Source discrepancy: Dar Al-Ifta ${_formatDate(darAlIftaDate)}; ',
-            'ESA annual table ${_formatDate(esaDate)}. Retaining the ESA date; ',
-            'daily confirmation is handled by EgyptianHijriSync.',
+            'ESA annual table ${_formatDate(esaDate)}. ',
+            'Dar Al-Ifta wins.',
           ].join(),
         );
       }
@@ -586,7 +590,7 @@ class HijriSourceService {
       AppLogger.logEvent('HijriSync', 'dual_sync_decision', {
         'civilDate': todayStr,
         'outcome': 'failed',
-        'reason': 'no_esa_annual_or_confirmed_date_available',
+        'reason': 'no_official_or_confirmed_date_available',
       });
       return false;
     }
@@ -634,14 +638,10 @@ class HijriSourceService {
     await prefs.setInt(_lockedYearKey, updatedHijri.hYear);
     await prefs.setString(_lastFetchDateKey, todayStr);
     await prefs.setString(_confirmedDateKey, todayStr);
-    final authoritiesAgree =
-        darAlIftaDate != null &&
-        esaDate != null &&
-        darAlIftaDate.sameDate(esaDate);
     final chosenSource = manualDate != null
         ? 'manual'
-        : authoritiesAgree
-        ? 'both_authorities'
+        : darAlIftaDate != null
+        ? 'dar_alifta'
         : 'survey_authority_annual_calendar';
     await _saveStoredDate(chosenDate, comparisonDate, chosenSource);
     await prefs.setString(

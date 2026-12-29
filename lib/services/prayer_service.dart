@@ -736,9 +736,12 @@ class PrayerService extends ChangeNotifier {
     // source within 30 minutes is a duplicate; a new day, a newer fix
     // or a different source always rebuilds.
     final prefs = CacheHelper.prefs;
+    // Source label and fix timestamp are deliberately excluded:
+    // app_startup (saved_coordinates) followed seconds later by
+    // app_start (lastKnownPosition) at the same coordinates rebuilt
+    // twice. Coordinates/settings/day define the schedule.
     final signature =
         '${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}'
-        '|$locationSource|${prefs.getInt('last_gps_update_ms') ?? 0}'
         '|${_coordinates?.latitude.toStringAsFixed(4)}'
         '|${_coordinates?.longitude.toStringAsFixed(4)}'
         '|${_activeCity?.id ?? 'gps'}|${_method.name}|${_madhab.name}'
@@ -944,6 +947,31 @@ class PrayerService extends ChangeNotifier {
           : DateTime.now().difference(fix.timestamp!).inMilliseconds;
       if (resolution.source == PrayerLocationFixSource.lastKnownPosition) {
         _coordinates = Coordinates(fix.latitude, fix.longitude);
+        // Persist a newer, fresh, accurate last-known fix. Previously
+        // it was used for one rebuild but last_gps_update_ms stayed
+        // 5-6 days old, so every open treated location as stale and
+        // rebuilt again.
+        final prefs = CacheHelper.prefs;
+        final savedMs = prefs.getInt('last_gps_update_ms') ?? 0;
+        final fixMs = fix.timestamp?.millisecondsSinceEpoch;
+        final freshEnough =
+            fixMs != null &&
+            fixMs > savedMs &&
+            DateTime.now().difference(fix.timestamp!) <=
+                const Duration(minutes: 10) &&
+            (fix.accuracy == null || fix.accuracy! <= 500);
+        if (freshEnough) {
+          await prefs.setDouble('last_lat', fix.latitude);
+          await prefs.setDouble('last_lng', fix.longitude);
+          await prefs.setDouble('latitude', fix.latitude);
+          await prefs.setDouble('longitude', fix.longitude);
+          await prefs.setInt('last_gps_update_ms', fixMs);
+          AppLogger.logEvent('PrayerLocationRefresh', 'last_known_persisted', {
+            'trigger': trigger,
+            'fix_age_ms': fixAgeMs,
+            'coordinates_logged': false,
+          });
+        }
         await _rebuildNotificationsFromAvailableCoordinates(
           trigger: trigger,
           locationSource: resolution.source!.name,
@@ -1085,7 +1113,7 @@ class PrayerService extends ChangeNotifier {
   }
 
   // ── Periodic Location Refresh ─────────────────────────────────────────────
-  // Called on every app open (via init()) to refresh GPS if stale (> 7 days).
+  // Called on every app open (via init()) to refresh GPS if stale (> 24h).
   // Keeps saved coordinates for calculations but never reports them as a fresh update.
   Future<void> refreshLocationIfStale() async {
     // Skip when an active city is selected (user's explicit override)
@@ -1097,7 +1125,10 @@ class PrayerService extends ChangeNotifier {
         .difference(DateTime.fromMillisecondsSinceEpoch(lastMs))
         .inDays;
 
-    if (daysSinceLast < 7) return; // Still fresh — no need to refresh
+    if (DateTime.now().millisecondsSinceEpoch - lastMs <
+        const Duration(hours: 24).inMilliseconds) {
+      return; // Still fresh — no need to refresh
+    }
 
     debugPrint(
       'PrayerService: GPS stale ($daysSinceLast days old). Requesting fresh fix...',
@@ -2489,14 +2520,14 @@ class PrayerService extends ChangeNotifier {
   /// The civil date that last fell back, or null when no fallback is active.
   static DateTime? notificationHijriFallbackDate;
 
-  static String? _lastFallbackLoggedCivilKey;
+  static final Set<String> _fallbackLoggedKeys = {};
 
   @visibleForTesting
   static void resetNotificationHijriFallbackForTesting() {
     notificationHijriFallbackActive = false;
     notificationHijriFallbackSource = null;
     notificationHijriFallbackDate = null;
-    _lastFallbackLoggedCivilKey = null;
+    _fallbackLoggedKeys.clear();
   }
 
   /// Strict source used by notification/Ramadan decisions.
@@ -2587,8 +2618,13 @@ class PrayerService extends ChangeNotifier {
     notificationHijriFallbackSource = source;
     notificationHijriFallbackDate = date;
     final civilKey = EgyptianHijriCalendar.civilKey(date);
-    if (_lastFallbackLoggedCivilKey != civilKey) {
-      _lastFallbackLoggedCivilKey = civilKey;
+    // Remember every logged date+source, not only the last one:
+    // scheduling interleaves civil dates, so a single last-key
+    // re-logged each date hundreds of times (508 lines, 2026-12-29).
+    if (_fallbackLoggedKeys.add('$civilKey|$source')) {
+      if (_fallbackLoggedKeys.length > 64) {
+        _fallbackLoggedKeys.remove(_fallbackLoggedKeys.first);
+      }
       AppLogger.logEvent('PrayerService', 'notification_hijri_fallback', {
         'civilDate': civilKey,
         'source': source,
@@ -2619,9 +2655,8 @@ class PrayerService extends ChangeNotifier {
     final surveyLast = calendar.surveyLastDate;
     if (bundleLast == null || surveyLast == null) return false;
     if (surveyLast.isBefore(bundleLast)) return false;
-    return EgyptianHijriCalendar.civilKey(
-          date,
-        ).compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
+    return EgyptianHijriCalendar.civilKey(date)
+            .compareTo(EgyptianHijriCalendar.civilKey(surveyLast)) >
         0;
   }
 

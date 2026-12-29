@@ -10,6 +10,38 @@ class PrayerNotificationServiceHelper {
 
   static bool _hasLoggedError = false;
 
+  /// Background isolates have no native_notifications channel.
+  /// Instead of logging MissingPluginException as a failure, persist
+  /// a sync request + nonce: MainApplication's prefs watcher runs
+  /// PendingNativeWorkFlusher, which SYNCs (or stops) the bar
+  /// natively. The bar service recalculates from native prayer data,
+  /// so no payload needs to cross.
+  static Future<void> _deferToNativeFlusher(String action) async {
+    try {
+      await CacheHelper.prefs.setBool(
+        'persistent_bar_native_sync_requested_v1',
+        true,
+      );
+      await CacheHelper.prefs.setInt(
+        'native_work_nonce_v1',
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      AppLogger.logEvent('PersistentBar', 'persistent_bar_update_deferred', {
+        'action': action,
+        'reason': 'missing_plugin_background_isolate',
+        'deferred_to': 'native_flusher',
+      });
+    } catch (e, stack) {
+      AppLogger.logFailure(
+        'PersistentBar',
+        'persistent_bar_defer_failed',
+        e,
+        stack,
+        {'action': action},
+      );
+    }
+  }
+
   /// Toggle only the persistent bar; never rebuild the alarm schedule.
   /// Unlike best-effort background refreshes, settings must surface failures
   /// and must not leave the switch waiting forever for a platform response.
@@ -100,18 +132,8 @@ class PrayerNotificationServiceHelper {
         AppLogger.logEvent('PersistentBar', 'persistent_bar_update_recovered');
       }
       _hasLoggedError = false; // Reset on success
-    } on MissingPluginException catch (e, stack) {
-      // Background isolates may not have the custom channel registered yet.
-      if (!_hasLoggedError) {
-        AppLogger.logFailure(
-          'PersistentBar',
-          'persistent_bar_update_failed',
-          e,
-          stack,
-          {'reason': 'missing_plugin_background_isolate'},
-        );
-        _hasLoggedError = true;
-      }
+    } on MissingPluginException {
+      await _deferToNativeFlusher('update');
     } catch (e, stack) {
       if (!_hasLoggedError) {
         AppLogger.logFailure(
@@ -131,6 +153,9 @@ class PrayerNotificationServiceHelper {
       await _channel.invokeMethod('stopPrayerNotification');
       AppLogger.logEvent('PersistentBar', 'persistent_bar_stop_requested');
       _hasLoggedError = false;
+    } on MissingPluginException {
+      // Disabled preference is already saved; native SYNC stops the bar.
+      await _deferToNativeFlusher('stop');
     } catch (e, stack) {
       if (!_hasLoggedError) {
         AppLogger.logFailure(

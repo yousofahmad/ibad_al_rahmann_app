@@ -33,9 +33,54 @@ class AppLogger {
   // rotated native lines out of the shared file): an identical
   // tag+message inside the window is counted, not written; the count
   // is flushed as one summary line before the next different line.
-  static String? _lastLogKey;
-  static DateTime? _lastLogAt;
-  static int _suppressedRepeats = 0;
+  // Per-key state, not only the last line: interleaved dates/types
+  // defeated single-key collapsing (508 Hijri lines + 253 cancels +
+  // 215 queued in the 2026-12-29 log).
+  static final Map<String, DateTime> _dedupeFirstAt = {};
+  static final Map<String, int> _dedupeSuppressed = {};
+
+  static const Set<String> _floodEvents = {
+    'queued',
+    'alarm_cancelled',
+    'alarms_cancelled',
+    'cancel_all_completed',
+    'notification_hijri_fallback',
+    'catalog_refresh_failed',
+    'catalog_refresh_skipped',
+    'audio_source_fallback',
+    'notification_rebuild_queued',
+    'notification_rebuild_coalesced',
+    'notification_rebuild_started',
+    'notification_rebuild_finished',
+  };
+
+  @visibleForTesting
+  static String dedupeKeyForTesting(String tag, String message) =>
+      _dedupeKey(tag, message);
+
+  static String _dedupeKey(String tag, String message) {
+    final event = RegExp(r'event=([A-Za-z0-9_]+)')
+        .firstMatch(message)
+        ?.group(1);
+    if (event == null || !_floodEvents.contains(event)) {
+      return '$tag\u0000$message';
+    }
+    String field(String name) =>
+        RegExp('(?:^| )$name=([^ ]+)').firstMatch(message)?.group(1) ?? '';
+    return [
+      tag,
+      event,
+      field('type'),
+      field('reason'),
+      field('sound'),
+      field('cache_key'),
+      field('source'),
+      field('force'),
+      field('outcome'),
+      field('trigger'),
+    ].join('\u0000');
+  }
+
   static int _writeFailureCount = 0;
   static String? _lastWriteFailureType;
   static String? _initFailureType;
@@ -212,28 +257,25 @@ class AppLogger {
     final capped = safeMessage.length > _maxLineChars
         ? '${safeMessage.substring(0, _maxLineChars)}…[truncated]'
         : safeMessage;
-    // Dec 28: notification_hijri_fallback emitted one line per civil
-    // date (hundreds), rotating every native UnlockAyah line out of
-    // the 500KB shared log. Collapse by event name for that flood.
-    final dedupeKey = capped.contains('event=notification_hijri_fallback')
-        ? '$safeTag\u0000notification_hijri_fallback'
-        : '$safeTag\u0000$capped';
-    if (dedupeKey == _lastLogKey &&
-        _lastLogAt != null &&
-        now.difference(_lastLogAt!) < _repeatWindow) {
-      _suppressedRepeats++;
-      _lastLogAt = now;
+    final dedupeKey = _dedupeKey(safeTag, capped);
+    final firstAt = _dedupeFirstAt[dedupeKey];
+    if (firstAt != null && now.difference(firstAt) < _repeatWindow) {
+      _dedupeSuppressed[dedupeKey] = (_dedupeSuppressed[dedupeKey] ?? 0) + 1;
       return;
     }
     var line = '';
-    if (_suppressedRepeats > 0) {
+    final suppressed = _dedupeSuppressed.remove(dedupeKey) ?? 0;
+    if (suppressed > 0) {
       line +=
-          '[$ts] [LogDedupe] previous line repeated '
-          '${_suppressedRepeats + 1}x in total; repeats suppressed\n';
-      _suppressedRepeats = 0;
+          '[$ts] [LogDedupe] ${dedupeKey.replaceAll('\u0000', ' ')} '
+          'repeated ${suppressed + 1}x in total; repeats suppressed\n';
     }
-    _lastLogKey = dedupeKey;
-    _lastLogAt = now;
+    _dedupeFirstAt[dedupeKey] = now;
+    if (_dedupeFirstAt.length > 256) {
+      final oldest = _dedupeFirstAt.keys.first;
+      _dedupeFirstAt.remove(oldest);
+      _dedupeSuppressed.remove(oldest);
+    }
     line += '[$ts] [$safeTag] $capped\n';
 
     // دائماً اطبع في الـ console كذلك
@@ -271,19 +313,21 @@ class AppLogger {
   }
 
   static void _flushSuppressedRepeatSummary() {
-    if (_suppressedRepeats <= 0) return;
+    if (_dedupeSuppressed.isEmpty) return;
     final now = DateTime.now();
     final ts =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:'
         '${now.second.toString().padLeft(2, '0')}.${now.millisecond.toString().padLeft(3, '0')}';
-    _buffer.write(
-      '[$ts] [LogDedupe] previous line repeated '
-      '${_suppressedRepeats + 1}x in total; repeats suppressed\n',
-    );
-    _suppressedRepeats = 0;
-    _lastLogKey = null;
-    _lastLogAt = null;
+    for (final entry in _dedupeSuppressed.entries) {
+      if (entry.value <= 0) continue;
+      _buffer.write(
+        '[$ts] [LogDedupe] ${entry.key.replaceAll('\u0000', ' ')} '
+        'repeated ${entry.value + 1}x in total; repeats suppressed\n',
+      );
+      _dedupeFirstAt.remove(entry.key);
+    }
+    _dedupeSuppressed.clear();
   }
 
   /// يكتب حدثًا بمفاتيح واضحة لتسهيل تتبع الجدولة والتنفيذ والنتائج.
