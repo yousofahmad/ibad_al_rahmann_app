@@ -59,6 +59,20 @@ void main() {
     expect(focus, contains('الأذان قد يتأخر دقائق'));
   });
 
+  test('armed epoch cannot diverge from displayed time', () {
+    final prayer = read('lib/services/prayer_service.dart');
+    expect(prayer, contains('await _syncNativeEngineConfig();'));
+    expect(prayer, contains('_imminentAdhanAt'));
+    expect(prayer, contains('rebuild_deferred_past_adhan'));
+    expect(prayer, contains('fix_accuracy_too_coarse'));
+    expect(prayer, isNot(contains("prefs.setDouble('last_lat', 30.0444)")));
+    final manager = read('$base/NativePrayerManager.kt');
+    expect(manager, contains('getSafeDouble(prefs, "flutter.latitude"'));
+    final flusher = read('$base/PendingNativeWorkFlusher.kt');
+    expect(flusher, contains('while (hasPendingWork(context)'));
+    expect(flusher, contains('native_reschedule_pending'));
+  });
+
   test('queue and player cannot hold the adhan behind stale sound', () {
     final queue = read('$base/NotificationQueueManager.kt');
     expect(queue, contains('adhanPreempts'));

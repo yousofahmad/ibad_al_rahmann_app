@@ -387,8 +387,11 @@ class AlarmReceiver : BroadcastReceiver() {
         if (alarmId == NativePrayerScheduler.POST_FAJR_VERIFY_ALARM_ID) {
             try {
                 val expectedFajr = payload.substringAfter("postfajr_verify:", "").toLongOrNull()
-                val lastFired = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
-                    .getLong("alarm_100_last_fired_ms", 0L)
+                val nativePrefs = context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+                val lastFired = maxOf(
+                    nativePrefs.getLong("alarm_100_last_fired_ms", 0L),
+                    nativePrefs.getLong("alarm_110_last_fired_ms", 0L),
+                )
                 context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
                     .edit().putLong("flutter.last_postfajr_check_ms", System.currentTimeMillis()).apply()
                 val fired = expectedFajr != null && lastFired >= expectedFajr - 60_000L

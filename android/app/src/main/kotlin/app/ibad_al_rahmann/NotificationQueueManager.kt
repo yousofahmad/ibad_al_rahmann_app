@@ -71,6 +71,20 @@ object NotificationQueueManager {
 
         synchronized(this) {
             val current = currentRequest
+            // Duplicate adhan for the same prayer/epoch (100+110):
+            // drop it instead of queueing/preempting — a second
+            // adhan minutes later is the reported defect.
+            if (isAudioPlaying && current != null &&
+                priority == Priority.ADHAN && current.priority == Priority.ADHAN &&
+                intent.getIntExtra("notification_id", -1) ==
+                    current.intent.getIntExtra("notification_id", -2)
+            ) {
+                NativeLogger.logEvent(
+                    context, "notification_queue_duplicate_adhan_dropped",
+                    mapOf("alarmId" to intent.getIntExtra("notification_id", -1)),
+                )
+                return
+            }
             if (isAudioPlaying && current != null) {
                 // An adhan never waits: it preempts lower tiers,
                 // an equal-tier (previous adhan/test) sound, and a

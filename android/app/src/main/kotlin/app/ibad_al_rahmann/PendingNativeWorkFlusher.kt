@@ -49,6 +49,7 @@ object PendingNativeWorkFlusher {
             "FlutterSharedPreferences", Context.MODE_PRIVATE,
         )
         return prefs.getBoolean(REBUILD_REQUESTED_KEY, false) ||
+            prefs.getBoolean("flutter.native_reschedule_pending", false) ||
             !prefs.getString(PENDING_BATCH_KEY, null).isNullOrEmpty() ||
             !prefs.getString(PENDING_CANCEL_IDS_KEY, null).isNullOrEmpty()
     }
@@ -86,7 +87,18 @@ object PendingNativeWorkFlusher {
     fun flush(context: Context, trigger: String): Boolean {
         if (!hasPendingWork(context)) return false
         if (!flushing.compareAndSet(false, true)) return false
+        var appliedAny = false
         try {
+          // Loop until drained: work persisted mid-flush (its nonce
+          // bump dropped because we were already running) must not
+          // wait for the 60s poll.
+          var rounds = 0
+          while (hasPendingWork(context) && rounds < 5) {
+            rounds++
+            appliedAny = true
+            val rebuildRequestedAtRoundStart = context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            ).getBoolean(REBUILD_REQUESTED_KEY, false)
             val flutterPrefs = context.getSharedPreferences(
                 "FlutterSharedPreferences", Context.MODE_PRIVATE,
             )
@@ -192,6 +204,7 @@ object PendingNativeWorkFlusher {
             // set while this flush runs; deleting it unread would lose
             // alarms. Only clear values identical to what we applied —
             // a newer value stays, and its nonce bump re-triggers us.
+            val rebuildAtStart = rebuildRequestedAtRoundStart
             val clearEditor = flutterPrefs.edit()
             if (flutterPrefs.getString(PENDING_BATCH_KEY, null) == rawBatch) {
                 clearEditor.remove(PENDING_BATCH_KEY)
@@ -199,7 +212,10 @@ object PendingNativeWorkFlusher {
             if (flutterPrefs.getString(PENDING_CANCEL_IDS_KEY, null) == rawCancels) {
                 clearEditor.remove(PENDING_CANCEL_IDS_KEY)
             }
-            clearEditor.remove(REBUILD_REQUESTED_KEY).commit()
+            // Only clear the rebuild flag we actually honoured; a
+            // flag raised mid-flush stays for the next round.
+            if (rebuildAtStart) clearEditor.remove(REBUILD_REQUESTED_KEY)
+            clearEditor.commit()
 
             try {
                 NativePrayerManager.generateThirtyDayCache(context)
@@ -226,7 +242,8 @@ object PendingNativeWorkFlusher {
                     "battery" to BatteryInfo.summary(context).removePrefix("Battery: "),
                 ),
             )
-            return true
+          }
+            return appliedAny
         } catch (e: Exception) {
             NativeLogger.logFailure(context, "pending_native_work_flush_failed", e,
                 mapOf("trigger" to trigger))

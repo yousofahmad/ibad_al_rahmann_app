@@ -148,8 +148,11 @@ object NativePrayerManager {
 
     fun generateThirtyDayCache(context: Context) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        val lat = prefs.all["flutter.latitude"]?.toString()?.toDoubleOrNull() ?: 0.0
-        val lng = prefs.all["flutter.longitude"]?.toString()?.toDoubleOrNull() ?: 0.0
+        // Flutter encodes doubles as prefixed strings; the raw
+        // toString parse always failed and the cache never
+        // regenerated (stale-location epochs). Use the decoder.
+        val lat = getSafeDouble(prefs, "flutter.latitude", 0.0)
+        val lng = getSafeDouble(prefs, "flutter.longitude", 0.0)
         
         if (lat == 0.0 && lng == 0.0) {
             NativeLogger.logEvent(context, "thirty_day_cache_skipped", mapOf("reason" to "no_coordinates"))

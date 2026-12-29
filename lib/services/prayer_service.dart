@@ -368,24 +368,13 @@ class PrayerService extends ChangeNotifier {
   DateTime? _lastInitTime;
 
   Future<void> saveSettingsToPrefs() async {
-    final prefs = CacheHelper.prefs;
-    if (_coordinates != null) {
-      await prefs.setDouble('latitude', _coordinates!.latitude);
-      await prefs.setDouble('longitude', _coordinates!.longitude);
-    }
-
-    // Sync current calculation settings for native
-    await prefs.setString(
-      'calculation_method',
-      _activeCity?.calculationMethod ?? _method.name.toUpperCase(),
-    );
-    await prefs.setString(
-      'madhab',
-      _activeCity?.madhab ?? _madhab.name.toUpperCase(),
-    );
-    // Save total offset (manual + delta + firebase) for Native Android to use
-    await prefs.setInt('hijri_offset', hijriOffset);
-    await prefs.setInt(
+    // Full native sync, not a partial one: writing GPS coordinates
+    // while a city is active (and skipping offset_*) let the
+    // native schedule on app open arm the adhan at GPS coords with
+    // city method/offsets — ~0.5 degree of longitude is ~2
+    // minutes of adhan shift (2026-12-29 audit).
+    await _syncNativeEngineConfig();
+    await CacheHelper.prefs.setInt(
       'firebase_hijri_offset',
       RemoteConfigService.globalHijriOffset,
     );
@@ -454,11 +443,10 @@ class PrayerService extends ChangeNotifier {
         'coordinates_logged': false,
       });
     } else {
+      // In-memory only: persisting the Cairo fallback as a GPS
+      // fix made it indistinguishable from a real location and
+      // shifted the adhan minutes for anyone east/west of Cairo.
       _coordinates = Coordinates(30.0444, 31.2357);
-      prefs.setDouble('last_lat', 30.0444);
-      prefs.setDouble('last_lng', 31.2357);
-      prefs.setDouble('latitude', 30.0444);
-      prefs.setDouble('longitude', 31.2357);
       AppLogger.logEvent(
         'PrayerLocationRefresh',
         'location_fallback_selected',
@@ -742,7 +730,9 @@ class PrayerService extends ChangeNotifier {
         '${DateTime.now().year}-${DateTime.now().month}-${DateTime.now().day}'
         '|$locationSource|${prefs.getInt('last_gps_update_ms') ?? 0}'
         '|${_coordinates?.latitude.toStringAsFixed(4)}'
-        '|${_coordinates?.longitude.toStringAsFixed(4)}';
+        '|${_coordinates?.longitude.toStringAsFixed(4)}'
+        '|${_activeCity?.id ?? 'gps'}|${_method.name}|${_madhab.name}'
+        '|${adjustments.values.join(',')}';
     final lastSignature = prefs.getString('last_stale_rebuild_signature');
     final lastAtMs = prefs.getInt('last_stale_rebuild_at_ms') ?? 0;
     if (lastSignature == signature &&
@@ -762,6 +752,18 @@ class PrayerService extends ChangeNotifier {
           'coordinates_logged': false,
         },
       );
+      return;
+    }
+    // Cutoff choke point: no trigger (app open, manual, fallback)
+    // may move an imminent adhan; defer the rebuild past it.
+    final imminent = _imminentAdhanAt();
+    if (imminent != null) {
+      await _deferLocationRefreshPastAdhan(imminent);
+      AppLogger.logEvent('PrayerLocationRefresh', 'adhan_cutoff', {
+        'trigger': trigger,
+        'outcome': 'rebuild_deferred_past_adhan',
+        'coordinates_logged': false,
+      });
       return;
     }
     final startedAt = DateTime.now();
@@ -857,9 +859,11 @@ class PrayerService extends ChangeNotifier {
       logFinished('skipped', reason: 'refresh_already_in_progress');
       return;
     }
-    // Case 42: never move an imminent adhan — defer past it.
-    if (trigger == 'before_prayer' && _adhanCutoffActive(expectedPrayerAt)) {
-      await _deferLocationRefreshPastAdhan(expectedPrayerAt!);
+    // Case 42: never move an imminent adhan — defer past it,
+    // whatever the trigger (app open/manual included).
+    final cutoffAt = expectedPrayerAt ?? _imminentAdhanAt();
+    if (_adhanCutoffActive(cutoffAt)) {
+      await _deferLocationRefreshPastAdhan(cutoffAt!);
       logFinished('skipped', reason: 'adhan_cutoff_deferred_past_prayer');
       return;
     }
@@ -980,6 +984,24 @@ class PrayerService extends ChangeNotifier {
         return;
       }
 
+      // A coarse fix (>500 m) can shift the adhan by minutes;
+      // keep the saved coordinates instead of rescheduling on it.
+      if (fix.accuracy != null && fix.accuracy! > 500) {
+        await _rebuildNotificationsFromAvailableCoordinates(
+          trigger: trigger,
+          locationSource: 'saved_coordinates',
+          fixAgeMs: _savedLocationAgeMs(),
+          currentFailure: 'fix_accuracy_too_coarse',
+        );
+        logFinished(
+          'fallback',
+          reason: 'fix_accuracy_too_coarse_saved_coordinates_used',
+          locationSource: 'saved_coordinates',
+          isStale: true,
+          fixAgeMs: _savedLocationAgeMs(),
+        );
+        return;
+      }
       final oldLat = _coordinates?.latitude;
       final oldLng = _coordinates?.longitude;
       _coordinates = Coordinates(fix.latitude, fix.longitude);
@@ -1004,11 +1026,12 @@ class PrayerService extends ChangeNotifier {
       }
 
       if (shouldReschedule &&
-          trigger == 'before_prayer' &&
-          _adhanCutoffActive(expectedPrayerAt)) {
+          _adhanCutoffActive(expectedPrayerAt ?? _imminentAdhanAt())) {
         // Coordinates are saved above for the NEXT prayer; this
         // adhan keeps its armed time. Rebuild after it fires.
-        await _deferLocationRefreshPastAdhan(expectedPrayerAt!);
+        await _deferLocationRefreshPastAdhan(
+          (expectedPrayerAt ?? _imminentAdhanAt())!,
+        );
         AppLogger.logEvent('PrayerLocationRefresh', 'adhan_cutoff', {
           'trigger': trigger,
           'expected_prayer': prayerName,
@@ -1023,6 +1046,8 @@ class PrayerService extends ChangeNotifier {
         await updatePersistentElements();
       }
 
+      // Display must move with the armed epoch, never diverge.
+      notifyListeners();
       unawaited(
         _updateCityNameFromCoordinates(
           fix.latitude,
@@ -1148,6 +1173,29 @@ class PrayerService extends ChangeNotifier {
   /// Case 42 late cutoff: inside 10 minutes of the expected adhan
   /// (or after it), a location rebuild must never move that adhan.
   /// The refresh is deferred until just after the prayer instead.
+  /// The adhan inside the cutoff window right now, if any —
+  /// derived from current times so every trigger is covered, not
+  /// only the before-prayer alarm that knows its expected time.
+  DateTime? _imminentAdhanAt() {
+    final times = getPrayerTimes();
+    if (times == null) return null;
+    final now = DateTime.now();
+    for (final prayer in const [
+      Prayer.fajr,
+      Prayer.dhuhr,
+      Prayer.asr,
+      Prayer.maghrib,
+      Prayer.isha,
+    ]) {
+      final at = times.timeForPrayer(prayer);
+      if (at != null && _adhanCutoffActive(at)) return at;
+    }
+    // Just after Isha the next Fajr is tomorrow; the window only
+    // matters within 10 minutes, which today's Fajr cannot be.
+    if (now.hour < 1) return null;
+    return null;
+  }
+
   bool _adhanCutoffActive(DateTime? expectedPrayerAt) {
     if (expectedPrayerAt == null) return false;
     final now = DateTime.now();
