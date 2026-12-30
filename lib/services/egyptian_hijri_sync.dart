@@ -64,6 +64,28 @@ class EgyptianHijriSync {
   /// while the table is still missing.
   Future<void> Function(int targetYear)? esaInternetNotice;
   static const esaInternetNoticeInterval = Duration(days: 7);
+
+  /// Wired by the runner to warn the user when the Hijri month is ending
+  /// (day 29/30, or the day after a day-29) and today's Dar Al-Ifta value
+  /// could not be verified, so day 30 vs the new month is unconfirmed.
+  /// Anti-spam gating lives here: at most once per civil day.
+  Future<void> Function(String civilDate, int? hijriDay)? monthEndFailureNotice;
+
+  /// A Dar value identical to yesterday's Hijri date has not been updated
+  /// for the new civil day: the Hijri date advances every civil day, so an
+  /// unchanged value is stale however fresh its HTTP response looks. It
+  /// must never be stored as today's value or override the Survey row.
+  static bool isDarValueUnchanged(
+    EgyptianHijriDate candidate,
+    EgyptianHijriDate? yesterday,
+  ) => yesterday != null && candidate == yesterday;
+
+  /// Month-end risk: today (or yesterday, when today is unresolved) is
+  /// day 29/30, so a failed update leaves the month boundary unconfirmed.
+  static bool isMonthEndRisk({
+    EgyptianHijriDate? today,
+    EgyptianHijriDate? yesterday,
+  }) => (today?.hDay ?? 0) >= 29 || (yesterday?.hDay ?? 0) >= 29;
   bool _busy = false;
   static bool _zonesReady = false;
   EgyptianHijriSync({
@@ -71,6 +93,7 @@ class EgyptianHijriSync {
     Future<SharedPreferences> Function()? prefsFactory,
     DateTime Function()? clock,
     this.esaInternetNotice,
+    this.monthEndFailureNotice,
   }) : sources = sources ?? EgyptianHijriSources(),
        _prefsFactory = prefsFactory ?? SharedPreferences.getInstance,
        _clock = clock ?? DateTime.now;
@@ -334,7 +357,33 @@ class EgyptianHijriSync {
         ...EgyptianHijriCalendar.parseDates(state['survey']),
       };
       calendar.restoreUserConfirmation(prefs);
+      // Yesterday's Hijri date (Survey row, else yesterday's verified Dar
+      // value): the reference that exposes a not-yet-updated Dar value.
+      final yesterdayKey = EgyptianHijriCalendar.civilKey(
+        DateTime(today.year, today.month, today.day - 1),
+      );
+      final yesterdayHijri =
+          survey[yesterdayKey] ??
+          (state['darSuccessDay'] == yesterdayKey
+              ? EgyptianHijriCalendar.parseDates({
+                  yesterdayKey: state['lastDarValue'],
+                })[yesterdayKey]
+              : null);
       var dar = _cachedDar(state, key);
+      if (dar != null && isDarValueUnchanged(dar, yesterdayHijri)) {
+        // Stored earlier today before this guard existed (or by another
+        // path): an unchanged value is not today's date. Drop it so the
+        // Survey row shows and the hourly retry keeps checking Dar.
+        AppLogger.logEvent('EgyptianHijriSync', 'dar_unchanged_not_updated', {
+          'source': 'dar_alifta',
+          'trigger': trigger,
+          'civilDate': key,
+          'reason': 'cached_value_equals_yesterday',
+          'retryAfter': now.add(const Duration(hours: 1)).toIso8601String(),
+        });
+        dar = null;
+        state.remove('darSuccessDay');
+      }
       var conflict = dar != null && survey[key] != null
           ? survey[key] != dar
           : state['conflictActive'] == true;
@@ -462,6 +511,27 @@ class EgyptianHijriSync {
           final candidate = EgyptianHijriCalendar.parseDates({
             key: snap.hijri.toJson(),
           })[key]!;
+          if (isDarValueUnchanged(candidate, yesterdayHijri)) {
+            // Dar has not rolled over to the new civil day yet (daily
+            // 00:00-01:00 check): keep the Survey row, retry hourly.
+            AppLogger.logEvent(
+              'EgyptianHijriSync',
+              'dar_unchanged_not_updated',
+              {
+                'source': 'dar_alifta',
+                'trigger': trigger,
+                'civilDate': key,
+                'reason': 'fetched_value_equals_yesterday',
+                'retryAfter': _clock()
+                    .toUtc()
+                    .add(const Duration(hours: 1))
+                    .toIso8601String(),
+              },
+            );
+            throw const FormatException(
+              'Dar Ifta value unchanged from yesterday; not updated yet',
+            );
+          }
           state['darSuccessDay'] = key;
           state['lastDarValue'] = candidate.toJson();
           state['lastDarSourceUrl'] = snap.sourceUrl;
@@ -546,9 +616,15 @@ class EgyptianHijriSync {
         final retryInterval = today.month == 12 && today.day >= 28
             ? const Duration(hours: 1)
             : const Duration(days: 1);
+        // App start loads a missing/stale table immediately (Yousef,
+        // Dec 30 2026): a failed attempt earlier today (e.g. offline in
+        // the morning) must not block the reopened app until tomorrow.
+        // Targets above are already only incomplete years, so a complete
+        // table is never re-fetched on app start.
         final attemptDue =
             force ||
             nightUpdate ||
+            trigger == 'app_start' ||
             lastAttemptAt == null ||
             now.difference(lastAttemptAt.toUtc()) >= retryInterval;
         if (!attemptDue) {
@@ -578,6 +654,8 @@ class EgyptianHijriSync {
           'year': targetYear,
           'reason': force
               ? 'manual_force'
+              : trigger == 'app_start'
+              ? 'app_start_missing_or_stale_table'
               : isNextYear
               ? 'december_next_year_prefetch'
               : 'annual_calendar_due',
@@ -839,6 +917,59 @@ class EgyptianHijriSync {
           mirrorSource,
         );
       }
+      // End of the Hijri month + no verified Dar value for today: the
+      // day-30 vs new-month boundary is unconfirmed, so tell the user
+      // (once per civil day) instead of failing silently. The Survey
+      // row / calculated fallback stays displayed meanwhile and the
+      // hourly retry keeps checking.
+      final monthEndRisk = isMonthEndRisk(
+        today: survey[key] ?? dar,
+        yesterday: yesterdayHijri,
+      );
+      if (monthEndRisk && dar == null) {
+        // Shared with the native worker so Dart + native never both
+        // notify for the same civil day.
+        final noticeDue =
+            state['monthEndNoticeDay'] != key &&
+            prefs.getString('local_hijri_month_end_notice_day') != key;
+        AppLogger.logEvent(
+          'EgyptianHijriSync',
+          noticeDue
+              ? 'hijri_month_end_notice_due'
+              : 'hijri_month_end_notice_suppressed',
+          {
+            'trigger': trigger,
+            'civilDate': key,
+            'hijriDay': (survey[key] ?? yesterdayHijri)?.hDay,
+            'reason': noticeDue
+                ? 'month_end_dar_not_verified'
+                : 'already_notified_today',
+            'surveyAvailable': survey[key] != null,
+            'errorCount': errors.length,
+          },
+        );
+        if (noticeDue) {
+          state['monthEndNoticeDay'] = key;
+          await prefs.setString('local_hijri_month_end_notice_day', key);
+          await save();
+          final notice = monthEndFailureNotice;
+          if (notice != null) {
+            try {
+              await notice(key, (survey[key] ?? yesterdayHijri)?.hDay);
+            } catch (noticeError) {
+              AppLogger.logEvent(
+                'EgyptianHijriSync',
+                'hijri_month_end_notice_failed',
+                {
+                  'civilDate': key,
+                  'reason': 'exception_${noticeError.runtimeType}',
+                  'error': noticeError.toString(),
+                },
+              );
+            }
+          }
+        }
+      }
       outcome = errors.isEmpty
           ? (attempted ? 'success' : 'skipped')
           : (attempted ? 'partial_failure' : 'failure');
@@ -874,6 +1005,8 @@ class EgyptianHijriSync {
         'errorCount': errors.length,
         'errors': errors,
         'confirmationPending': pending() != null,
+        'monthEndRisk': monthEndRisk,
+        'darUnchangedGuard': yesterdayHijri != null,
       });
       return errors.isEmpty && survey[key] != null && dar != null;
     } catch (error) {

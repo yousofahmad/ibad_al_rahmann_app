@@ -260,6 +260,18 @@ Future<void> _bgStep(String name, Future<void> Function() action) async {
 Future<void> _runBackgroundInits() async {
   await WidgetsBinding.instance.endOfFrame;
 
+  // Hijri sync first (Yousef, Dec 30 2026): a missing/stale ESA table
+  // and today's Dar Al-Ifta value load immediately on app start, not
+  // after catalog warming, delays and migrations. start() only kicks
+  // off unawaited work, so nothing here blocks the first frame.
+  try {
+    EgyptianHijriSyncRunner.instance.start();
+  } catch (e, stack) {
+    AppLogger.logFailure('BgInit', 'step_failed', e, stack, {
+      'step': 'EgyptianHijriSyncRunner.start',
+    });
+  }
+
   // Warm every remote catalog at startup, not only when its own screen is
   // opened. Reciters/tafsir/share cards share one app_config request via
   // RemoteCatalogCache; failures keep cached/bundled fallbacks silently.
@@ -324,15 +336,6 @@ Future<void> _runBackgroundInits() async {
     'AppMigrationHelper check',
     AppMigrationHelper.checkAndPerformMigration,
   );
-
-  // Calendar network work is independent of prayer scheduling and frame 0.
-  try {
-    EgyptianHijriSyncRunner.instance.start();
-  } catch (e, stack) {
-    AppLogger.logFailure('BgInit', 'step_failed', e, stack, {
-      'step': 'EgyptianHijriSyncRunner.start',
-    });
-  }
 
   await _bgStep('PrayerService.init', () => PrayerService().init());
   await _bgStep(

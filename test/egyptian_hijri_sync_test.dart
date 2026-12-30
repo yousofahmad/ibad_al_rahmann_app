@@ -860,6 +860,86 @@ void main() {
     },
   );
 
+  test(
+    'Dar value unchanged from yesterday is not updated: rejected, ESA shows',
+    () async {
+      // Yesterday (Oct 18) was 7 Rajab; Dar still serves 7 on Oct 19
+      // while ESA says 8. The unchanged value must not be stored as
+      // today's Dar value nor override the Survey row.
+      await _seed(
+        _state(
+          survey: {
+            '2026-10-18': {'day': 7, 'month': 7, 'year': 1448},
+            '2026-10-19': {'day': 8, 'month': 7, 'year': 1448},
+          },
+        ),
+      );
+      final source = FakeSources(darDay: 7, annualDay: 8, monthDay: 8);
+      final engine = EgyptianHijriSync(sources: source, clock: () => _now);
+      final ok = await engine.refresh(trigger: 'night_update_0030');
+      expect(ok, isFalse);
+      expect(source.darCalls, 1);
+      expect((await _savedState())['darSuccessDay'], isNull);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 8);
+      expect(
+        EgyptianHijriSync.isDarValueUnchanged(
+          const EgyptianHijriDate(hDay: 7, hMonth: 7, hYear: 1448),
+          const EgyptianHijriDate(hDay: 7, hMonth: 7, hYear: 1448),
+        ),
+        isTrue,
+      );
+      expect(
+        EgyptianHijriSync.isMonthEndRisk(
+          today: const EgyptianHijriDate(hDay: 29, hMonth: 7, hYear: 1448),
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'app start loads a missing ESA table immediately despite today attempt',
+    () async {
+      await _seed(
+        _state(
+          extra: {
+            'annualAttemptDay': '2026-10-19',
+            'annualAttemptAt': _now
+                .subtract(const Duration(hours: 1))
+                .toIso8601String(),
+          },
+        ),
+      );
+      final source = FakeSources();
+      final engine = EgyptianHijriSync(sources: source, clock: () => _now);
+      await engine.refresh(trigger: 'app_start');
+      expect(source.annualCalls, 1);
+      expect((await _savedState())['annualYear'], 2026);
+    },
+  );
+
+  test(
+    'month-end Dar failure notifies the user once per civil day',
+    () async {
+      await _seed(_state());
+      final source = FakeSources(
+        annualDay: 30,
+        monthDay: 30,
+        failDar: true,
+      );
+      final notices = <String>[];
+      Future<void> run() => EgyptianHijriSync(
+        sources: source,
+        clock: () => _now,
+        monthEndFailureNotice: (civilDate, hijriDay) async =>
+            notices.add('$civilDate:$hijriDay'),
+      ).refresh(trigger: 'night_update_0030');
+      await run();
+      await run();
+      expect(notices, ['2026-10-19:30']);
+    },
+  );
+
   test('legacy annual day-marker without timestamp retries at once', () async {
     await _seed(
       _state(

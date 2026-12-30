@@ -25,6 +25,7 @@ object HijriSyncScheduler {
     private const val PERIODIC_WORK_NAME = "egyptian_hijri_daily_authority_check"
     private const val ONE_TIME_WORK_NAME = "egyptian_hijri_due_check"
     private const val CONNECTED_RETRY_WORK_NAME = "egyptian_hijri_wait_for_network"
+    private const val HOURLY_RETRY_WORK_NAME = "egyptian_hijri_hourly_retry"
     private const val DAILY_INTERVAL_HOURS = 24L
 
     fun onAppStarted(context: Context) {
@@ -36,6 +37,18 @@ object HijriSyncScheduler {
 
     fun onSystemEvent(context: Context, action: String?) {
         NativeLogger.log(context, "HijriSyncScheduler: TRIGGER reason=system_event action=${action ?: "unknown"} actualAt=${java.time.Instant.now()}")
+        if (action == Intent.ACTION_BOOT_COMPLETED ||
+            action == "android.intent.action.QUICKBOOT_POWERON" ||
+            action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            // Phone was off / rebooted / app updated: catch up the missed
+            // midnight check now instead of waiting for the next 00:05.
+            NativeLogger.logEvent(
+                context,
+                "hijri_boot_catchup",
+                mapOf("action" to (action ?: "unknown"), "reason" to "boot_or_update_catchup"),
+            )
+        }
         scheduleMidnightCheck(context)
         ensurePeriodicWork(context)
         enqueueOneTimeCheck(context, action ?: "system_event")
@@ -98,6 +111,36 @@ object HijriSyncScheduler {
         NativeLogger.log(
             context,
             "HijriSyncScheduler: ONE_TIME_ENQUEUE_SUBMITTED reason=$reason expectedEarliestAt=${java.time.Instant.ofEpochMilli(requestedAt)} policy=KEEP",
+        )
+    }
+
+    /** Hourly re-check while Dar Al-Ifta has not updated for the civil
+     * day yet or is unreachable (Yousef, Dec 30 2026). KEEP: an already
+     * pending hourly retry is never pushed later by a new trigger. */
+    fun enqueueHourlyRetry(context: Context, reason: String) {
+        val requestedAt = System.currentTimeMillis()
+        val expectedAt = requestedAt + TimeUnit.HOURS.toMillis(1)
+        NativeLogger.log(
+            context,
+            "HijriSyncScheduler: HOURLY_RETRY_REQUESTED reason=$reason requestedAt=${java.time.Instant.ofEpochMilli(requestedAt)} expectedAt=${java.time.Instant.ofEpochMilli(expectedAt)}",
+        )
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
+            .build()
+        val request = OneTimeWorkRequestBuilder<HijriSyncWorker>()
+            .setInputData(androidx.work.workDataOf(HijriSyncWorker.INPUT_REASON to "hourly_retry"))
+            .setInitialDelay(1, TimeUnit.HOURS)
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            HOURLY_RETRY_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            request,
+        )
+        NativeLogger.log(
+            context,
+            "HijriSyncScheduler: HOURLY_RETRY_SUBMITTED reason=$reason expectedAt=${java.time.Instant.ofEpochMilli(expectedAt)} policy=KEEP",
         )
     }
 

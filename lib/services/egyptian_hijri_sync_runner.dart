@@ -58,6 +58,54 @@ void wireEsaInternetNotice() {
       'channel': 'hijri_updates_channel',
     });
   };
+  // Month-end failure notice: day 29/30 with no verified Dar Al-Ifta
+  // value for today. The sync engine gates it to once per civil day;
+  // this only posts it, on the same channel as the ESA notice.
+  EgyptianHijriSync
+      .instance
+      .monthEndFailureNotice = (civilDate, hijriDay) async {
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_hijri'),
+      ),
+    );
+    final androidPlugin = plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'hijri_updates_channel',
+        'تحديثات التاريخ الهجري',
+        description: 'تنبيهات تحديث جدول الهيئة المصرية العامة للمساحة',
+        importance: Importance.defaultImportance,
+      ),
+    );
+    await plugin.show(
+      id: 888005,
+      title: 'تعذّر تأكيد نهاية الشهر الهجري',
+      body:
+          'لسه مقدرناش نتحقق من تاريخ دار الإفتاء لليوم، فنهاية الشهر '
+          'الهجري غير مؤكدة. هنحاول تاني تلقائيًا كل ساعة، والتاريخ '
+          'المعروض حاليًا من جدول الهيئة.',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'hijri_updates_channel',
+          'تحديثات التاريخ الهجري',
+          icon: 'ic_stat_hijri',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+      ),
+    );
+    AppLogger.logEvent('HijriSyncScheduler', 'hijri_month_end_notice_posted', {
+      'civilDate': civilDate,
+      'hijriDay': hijriDay,
+      'notificationId': 888005,
+      'channel': 'hijri_updates_channel',
+    });
+  };
 }
 
 /// Calendar-only task, deliberately separate from prayer alarms and their IDs.
@@ -70,6 +118,12 @@ const int egyptianHijriSyncAlarmId = 874321;
 /// after every run.
 const int egyptianHijriNightUpdateAlarmId = 874330;
 const int egyptianHijriNightUpdateRetryAlarmId = 874331;
+
+/// Hourly retry chain: when the 00:30/01:30 check finds Dar Al-Ifta not
+/// updated yet (unchanged value) or unreachable, re-check every hour
+/// until a fresh value for the civil day is verified (Yousef, Dec 30
+/// 2026). Each hourly run re-arms the next one only while incomplete.
+const int egyptianHijriHourlyRetryAlarmId = 874332;
 
 @pragma('vm:entry-point')
 Future<void> egyptianHijriNightUpdateCallback() async {
@@ -94,12 +148,57 @@ Future<void> egyptianHijriNightUpdateCallback() async {
       'surveyAvailable': outcome.surveyAvailable,
       'durationMs': stopwatch.elapsedMilliseconds,
     });
+    if (outcome.needsRetry) {
+      await EgyptianHijriSyncRunner.armHourlyRetry();
+    }
   } catch (error) {
     AppLogger.logEvent('HijriSyncScheduler', 'night_update_failed', {
       'scheduledFor': '00:30',
       'reason': 'exception_${error.runtimeType}',
       'durationMs': stopwatch.elapsedMilliseconds,
     });
+  } finally {
+    await EgyptianHijriSyncRunner.armNightUpdate();
+  }
+}
+
+@pragma('vm:entry-point')
+Future<void> egyptianHijriHourlyRetryCallback() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
+  await AppLogger.init();
+  wireEsaInternetNotice();
+  final stopwatch = Stopwatch()..start();
+  AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_started', {
+    'startedAt': DateTime.now().toIso8601String(),
+  });
+  try {
+    final outcome = await EgyptianHijriSync.instance
+        .runNightUpdateRetryIfNeeded();
+    if (outcome == null) {
+      AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_finished', {
+        'outcome': 'complete',
+        'reason': 'fresh_dar_and_survey_present',
+        'durationMs': stopwatch.elapsedMilliseconds,
+      });
+    } else {
+      AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_finished', {
+        'outcome': outcome.needsRetry ? 'still_incomplete' : 'complete',
+        'civilDate': outcome.civilDate,
+        'darFresh': outcome.darFresh,
+        'surveyAvailable': outcome.surveyAvailable,
+        'durationMs': stopwatch.elapsedMilliseconds,
+      });
+      if (outcome.needsRetry) {
+        await EgyptianHijriSyncRunner.armHourlyRetry();
+      }
+    }
+  } catch (error) {
+    AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_failed', {
+      'reason': 'exception_${error.runtimeType}',
+      'durationMs': stopwatch.elapsedMilliseconds,
+    });
+    await EgyptianHijriSyncRunner.armHourlyRetry();
   } finally {
     await EgyptianHijriSyncRunner.armNightUpdate();
   }
@@ -135,6 +234,9 @@ Future<void> egyptianHijriNightUpdateRetryCallback() async {
         'surveyAvailable': outcome.surveyAvailable,
         'durationMs': stopwatch.elapsedMilliseconds,
       });
+      if (outcome.needsRetry) {
+        await EgyptianHijriSyncRunner.armHourlyRetry();
+      }
     }
   } catch (error) {
     AppLogger.logEvent('HijriSyncScheduler', 'night_update_failed', {
@@ -283,6 +385,7 @@ class EgyptianHijriSyncRunner with WidgetsBindingObserver {
       }
       return target;
     }
+
     return (at0030: at(0, 30), at0130: at(1, 30));
   }
 
@@ -319,6 +422,35 @@ class EgyptianHijriSyncRunner with WidgetsBindingObserver {
       });
     } catch (error) {
       AppLogger.logEvent('HijriSyncScheduler', 'night_update_schedule_failed', {
+        'reason': 'exception_${error.runtimeType}',
+      });
+    }
+  }
+
+  /// Arms the next hourly Dar re-check (+1h, exact wakeup, survives
+  /// reboot). Re-scheduling the same alarm ID replaces the pending one,
+  /// so the 00:30, 01:30 and hourly paths can all arm it safely.
+  /// Never throws: a failure is logged and the 6h periodic / foreground
+  /// checks remain as backstops.
+  static Future<void> armHourlyRetry({DateTime? now}) async {
+    try {
+      final at = (now ?? DateTime.now()).add(const Duration(hours: 1));
+      await AndroidAlarmManager.initialize();
+      final ok = await AndroidAlarmManager.oneShotAt(
+        at,
+        egyptianHijriHourlyRetryAlarmId,
+        egyptianHijriHourlyRetryCallback,
+        exact: true,
+        wakeup: true,
+        rescheduleOnReboot: true,
+      );
+      AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_armed', {
+        'at': at.toIso8601String(),
+        'scheduled': ok,
+        'reason': 'dar_not_updated_or_unreachable',
+      });
+    } catch (error) {
+      AppLogger.logEvent('HijriSyncScheduler', 'hourly_retry_schedule_failed', {
         'reason': 'exception_${error.runtimeType}',
       });
     }

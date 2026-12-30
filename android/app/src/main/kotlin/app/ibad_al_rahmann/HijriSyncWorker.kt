@@ -66,23 +66,40 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             prefs.getString(key("notification_hijri_$todayKey"), null),
             prefs.getString(key("local_hijri_confirmed_source_$todayKey"), null),
         )
+        val yesterdayKey = cairoDate.minusDays(1).toString()
+        val yesterdayEsaDate = HijriSyncDatePolicy.parseAnnualEsaDate(
+            prefs.getString(key(KEY_EGYPTIAN_SYNC_STATE), null),
+            yesterdayKey,
+            prefs.getString(key("notification_hijri_$yesterdayKey"), null),
+            prefs.getString(key("local_hijri_confirmed_source_$yesterdayKey"), null),
+        )
         val selection = HijriSyncDatePolicy.select(manualDate, esaDate)
         NativeLogger.log(
             applicationContext,
             "HijriSyncWorker: SOURCE_LOOKUP civilDate=$todayKey manualAvailable=${manualDate != null} esaAnnualAvailable=${esaDate != null} selectedSource=${selection?.source ?: "unavailable"} selectedDate=${selection?.date?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"}",
         )
         if (selection == null) {
+            // No ESA row and no manual confirmation (e.g. boot catch-up
+            // before the app ever fetched the table): keep retrying
+            // hourly and warn at month end instead of giving up silently.
+            // The Dart sync fetches the ESA table on app start / night
+            // update; this worker keeps Dar checking meanwhile.
             if (!online) HijriSyncScheduler.enqueueConnectedRetry(applicationContext)
+            HijriSyncScheduler.enqueueHourlyRetry(applicationContext, "esa_row_missing")
+            maybeNotifyMonthEndFailure(prefs, todayKey, null, yesterdayEsaDate?.day)
             outcome = "skipped"
-            reason = if (online) "esa_annual_row_not_cached" else "offline_no_cached_esa_row"
+            reason = if (online) "esa_annual_row_not_cached_hourly_retry" else "offline_no_cached_esa_row_hourly_retry"
             return@withContext Result.success()
         }
 
         val lastFetchDate = prefs.getString(key(KEY_LAST_FETCH), null)
         val previousDate = readStoredDate(prefs)
+        val darVerifiedToday =
+            prefs.getString(key(KEY_DAR_VERIFIED_DAY), null) == todayKey
         if (lastFetchDate == todayKey &&
             previousDate?.sameAs(selection.date) == true &&
-            selection.source == prefs.getString(key(KEY_DATE_SOURCE), null)
+            selection.source == prefs.getString(key(KEY_DATE_SOURCE), null) &&
+            (darVerifiedToday || selection.source == "user_confirmation")
         ) {
             outcome = "skipped"
             reason = "selected_date_already_applied_today"
@@ -104,6 +121,9 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 applySelectedDate(prefs, today, todayKey, selection)
             }
             if (!online) HijriSyncScheduler.enqueueConnectedRetry(applicationContext)
+            if (!darVerifiedToday && selection.source != "user_confirmation") {
+                HijriSyncScheduler.enqueueHourlyRetry(applicationContext, "dar_not_verified_today")
+            }
             outcome = "skipped"
             reason = if (online) "retry_throttle_active_cached_date_applied" else "offline_cached_date_applied"
             return@withContext Result.success()
@@ -116,6 +136,8 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (!online) {
             applySelectedDate(prefs, today, todayKey, selection)
             HijriSyncScheduler.enqueueConnectedRetry(applicationContext)
+            HijriSyncScheduler.enqueueHourlyRetry(applicationContext, "offline_dar_unverified")
+            maybeNotifyMonthEndFailure(prefs, todayKey, selection.date.day, yesterdayEsaDate?.day)
             outcome = "success"
             reason = "cached_${selection.source}_applied_offline"
             return@withContext Result.success()
@@ -125,8 +147,20 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         // al-Ifta availability must never delay Egyptian notifications.
         applySelectedDate(prefs, today, todayKey, selection)
         val darDate = fetchDarAlIfta()
+        // A Dar value identical to yesterday's Hijri date has not rolled
+        // over to the new civil day yet: it is stale, never an override,
+        // and the check retries hourly until Dar updates.
+        val darUnchanged = darDate != null && yesterdayEsaDate != null &&
+            darDate.sameAs(yesterdayEsaDate)
+        if (darUnchanged) {
+            NativeLogger.log(
+                applicationContext,
+                "HijriSyncWorker: DAR_UNCHANGED_NOT_UPDATED civilDate=$todayKey darDate=${darDate!!.day}/${darDate.month}/${darDate.year} yesterdayDate=${yesterdayEsaDate!!.day}/${yesterdayEsaDate.month}/${yesterdayEsaDate.year} retry=hourly",
+            )
+        }
         val comparisonOutcome = when {
             darDate == null -> "unavailable"
+            darUnchanged -> "unchanged_from_yesterday_not_updated"
             darDate.sameAs(selection.date) -> "matches_selected_egyptian_date"
             else -> "differs_from_selected_egyptian_date"
         }
@@ -134,8 +168,12 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             applicationContext,
             "HijriSyncWorker: COMPARISON source=dar_alifta_daily_comparison_only civilDate=$todayKey outcome=$comparisonOutcome comparisonDate=${darDate?.let { "${it.day}/${it.month}/${it.year}" } ?: "unavailable"} selectedSource=${selection.source} selectedDate=${selection.date.day}/${selection.date.month}/${selection.date.year}",
         )
+        if (darDate != null && !darUnchanged) {
+            prefs.edit().putString(key(KEY_DAR_VERIFIED_DAY), todayKey).apply()
+        }
         if (selection.source != "user_confirmation" &&
             darDate != null &&
+            !darUnchanged &&
             !darDate.sameAs(selection.date)
         ) {
             // Dar Al-Ifta issues the crescent sighting: for the Egyptian
@@ -156,6 +194,16 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
             )
             outcome = "success"
             reason = "date_corrected_to_dar_alifta_dar_overrides_esa"
+        } else if (darDate == null || darUnchanged) {
+            // Not updated / unreachable: Survey row stays applied, retry
+            // hourly, and warn the user at the end of the Hijri month.
+            HijriSyncScheduler.enqueueHourlyRetry(
+                applicationContext,
+                if (darUnchanged) "dar_unchanged_not_updated" else "dar_unavailable",
+            )
+            maybeNotifyMonthEndFailure(prefs, todayKey, selection.date.day, yesterdayEsaDate?.day)
+            outcome = "partial_failure"
+            reason = "date_applied_source_${selection.source}_dar_comparison_${comparisonOutcome}_hourly_retry"
         } else {
             outcome = "success"
             reason = "date_applied_source_${selection.source}_dar_comparison_$comparisonOutcome"
@@ -435,6 +483,51 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         return HijriDate(hijriDay, hijriMonth, hijriYear)
     }
 
+    /** End of the Hijri month (day 29/30 today, or yesterday was day 29
+     * and today is unresolved) with no verified Dar value: warn the user
+     * once per civil day that the month boundary is unconfirmed. */
+    private fun maybeNotifyMonthEndFailure(
+        prefs: android.content.SharedPreferences,
+        todayKey: String,
+        todayHijriDay: Int?,
+        yesterdayHijriDay: Int?,
+    ) {
+        val monthEndRisk = (todayHijriDay ?: 0) >= 29 || (yesterdayHijriDay ?: 0) >= 29
+        if (!monthEndRisk) return
+        if (prefs.getString(key(KEY_MONTH_END_NOTICE_DAY), null) == todayKey) {
+            NativeLogger.logEvent(
+                applicationContext,
+                "hijri_month_end_notice_suppressed",
+                mapOf("civilDate" to todayKey, "reason" to "already_notified_today"),
+            )
+            return
+        }
+        NativeLogger.logEvent(
+            applicationContext,
+            "hijri_month_end_notice_due",
+            mapOf(
+                "civilDate" to todayKey,
+                "todayHijriDay" to (todayHijriDay ?: -1),
+                "yesterdayHijriDay" to (yesterdayHijriDay ?: -1),
+                "reason" to "month_end_dar_not_verified",
+            ),
+        )
+        val posted = showSystemNotification(
+            title = "تعذّر تأكيد نهاية الشهر الهجري",
+            body = "لسه مقدرناش نتحقق من تاريخ دار الإفتاء لليوم، فنهاية الشهر الهجري غير مؤكدة. هنحاول تاني تلقائيًا كل ساعة، والتاريخ المعروض حاليًا من جدول الهيئة.",
+            payload = "home",
+            notificationId = MONTH_END_NOTIFICATION_ID,
+        )
+        if (posted) {
+            prefs.edit().putString(key(KEY_MONTH_END_NOTICE_DAY), todayKey).apply()
+        } else {
+            NativeLogger.logEvent(
+                applicationContext, "hijri_month_end_notice_not_marked",
+                mapOf("civilDate" to todayKey, "reason" to "post_failed_or_skipped"),
+            )
+        }
+    }
+
     private fun showCorrectionNotification(
         prefs: android.content.SharedPreferences,
         date: HijriDate,
@@ -629,7 +722,12 @@ class HijriSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         private const val KEY_ANCHOR_DATE = "local_hijri_anchor_civil_date"
         private const val KEY_DATE_SOURCE = "local_hijri_date_source"
         private const val KEY_NATIVE_RESCHEDULE = "local_hijri_native_reschedule_required"
-        private const val RETRY_THROTTLE_MS = 23L * 60L * 60L * 1000L
+        // Hourly Dar re-checks (Yousef, Dec 30 2026): the throttle only
+        // spaces attempts to just under an hour, never a whole day.
+        private const val RETRY_THROTTLE_MS = 55L * 60L * 1000L
+        private const val KEY_DAR_VERIFIED_DAY = "local_hijri_dar_verified_day"
+        private const val KEY_MONTH_END_NOTICE_DAY = "local_hijri_month_end_notice_day"
+        private const val MONTH_END_NOTIFICATION_ID = 29133
         private const val CORRECTION_NOTIFICATION_ID = 29131
         private const val CONTENT_INTENT_REQUEST = 29132
         private const val DAR_ALIFTA_URL = "https://di107.dar-alifta.org/api/HijriDate?langID=2"
