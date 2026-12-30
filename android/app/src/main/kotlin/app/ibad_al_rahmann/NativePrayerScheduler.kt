@@ -31,6 +31,10 @@ object NativePrayerScheduler {
     private val IQAMA_IDS   = intArrayOf(5000, 5001, 5002, 5003, 5004)
     // Tomorrow's Fajr uses ID 110 (matches Flutter: 100 + 0 + 10)
 
+    // Adhan backup PendingIntent request codes: id + 20000
+    // (20100-20104, 20110) — collides with nothing above.
+    private const val BACKUP_REQUEST_CODE_OFFSET = 20000
+
     private val PRAYER_NAMES_AR = arrayOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
     private val PRAYER_NAMES_EN = arrayOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 
@@ -1379,6 +1383,41 @@ object NativePrayerScheduler {
             )
         }
 
+        // Redundant backup for the adhan (2026-12-30 log: Isha
+        // alarm_clock exact still delivered 112s late on Samsung
+        // while idle; the silence boundary at the same epoch was
+        // deferred with it). A second exact alarm on the OTHER
+        // delivery path (setExactAndAllowWhileIdle) at the same
+        // epoch, distinct PendingIntent request code but the same
+        // alarm_id extra: whichever lands first plays, the
+        // persisted duplicate gate in AlarmReceiver drops the
+        // second. Adhan only — iqama has no persisted gate.
+        if (id in 100..104 || id == 110) {
+            try {
+                val backupPi = PendingIntent.getBroadcast(
+                    context, id + BACKUP_REQUEST_CODE_OFFSET, intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                val backupOutcome = ExactAlarmScheduler.schedule(
+                    context, epochMs, backupPi, alarmClock = false,
+                )
+                NativeLogger.logEvent(
+                    context, "adhan_backup_alarm_armed",
+                    mapOf(
+                        "alarmId" to id, "nextEpoch" to epochMs,
+                        "exact" to backupOutcome.exact,
+                        "method" to backupOutcome.method,
+                        "reason" to "oem_deferred_alarm_clock_2026_12_30",
+                    ),
+                )
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    context, "adhan_backup_alarm_failed", e,
+                    mapOf("alarmId" to id, "nextEpoch" to epochMs),
+                )
+            }
+        }
+
         // Cancel any legacy flutter_local_notifications alarms with the same ID
         try {
             val legacyIntent = Intent().setClassName(context, "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver")
@@ -1439,7 +1478,16 @@ object NativePrayerScheduler {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             alarmManager.cancel(pi)
-            
+
+            // Cancel the redundant adhan backup with its primary.
+            if (id in 100..104 || id == 110) {
+                val backupPi = PendingIntent.getBroadcast(
+                    context, id + BACKUP_REQUEST_CODE_OFFSET, intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+                )
+                if (backupPi != null) alarmManager.cancel(backupPi)
+            }
+
             // Also cancel legacy
             val legacyIntent = Intent().setClassName(context, "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver")
             val legacyPi = PendingIntent.getBroadcast(context, id, legacyIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

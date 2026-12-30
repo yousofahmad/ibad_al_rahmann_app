@@ -26,36 +26,15 @@
             android:background="@drawable/nekhtem_band_clip"
             android:clipToOutline="true">
 
-        <LinearLayout
+        <!-- شريط واحد بعرض الكارت كله: الخط بيكمل تحت القبة من غير فراغ -->
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="13dp"
             android:layout_gravity="top"
-            android:layout_marginLeft="0dp"
             android:layout_marginTop="1.5dp"
-            android:layout_marginRight="0dp"
-            android:layoutDirection="ltr"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="13dp"
-                android:layout_weight="1"
-                android:contentDescription="@null"
-                android:scaleType="fitXY"
-                android:src="@drawable/nekhtem_ornament" />
-
-            <Space
-                android:layout_width="104dp"
-                android:layout_height="13dp" />
-
-            <ImageView
-                android:layout_width="0dp"
-                android:layout_height="13dp"
-                android:layout_weight="1"
-                android:contentDescription="@null"
-                android:scaleType="fitXY"
-                android:src="@drawable/nekhtem_ornament" />
-        </LinearLayout>
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/nekhtem_ornament" />
         </FrameLayout>
 
         <!-- محتوى الآية والتنقل والتفسير -->
