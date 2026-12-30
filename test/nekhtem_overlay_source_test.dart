@@ -33,15 +33,15 @@ void main() {
 
     test('layout: native XML spec (Yousef external description)', () {
       // Root FrameLayout, transparent, clipChildren=false so the
-      // 80dp circular logo protrudes half above the card.
+      // semicircle logo dome sits on the card top edge.
       expect(layoutSource, contains('android:clipChildren="false"'));
-      expect(layoutSource, contains('android:layout_marginTop="44dp"'));
-      expect(layoutSource, contains('android:layout_width="88dp"'));
+      expect(layoutSource, contains('android:layout_marginTop="52dp"'));
+      expect(layoutSource, contains('android:layout_width="104dp"'));
       // Actual app logo asset, no drawn circle background.
       expect(layoutSource, contains('@drawable/logo_calligraphy"'));
       expect(layoutSource, isNot(contains('nekhtem_logo_bg')));
       expect(layoutSource, contains('android:layout_width="60dp"'));
-      expect(layoutSource, contains('android:layout_width="76dp"'));
+      expect(layoutSource, contains('android:layout_width="104dp"'));
       expect(layoutSource, contains('@drawable/nekhtem_medallion'));
       expect(layoutSource, contains('@drawable/bg_overlay_card'));
       // Ambient glow: deep black base, soft linear glow melting down
@@ -75,9 +75,9 @@ void main() {
       expect(layoutSource, contains('android:tint="#2ECC71"'));
       expect(layoutSource, isNot(contains('#D4AF37')));
       expect(layoutSource, contains('android:tint="#F0D388"'));
-      // Ayah marginTop 64dp (pendant removed), Uthmanic, tightly
+      // Ayah below the reserved controls row, marginTop 10dp, Uthmanic, tightly
       // compressed 0.8 line spacing (Yousef repeated complaint).
-      expect(layoutSource, contains('android:layout_marginTop="64dp"'));
+      expect(layoutSource, contains('android:layout_marginTop="10dp"'));
       expect(layoutSource, contains('android:lineSpacingMultiplier="0.8"'));
       // Ornament band extends to both far ends, clipped to the
       // card's rounded corners so it never sticks out.

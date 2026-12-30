@@ -892,10 +892,10 @@ object NekhtemOverlay {
 
                 // ── 2. Card (updated spec, Yousef 2026-12-21) ──
                 // bg_overlay_card radial glow, radius 24dp, 1.5dp
-                // #E9CE85; medallion 88dp top centre half outside,
+                // #E9CE85; semicircle dome 104x52dp top centre on the card edge,
                 // inner circle 76dp, 14 petals #C9A84C, app logo
                 // 64dp #E9CE85; side band 13dp X/diamonds fading
-                // 4dp at corners; controls 32dp done #4CAF50 gold
+                // 4dp at corners; controls in a reserved 40dp row above the ayah, done #4CAF50 gold
                 // #F0CD7E; ayah 22sp/0.8 #FFF6E3; nav 28dp;
                 // tafsir 13/12sp #FFF6E3, scroll capped 120dp.
                 // Inflate with a Material theme: the service context
