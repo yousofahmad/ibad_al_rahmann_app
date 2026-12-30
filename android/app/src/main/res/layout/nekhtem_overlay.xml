@@ -243,10 +243,11 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- قبة نص دايرة فوق الكارت واللوجو جواها، مفيش نص تحت -->
+    <!-- دايرة كاملة حوالين اللوجو: نصها فوق الكارت ونصها جواه،
+         وزخرفة الأرابيسك مكملة وراها لآخر الطرفين -->
     <FrameLayout
         android:layout_width="104dp"
-        android:layout_height="52dp"
+        android:layout_height="104dp"
         android:layout_gravity="top|center_horizontal"
         android:background="@drawable/nekhtem_medallion"
         android:clipChildren="false"
@@ -254,10 +255,9 @@
 
         <ImageView
             android:id="@+id/nekhtem_logo"
-            android:layout_width="60dp"
-            android:layout_height="33dp"
-            android:layout_gravity="center_horizontal|bottom"
-            android:layout_marginBottom="3dp"
+            android:layout_width="64dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center"
             android:contentDescription="عباد الرحمن"
             android:scaleType="fitCenter"
             android:src="@drawable/logo_calligraphy" />

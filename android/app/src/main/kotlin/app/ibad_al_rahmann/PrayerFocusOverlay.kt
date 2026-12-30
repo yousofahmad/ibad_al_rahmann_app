@@ -440,7 +440,7 @@ object PrayerFocusOverlay {
             val pt = NativePrayerManager.calculatePrayerTimes(
                 context,
                 java.util.Date(armedMs),
-            )
+            ) ?: return null
             val times = listOf(
                 "الفجر" to pt.fajr.time,
                 "الظهر" to pt.dhuhr.time,
@@ -460,7 +460,7 @@ object PrayerFocusOverlay {
             val tomorrow = NativePrayerManager.calculatePrayerTimes(
                 context,
                 java.util.Date(armedMs + 24L * 60 * 60 * 1000),
-            )
+            ) ?: return null
             tomorrow.fajr.time
         } catch (_: Exception) {
             null
@@ -799,14 +799,17 @@ object PrayerFocusOverlay {
             )
             return
         }
-        // Previous prayer expires at the next prayer time: a snooze
-        // return or watchdog re-show for Maghrib after Isha is dropped.
-        if (!isPreview) {
+        // A pre-adhan prompt expires at its own prayer time: a watchdog
+        // re-show after the adhan must not pop up late.
+        run {
+            val now = System.currentTimeMillis()
             val armedForExpiry = if (preserveArmedMs > 0L) preserveArmedMs else now
-            val expiry = pendingExpiryMs(context, "prayer_focus", prayerName, armedForExpiry)
+            val expiry = pendingExpiryMs(context, "pre_adhan", prayerName, armedForExpiry)
             if (expiry != null && now >= expiry) {
-                NativeLogger.log(context, "PrayerFocus: $prayerName expired at next prayer (expiry=$expiry now=$now) — not showing")
-                clearPendingOverlay(context)
+                NativeLogger.log(context, "PrayerFocus: pre-adhan $prayerName expired at prayer time (expiry=$expiry now=$now) — not showing")
+                if (featurePrefs.getString(PENDING_OVERLAY_PRAYER_KEY, null) == prayerName) {
+                    clearPendingOverlay(context)
+                }
                 return
             }
         }
@@ -1019,6 +1022,19 @@ object PrayerFocusOverlay {
         }
 
         val now = System.currentTimeMillis()
+        // Previous prayer expires at the next prayer time: a snooze
+        // return or watchdog re-show for Maghrib after Isha is dropped.
+        if (!isPreview) {
+            val armedForExpiry = if (preserveArmedMs > 0L) preserveArmedMs else now
+            val expiry = pendingExpiryMs(context, "prayer_focus", prayerName, armedForExpiry)
+            if (expiry != null && now >= expiry) {
+                NativeLogger.log(context, "PrayerFocus: $prayerName expired at next prayer (expiry=$expiry now=$now) — not showing")
+                if (prefs.getString(PENDING_OVERLAY_PRAYER_KEY, null) == prayerName) {
+                    clearPendingOverlay(context)
+                }
+                return
+            }
+        }
         // P1-5: the safety-net path (ScreenUnlockReceiver / watchdog) must
         // never be eaten by this debounce. The pending record is now kept
         // until the prayer is resolved, so a debounced return no longer
