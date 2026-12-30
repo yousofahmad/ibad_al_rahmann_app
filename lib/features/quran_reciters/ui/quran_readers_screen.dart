@@ -13,8 +13,7 @@ class QuranReadersScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final defaultBg = isDark ? AppTokens.black : AppTokens.white;
+    final defaultBg = Theme.of(context).scaffoldBackgroundColor;
     final primaryColor = context.goldText;
 
     return Scaffold(

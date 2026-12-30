@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_tokens.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/design/widgets/gold_card.dart';
@@ -70,7 +69,7 @@ class ReciterWidget extends StatelessWidget {
                               ? 16.5.sp
                               : 15.5.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTokens.white : AppTokens.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -102,7 +101,7 @@ class ReciterWidget extends StatelessWidget {
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 16,
-                  color: isDark ? AppTokens.white60 : AppTokens.black54,
+                  color: primaryColor.withValues(alpha: 0.75),
                 ),
               ],
             ),

@@ -813,10 +813,33 @@ object NekhtemOverlay {
                 // 4dp at corners; controls 32dp done #4CAF50 gold
                 // #F0CD7E; ayah 22sp/0.8 #FFF6E3; nav 28dp;
                 // tafsir 13/12sp #FFF6E3, scroll capped 120dp.
-                val inflater = android.view.LayoutInflater.from(context)
+                // Inflate with a Material theme: the service context
+                // theme could not resolve ?attr/tint and the whole
+                // overlay died with InflateException at the first
+                // ImageButton (log 2026-12-30 02:17, line 81).
+                val themed = android.view.ContextThemeWrapper(
+                    context,
+                    android.R.style.Theme_Material_NoActionBar,
+                )
+                val inflater = android.view.LayoutInflater.from(themed)
                 val controlsRoot = inflater.inflate(
                     R.layout.nekhtem_overlay, null,
                 ) as FrameLayout
+                // Icon tints in code (android:tint in XML inflated
+                // the crash above): done green, the rest gold.
+                listOf(
+                    R.id.nekhtem_btn_done to 0xFF4CAF50.toInt(),
+                    R.id.nekhtem_btn_later to 0xFFF0CD7E.toInt(),
+                    R.id.nekhtem_btn_help to 0xFFF0CD7E.toInt(),
+                    R.id.nekhtem_play_icon to 0xFFF0CD7E.toInt(),
+                    R.id.nekhtem_btn_prev to 0xFFF0CD7E.toInt(),
+                    R.id.nekhtem_btn_next to 0xFFF0CD7E.toInt(),
+                    R.id.nekhtem_btn_share to 0xFFF0CD7E.toInt(),
+                ).forEach { (id, color) ->
+                    (controlsRoot.findViewById<android.view.View>(id)
+                        as? android.widget.ImageView)
+                        ?.setColorFilter(color)
+                }
                 readCommitStarted = false
                 val readBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_done)
                 val laterBtn = controlsRoot.findViewById<View>(R.id.nekhtem_btn_later)
@@ -966,7 +989,11 @@ object NekhtemOverlay {
                 )
             } catch (e: Exception) {
                 
-                NativeLogger.log(context, "$TAG ERROR: ${e.javaClass.simpleName}: ${e.message}")
+                NativeLogger.log(
+                    context,
+                    "$TAG ERROR: " + generateSequence(e as Throwable?) { it.cause }
+                        .joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" },
+                )
                 dismiss(context)
                 // The window never appeared: keep the safety net armed (with
                 // the original timestamp, so the 60-minute expiry still

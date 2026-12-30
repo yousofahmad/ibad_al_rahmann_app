@@ -760,9 +760,11 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
     return _goldCard(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             '$value',
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppConsts.expoArabic,
               fontSize: 24.sp,
@@ -770,7 +772,11 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
               color: context.goldText,
             ),
           ),
-          Text('$label • $unit', style: TextStyle(fontSize: 13.sp)),
+          Text(
+            '$label • $unit',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13.sp),
+          ),
         ],
       ),
     );

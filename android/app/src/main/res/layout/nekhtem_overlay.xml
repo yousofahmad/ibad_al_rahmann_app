@@ -73,12 +73,11 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_gravity="left|center_vertical"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:contentDescription="قرأت الآية"
                 android:padding="4dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_nekhtem_check"
-                android:tint="#4CAF50" />
+                android:src="@drawable/ic_nekhtem_check" />
 
             <ImageButton
                 android:id="@+id/nekhtem_btn_later"
@@ -86,12 +85,11 @@
                 android:layout_height="36dp"
                 android:layout_gravity="left|center_vertical"
                 android:layout_marginLeft="46dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:contentDescription="لاحقًا"
                 android:padding="4dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_nekhtem_clock"
-                android:tint="#F0CD7E" />
+                android:src="@drawable/ic_nekhtem_clock" />
 
             <ImageButton
                 android:id="@+id/nekhtem_btn_help"
@@ -99,19 +97,18 @@
                 android:layout_height="36dp"
                 android:layout_gravity="right|center_vertical"
                 android:layout_marginRight="46dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:contentDescription="إظهار التفسير"
                 android:padding="4dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_nekhtem_help"
-                android:tint="#F0CD7E" />
+                android:src="@drawable/ic_nekhtem_help" />
 
             <FrameLayout
                 android:id="@+id/nekhtem_btn_play"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:layout_gravity="right|center_vertical"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:contentDescription="تشغيل الآية"
                 android:focusable="true"
@@ -123,8 +120,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_play"
-                    android:tint="#F0CD7E" />
+                    android:src="@drawable/ic_nekhtem_play" />
 
                 <ProgressBar
                     android:id="@+id/nekhtem_play_spinner"
@@ -180,24 +176,22 @@
                     android:id="@+id/nekhtem_btn_next"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@android:color/transparent"
                     android:contentDescription="الآية التالية"
                     android:padding="4dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_next"
-                    android:tint="#F0CD7E" />
+                    android:src="@drawable/ic_nekhtem_next" />
 
                 <ImageButton
                     android:id="@+id/nekhtem_btn_share"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:layout_marginLeft="12dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@android:color/transparent"
                     android:contentDescription="مشاركة الآية"
                     android:padding="4dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_share"
-                    android:tint="#F0CD7E" />
+                    android:src="@drawable/ic_nekhtem_share" />
 
                 <TextView
                     android:id="@+id/nekhtem_reference"
@@ -216,12 +210,11 @@
                     android:id="@+id/nekhtem_btn_prev"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@android:color/transparent"
                     android:contentDescription="الآية السابقة"
                     android:padding="4dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_nekhtem_prev"
-                    android:tint="#F0CD7E" />
+                    android:src="@drawable/ic_nekhtem_prev" />
             </LinearLayout>
 
             <!-- التفسير المختصر -->
@@ -287,7 +280,6 @@
             android:layout_gravity="center"
             android:contentDescription="عباد الرحمن"
             android:scaleType="fitCenter"
-            android:src="@drawable/logo_calligraphy"
-            android:tint="#E9CE85" />
+            android:src="@drawable/logo_calligraphy" />
     </FrameLayout>
 </FrameLayout>

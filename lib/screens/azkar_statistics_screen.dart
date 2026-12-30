@@ -254,6 +254,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
         borderRadius: BorderRadius.circular(18.r),
         padding: EdgeInsets.all(18.w),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -270,6 +271,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
             SizedBox(height: 8.h),
             Text(
               title,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).textTheme.bodyLarge?.color,
                 fontSize: 18.sp,
@@ -280,6 +282,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
             SizedBox(height: 6.h),
             Text(
               count.toArabicDigits,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: goldColor,
                 fontSize: 30.sp,
@@ -290,6 +293,7 @@ class _AzkarStatisticsScreenState extends State<AzkarStatisticsScreen> {
             SizedBox(height: 2.h),
             Text(
               "مرات الإتمام بالكامل",
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? AppTokens.goldCream

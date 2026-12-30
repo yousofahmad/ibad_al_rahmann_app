@@ -17,7 +17,7 @@ class RecitersSearchBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppTokens.black : AppTokens.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(100),
         border: Border.all(
           color: primaryColor.withValues(alpha: isDark ? 0.35 : 0.35),
@@ -38,7 +38,7 @@ class RecitersSearchBar extends StatelessWidget {
         style: TextStyle(
           fontFamily: AppConsts.cairo,
           fontSize: context.isLandscape ? 13.sp : 14.sp,
-          color: isDark ? AppTokens.white : AppTokens.black87,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
         controller: context.read<QuranReadersCubit>().searchController,
         onChanged: (value) {
@@ -49,7 +49,7 @@ class RecitersSearchBar extends StatelessWidget {
           hintStyle: TextStyle(
             fontFamily: AppConsts.cairo,
             fontSize: context.isLandscape ? 12.sp : 13.sp,
-            color: isDark ? AppTokens.white60 : AppTokens.mutedGold,
+            color: primaryColor.withValues(alpha: 0.75),
           ),
           hintTextDirection: TextDirection.rtl,
           contentPadding: EdgeInsets.symmetric(

@@ -2785,9 +2785,11 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
           border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               '$count',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 22.sp,
@@ -2797,6 +2799,7 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
             ),
             Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppConsts.expoArabic,
                 fontSize: 10.sp,
