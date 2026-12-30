@@ -628,13 +628,14 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
           // ── Additional Reminders ──
           _sectionHeader("تذكيرات إضافية"),
           // Mon/Thu mode (decision #8): together or each one separately.
-          Row(
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
             children: [
               _choiceChip('معاً', _fastingMonThuMode == 'together', () {
                 setState(() => _fastingMonThuMode = 'together');
                 _save('fasting_mon_thu_mode', 'together');
               }),
-              SizedBox(width: 8.w),
               _choiceChip(
                 'كل واحد لوحده',
                 _fastingMonThuMode == 'separate',
@@ -772,7 +773,9 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                       ),
                     ),
                     SizedBox(height: 8.h),
-                    Row(
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
                       children: [
                         _choiceChip(
                           'عشر أيام فقط (1–10)',
@@ -782,7 +785,6 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
                             _save('takbeerat_range', 'ten');
                           },
                         ),
-                        SizedBox(width: 8.w),
                         _choiceChip(
                           '13 يوماً مع التشريق (1–13)',
                           _takbeeratRange == 'thirteen',
