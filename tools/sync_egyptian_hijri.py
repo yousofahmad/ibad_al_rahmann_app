@@ -83,7 +83,7 @@ def _hijri_month_number(name: str) -> int:
     normalized = name.replace("ـ", "").replace(" ", "").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ثاني", "ثانى")
     if normalized.startswith("ال"):
         normalized = normalized[2:]
-    normalized = normalized.replace("الاخر", "الثانى")
+    normalized = normalized.replace("الاخر", "الثانى").replace("اخر", "الثانى")
     for i, n in enumerate(names, 1):
         candidate = n.replace("أ", "ا").replace(" ", "").replace("ى", "ي")
         candidate = candidate.replace("ثاني", "ثانى")

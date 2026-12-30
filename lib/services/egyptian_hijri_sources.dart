@@ -62,8 +62,7 @@ class EgyptianHijriSources {
   }) : client = client ?? http.Client();
   static const _browserHeaders = <String, String>{
     'Cache-Control': 'no-cache',
-    'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Accept':
         'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
   };
@@ -540,12 +539,10 @@ class EgyptianHijriSources {
       if (cells.length < 3 || cells[0].replaceAll(' ', '') != 'القاهرة') {
         continue;
       }
-      final iso = RegExp(
-        r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$',
-      ).firstMatch(cells[1]);
-      final dmy = RegExp(
-        r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$',
-      ).firstMatch(cells[1]);
+      final iso = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$')
+          .firstMatch(cells[1]);
+      final dmy = RegExp(r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$')
+          .firstMatch(cells[1]);
       final y = iso != null
           ? int.parse(iso.group(1)!)
           : dmy != null
@@ -639,12 +636,25 @@ class EgyptianHijriSources {
   /// ESA varied a spelling or a date format, losing a year of Survey
   /// data over one row.
   static String _normalizeArabic(String text) =>
-      _clean(text).replaceAll('ة', 'ه').replaceAll('ى', 'ي');
+      _clean(text)
+          .replaceAll('ة', 'ه')
+          .replaceAll('ى', 'ي')
+          .replaceAll('أ', 'ا')
+          .replaceAll('إ', 'ا')
+          .replaceAll('آ', 'ا');
 
   static final _hijriMonthsNormalized = <String, int>{
     for (final e in _hijriMonths.entries) _normalizeArabic(e.key): e.value,
     'جمادي الاول': 5,
     'جمادي الاخر': 6,
+    // ESA live 2027 table spells it without the article: جماد أخر.
+    // Unrecognised, those rows were skipped, October came back
+    // incomplete and the whole annual fetch failed, so January
+    // notifications fell back to the conversion library.
+    'جماد اخر': 6,
+    'جماد اول': 5,
+    'ذوالقعده': 11,
+    'ذوالحجه': 12,
     'ربيع اول': 3,
     'ربيع ثاني': 4,
     'ذو قعده': 11,
@@ -687,12 +697,10 @@ class EgyptianHijriSources {
       }
       // Civil date: yyyy-MM-dd, yyyy/MM/dd, dd/MM/yyyy or dd-MM-yyyy.
       int? y, m, d;
-      final iso = RegExp(
-        r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$',
-      ).firstMatch(cells[1]);
-      final dmy = RegExp(
-        r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$',
-      ).firstMatch(cells[1]);
+      final iso = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$')
+          .firstMatch(cells[1]);
+      final dmy = RegExp(r'^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$')
+          .firstMatch(cells[1]);
       if (iso != null) {
         y = int.parse(iso.group(1)!);
         m = int.parse(iso.group(2)!);
@@ -703,9 +711,8 @@ class EgyptianHijriSources {
         y = int.parse(dmy.group(3)!);
       }
       // Hijri date anywhere in the cell (trailing هـ / extra words ok).
-      final hijri = RegExp(
-        r'(\d{1,2})\s+(.+?)\s+(\d{3,4})',
-      ).firstMatch(cells[2]);
+      final hijri = RegExp(r'(\d{1,2})\s+(.+?)\s+(\d{3,4})')
+          .firstMatch(cells[2]);
       final hd = hijri == null ? null : int.parse(hijri.group(1)!);
       final hm = hijri == null
           ? null
