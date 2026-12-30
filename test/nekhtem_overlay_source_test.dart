@@ -158,5 +158,24 @@ void main() {
       expect(overlaySource, isNot(contains('onUndoPressed')));
       expect(overlaySource, isNot(contains('تراجع')));
     });
+    test('reference label: juz left of parentheses, ayah N of surah total', () {
+      // Yousef 2026-12-30: «خلي جزء علي شمال القوسين» and the ayah
+      // written as e.g. 17 من 286 (total ayahs in the surah).
+      expect(
+        overlaySource,
+        contains('val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]'),
+      );
+      final labelStart = overlaySource.indexOf('referenceView.text =');
+      expect(labelStart, greaterThanOrEqualTo(0));
+      final label = overlaySource.substring(labelStart, labelStart + 220);
+      expect(
+        label.indexOf('جـ'),
+        lessThan(label.indexOf('(سورة')),
+        reason:
+            'juz segment comes first so it renders left of the '
+            'parentheses',
+      );
+      expect(label, contains('آية \$ayahNumber من \$surahAyahTotal'));
+    });
   });
 }

@@ -65,7 +65,7 @@ import java.util.Calendar
  * gold glyphs, 48dp targets. Ayah large cream/gold centred in the
  * bundled AmiriQuran font (Uthmani marks stay attached). Bottom
  * row: LEFT = next ayah, centre share beside the label
- * «(سورة X - آية N) جـ J» (no overlap), RIGHT = previous ayah
+ * «جـ J (سورة X - آية N من total)» (no overlap), RIGHT = previous ayah
  * (Yousef: right goes back, left goes next, never reversed). The
  * card wraps its content height and sits centred vertically. Tafsir is HIDDEN by default and appears only when
  * «؟» is pressed (ornamental divider + book heading + text); card
@@ -962,8 +962,11 @@ object NekhtemOverlay {
                 ayahView.typeface = ayahFont
                 tafsirTitle.text = tafsirBook.ifEmpty { "التفسير المختصر" }
                 tafsirView.text = tafsirText
-                referenceView.text = "\u2067(سورة $surahName - آية $ayahNumber)\u2069 " +
-                    "\u2067جـ ${juzOf(ref)}\u2069"
+                // Yousef 2026-12-30: juz on the LEFT of the parentheses,
+                // and the ayah as "N من <total ayahs in the surah>".
+                val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]
+                referenceView.text = "\u2067جـ ${juzOf(ref)}\u2069 " +
+                    "\u2067(سورة $surahName - آية $ayahNumber من $surahAyahTotal)\u2069"
                 val ayahHeightPx = measureTextHeightPx(
                     ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont,
                 )
@@ -1006,8 +1009,9 @@ object NekhtemOverlay {
                 }
                 shareBtn.setOnClickListener {
                     try {
-                        val shareText = ayahText + "\n(سورة " + surahName +
-                            " - آية " + ayahNumber + ") جـ " + juzOf(ref)
+                        val shareText = ayahText + "\nجـ " + juzOf(ref) +
+                            " (سورة " + surahName + " - آية " + ayahNumber +
+                            " من " + SURAH_AYAH_COUNTS[ref.surah - 1] + ")"
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)

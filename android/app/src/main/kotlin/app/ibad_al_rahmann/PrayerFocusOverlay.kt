@@ -421,6 +421,66 @@ object PrayerFocusOverlay {
      * An expired record (older than PENDING_OVERLAY_MAX_AGE_MS) is cleared
      * and never shown — a stale overlay must not pop up hours later.
      */
+
+    /**
+     * Yousef 2026-12-30: a Salati prompt for the previous prayer expires
+     * the moment the NEXT prayer time arrives — Maghrib must never show
+     * after Isha. Returns the expiry epoch for a pending overlay, or
+     * null when it cannot be computed (then the 60-minute cap applies).
+     * pre_adhan prompts expire at their own prayer time.
+     */
+    private fun pendingExpiryMs(
+        context: Context,
+        kind: String,
+        prayerName: String?,
+        armedMs: Long,
+    ): Long? {
+        if (prayerName.isNullOrEmpty() || armedMs == 0L) return null
+        return try {
+            val pt = NativePrayerManager.calculatePrayerTimes(
+                context,
+                java.util.Date(armedMs),
+            )
+            val times = listOf(
+                "الفجر" to pt.fajr.time,
+                "الظهر" to pt.dhuhr.time,
+                "الجمعة" to pt.dhuhr.time,
+                "العصر" to pt.asr.time,
+                "المغرب" to pt.maghrib.time,
+                "العشاء" to pt.isha.time,
+            )
+            val idx = times.indexOfFirst { it.first == prayerName }
+            if (idx < 0) return null
+            if (kind == "pre_adhan") return times[idx].second
+            // Next distinct prayer time after this one.
+            val own = times[idx].second
+            val next = times.map { it.second }.filter { it > own }.minOrNull()
+            if (next != null) return next
+            // Isha: expires at tomorrow's Fajr.
+            val tomorrow = NativePrayerManager.calculatePrayerTimes(
+                context,
+                java.util.Date(armedMs + 24L * 60 * 60 * 1000),
+            )
+            tomorrow.fajr.time
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun isPendingExpired(
+        context: Context,
+        kind: String,
+        prayerName: String?,
+        armedMs: Long,
+    ): Boolean {
+        val now = System.currentTimeMillis()
+        if (armedMs == 0L || now - armedMs > PENDING_OVERLAY_MAX_AGE_MS) {
+            return true
+        }
+        val expiry = pendingExpiryMs(context, kind, prayerName, armedMs)
+        return expiry != null && now >= expiry
+    }
+
     fun takePendingOverlay(context: Context): PendingOverlay? {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         if (!prefs.getBoolean(PENDING_OVERLAY_KEY, false)) return null
@@ -431,8 +491,8 @@ object PrayerFocusOverlay {
         val kind = prefs.getString(PENDING_OVERLAY_KIND_KEY, "prayer_focus") ?: "prayer_focus"
         val minutesBefore = prefs.getInt(PENDING_OVERLAY_MINUTES_KEY, 0)
         clearPendingOverlay(context)
-        if (armedMs == 0L || ageMs > PENDING_OVERLAY_MAX_AGE_MS) {
-            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName) — dropping")
+        if (isPendingExpired(context, kind, prayerName, armedMs)) {
+            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName kind=$kind reason=next_prayer_or_age) — dropping")
             return null
         }
         if (prayerName.isNullOrEmpty()) return null
@@ -455,9 +515,9 @@ object PrayerFocusOverlay {
         val alarmId = prefs.getInt(PENDING_OVERLAY_ALARM_ID_KEY, 100)
         val kind = prefs.getString(PENDING_OVERLAY_KIND_KEY, "prayer_focus") ?: "prayer_focus"
         val minutesBefore = prefs.getInt(PENDING_OVERLAY_MINUTES_KEY, 0)
-        if (armedMs == 0L || ageMs > PENDING_OVERLAY_MAX_AGE_MS) {
+        if (isPendingExpired(context, kind, prayerName, armedMs)) {
             clearPendingOverlay(context)
-            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName) — dropping")
+            NativeLogger.log(context, "PrayerFocus: pending overlay expired (age=${ageMs}ms prayer=$prayerName kind=$kind reason=next_prayer_or_age) — dropping")
             return null
         }
         if (prayerName.isNullOrEmpty()) return null
@@ -739,6 +799,18 @@ object PrayerFocusOverlay {
             )
             return
         }
+        // Previous prayer expires at the next prayer time: a snooze
+        // return or watchdog re-show for Maghrib after Isha is dropped.
+        if (!isPreview) {
+            val armedForExpiry = if (preserveArmedMs > 0L) preserveArmedMs else now
+            val expiry = pendingExpiryMs(context, "prayer_focus", prayerName, armedForExpiry)
+            if (expiry != null && now >= expiry) {
+                NativeLogger.log(context, "PrayerFocus: $prayerName expired at next prayer (expiry=$expiry now=$now) — not showing")
+                clearPendingOverlay(context)
+                return
+            }
+        }
+
         // Arm the watchdog record always (never wake the screen): the
         // window is still added below; this record is the safety net that
         // the watchdog verifies (and ScreenUnlockReceiver checks on

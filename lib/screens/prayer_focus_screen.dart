@@ -725,20 +725,26 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
       body: CustomScrollView(
         slivers: [
           // ─── SliverAppBar ──────────────────────────────────────────────────
+          // Yousef 2026-12-30: restore the old Salati top — mosque
+          // image inside a light-gold glowing semicircle dome, with
+          // «صلاتي» in the distinctive Nastaliq font.
           SliverAppBar(
-            expandedHeight: 150.h,
+            expandedHeight: 205.h,
             pinned: true,
             iconTheme: const IconThemeData(color: AppTokens.white),
             flexibleSpace: FlexibleSpaceBar(
-              titlePadding: EdgeInsets.only(bottom: 12.h),
+              titlePadding: EdgeInsets.only(bottom: 6.h),
               title: Text(
                 'صلاتي',
                 style: TextStyle(
-                  fontFamily: AppConsts.expoArabic,
+                  fontFamily: AppConsts.motoNastaliq,
                   fontWeight: FontWeight.bold,
-                  color:
-                      MetallicGold.brightGold, // header gradient is always dark
-                  fontSize: 15.sp, // تصغير الكلمة قليلاً
+                  color: MetallicGold.brightGold,
+                  fontSize: 26.sp,
+                  height: 1.6,
+                  shadows: const [
+                    Shadow(color: Color(0x66F0CD7E), blurRadius: 18),
+                  ],
                 ),
               ),
               centerTitle: true,
@@ -747,27 +753,61 @@ class _PrayerFocusScreenState extends State<PrayerFocusScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [
-                      AppTokens.darkSurfaceWarm,
-                      AppTokens.black,
-                    ], // خلفية بنية داكنة جداً وفخمة
+                    colors: [AppTokens.darkSurfaceWarm, AppTokens.black],
                   ),
                 ),
-                child: Center(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: 45.h,
-                    ), // رفع الصورة للأعلى لتجنب التداخل مع النص
-                    child: Image.asset(
-                      'assets/images/header_salati.png',
-                      width: 60.w,
-                      height: 60.w,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Text('🕌', style: TextStyle(fontSize: 52.sp));
-                      },
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    // Light-gold glowing semicircle dome behind the
+                    // mosque image, flat side down at the header base.
+                    Positioned(
+                      bottom: 44.h,
+                      child: Container(
+                        width: 250.w,
+                        height: 125.w,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(125.w),
+                            topRight: Radius.circular(125.w),
+                          ),
+                          gradient: const RadialGradient(
+                            center: Alignment.bottomCenter,
+                            radius: 1.1,
+                            colors: [
+                              Color(0x38FCF6BA),
+                              Color(0x1FF0CD7E),
+                              Color(0x00F0CD7E),
+                            ],
+                            stops: [0.0, 0.55, 1.0],
+                          ),
+                          border: Border.all(
+                            color: const Color(0x66F0CD7E),
+                            width: 1.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x40F0CD7E),
+                              blurRadius: 42,
+                              spreadRadius: 6,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      bottom: 52.h,
+                      child: Image.asset(
+                        'assets/images/header_salati.png',
+                        width: 150.w,
+                        height: 110.w,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Text('🕌', style: TextStyle(fontSize: 52.sp));
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
