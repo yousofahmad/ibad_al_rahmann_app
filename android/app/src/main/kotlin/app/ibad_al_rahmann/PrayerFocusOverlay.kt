@@ -315,7 +315,7 @@ object PrayerFocusOverlay {
     // The overlay NEVER turns the screen on: the phone may be in a pocket and
     // a screen waking itself there causes accidental touches. When an overlay
     // is requested while the screen is off, the window is still added with
-    // FLAG_SHOW_WHEN_LOCKED (path A) so it is waiting the moment the user
+    // show-when-locked flag (path A) so it is waiting the moment the user
     // turns the screen on himself. Some OEMs drop overlay windows added while
     // the display is off, so the request is ALSO recorded here (path B).
     //
@@ -356,10 +356,20 @@ object PrayerFocusOverlay {
     }
 
     private fun isKeyguardLocked(context: Context): Boolean {
+        // Full gate, same as the unlock ayah: isKeyguardLocked alone
+        // is false while a swipe/non-secure keyguard is SHOWING, so
+        // صلاتي/pre-adhan drew over the lock screen (2026-12-30).
         return try {
             val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
-            km?.isKeyguardLocked ?: false
-        } catch (_: Exception) { false }
+                ?: return true
+            val restricted = try {
+                km.inKeyguardRestrictedInputMode()
+            } catch (_: Exception) { false }
+            val deviceLocked = try {
+                km.isDeviceLocked
+            } catch (_: Exception) { false }
+            restricted || deviceLocked || km.isKeyguardLocked
+        } catch (_: Exception) { true }
     }
 
     /**
@@ -525,7 +535,7 @@ object PrayerFocusOverlay {
      * instead of a fix that only works when he opens the app. Runs from
      * the watchdog alarms (+2 / +10 min after arming, attempt 1/2) and
      * from ScreenUnlockReceiver on screen-on (attempt 0). Never wakes the
-     * screen: a re-show just re-adds the window with FLAG_SHOW_WHEN_LOCKED.
+     * screen: a re-show just re-adds the window with show-when-locked flag.
      */
     fun watchdogCheck(context: Context, attempt: Int = 0) {
         val pending = peekPendingOverlay(context)
@@ -843,13 +853,12 @@ object PrayerFocusOverlay {
                 val lType = overlayLayerType()
 
                 // NO screen wake: the overlay must never turn the screen on
-                // (the phone may be in a pocket). With FLAG_SHOW_WHEN_LOCKED
+                // (the phone may be in a pocket). With show-when-locked flag
                 // the window is added while the screen is off and waits until
                 // the user turns the screen on himself; the pending-overlay
                 // record (see armPendingOverlay) is the safety net if this
                 // window is dropped.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
 
@@ -865,7 +874,6 @@ object PrayerFocusOverlay {
                 visualsView = visualsLayout
 
                 val ctrlFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
                 val ctrlParams = WindowManager.LayoutParams(
@@ -1249,13 +1257,12 @@ object PrayerFocusOverlay {
                 val lType = overlayLayerType()
 
                 // NO screen wake: the overlay must never turn the screen on
-                // (the phone may be in a pocket). With FLAG_SHOW_WHEN_LOCKED
+                // (the phone may be in a pocket). With show-when-locked flag
                 // the window is added while the screen is off and waits until
                 // the user turns the screen on himself; the pending-overlay
                 // record (see armPendingOverlay) is the safety net if this
                 // window is dropped.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
 
@@ -1271,7 +1278,6 @@ object PrayerFocusOverlay {
                 visualsView = visualsLayout
 
                 val ctrlFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                        WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
                 val ctrlParams = WindowManager.LayoutParams(
@@ -1548,6 +1554,11 @@ object PrayerFocusOverlay {
         streak: Int,
         palette: OverlayPalette
     ) {
+        if (isKeyguardLocked(context)) {
+            NativeLogger.log(context, "PrayerFocus: achievement window deferred while keyguard showing (prayer=$prayerName)")
+            dismiss(context, releaseQueuedAyah = false)
+            return
+        }
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
 
         dismiss(context, releaseQueuedAyah = false)
@@ -1651,8 +1662,7 @@ object PrayerFocusOverlay {
         val lType = overlayLayerType()
         
         val flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or 
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,

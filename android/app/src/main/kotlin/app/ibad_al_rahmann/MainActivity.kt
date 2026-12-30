@@ -264,6 +264,21 @@ class MainActivity: AudioServiceFragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The whole app must never draw over the keyguard: screen off
+        // with the app open, then screen on, showed MainActivity
+        // before unlock and exiting it revealed the lock screen
+        // (2026-12-30). Manifest flags are false too; set them here
+        // as well so no launch path can re-enable them.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(false)
+            setTurnScreenOn(false)
+        } else {
+            @Suppress("DEPRECATION")
+            window.clearFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
+            )
+        }
         enableEdgeToEdge()
         val activityCreatedBefore = activityCreatedBeforeInProcess
         activityCreatedBeforeInProcess = true

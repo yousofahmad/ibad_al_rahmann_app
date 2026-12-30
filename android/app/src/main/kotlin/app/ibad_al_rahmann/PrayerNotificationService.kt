@@ -1623,7 +1623,26 @@ open class PrayerNotificationService : Service() {
                     @Suppress("DEPRECATION")
                     powerManager.isScreenOn
                 }
-                if (!isScreenOn) {
+                // Never launch the whole app over the keyguard
+                // (2026-12-30): a full-screen intent is only attached
+                // when no keyguard is showing (no-lock device). With
+                // a lock, the adhan sound + notification carry it and
+                // صلاتي stays armed for USER_PRESENT (case 33).
+                val keyguardManager =
+                    getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+                val keyguardShowing = try {
+                    keyguardManager == null ||
+                        keyguardManager.inKeyguardRestrictedInputMode() ||
+                        keyguardManager.isDeviceLocked ||
+                        keyguardManager.isKeyguardLocked
+                } catch (_: Exception) { true }
+                if (!isScreenOn && keyguardShowing) {
+                    NativeLogger.log(
+                        this,
+                        "FullScreenIntent skipped alarmId=$alarmId reason=keyguard_showing_no_app_over_lock",
+                    )
+                }
+                if (!isScreenOn && !keyguardShowing) {
                     // Full-screen launch is NOT a user tap: it must not
                     // stop the adhan it just started. MainActivity
                     // stops sound on open for payload=prayer unless

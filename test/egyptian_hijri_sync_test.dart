@@ -142,7 +142,6 @@ class ChangingMonthSources extends FakeSources {
   }
 }
 
-
 class NextYearSources extends FakeSources {
   NextYearSources({this.mode = 'published'}) : super(darDay: 20);
   // published | notPublished | offline
@@ -291,158 +290,185 @@ void main() {
     },
   );
 
-  test('day 29 manual confirmation holds until expiry; recheck follows persistent disagreement', () async {
-    final source = FakeSources(annualDay: 29, darDay: 28, monthDay: 29);
-    await _seed(_state());
-    await _refreshAt(source, _now);
-    final engine = await _refreshAt(
-      source,
-      _now.add(EgyptianHijriSync.minConfirmationInterval),
-    );
-    final c = EgyptianHijriCalendar.instance;
-    // Dar (28) already applies; no prompt is raised for the disagreement.
-    expect(c.lookup(_now)?.hDay, 28);
-    expect(c.pendingConfirmation, isNull);
-    await engine.confirmDate(
-      civilDate: _now,
-      displayedDate: c.lookup(_now)!,
-      adjustment: 0,
-    );
-    expect(c.pendingConfirmation, isNull);
-    await _refresh(FakeSources(annualDay: 29, darDay: 29, monthDay: 29));
-    expect(c.pendingConfirmation, isNull);
-    final tomorrow = DateTime.utc(2026, 10, 20);
-    final tomorrowSource = FakeSources(annualDay: 30, darDay: 30, monthDay: 30);
-    await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 12)));
-    expect(c.lookup(tomorrow), isNotNull);
-    expect(c.pendingConfirmation, isNull);
-    await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 13)));
-    expect(c.pendingConfirmation?.reason, 'manual_recheck');
-  });
+  test(
+    'day 29 manual confirmation holds until expiry; recheck follows persistent disagreement',
+    () async {
+      final source = FakeSources(annualDay: 29, darDay: 28, monthDay: 29);
+      await _seed(_state());
+      await _refreshAt(source, _now);
+      final engine = await _refreshAt(
+        source,
+        _now.add(EgyptianHijriSync.minConfirmationInterval),
+      );
+      final c = EgyptianHijriCalendar.instance;
+      // Dar (28) already applies; no prompt is raised for the disagreement.
+      expect(c.lookup(_now)?.hDay, 28);
+      expect(c.pendingConfirmation, isNull);
+      await engine.confirmDate(
+        civilDate: _now,
+        displayedDate: c.lookup(_now)!,
+        adjustment: 0,
+      );
+      expect(c.pendingConfirmation, isNull);
+      await _refresh(FakeSources(annualDay: 29, darDay: 29, monthDay: 29));
+      expect(c.pendingConfirmation, isNull);
+      final tomorrow = DateTime.utc(2026, 10, 20);
+      final tomorrowSource = FakeSources(
+        annualDay: 30,
+        darDay: 30,
+        monthDay: 30,
+      );
+      await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 12)));
+      expect(c.lookup(tomorrow), isNotNull);
+      expect(c.pendingConfirmation, isNull);
+      await _refreshAt(tomorrowSource, tomorrow.add(const Duration(hours: 13)));
+      expect(c.pendingConfirmation?.reason, 'manual_recheck');
+    },
+  );
 
-  test('choice at month boundary requires a published adjacent row, never guesses 29/30', () async {
-    await _seed(
-      _state(
-        survey: {
-          _key(_now): {'day': 30, 'month': 7, 'year': 1448},
-        },
-      ),
-    );
-    await _refresh(FakeSources(annualDay: 30, darDay: 30));
-    final c = EgyptianHijriCalendar.instance;
-    final displayed = c.lookup(_now)!;
-    expect(c.choiceForAdjustment(_now, displayed, 1), isNull);
-    expect(c.choiceForAdjustment(_now, displayed, -1)!.hDay, 29);
-  });
+  test(
+    'choice at month boundary requires a published adjacent row, never guesses 29/30',
+    () async {
+      await _seed(
+        _state(
+          survey: {
+            _key(_now): {'day': 30, 'month': 7, 'year': 1448},
+          },
+        ),
+      );
+      await _refresh(FakeSources(annualDay: 30, darDay: 30));
+      final c = EgyptianHijriCalendar.instance;
+      final displayed = c.lookup(_now)!;
+      expect(c.choiceForAdjustment(_now, displayed, 1), isNull);
+      expect(c.choiceForAdjustment(_now, displayed, -1)!.hDay, 29);
+    },
+  );
 
-  test('stale Dar is rejected; prior ESA remains, and metadata Dar is accepted only for current header pair', () async {
-    await _seed(
-      _state(
-        survey: {
-          _key(_now): {'day': 8, 'month': 7, 'year': 1448},
-        },
-      ),
-    );
-    final source = FakeSources(stale: true);
-    await _refresh(source);
-    expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 8);
-    expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
-    expect(EgyptianHijriCalendar.instance.lastError, contains('Stale Dar'));
-  });
+  test(
+    'stale Dar is rejected; prior ESA remains, and metadata Dar is accepted only for current header pair',
+    () async {
+      await _seed(
+        _state(
+          survey: {
+            _key(_now): {'day': 8, 'month': 7, 'year': 1448},
+          },
+        ),
+      );
+      final source = FakeSources(stale: true);
+      await _refresh(source);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 8);
+      expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
+      expect(EgyptianHijriCalendar.instance.lastError, contains('Stale Dar'));
+    },
+  );
 
-  test('forced refresh reloads a successful annual ESA table; Dar still decides the displayed day', () async {
-    await _seed(
-      _state(
-        survey: _fullYear(2026, currentDay: 8),
-        annualYear: '2026',
-        annualSuccess: _now.toIso8601String(),
-      ),
-    );
-    final source = FakeSources(annualDay: 9, darDay: 7);
-    await _refreshAt(source, _now.add(const Duration(hours: 2)), force: true);
-    expect(source.annualCalls, 1);
-    expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
-    expect(
-      EgyptianHijriCalendar.instance.dateSourceLabel(_now),
-      EgyptianHijriCalendar.darSourceName,
-    );
-    expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
-    expect((await _savedState())['survey'].length, 365);
-  });
+  test(
+    'forced refresh reloads a successful annual ESA table; Dar still decides the displayed day',
+    () async {
+      await _seed(
+        _state(
+          survey: _fullYear(2026, currentDay: 8),
+          annualYear: '2026',
+          annualSuccess: _now.toIso8601String(),
+        ),
+      );
+      final source = FakeSources(annualDay: 9, darDay: 7);
+      await _refreshAt(source, _now.add(const Duration(hours: 2)), force: true);
+      expect(source.annualCalls, 1);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
+      expect(
+        EgyptianHijriCalendar.instance.dateSourceLabel(_now),
+        EgyptianHijriCalendar.darSourceName,
+      );
+      expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
+      expect((await _savedState())['survey'].length, 365);
+    },
+  );
 
-  test('annual successful once per year, new Gregorian year downloads, and wrong-year data preserves old survey', () async {
-    final source = FakeSources();
-    await _seed(_state());
-    await _refresh(source);
-    await _refresh(source);
-    expect(source.annualCalls, 1);
-    await _seed(
-      _state(
-        survey: _fullYear(2026),
-        annualYear: '2026',
-        annualSuccess: _now.toIso8601String(),
-      ),
-    );
-    final next = FakeSources();
-    await _refresh(next, clock: () => DateTime.utc(2027, 1, 1, 12));
-    expect(next.annualCalls, 1);
-    expect(
-      EgyptianHijriCalendar.instance.lookup(DateTime.utc(2026, 10, 19)),
-      isNotNull,
-    );
-    await _seed(
-      _state(
-        survey: {
-          _key(_now): {'day': 8, 'month': 7, 'year': 1448},
-        },
-        annualYear: '2025',
-        annualSuccess: _now.toIso8601String(),
-      ),
-    );
-    await _refresh(WrongYearSources());
-    expect(EgyptianHijriCalendar.instance.surveyDates[_key(_now)]?.hDay, 8);
-  });
+  test(
+    'annual successful once per year, new Gregorian year downloads, and wrong-year data preserves old survey',
+    () async {
+      final source = FakeSources();
+      await _seed(_state());
+      await _refresh(source);
+      await _refresh(source);
+      expect(source.annualCalls, 1);
+      await _seed(
+        _state(
+          survey: _fullYear(2026),
+          annualYear: '2026',
+          annualSuccess: _now.toIso8601String(),
+        ),
+      );
+      final next = FakeSources();
+      await _refresh(next, clock: () => DateTime.utc(2027, 1, 1, 12));
+      expect(next.annualCalls, 1);
+      expect(
+        EgyptianHijriCalendar.instance.lookup(DateTime.utc(2026, 10, 19)),
+        isNotNull,
+      );
+      await _seed(
+        _state(
+          survey: {
+            _key(_now): {'day': 8, 'month': 7, 'year': 1448},
+          },
+          annualYear: '2025',
+          annualSuccess: _now.toIso8601String(),
+        ),
+      );
+      await _refresh(WrongYearSources());
+      expect(EgyptianHijriCalendar.instance.surveyDates[_key(_now)]?.hDay, 8);
+    },
+  );
 
-  test('network failure retries after 15 minutes and cached data remains available', () async {
-    await _seed(_state(extra: {'darAttempt': _now.toIso8601String()}));
-    final blocked = FakeSources(failDar: true);
-    await _refresh(blocked);
-    expect(blocked.darCalls, 0);
-    await _seed(
-      _state(
-        extra: {'darAttempt': DateTime.utc(2026, 10, 19, 10).toIso8601String()},
-      ),
-    );
-    final retry = FakeSources(failDar: true);
-    await _refresh(retry);
-    expect(retry.darCalls, 1);
-  });
+  test(
+    'network failure retries after 15 minutes and cached data remains available',
+    () async {
+      await _seed(_state(extra: {'darAttempt': _now.toIso8601String()}));
+      final blocked = FakeSources(failDar: true);
+      await _refresh(blocked);
+      expect(blocked.darCalls, 0);
+      await _seed(
+        _state(
+          extra: {
+            'darAttempt': DateTime.utc(2026, 10, 19, 10).toIso8601String(),
+          },
+        ),
+      );
+      final retry = FakeSources(failDar: true);
+      await _refresh(retry);
+      expect(retry.darCalls, 1);
+    },
+  );
 
-  test('confirmation survives restart before network and annual state cannot overwrite independent manual key', () async {
-    final source = FakeSources();
-    await _makeDisagreement(source);
-    final first = EgyptianHijriSync(
-      sources: source,
-      clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
-    );
-    final c = EgyptianHijriCalendar.instance;
-    await first.confirmDate(
-      civilDate: _now,
-      displayedDate: c.lookup(_now)!,
-      adjustment: 0,
-    );
-    c.resetForTesting();
-    await c.initialize();
-    expect(c.userConfirmation, isNotNull);
-    final prefs = await SharedPreferences.getInstance();
-    final state = jsonDecode(
-      prefs.getString(EgyptianHijriSync.stateKey)!,
-    ) as Map<String, dynamic>;
-    state['annualYear'] = 2025;
-    await prefs.setString(EgyptianHijriSync.stateKey, jsonEncode(state));
-    await _refresh(FakeSources());
-    expect(c.lookup(_now)?.hDay, 7);
-  });
+  test(
+    'confirmation survives restart before network and annual state cannot overwrite independent manual key',
+    () async {
+      final source = FakeSources();
+      await _makeDisagreement(source);
+      final first = EgyptianHijriSync(
+        sources: source,
+        clock: () => _now.add(EgyptianHijriSync.minConfirmationInterval),
+      );
+      final c = EgyptianHijriCalendar.instance;
+      await first.confirmDate(
+        civilDate: _now,
+        displayedDate: c.lookup(_now)!,
+        adjustment: 0,
+      );
+      c.resetForTesting();
+      await c.initialize();
+      expect(c.userConfirmation, isNotNull);
+      final prefs = await SharedPreferences.getInstance();
+      final state =
+          jsonDecode(prefs.getString(EgyptianHijriSync.stateKey)!)
+              as Map<String, dynamic>;
+      state['annualYear'] = 2025;
+      await prefs.setString(EgyptianHijriSync.stateKey, jsonEncode(state));
+      await _refresh(FakeSources());
+      expect(c.lookup(_now)?.hDay, 7);
+    },
+  );
 
   test(
     'manual recheck pending can be deferred; defer persists the civil date',
@@ -480,24 +506,27 @@ void main() {
       expect(c.shouldPromptConfirmation, isFalse);
     },
   );
-  test('same disagreement still needs two fresh observations, but Dar already applies and no prompt appears', () async {
-    final source = FakeSources();
-    await _seed(_state());
-    await _refreshAt(source, _now);
-    expect((await _savedState())['disagreement']['checks'], 1);
-    expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
-    await _refreshAt(
-      source,
-      _now.add(const Duration(minutes: 59)),
-      force: true,
-    );
-    expect((await _savedState())['disagreement']['checks'], 1);
-    await _refreshAt(source, _now.add(const Duration(hours: 1)), force: true);
-    final state = await _savedState();
-    expect(state['disagreement']['checks'], 2);
-    expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
-    expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
-  });
+  test(
+    'same disagreement still needs two fresh observations, but Dar already applies and no prompt appears',
+    () async {
+      final source = FakeSources();
+      await _seed(_state());
+      await _refreshAt(source, _now);
+      expect((await _savedState())['disagreement']['checks'], 1);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
+      await _refreshAt(
+        source,
+        _now.add(const Duration(minutes: 59)),
+        force: true,
+      );
+      expect((await _savedState())['disagreement']['checks'], 1);
+      await _refreshAt(source, _now.add(const Duration(hours: 1)), force: true);
+      final state = await _savedState();
+      expect(state['disagreement']['checks'], 2);
+      expect(EgyptianHijriCalendar.instance.pendingConfirmation, isNull);
+      expect(EgyptianHijriCalendar.instance.lookup(_now)?.hDay, 7);
+    },
+  );
 
   test(
     'cached reload and repeated force under one hour do not count',
@@ -748,77 +777,101 @@ void main() {
     expect(blocked.darCalls, 0);
   });
 
-  test('December prefetches and caches next-year ESA table; Dar still wins daily', () async {
+  test(
+    'December prefetches and caches next-year ESA table; Dar still wins daily',
+    () async {
+      await _seed(
+        _state(
+          survey: _fullYear(2026),
+          annualYear: '2026',
+          annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+        ),
+      );
+      final source = NextYearSources();
+      final dec10 = DateTime.utc(2026, 12, 10, 12);
+      await _refreshAt(source, dec10);
+      expect(source.annualYears, [2027]);
+      final saved = await _savedState();
+      expect(saved['nextYearAnnualYear'], 2027);
+      expect((saved['survey'] as Map).length, 365 + 365);
+      // Dar (20) overrides the Survey row for today.
+      expect(EgyptianHijriCalendar.instance.lookup(dec10)?.hDay, 20);
+      expect(
+        EgyptianHijriCalendar.instance.dateSourceLabel(dec10),
+        EgyptianHijriCalendar.darSourceName,
+      );
+      // January needs no new annual download: the cache already has it.
+      await _refreshAt(source, DateTime.utc(2027, 1, 1, 12));
+      expect(source.annualYears, [2027]);
+    },
+  );
+
+  test(
+    'December unpublished next-year table retries daily, never an error',
+    () async {
+      await _seed(
+        _state(
+          survey: _fullYear(2026),
+          annualYear: '2026',
+          annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+        ),
+      );
+      final source = NextYearSources(mode: 'notPublished');
+      final notices = <int>[];
+      Future<void> run(DateTime at) => EgyptianHijriSync(
+        sources: source,
+        clock: () => at,
+        esaInternetNotice: (year) async => notices.add(year),
+      ).refresh();
+      await run(DateTime.utc(2026, 12, 10, 12));
+      await run(DateTime.utc(2026, 12, 10, 18));
+      expect(source.annualYears, [2027]); // retry interval not reached
+      await run(DateTime.utc(2026, 12, 11, 12));
+      expect(source.annualYears, [2027, 2027]); // daily retry
+      expect(notices, isEmpty); // unpublished is not offline
+      expect(EgyptianHijriCalendar.instance.lastError, isNull);
+    },
+  );
+
+  test(
+    'offline annual pull notifies needs-internet once, then weekly at most',
+    () async {
+      await _seed(
+        _state(
+          survey: _fullYear(2026),
+          annualYear: '2026',
+          annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+        ),
+      );
+      final source = NextYearSources(mode: 'offline');
+      final notices = <int>[];
+      Future<void> run(DateTime at) => EgyptianHijriSync(
+        sources: source,
+        clock: () => at,
+        esaInternetNotice: (year) async => notices.add(year),
+      ).refresh();
+      await run(DateTime.utc(2026, 12, 10, 12));
+      expect(notices, [2027]);
+      await run(DateTime.utc(2026, 12, 11, 12));
+      await run(DateTime.utc(2026, 12, 16, 12));
+      expect(notices, [2027]); // anti-spam inside the week
+      await run(DateTime.utc(2026, 12, 18, 12));
+      expect(notices, [2027, 2027]); // weekly reminder while still missing
+    },
+  );
+
+  test('legacy annual day-marker without timestamp retries at once', () async {
     await _seed(
       _state(
         survey: _fullYear(2026),
         annualYear: '2026',
         annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
+        extra: {'nextYearAnnualAttemptDay': '2026-12-30'},
       ),
     );
     final source = NextYearSources();
-    final dec10 = DateTime.utc(2026, 12, 10, 12);
-    await _refreshAt(source, dec10);
+    await _refreshAt(source, DateTime.utc(2026, 12, 30, 12));
     expect(source.annualYears, [2027]);
-    final saved = await _savedState();
-    expect(saved['nextYearAnnualYear'], 2027);
-    expect((saved['survey'] as Map).length, 365 + 365);
-    // Dar (20) overrides the Survey row for today.
-    expect(EgyptianHijriCalendar.instance.lookup(dec10)?.hDay, 20);
-    expect(
-      EgyptianHijriCalendar.instance.dateSourceLabel(dec10),
-      EgyptianHijriCalendar.darSourceName,
-    );
-    // January needs no new annual download: the cache already has it.
-    await _refreshAt(source, DateTime.utc(2027, 1, 1, 12));
-    expect(source.annualYears, [2027]);
-  });
-
-  test('December unpublished next-year table retries daily, never an error', () async {
-    await _seed(
-      _state(
-        survey: _fullYear(2026),
-        annualYear: '2026',
-        annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
-      ),
-    );
-    final source = NextYearSources(mode: 'notPublished');
-    final notices = <int>[];
-    Future<void> run(DateTime at) => EgyptianHijriSync(
-      sources: source,
-      clock: () => at,
-      esaInternetNotice: (year) async => notices.add(year),
-    ).refresh();
-    await run(DateTime.utc(2026, 12, 10, 12));
-    await run(DateTime.utc(2026, 12, 10, 18));
-    expect(source.annualYears, [2027]); // once per Cairo day
-    await run(DateTime.utc(2026, 12, 11, 12));
-    expect(source.annualYears, [2027, 2027]); // daily retry
-    expect(notices, isEmpty); // unpublished is not offline
-    expect(EgyptianHijriCalendar.instance.lastError, isNull);
-  });
-
-  test('offline annual pull notifies needs-internet once, then weekly at most', () async {
-    await _seed(
-      _state(
-        survey: _fullYear(2026),
-        annualYear: '2026',
-        annualSuccess: DateTime.utc(2026, 1, 2).toIso8601String(),
-      ),
-    );
-    final source = NextYearSources(mode: 'offline');
-    final notices = <int>[];
-    Future<void> run(DateTime at) => EgyptianHijriSync(
-      sources: source,
-      clock: () => at,
-      esaInternetNotice: (year) async => notices.add(year),
-    ).refresh();
-    await run(DateTime.utc(2026, 12, 10, 12));
-    expect(notices, [2027]);
-    await run(DateTime.utc(2026, 12, 11, 12));
-    await run(DateTime.utc(2026, 12, 16, 12));
-    expect(notices, [2027]); // anti-spam inside the week
-    await run(DateTime.utc(2026, 12, 18, 12));
-    expect(notices, [2027, 2027]); // weekly reminder while still missing
+    expect((await _savedState())['nextYearAnnualYear'], 2027);
   });
 }

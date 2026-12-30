@@ -502,16 +502,29 @@ class EgyptianHijriSync {
       }
 
       // Annual ESA table: the current year when incomplete, and from
-      // Dec 1 the NEXT year too, retried once per Cairo day until ESA
-      // publishes it (the form has no year selector, so December probes
-      // return the old year until the switch). A not-yet-published
+      // Dec 1 the NEXT year too, retried until ESA publishes it (the
+      // form has no year selector, so December probes return the old
+      // year until the switch). One failed/not-yet-published attempt
+      // must not block the whole day (2026-12-30 log: a single early
+      // attempt left esaAnnualCachedYears=[2026] and every later
+      // open skipped already_attempted_today while ESA already
+      // served 2027): retry after an hour in the last December days
+      // (and on manual/night runs), otherwise once per Cairo day. A
+      // legacy day-marker with no attempt timestamp/outcome is due
+      // immediately so an updated build recovers the same day.
+      // A not-yet-published
       // table is logged, never an error; Dar Al-Ifta still wins daily
       // and the calculated fallback covers a missing table meanwhile.
       // Fetched years merge into [survey] and persist in the state
       // cache, so January starts with the table already on device.
       final annualTargets = <int>[
-        if (force ||
-            !_hasCompleteYear(survey, today.year) ||
+        // Never force-fetch a complete current year: once ESA has
+        // switched to next year's table that fetch can only throw
+        // not-published (served year is newer) and pollute the run.
+        if (!_hasCompleteYear(survey, today.year) ||
+            (force &&
+                !(today.month == 12 &&
+                    !_hasCompleteYear(survey, today.year + 1))) ||
             (state['annualYear'] != today.year &&
                 state['nextYearAnnualYear'] != today.year))
           today.year,
@@ -524,18 +537,38 @@ class EgyptianHijriSync {
         final attemptDayKey = isNextYear
             ? 'nextYearAnnualAttemptDay'
             : 'annualAttemptDay';
-        if (!force && state[attemptDayKey] == key) {
+        final attemptAtKey = isNextYear
+            ? 'nextYearAnnualAttemptAt'
+            : 'annualAttemptAt';
+        final lastAttemptAt = DateTime.tryParse(
+          state[attemptAtKey]?.toString() ?? '',
+        );
+        final retryInterval = today.month == 12 && today.day >= 28
+            ? const Duration(hours: 1)
+            : const Duration(days: 1);
+        final attemptDue =
+            force ||
+            nightUpdate ||
+            lastAttemptAt == null ||
+            now.difference(lastAttemptAt.toUtc()) >= retryInterval;
+        if (!attemptDue) {
           AppLogger.logEvent('EgyptianHijriSync', 'esa_annual_skipped', {
             'source': 'survey_authority_annual_calendar',
             'trigger': trigger,
             'year': targetYear,
             'reason': 'already_attempted_today',
             'civilDate': key,
+            'lastAttemptAt': lastAttemptAt.toIso8601String(),
+            'retryAfter': lastAttemptAt
+                .toUtc()
+                .add(retryInterval)
+                .toIso8601String(),
           });
           continue;
         }
         attempted = true;
         state[attemptDayKey] = key;
+        state[attemptAtKey] = stamp;
         state['annualAttempt'] = stamp;
         final sourceStartedAt = _clock().toUtc();
         final sourceStopwatch = Stopwatch()..start();
@@ -603,7 +636,11 @@ class EgyptianHijriSync {
             'fallback': 'dar_alifta_daily_or_calculated',
             'retryAfter': _clock()
                 .toUtc()
-                .add(const Duration(days: 1))
+                .add(
+                  today.month == 12 && today.day >= 28
+                      ? const Duration(hours: 1)
+                      : const Duration(days: 1),
+                )
                 .toIso8601String(),
             'finishedAt': _clock().toUtc().toIso8601String(),
             'durationMs': sourceStopwatch.elapsedMilliseconds,
@@ -662,7 +699,24 @@ class EgyptianHijriSync {
           (survey[key]?.hDay ?? 0) >= 29 ||
           (survey[key]?.hDay ?? 0) <= 3 ||
           (calendar.userConfirmation?.recheckDue(today) ?? false);
+      // Once next year's table is cached ESA has switched tables:
+      // asking it for this December returns next December, so the
+      // month fetch can only fail wrong-year. The cached December
+      // row already covers today; Dar still wins daily.
+      final esaServesNextYear =
+          today.month == 12 && _hasCompleteYear(survey, today.year + 1);
+      if (esaServesNextYear && !downloadedToday) {
+        AppLogger.logEvent('EgyptianHijriSync', 'esa_month_skipped', {
+          'source': 'survey_authority_month_calendar',
+          'trigger': trigger,
+          'year': today.year,
+          'month': today.month,
+          'reason': 'esa_serves_next_year_table',
+          'civilDate': key,
+        });
+      }
       if (!downloadedToday &&
+          !esaServesNextYear &&
           (force || nightUpdate || conflict || boundary) &&
           (force ||
               nightUpdate ||
