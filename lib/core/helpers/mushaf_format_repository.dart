@@ -446,9 +446,21 @@ class MushafFormatRepository extends ChangeNotifier {
         if (!await complete.exists()) continue;
         final installed = (await complete.readAsString()).trim();
         if (installed == format.sha256) continue;
+        if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(installed)) {
+          // Legacy install recorded no hash ('1'): nothing proves the
+          // installed copy differs from the catalog, so adopt the catalog
+          // fingerprint in place instead of re-downloading an unchanged
+          // package. Only a recorded hash that actually changed downloads.
+          await complete.writeAsString(format.sha256!, flush: true);
+          _log('resource_fingerprint_adopted', {
+            'id': format.id,
+            'catalog_sha256': format.sha256,
+          });
+          continue;
+        }
         _log('resource_update_detected', {
           'id': format.id,
-          'installed_sha256': installed == '1' ? 'legacy' : installed,
+          'installed_sha256': installed,
           'catalog_sha256': format.sha256,
         });
         try {

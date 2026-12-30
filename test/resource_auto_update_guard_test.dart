@@ -18,6 +18,12 @@ void main() {
     expect(mushaf, contains('digital_khatt_indopak'));
     expect(reciter, contains('segmentsSha256'));
     expect(reciter, contains('resource_update_detected'));
+    // Legacy installs with no recorded hash adopt the catalog fingerprint
+    // without downloading; only a proven hash change re-downloads.
+    expect(mushaf, contains('resource_fingerprint_adopted'));
+    expect(tafsir, contains('resource_fingerprint_adopted'));
+    expect(mushaf, isNot(contains("'legacy'")));
+    expect(tafsir, isNot(contains("'legacy'")));
     final gradle = File('android/gradle.properties').readAsStringSync();
     expect(gradle, isNot(contains('org.gradle.java.home')));
   });

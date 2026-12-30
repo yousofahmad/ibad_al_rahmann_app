@@ -493,6 +493,18 @@ class TafsirHelper {
           '${dir.path}/.complete',
         ).readAsString()).trim();
         if (installed == book.sha256) continue;
+        if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(installed)) {
+          // Legacy install recorded no hash ('done'): adopt the catalog
+          // fingerprint without re-downloading; only a recorded hash that
+          // actually changed proves an update exists.
+          await File('${dir.path}/.complete')
+              .writeAsString(book.sha256!, flush: true);
+          AppLogger.logEvent('Tafsir', 'resource_fingerprint_adopted', {
+            'book': book.id,
+            'catalog_sha256': book.sha256,
+          });
+          continue;
+        }
         await downloadBook(
           book,
           onProgress: (_) {},
@@ -826,9 +838,19 @@ class TafsirHelper {
           finish(true, null, reason: 'already_installed');
           return;
         }
+        if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(installedSha)) {
+          await completeFile.writeAsString(book.sha256!, flush: true);
+          AppLogger.logEvent('Tafsir', 'resource_fingerprint_adopted', {
+            'book': book.id,
+            'catalog_sha256': book.sha256,
+          });
+          onProgress(1.0);
+          finish(true, null, reason: 'already_installed');
+          return;
+        }
         AppLogger.logEvent('Tafsir', 'resource_update_detected', {
           'book': book.id,
-          'installed_sha256': installedSha == 'done' ? 'legacy' : installedSha,
+          'installed_sha256': installedSha,
           'catalog_sha256': book.sha256,
         });
       }
