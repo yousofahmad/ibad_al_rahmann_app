@@ -160,7 +160,7 @@ void main() {
     });
     test('reference label: juz left of parentheses, ayah N of surah total', () {
       // Yousef 2026-12-30: «خلي جزء علي شمال القوسين» and the ayah
-      // written as e.g. 17 من 286 (total ayahs in the surah).
+      // written as e.g. ١٧ من ٢٨٦ (total ayahs in the surah).
       expect(
         overlaySource,
         contains('val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]'),
@@ -168,14 +168,28 @@ void main() {
       final labelStart = overlaySource.indexOf('referenceView.text =');
       expect(labelStart, greaterThanOrEqualTo(0));
       final label = overlaySource.substring(labelStart, labelStart + 220);
+      // One explicit RTL embedding, parenthesised part first in
+      // logical order, renders the juz segment LEFT of the
+      // parentheses with the brackets the right way round
+      // (Layoutlib-verified; isolates alone flipped them).
+      expect(label, contains(r'\u202B(سورة'));
       expect(
         label.indexOf('جـ'),
-        lessThan(label.indexOf('(سورة')),
-        reason:
-            'juz segment comes first so it renders left of the '
-            'parentheses',
+        greaterThan(label.indexOf('(سورة')),
+        reason: 'juz after the parentheses in logical RTL order',
       );
-      expect(label, contains('آية \$ayahNumber من \$surahAyahTotal'));
+      // Western digits flipped the parentheses under bidi (Yousef
+      // 2026-12-31), so the label numbers are Arabic-Indic only.
+      expect(
+        label,
+        contains(
+          'آية \${arabicIndic(ayahNumber)} '
+          'من \${arabicIndic(surahAyahTotal)}',
+        ),
+      );
+      expect(label, isNot(contains('آية \$ayahNumber')));
+      expect(overlaySource, contains('private fun arabicIndic(value: Int)'));
+      expect(overlaySource, contains('٠١٢٣٤٥٦٧٨٩'));
     });
   });
 }

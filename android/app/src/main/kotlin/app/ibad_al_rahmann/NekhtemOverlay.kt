@@ -65,7 +65,7 @@ import java.util.Calendar
  * gold glyphs, 48dp targets. Ayah large cream/gold centred in the
  * bundled AmiriQuran font (Uthmani marks stay attached). Bottom
  * row: LEFT = next ayah, centre share beside the label
- * «جـ J (سورة X - آية N من total)» (no overlap), RIGHT = previous ayah
+ * «جـ ١ (سورة X - آية ١٧ من ٢٨٦)» Arabic-Indic digits only — western digits flip the parentheses under bidi (no overlap), RIGHT = previous ayah
  * (Yousef: right goes back, left goes next, never reversed). The
  * card wraps its content height and sits centred vertically. Tafsir is HIDDEN by default and appears only when
  * «؟» is pressed (ornamental divider + book heading + text); card
@@ -964,9 +964,21 @@ object NekhtemOverlay {
                 tafsirView.text = tafsirText
                 // Yousef 2026-12-30: juz on the LEFT of the parentheses,
                 // and the ayah as "N من <total ayahs in the surah>".
+                // Western digits inside the Arabic label broke the
+                // parentheses under bidi reordering (they rendered
+                // flipped and the numbers jumped out of the brackets),
+                // so every number here is Arabic-Indic (١٧ من ٢٨٦).
+                // The whole label is one explicit RTL embedding
+                // (U+202B..U+202C) with the parenthesised part first
+                // in logical order, which renders the juz segment on
+                // the LEFT and the brackets the right way round —
+                // verified in a real Layoutlib render, isolates alone
+                // still flipped the brackets.
                 val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]
-                referenceView.text = "\u2067جـ ${juzOf(ref)}\u2069 " +
-                    "\u2067(سورة $surahName - آية $ayahNumber من $surahAyahTotal)\u2069"
+                referenceView.text = "\u202B(سورة $surahName - آية " +
+                    "${arabicIndic(ayahNumber)} من " +
+                    "${arabicIndic(surahAyahTotal)}) " +
+                    "جـ ${arabicIndic(juzOf(ref))}\u202C"
                 val ayahHeightPx = measureTextHeightPx(
                     ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont,
                 )
@@ -1009,9 +1021,12 @@ object NekhtemOverlay {
                 }
                 shareBtn.setOnClickListener {
                     try {
-                        val shareText = ayahText + "\nجـ " + juzOf(ref) +
-                            " (سورة " + surahName + " - آية " + ayahNumber +
-                            " من " + SURAH_AYAH_COUNTS[ref.surah - 1] + ")"
+                        val shareText = ayahText + "\nجـ " +
+                            arabicIndic(juzOf(ref)) +
+                            " (سورة " + surahName + " - آية " +
+                            arabicIndic(ayahNumber) +
+                            " من " +
+                            arabicIndic(SURAH_AYAH_COUNTS[ref.surah - 1]) + ")"
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)
@@ -1364,6 +1379,18 @@ object NekhtemOverlay {
 
     private fun dpToPx(dm: android.util.DisplayMetrics, dp: Int): Int {
         return (dp * dm.density).toInt()
+    }
+
+    /**
+     * Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) for numbers inside Arabic
+     * labels: western digits are bidi-weak and flip the surrounding
+     * parentheses; Arabic-Indic digits reorder as Arabic text.
+     */
+    private fun arabicIndic(value: Int): String {
+        val digits = "٠١٢٣٤٥٦٧٨٩"
+        return value.toString().map { c ->
+            if (c in '0'..'9') digits[c - '0'] else c
+        }.joinToString("")
     }
 
     /** Juz (1..30) containing [ref], from the standard juz start table. */
