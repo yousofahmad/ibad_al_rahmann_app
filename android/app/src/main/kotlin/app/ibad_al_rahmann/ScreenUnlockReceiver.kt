@@ -271,21 +271,26 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     "hasPosition=$hasPosition hasAyahText=$hasText " +
                     "salatiShowing=${PrayerFocusOverlay.isShowing()} ayahShowing=${NekhtemOverlay.isShowing()}",
             )
-            // USER_PRESENT is the normal unlock signal, but it is not
-            // guaranteed: with no secure keyguard / swipe-only /
-            // Smart Lock, Samsung may deliver SCREEN_ON only (the
-            // 2026-12-29 report header's lastReceivedAction was
-            // SCREEN_ON and the ayah never showed). SCREEN_ON with
-            // the keyguard already gone IS an unlock; SCREEN_ON with
-            // the keyguard up gets one delayed recheck in case the
-            // dismissal broadcast is missed. The 3s dedupe below
-            // keeps USER_PRESENT + fallback from double-showing.
-            val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE)
-                as? KeyguardManager
-            val keyguardLocked = keyguard?.isKeyguardLocked ?: true
-            val isUnlockSignal = action == Intent.ACTION_USER_PRESENT ||
-                (action == Intent.ACTION_SCREEN_ON && !keyguardLocked)
-            if (isUnlockSignal) {
+            // USER_PRESENT is the unlock signal: the keyguard was
+            // actually dismissed. SCREEN_ON alone is NOT an unlock
+            // (2026-12-30: screen off with the app open, screen on,
+            // and the ayah appeared BEFORE the lock was opened —
+            // exiting it revealed the lock screen underneath).
+            // isKeyguardLocked alone cannot gate this: a swipe /
+            // non-secure keyguard that is SHOWING reports
+            // isKeyguardLocked=false, and the overlay window used
+            // FLAG_SHOW_WHEN_LOCKED, so it drew over the lock.
+            // The gate is therefore: keyguard restricted-input
+            // mode (keyguard showing, secure or swipe) OR device
+            // locked OR keyguard locked. SCREEN_ON never shows
+            // directly; it only arms one delayed recheck, and the
+            // recheck shows only if the keyguard is fully gone
+            // (no-lock devices / a missed USER_PRESENT) and the
+            // screen is still interactive. The 3s dedupe keeps
+            // USER_PRESENT + recheck from double-showing.
+            val blockReason = keyguardBlockReason(context)
+            val gateFields = keyguardLogFields(context)
+            if (action == Intent.ACTION_USER_PRESENT && blockReason == null) {
                 val nowMs = System.currentTimeMillis()
                 if (nowMs - lastUnlockOverlayMs < 3000L) {
                     NativeLogger.log(context, "UnlockAyah event=duplicate_registration_ignored")
@@ -293,36 +298,27 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     lastUnlockOverlayMs = nowMs
                     NativeLogger.log(
                         context,
-                        "UnlockAyah event=unlock_signal action=" +
-                            "${action.substringAfterLast('.')} keyguardLocked=$keyguardLocked",
+                        "UnlockAyah event=unlock_signal action=USER_PRESENT $gateFields",
                     )
                     NekhtemOverlay.showOnUnlock(context)
                 }
             } else if (ayahEnabled) {
+                val reason = if (action == Intent.ACTION_USER_PRESENT) {
+                    "user_present_keyguard_still_showing"
+                } else {
+                    "screen_on_waiting_unlock"
+                }
                 NativeLogger.log(
                     context,
-                    "UnlockAyah event=show_skipped reason=screen_on_keyguard_locked " +
-                        "recheckInMs=1200",
+                    "UnlockAyah event=show_deferred reason=$reason " +
+                        "blockReason=${blockReason ?: "none"} $gateFields recheckInMs=1200",
                 )
-                val appContext = context.applicationContext
-                handler.postDelayed({
-                    try {
-                        val km = appContext.getSystemService(Context.KEYGUARD_SERVICE)
-                            as? KeyguardManager
-                        val stillLocked = km?.isKeyguardLocked ?: true
-                        val nowMs = System.currentTimeMillis()
-                        NativeLogger.log(
-                            appContext,
-                            "UnlockAyah event=screen_on_recheck keyguardLocked=$stillLocked",
-                        )
-                        if (!stillLocked && nowMs - lastUnlockOverlayMs >= 3000L) {
-                            lastUnlockOverlayMs = nowMs
-                            NekhtemOverlay.showOnUnlock(appContext)
-                        }
-                    } catch (e: Exception) {
-                        NativeLogger.logFailure(appContext, "unlock_ayah_recheck_failed", e)
-                    }
-                }, 1200L)
+                if (blockReason != null) {
+                    // A stale ayah window from before the screen went
+                    // off must not sit over the lock screen.
+                    NekhtemOverlay.hideForKeyguard(context, reason)
+                }
+                scheduleUnlockRecheck(context)
             }
         } catch (e: Exception) {
             NativeLogger.log(context, "UnlockAyah event=receiver_error error=${e.javaClass.simpleName}: ${e.message}")
@@ -392,6 +388,110 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
         }
         lastPlayTime = now
         playSalawat(context, mode)
+    }
+
+    /**
+     * Why the unlock ayah must not show right now, or null when the
+     * keyguard is fully dismissed. isKeyguardLocked alone is not
+     * enough: a showing swipe/non-secure keyguard reports it false.
+     */
+    private fun keyguardBlockReason(context: Context): String? {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE)
+            as? KeyguardManager ?: return "keyguard_manager_missing"
+        @Suppress("DEPRECATION")
+        val restricted = try {
+            km.inKeyguardRestrictedInputMode()
+        } catch (_: Exception) {
+            true
+        }
+        val deviceLocked = try {
+            km.isDeviceLocked
+        } catch (_: Exception) {
+            true
+        }
+        return when {
+            restricted -> "keyguard_showing"
+            deviceLocked -> "device_locked"
+            km.isKeyguardLocked -> "keyguard_locked"
+            else -> null
+        }
+    }
+
+    private fun keyguardLogFields(context: Context): String {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE)
+            as? KeyguardManager
+        @Suppress("DEPRECATION")
+        val restricted = try {
+            km?.inKeyguardRestrictedInputMode()
+        } catch (_: Exception) {
+            null
+        }
+        val deviceLocked = try {
+            km?.isDeviceLocked
+        } catch (_: Exception) {
+            null
+        }
+        val pm = context.getSystemService(Context.POWER_SERVICE)
+            as? android.os.PowerManager
+        return "keyguardLocked=${km?.isKeyguardLocked} " +
+            "deviceLocked=$deviceLocked keyguardShowing=$restricted " +
+            "interactive=${pm?.isInteractive}"
+    }
+
+    /**
+     * One delayed recheck after SCREEN_ON (or a USER_PRESENT that
+     * raced the keyguard still showing). Shows only when the
+     * keyguard is fully gone and the screen is still on; while
+     * locked it logs the reason and shows nothing — the real
+     * USER_PRESENT after the user unlocks is the show signal.
+     */
+    private fun scheduleUnlockRecheck(context: Context) {
+        val appContext = context.applicationContext
+        handler.postDelayed({
+            try {
+                val blockReason = keyguardBlockReason(appContext)
+                val pm = appContext.getSystemService(Context.POWER_SERVICE)
+                    as? android.os.PowerManager
+                val interactive = pm?.isInteractive ?: false
+                val nowMs = System.currentTimeMillis()
+                when {
+                    blockReason != null -> {
+                        NativeLogger.log(
+                            appContext,
+                            "UnlockAyah event=screen_on_recheck " +
+                                "outcome=still_locked blockReason=$blockReason " +
+                                keyguardLogFields(appContext),
+                        )
+                        NekhtemOverlay.hideForKeyguard(
+                            appContext, "screen_on_recheck_still_locked",
+                        )
+                    }
+                    !interactive -> NativeLogger.log(
+                        appContext,
+                        "UnlockAyah event=screen_on_recheck " +
+                            "outcome=screen_off " + keyguardLogFields(appContext),
+                    )
+                    nowMs - lastUnlockOverlayMs < 3000L -> NativeLogger.log(
+                        appContext,
+                        "UnlockAyah event=screen_on_recheck " +
+                            "outcome=duplicate_ignored " +
+                            keyguardLogFields(appContext),
+                    )
+                    else -> {
+                        lastUnlockOverlayMs = nowMs
+                        NativeLogger.log(
+                            appContext,
+                            "UnlockAyah event=screen_on_recheck " +
+                                "outcome=keyguard_dismissed_show " +
+                                keyguardLogFields(appContext),
+                        )
+                        NekhtemOverlay.showOnUnlock(appContext)
+                    }
+                }
+            } catch (e: Exception) {
+                NativeLogger.logFailure(appContext, "unlock_ayah_recheck_failed", e)
+            }
+        }, 1200L)
     }
 
     private fun scheduleDeferredSalawat(context: Context, mode: String, attempt: Int) {

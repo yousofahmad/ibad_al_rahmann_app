@@ -37,8 +37,9 @@ import java.util.Calendar
  * the tafsir book live behind the الورد اليومي entry
  * (NekhtemSettingsSection).
  *
- * Mechanism (unchanged): WindowManager + TYPE_APPLICATION_OVERLAY +
- * FLAG_SHOW_WHEN_LOCKED + SYSTEM_ALERT_WINDOW + arm-while-screen-off /
+ * Mechanism: WindowManager + TYPE_APPLICATION_OVERLAY +
+ * SYSTEM_ALERT_WINDOW (never FLAG_SHOW_WHEN_LOCKED — the ayah must
+ * not draw over the lock screen, 2026-12-30) + arm-while-screen-off /
  * consume-on-screen-on via ScreenUnlockReceiver, 60-min expiry,
  * watchdog (+2 / +10 min, request codes 8885/8884). The overlay NEVER
  * wakes the screen.
@@ -494,6 +495,51 @@ object NekhtemOverlay {
 
     fun isShowing(): Boolean = controlsView?.isAttachedToWindow == true
 
+    /**
+     * Why the ayah must not draw right now, or null when the
+     * keyguard is fully dismissed. isKeyguardLocked alone is not
+     * enough: a showing swipe/non-secure keyguard reports it
+     * false, which is how the ayah appeared before the lock was
+     * opened (2026-12-30, app open + screen off/on).
+     */
+    fun keyguardBlockReason(context: Context): String? {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE)
+            as? android.app.KeyguardManager
+            ?: return "keyguard_manager_missing"
+        @Suppress("DEPRECATION")
+        val restricted = try {
+            km.inKeyguardRestrictedInputMode()
+        } catch (_: Exception) {
+            true
+        }
+        val deviceLocked = try {
+            km.isDeviceLocked
+        } catch (_: Exception) {
+            true
+        }
+        return when {
+            restricted -> "keyguard_showing"
+            deviceLocked -> "device_locked"
+            km.isKeyguardLocked -> "keyguard_locked"
+            else -> null
+        }
+    }
+
+    /**
+     * Remove a stale ayah window sitting over the lock screen
+     * without resolving it: the pending record survives, so the
+     * ayah re-shows after the real unlock (USER_PRESENT).
+     */
+    fun hideForKeyguard(context: Context, reason: String) {
+        if (!isShowing()) return
+        NativeLogger.log(
+            context,
+            "$TAG event=hidden_for_keyguard reason=$reason " +
+                "blockReason=${keyguardBlockReason(context) ?: "none"}",
+        )
+        dismiss(context, finalDismiss = false)
+    }
+
     // ─── Time window ─────────────────────────────────────────────────────────
     /**
      * True when a fresh show is allowed by the user's time window.
@@ -602,6 +648,19 @@ object NekhtemOverlay {
             NativeLogger.log(context, "$TAG event=watchdog_checked attempt=$attempt outcome=overlay_permission_missing")
             return
         }
+        val blockReason = keyguardBlockReason(context)
+        if (blockReason != null || !isScreenInteractive(context)) {
+            // Locked / screen off: never re-show over the lock
+            // screen. The pending record stays armed for the real
+            // unlock (USER_PRESENT).
+            if (isShowing()) hideForKeyguard(context, "watchdog_locked")
+            NativeLogger.log(
+                context,
+                "$TAG event=watchdog_checked attempt=$attempt " +
+                    "outcome=keyguard_locked blockReason=${blockReason ?: "screen_off"}",
+            )
+            return
+        }
         if (isShowing()) {
             NativeLogger.log(context, "$TAG event=watchdog_checked attempt=$attempt outcome=alive")
             return
@@ -624,6 +683,16 @@ object NekhtemOverlay {
      */
     fun showOnUnlock(context: Context) {
         try {
+            val blockReason = keyguardBlockReason(context)
+            if (blockReason != null || !isScreenInteractive(context)) {
+                if (isShowing()) hideForKeyguard(context, "show_on_unlock_locked")
+                NativeLogger.log(
+                    context,
+                    "$TAG event=show_skipped reason=keyguard_not_dismissed " +
+                        "blockReason=${blockReason ?: "screen_off"}",
+                )
+                return
+            }
             // Cases 29/30: no parking queue — the ayah shows above
             // صلاتي (transparent scrim) even while صلاتي is up.
             if (peekPendingOverlay(context) != null) {
@@ -772,6 +841,22 @@ object NekhtemOverlay {
             context, if (preserveArmedMs > 0L) preserveArmedMs else System.currentTimeMillis(),
         )
         if (!isPreview && armedAt != 0L && scheduleWatchdogAlarms) scheduleWatchdog(context)
+        if (!isPreview) {
+            val blockReason = keyguardBlockReason(context)
+            if (blockReason != null || !isScreenInteractive(context)) {
+                // Armed above when the screen is off; the window
+                // itself is only added after the keyguard is
+                // dismissed (USER_PRESENT / recheck), never over
+                // the lock screen.
+                if (isShowing()) hideForKeyguard(context, "show_locked")
+                NativeLogger.log(
+                    context,
+                    "$TAG event=show_deferred reason=keyguard_not_dismissed " +
+                        "blockReason=${blockReason ?: "screen_off"} armedAt=$armedAt",
+                )
+                return
+            }
+        }
 
         mainHandler.post {
             try {
@@ -939,11 +1024,10 @@ object NekhtemOverlay {
                 val lType = overlayLayerType()
 
                 // NO screen wake: the overlay must never turn the screen on
-                // (the phone may be in a pocket). With FLAG_SHOW_WHEN_LOCKED
+                // (the phone may be in a pocket). Without show-when-locked
                 // the window is added while the screen is off and waits until
                 // the user turns the screen on himself.
                 val visFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
                 val visParams = WindowManager.LayoutParams(
@@ -959,7 +1043,6 @@ object NekhtemOverlay {
                 // NOT_TOUCH_MODAL: touches outside the card fall through to
                 // the app underneath; only the card itself takes touches.
                 val ctrlFlags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 
                 val ctrlParams = WindowManager.LayoutParams(
