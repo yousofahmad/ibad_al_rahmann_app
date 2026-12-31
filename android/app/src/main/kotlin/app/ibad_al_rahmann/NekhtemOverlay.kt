@@ -65,7 +65,9 @@ import java.util.Calendar
  * gold glyphs, 48dp targets. Ayah large cream/gold centred in the
  * bundled AmiriQuran font (Uthmani marks stay attached). Bottom
  * row: LEFT = next ayah, centre share beside the label
- * «جـ ١ (سورة X - آية ١٧ من ٢٨٦)» Arabic-Indic digits only — western digits flip the parentheses under bidi (no overlap), RIGHT = previous ayah
+ * «سورة X - آية ١٧ من ٢٨٦ - جـ ١» in natural RTL reading order
+ * (surah, ayah, total, juz last/leftmost; numbers after their words,
+ * Arabic-Indic digits, no brackets, no bidi controls), RIGHT = previous ayah
  * (Yousef: right goes back, left goes next, never reversed). The
  * card wraps its content height and sits centred vertically. Tafsir is HIDDEN by default and appears only when
  * «؟» is pressed (ornamental divider + book heading + text); card
@@ -970,6 +972,12 @@ object NekhtemOverlay {
                 // «سورة البقرة - آية ١٧ من ٢٨٦ - جـ ١» read RTL,
                 // juz leftmost.
                 val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]
+                // Natural RTL reading order, numbers after their
+                // words, juz last (leftmost). Plain logical order
+                // with an RTL paragraph direction — no embedding or
+                // isolate controls, which reversed the label on his
+                // device (Yousef, 2026-12-31).
+                referenceView.textDirection = View.TEXT_DIRECTION_RTL
                 referenceView.text = "سورة $surahName - آية " +
                     "${arabicIndic(ayahNumber)} من " +
                     "${arabicIndic(surahAyahTotal)} - " +

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:ibad_al_rahmann/core/app_constants.dart';
 import 'package:ibad_al_rahmann/core/helpers/extensions/screen_details.dart';
+import 'package:ibad_al_rahmann/core/widgets/metallic_button.dart';
 import 'package:ibad_al_rahmann/features/quran/bloc/verse_player/verse_player_cubit.dart';
 import 'package:ibad_al_rahmann/features/quran/ui/quran_colors.dart';
 import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_model.dart';
@@ -10,7 +11,18 @@ import 'package:ibad_al_rahmann/features/quran_reciters/data/models/reciter_mode
 class ReciterDropdown extends StatelessWidget {
   final VersePlayerCubit cubit;
 
-  const ReciterDropdown({super.key, required this.cubit});
+  /// Full-width centred metallic field (unlock-ayah settings), instead
+  /// of the compact chip used inside the verse player. The compact
+  /// chip sizes to the name and hugs the start edge, which looked
+  /// broken as the only control in a settings card (Yousef,
+  /// 2026-12-31: «اسم القارئ مستفز شكلها كده»).
+  final bool expanded;
+
+  const ReciterDropdown({
+    super.key,
+    required this.cubit,
+    this.expanded = false,
+  });
 
   @visibleForTesting
   static List<ReciterAudioModel> filterReciters({
@@ -543,6 +555,57 @@ class ReciterDropdown extends StatelessWidget {
     final activeModel =
         cubit.currentReciterModel ??
         ReciterAudioHelper.getReciterById(cubit.reciter ?? 'mishari_alafasy');
+
+    if (expanded) {
+      return InkWell(
+        onTap: () => showReciterSelectionModal(context, cubit),
+        borderRadius: BorderRadius.circular(16.r),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: MetallicGold.stops,
+            ),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: MetallicGold.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.record_voice_over_rounded,
+                color: MetallicGold.onGold,
+                size: 20.sp,
+              ),
+              SizedBox(width: 8.w),
+              Flexible(
+                child: Text(
+                  activeModel.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppConsts.expoArabic,
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                    color: MetallicGold.onGold,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: MetallicGold.onGold,
+                size: 22.sp,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = dark ? Colors.white : const Color(0xFF2A1D0B);

@@ -532,17 +532,10 @@ class _NekhtemSettingsSectionState extends State<NekhtemSettingsSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionTitle('القارئ والتحميل', Icons.record_voice_over_rounded),
-          GoldCard(
-            borderRadius: BorderRadius.circular(16.r),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                gradient: AppColors.goldGradient,
-                borderRadius: BorderRadius.circular(16.r),
-              ),
-              child: ReciterDropdown(cubit: _cubit),
-            ),
-          ),
+          // Full-width centred reciter field; the old compact chip
+          // hugged the start edge inside a second frame and looked
+          // broken (Yousef, 2026-12-31).
+          ReciterDropdown(cubit: _cubit, expanded: true),
           SizedBox(height: 10.h),
           AnimatedBuilder(
             animation: downloadService,
