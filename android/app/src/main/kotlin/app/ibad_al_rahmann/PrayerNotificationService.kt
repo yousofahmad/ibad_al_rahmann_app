@@ -2,6 +2,7 @@ package app.ibad_al_rahmann
 
 import android.app.Notification
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -128,6 +129,7 @@ open class PrayerNotificationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        ensureAlertChannels(this)
         audioVolumeManager = AudioVolumeManager(this)
         flipToMuteManager = FlipToMuteManager(this)
         if (isSoundService) soundInstanceRunning = true else barInstanceRunning = true
@@ -430,10 +432,14 @@ open class PrayerNotificationService : Service() {
     private fun promoteThenStop(startId: Int) {
         try {
             if (!isForegroundPromoted) {
-                val placeholder = NotificationCompat.Builder(this, "prayer_sound_channel_v14")
+                val placeholder = NotificationCompat.Builder(this, SOUND_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_general)
                     .setColor(NOTIFICATION_GOLD)
                     .setContentTitle("عباد الرحمن")
+                    .setSilent(true)
+                    .setOnlyAlertOnce(true)
+                    .setSound(null)
+                    .setVibrate(null)
                     .setOngoing(true)
                     .build()
                 startForegroundSafe(
@@ -475,13 +481,17 @@ open class PrayerNotificationService : Service() {
             val title = intent.getStringExtra("title") ?: "تنبيه"
             val body = intent.getStringExtra("body") ?: ""
             val fgId = if (alarmId > 0) alarmId else 777
-            val fgNotification = NotificationCompat.Builder(this, "prayer_sound_channel_v14")
+            val fgNotification = NotificationCompat.Builder(this, SOUND_CHANNEL_ID)
                 .setSmallIcon(smallIconForPayload(intent.getStringExtra("target_page") ?: "home", alarmId))
                 .setColor(NOTIFICATION_GOLD)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setSound(null)
+                .setVibrate(null)
                 .setOngoing(true)
                 .build()
             startForegroundSafe(fgId, fgNotification)
@@ -1488,44 +1498,23 @@ open class PrayerNotificationService : Service() {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val isSilentNotif = isSilent || soundName == "silent_notif" || soundName == "none"
         
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Create Groups
-            notificationManager.createNotificationChannelGroup(android.app.NotificationChannelGroup("prayer_group", "إشعارات الصلاة"))
-            notificationManager.createNotificationChannelGroup(android.app.NotificationChannelGroup("general_group", "إشعارات عامة"))
+        ensureAlertChannels(this)
 
-            try {
-                notificationManager.deleteNotificationChannel("prayer_sound_channel_v12")
-                notificationManager.deleteNotificationChannel("prayer_sound_channel_v13")
-            } catch (_: Exception) {}
-
-            // Create Sound Channel (IMPORTANCE_HIGH, vibration disabled so system vibrator does not duck/cut audio playback)
-            val soundChannel = NotificationChannel("prayer_sound_channel_v14", "صوت الأذان والتنبيهات", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(null, null)
-                enableVibration(false)
-                group = "prayer_group"
-            }
-            notificationManager.createNotificationChannel(soundChannel)
-            
-            // Create Silent Channel
-            val silentChannel = NotificationChannel("prayer_silent_channel_v1", "إشعارات صامتة", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                setSound(null, null)
-                enableVibration(false)
-                group = "general_group"
-            }
-            notificationManager.createNotificationChannel(silentChannel)
-        }
-
-        val channelId = if (isSilentNotif) "prayer_silent_channel_v1" else "prayer_sound_channel_v14"
+        val channelId = if (isSilentNotif) SILENT_CHANNEL_ID else SOUND_CHANNEL_ID
 
         // Channel importance + DND at fire time: a user-lowered channel
         // or an active interruption filter explains a "silent" adhan
         // in the log instead of looking like an app bug.
         try {
-            val channelImportance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                notificationManager.getNotificationChannel(channelId)?.importance
+            val channel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                notificationManager.getNotificationChannel(channelId)
             } else {
                 null
             }
+            val channelImportance = channel?.importance
+            val channelHasSound = channel?.sound != null
+            val channelShouldVibrate = channel?.shouldVibrate()
+            val channelVibrationPatternSize = channel?.vibrationPattern?.size
             val interruptionFilter = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 notificationManager.currentInterruptionFilter
             } else {
@@ -1536,7 +1525,9 @@ open class PrayerNotificationService : Service() {
                 this,
                 "Notification channel: alarmId=$alarmId channel=$channelId " +
                     "importance=$channelImportance interruptionFilter=$interruptionFilter " +
-                    "ringerMode=$ringerMode",
+                    "ringerMode=$ringerMode channelHasSound=$channelHasSound " +
+                    "channelShouldVibrate=$channelShouldVibrate " +
+                    "channelVibrationPatternSize=$channelVibrationPatternSize",
             )
         } catch (_: Exception) {
         }
@@ -1593,6 +1584,10 @@ open class PrayerNotificationService : Service() {
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setSound(null)
+            .setVibrate(null)
             .setOngoing(false)
             .setAutoCancel(true)
             .setGroup(notifGroup)
@@ -2543,6 +2538,57 @@ open class PrayerNotificationService : Service() {
          * glyph remains system monochrome — a system limit, not a
          * missing tint.
          */
+        // v15/v2 (Yousef 2026-12-31: harsh vibration on every
+        // notification and the sound twice). The old v14/v1
+        // channels already exist on his phone, and Android never
+        // changes an existing channel's sound/vibration in place,
+        // so the system alert (default sound + harsh vibration)
+        // fired on the foreground post AND the full re-post,
+        // beside the MediaPlayer sound. New ids start clean:
+        // no channel sound, no channel vibration; the only sound
+        // is the player's, the only vibration the gentle pulse.
+        const val SOUND_CHANNEL_ID = "prayer_sound_channel_v15"
+        const val SILENT_CHANNEL_ID = "prayer_silent_channel_v2"
+
+        fun ensureAlertChannels(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            val notificationManager = context.getSystemService(
+                Context.NOTIFICATION_SERVICE,
+            ) as NotificationManager
+            notificationManager.createNotificationChannelGroup(
+                NotificationChannelGroup("prayer_group", "إشعارات الصلاة"),
+            )
+            notificationManager.createNotificationChannelGroup(
+                NotificationChannelGroup("general_group", "إشعارات عامة"),
+            )
+            try {
+                notificationManager.deleteNotificationChannel("prayer_sound_channel_v12")
+                notificationManager.deleteNotificationChannel("prayer_sound_channel_v13")
+                notificationManager.deleteNotificationChannel("prayer_sound_channel_v14")
+                notificationManager.deleteNotificationChannel("prayer_silent_channel_v1")
+            } catch (_: Exception) {}
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    SOUND_CHANNEL_ID, "صوت الأذان والتنبيهات",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                    group = "prayer_group"
+                },
+            )
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    SILENT_CHANNEL_ID, "إشعارات صامتة",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                    group = "general_group"
+                },
+            )
+        }
+
         const val NOTIFICATION_GOLD: Int = 0xFFC9A84C.toInt()
 
         /**

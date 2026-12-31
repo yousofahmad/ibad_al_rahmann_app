@@ -674,12 +674,14 @@ class MainActivity: AudioServiceFragmentActivity() {
 
             // The v8 channels (prayer_sound_channel_v8 /
             // strictly_silent_channel_v8) are dead: nothing posts to
-            // them since prayer_sound_channel_v14 /
-            // prayer_silent_channel_v1 took over. Delete leftovers so
+            // them since prayer_sound_channel_v15 /
+            // prayer_silent_channel_v2 took over. Delete leftovers so
             // users don't see phantom channels in system settings.
             try {
                 notificationManager.deleteNotificationChannel("prayer_sound_channel_v8")
                 notificationManager.deleteNotificationChannel("strictly_silent_channel_v8")
+                notificationManager.deleteNotificationChannel("prayer_sound_channel_v14")
+                notificationManager.deleteNotificationChannel("prayer_silent_channel_v1")
             } catch (_: Exception) {}
             // FCM announcements (topic all_users): background/killed messages
             // land here via the default_notification_channel_id meta-data in

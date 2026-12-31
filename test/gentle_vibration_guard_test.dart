@@ -31,6 +31,47 @@ void main() {
       expect(hijri, contains('AudioVibrationManager.GENTLE_VIBRATION_PATTERN'));
     });
 
+    test('alert channels carry no system sound or vibration', () {
+      // Yousef 2026-12-31: harsh vibration on every notification
+      // and the sound twice — the old v14/v1 channels already on
+      // the phone kept their system alert (existing channels
+      // never change in place), firing on the foreground post
+      // and the full re-post beside the MediaPlayer sound.
+      final service = read('$kt/PrayerNotificationService.kt');
+      expect(
+        service,
+        contains('SOUND_CHANNEL_ID = "prayer_sound_channel_v15"'),
+      );
+      expect(
+        service,
+        contains('SILENT_CHANNEL_ID = "prayer_silent_channel_v2"'),
+      );
+      expect(
+        service,
+        contains('deleteNotificationChannel("prayer_sound_channel_v14")'),
+      );
+      expect(
+        service,
+        contains('deleteNotificationChannel("prayer_silent_channel_v1")'),
+      );
+      expect(service, contains('channelHasSound='));
+      expect(service, contains('channelShouldVibrate='));
+      // Foreground post, placeholder and full notification are
+      // all silent: only the player sounds, only the gentle
+      // pulse vibrates.
+      expect(
+        '.setSilent(true)'.allMatches(service).length,
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        '.setVibrate(null)'.allMatches(service).length,
+        greaterThanOrEqualTo(3),
+      );
+      final unlock = read('$kt/ScreenUnlockReceiver.kt');
+      expect(unlock, contains('PrayerNotificationService.SILENT_CHANNEL_ID'));
+      expect(unlock, isNot(contains('prayer_silent_channel_v1')));
+    });
+
     test('in-app vibration is gentle too', () {
       final plugin = read('$kt/BackgroundMethodChannelPlugin.kt');
       expect(plugin, contains('GENTLE_VIBRATION_AMPLITUDE'));

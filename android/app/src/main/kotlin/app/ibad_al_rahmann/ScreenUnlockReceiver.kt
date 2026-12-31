@@ -52,17 +52,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
             try {
                 val nm = context.getSystemService(Context.NOTIFICATION_SERVICE)
                     as android.app.NotificationManager
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    nm.createNotificationChannel(
-                        android.app.NotificationChannel(
-                            "prayer_silent_channel_v1", "إشعارات صامتة",
-                            android.app.NotificationManager.IMPORTANCE_DEFAULT,
-                        ).apply {
-                            setSound(null, null)
-                            enableVibration(false)
-                        },
-                    )
-                }
+                PrayerNotificationService.ensureAlertChannels(context)
                 val openIntent = Intent(context, MainActivity::class.java).apply {
                     putExtra("payload", "home")
                     putExtra("from_notification", true)
@@ -75,7 +65,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                         android.app.PendingIntent.FLAG_IMMUTABLE,
                 )
                 val notification = androidx.core.app.NotificationCompat.Builder(
-                    context, "prayer_silent_channel_v1",
+                    context, PrayerNotificationService.SILENT_CHANNEL_ID,
                 )
                     .setSmallIcon(R.drawable.ic_stat_salawat)
                     .setColor(PrayerNotificationService.NOTIFICATION_GOLD)
@@ -109,7 +99,7 @@ class ScreenUnlockReceiver : BroadcastReceiver() {
                     mapOf(
                         "notificationId" to UNLOCK_SALAWAT_NOTIFICATION_ID,
                         "type" to "salawat_unlock",
-                        "channel" to "prayer_silent_channel_v1",
+                        "channel" to PrayerNotificationService.SILENT_CHANNEL_ID,
                         "reason" to reason,
                         "notificationsEnabled" to nm.areNotificationsEnabled(),
                     ),
