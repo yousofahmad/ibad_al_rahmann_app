@@ -135,7 +135,7 @@
                     android:fontFamily="@font/uthmanic"
                     android:gravity="center"
                     android:includeFontPadding="true"
-                    android:lineSpacingMultiplier="0.8"
+                    android:lineSpacingMultiplier="1.55"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
                     android:textColor="#FFF6E3"

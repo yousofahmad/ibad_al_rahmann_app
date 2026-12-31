@@ -153,6 +153,7 @@ object NekhtemOverlay {
     private const val WATCHDOG_PAYLOAD = "nekhtem_overlay_watchdog"
 
     private const val TAG = "NekhtemOverlay"
+    private const val AYAH_LINE_SPACING = 1.55f
 
     /** Play loading longer than this with no Dart answer = error state. */
     private const val PLAY_LOADING_TIMEOUT_MS = 25_000L
@@ -954,7 +955,7 @@ object NekhtemOverlay {
                     else -> 19f
                 }
                 while (ayahTextSizeSp > 18f &&
-                    measureTextHeightPx(ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont) >
+                    measureTextHeightPx(ayahText, ayahTextSizeSp, AYAH_LINE_SPACING, contentWidthPx, dm, ayahFont) >
                     dm.heightPixels * 0.34f
                 ) {
                     ayahTextSizeSp -= 1f
@@ -962,6 +963,13 @@ object NekhtemOverlay {
                 ayahView.text = ayahText
                 ayahView.textSize = ayahTextSizeSp
                 ayahView.typeface = ayahFont
+                // AmiriQuran marks sit far above/below the baseline;
+                // the old 0.8 multiplier crushed lines together and
+                // the tashkeel looked detached/segmented (Yousef,
+                // 2026-12-31). Keep XML, code and height measuring
+                // on the same multiplier.
+                ayahView.setLineSpacing(0f, AYAH_LINE_SPACING)
+                ayahView.includeFontPadding = true
                 tafsirTitle.text = tafsirBook.ifEmpty { "التفسير المختصر" }
                 tafsirView.text = tafsirText
                 // Yousef 2026-12-30/31: juz on the LEFT, ayah as
@@ -983,7 +991,7 @@ object NekhtemOverlay {
                     "${arabicIndic(surahAyahTotal)} - " +
                     "جـ ${arabicIndic(juzOf(ref))}"
                 val ayahHeightPx = measureTextHeightPx(
-                    ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont,
+                    ayahText, ayahTextSizeSp, AYAH_LINE_SPACING, contentWidthPx, dm, ayahFont,
                 )
                 val tafsirHeightPx = if (tafsirText.isNotEmpty()) {
                     dpToPx(dm, 48) + measureTextHeightPx(
