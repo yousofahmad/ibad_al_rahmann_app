@@ -225,7 +225,10 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTokens.black,
+      // Transparent artwork over the theme background: cream in
+      // light mode, pure black in dark — never always one colour
+      // (Yousef, 2026-12-31).
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Stack(
         children: [
           // 1. الخلفية
@@ -236,16 +239,15 @@ class _SplashScreenState extends State<SplashScreen> {
               'assets/images/mosque_bottom.webp',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
-                return Container(color: AppTokens.white);
+                return const SizedBox.expand();
               },
             ),
           ),
 
           // 2. المحتوى (الاسم والآية)
-          // App name: bright METALLIC gold on black (Yousef
-          // 2026-12-23 — the flat dark-gold/brown #856404 read ugly
-          // here; splash is a fixed dark surface, so the liked
-          // bright metallic gradient applies in both modes).
+          // App name: bright METALLIC gold gradient in both modes
+          // (Yousef 2026-12-23); the surface behind it follows the
+          // theme, so the shadow flips with it.
           Center(
             child: ShaderMask(
               shaderCallback: (bounds) => const LinearGradient(
@@ -259,7 +261,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   AppTokens.goldMetal2,
                 ],
               ).createShader(bounds),
-              child: const Text(
+              child: Text(
                 'عِبَادُ الرَّحْمَٰن',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -267,7 +269,14 @@ class _SplashScreenState extends State<SplashScreen> {
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
                   color: AppTokens.white,
-                  shadows: [Shadow(color: AppTokens.black, blurRadius: 12)],
+                  shadows: [
+                    Shadow(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppTokens.black
+                          : AppTokens.cream,
+                      blurRadius: 12,
+                    ),
+                  ],
                 ),
               ),
             ),

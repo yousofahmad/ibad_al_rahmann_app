@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/app_logger.dart';
 import 'background_download_runtime.dart';
+import 'resource_update_gate.dart';
 import 'feature_resource_repository.dart';
 import 'mushaf_pagination.dart';
 
@@ -463,8 +464,19 @@ class MushafFormatRepository extends ChangeNotifier {
           'installed_sha256': installed,
           'catalog_sha256': format.sha256,
         });
+        if (!await ResourceUpdateGate.allowAutoDownload(format.name)) {
+          continue;
+        }
+        if (!await ResourceUpdateGate.prepareSpace(
+          label: format.name,
+          neededBytes: format.sizeBytes ?? 0,
+          oldDir: _directory(format.id),
+        )) {
+          continue;
+        }
         try {
           await install(format.id);
+          ResourceUpdateGate.logOldDeletedAfterUpdate(format.name);
           _log('resource_auto_update', {'id': format.id, 'outcome': 'success'});
         } catch (error) {
           _log('resource_auto_update', {

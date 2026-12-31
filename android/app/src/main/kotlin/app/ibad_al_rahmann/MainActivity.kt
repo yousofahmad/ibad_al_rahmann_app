@@ -14,7 +14,10 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.StatFs
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -452,6 +455,29 @@ class MainActivity: AudioServiceFragmentActivity() {
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(BackgroundMethodChannelPlugin())
+        // Resource-update gate: metered-network + free-space checks so
+        // automatic resource downloads never spend mobile data
+        // silently and know whether old+new fit side by side.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.ibad_al_rahmann/resource_update",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "networkState" -> {
+                    val cm = getSystemService(Context.CONNECTIVITY_SERVICE)
+                        as? ConnectivityManager
+                    val caps = cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+                    val metered = caps == null ||
+                        !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                    result.success(mapOf("metered" to metered))
+                }
+                "freeBytes" -> {
+                    val stat = StatFs(filesDir.absolutePath)
+                    result.success(stat.availableBytes)
+                }
+                else -> result.notImplemented()
+            }
+        }
         createNotificationChannels()
         deliverHomeResetIfPending("configureFlutterEngine")
 

@@ -49,6 +49,7 @@ import 'core/helpers/navigation_payload.dart';
 import 'core/theme/theme_manager/theme_cubit.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:ibad_al_rahmann/core/helpers/resource_update_gate.dart';
 
 // Screens for Global Navigation
 import 'package:ibad_al_rahmann/screens/azkar_page.dart';
@@ -123,6 +124,7 @@ void overlayMain() {
 
 Future<void> main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  ResourceUpdateGate.contextProvider = () => navigatorKey.currentContext;
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   final startupStopwatch = Stopwatch()..start();
   AppLogger.installGlobalErrorHandlers();

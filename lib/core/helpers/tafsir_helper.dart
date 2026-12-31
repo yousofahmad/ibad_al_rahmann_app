@@ -14,6 +14,7 @@ import 'package:ibad_al_rahmann/core/helpers/cache_helper.dart';
 import 'package:ibad_al_rahmann/services/app_logger.dart';
 import 'feature_resource_repository.dart';
 import 'remote_catalog_cache.dart';
+import 'resource_update_gate.dart';
 import 'tafsir_catalog.dart';
 import 'tafsir_content_parser.dart';
 
@@ -497,12 +498,24 @@ class TafsirHelper {
           // Legacy install recorded no hash ('done'): adopt the catalog
           // fingerprint without re-downloading; only a recorded hash that
           // actually changed proves an update exists.
-          await File('${dir.path}/.complete')
-              .writeAsString(book.sha256!, flush: true);
+          await File(
+            '${dir.path}/.complete',
+          ).writeAsString(book.sha256!, flush: true);
           AppLogger.logEvent('Tafsir', 'resource_fingerprint_adopted', {
             'book': book.id,
             'catalog_sha256': book.sha256,
           });
+          continue;
+        }
+        if (!await ResourceUpdateGate.allowAutoDownload(book.displayName)) {
+          continue;
+        }
+        final oldBytes = await ResourceUpdateGate.directoryBytes(dir);
+        if (!await ResourceUpdateGate.prepareSpace(
+          label: book.displayName,
+          neededBytes: oldBytes,
+          oldDir: dir,
+        )) {
           continue;
         }
         await downloadBook(
@@ -514,6 +527,9 @@ class TafsirHelper {
               'outcome': success ? 'success' : 'failed',
               'reason': error,
             });
+            if (success) {
+              ResourceUpdateGate.logOldDeletedAfterUpdate(book.displayName);
+            }
           },
         );
       }
