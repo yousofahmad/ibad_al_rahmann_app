@@ -607,25 +607,31 @@ class ReciterDropdown extends StatelessWidget {
       );
     }
 
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final fg = dark ? Colors.white : const Color(0xFF2A1D0B);
-    final gold = dark
-        ? QuranColors.mushafGoldOnDark
-        : QuranColors.mushafGoldOnLight;
+    // Compact chip in the same metallic gold as the expanded field
+    // and the app buttons — the old translucent Mushaf gold read
+    // pale/beige against the unified theme (Yousef, 2026-12-31).
     return InkWell(
       onTap: () => showReciterSelectionModal(context, cubit),
       borderRadius: BorderRadius.circular(20.r),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
         decoration: BoxDecoration(
-          color: gold.withValues(alpha: dark ? 0.20 : 0.12),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: MetallicGold.stops,
+          ),
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: gold.withValues(alpha: 0.45)),
+          border: Border.all(color: MetallicGold.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.record_voice_over_rounded, color: fg, size: 14.sp),
+            Icon(
+              Icons.record_voice_over_rounded,
+              color: MetallicGold.onGold,
+              size: 14.sp,
+            ),
             SizedBox(width: 4.w),
             Flexible(
               child: Text(
@@ -636,12 +642,16 @@ class ReciterDropdown extends StatelessWidget {
                   fontFamily: AppConsts.expoArabic,
                   fontSize: 11.sp,
                   fontWeight: FontWeight.bold,
-                  color: fg,
+                  color: MetallicGold.onGold,
                 ),
               ),
             ),
             SizedBox(width: 2.w),
-            Icon(Icons.keyboard_arrow_down_rounded, color: fg, size: 15.sp),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: MetallicGold.onGold,
+              size: 15.sp,
+            ),
           ],
         ),
       ),

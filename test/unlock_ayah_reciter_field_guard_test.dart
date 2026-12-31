@@ -28,6 +28,10 @@ void main() {
       isTrue,
     );
     expect(expandedBlock.contains('textAlign: TextAlign.center'), isTrue);
+    // Both the expanded field and the compact chip wear the unified
+    // metallic gold, not the old translucent Mushaf gold.
+    expect('MetallicGold.stops'.allMatches(dropdown).length, 2);
+    expect(dropdown.contains('alpha: dark ? 0.20 : 0.12'), isFalse);
   });
 
   test('unlock-ayah label keeps natural RTL order', () {
