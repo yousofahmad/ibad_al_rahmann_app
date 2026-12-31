@@ -34,14 +34,17 @@ We target API 37, so this applies. Two things must hold:
 - Pinned: `ffmpeg_kit_flutter_new_video: ^2.5.7`
   (pubspec.yaml / pubspec.lock 2.5.7,
   `ffmpeg_kit_flutter_platform_interface 0.2.1`).
-- Upstream status (checked 2026-12-28): latest is 4.0.2, whose
-  changelog states every arm64/x86_64 FFmpeg library is fully
-  16 KB aligned (RELRO segment included) and that the LOAD
-  segments already were aligned in earlier releases — so 2.5.7
-  is expected to pass Play's LOAD-alignment check, but only the
-  built-AAB check below proves it. 4.0.2 requires Flutter 3.41+
-  and is a major-version jump (FFmpeg 9.1), so it was NOT bumped
-  blind: bump only with a full video-export device retest.
+- Verified 2027-01-01: downloaded the exact native artifact the
+  pinned plugin depends on (`com.antonkarpenko:ffmpeg-kit-video:2.2.3`
+  AAR from Maven Central) and ran `readelf -lW` on every
+  arm64-v8a and x86_64 `.so` (libavcodec, libavdevice, libavfilter,
+  libavformat, libavutil, libc++_shared, libffmpegkit,
+  libffmpegkit_abidetect, libswresample, libswscale). Every LOAD
+  segment Align is 0x4000 (16 KB). FFmpeg is NOT a 16 KB risk at
+  the pinned version; no upgrade is needed for the 2027-02-01
+  Play deadline. Newer plugin releases (2.6+/4.x) require
+  Flutter 3.41+ and stay a separate, optional decision with a
+  full video-export device retest.
 - Other native deps (just_audio, sqflite, hive, firebase, etc.)
   are mainstream and current versions are 16 KB-aligned, but the
   same built-artifact check below is the only proof.
