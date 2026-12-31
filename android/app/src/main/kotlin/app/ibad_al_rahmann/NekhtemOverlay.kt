@@ -153,7 +153,7 @@ object NekhtemOverlay {
     private const val WATCHDOG_PAYLOAD = "nekhtem_overlay_watchdog"
 
     private const val TAG = "NekhtemOverlay"
-    private const val AYAH_LINE_SPACING = 1.55f
+    private const val AYAH_LINE_SPACING = 1.15f
 
     /** Play loading longer than this with no Dart answer = error state. */
     private const val PLAY_LOADING_TIMEOUT_MS = 25_000L
@@ -964,10 +964,11 @@ object NekhtemOverlay {
                 ayahView.textSize = ayahTextSizeSp
                 ayahView.typeface = ayahFont
                 // AmiriQuran marks sit far above/below the baseline;
-                // the old 0.8 multiplier crushed lines together and
-                // the tashkeel looked detached/segmented (Yousef,
-                // 2026-12-31). Keep XML, code and height measuring
-                // on the same multiplier.
+                // 0.8 crushed lines so tashkeel looked detached, and
+                // 1.55 left too much air between lines (Yousef,
+                // 2026-12-31). 1.15 is the middle: marks stay on
+                // their letters with a modest gap. Keep XML, code
+                // and height measuring on the same multiplier.
                 ayahView.setLineSpacing(0f, AYAH_LINE_SPACING)
                 ayahView.includeFontPadding = true
                 tafsirTitle.text = tafsirBook.ifEmpty { "التفسير المختصر" }
