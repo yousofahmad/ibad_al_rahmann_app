@@ -168,15 +168,15 @@ void main() {
       final labelStart = overlaySource.indexOf('referenceView.text =');
       expect(labelStart, greaterThanOrEqualTo(0));
       final label = overlaySource.substring(labelStart, labelStart + 220);
-      // One explicit RTL embedding, parenthesised part first in
-      // logical order, renders the juz segment LEFT of the
-      // parentheses with the brackets the right way round
-      // (Layoutlib-verified; isolates alone flipped them).
-      expect(label, contains(r'\u202B(سورة'));
+      // No brackets at all: they kept flipping under bidi on
+      // device (Yousef 2026-12-31), so the label is plain RTL
+      // segments and the juz renders leftmost.
+      expect(label, contains('سورة \$surahName - آية'));
+      expect(label, isNot(contains('(سورة')));
       expect(
         label.indexOf('جـ'),
-        greaterThan(label.indexOf('(سورة')),
-        reason: 'juz after the parentheses in logical RTL order',
+        greaterThan(label.indexOf('سورة')),
+        reason: 'juz last in logical RTL order = leftmost',
       );
       // Western digits flipped the parentheses under bidi (Yousef
       // 2026-12-31), so the label numbers are Arabic-Indic only.

@@ -23,9 +23,9 @@ void main() {
 
     // Logo ring is a full circle again, half above the card top edge,
     // with the arabesque ornament band behind it.
-    expect(layout, contains('android:layout_width="104dp"'));
-    expect(layout, contains('android:layout_height="104dp"'));
-    expect(layout, contains('android:layout_marginTop="52dp"'));
+    expect(layout, contains('android:layout_width="84dp"'));
+    expect(layout, contains('android:layout_height="84dp"'));
+    expect(layout, contains('android:layout_marginTop="42dp"'));
     expect(layout, contains('@drawable/nekhtem_ornament'));
     expect(medallion, contains('android:viewportHeight="104"'));
     expect(medallion, contains('A48,48 0 1,1'));

@@ -591,12 +591,15 @@ class EgyptianHijriSync {
         // Never force-fetch a complete current year: once ESA has
         // switched to next year's table that fetch can only throw
         // not-published (served year is newer) and pollute the run.
+        // A complete year (bundled or cached) is NEVER a target on a
+        // state marker alone: Dec 31 2026 the bundled 2026+2027 table
+        // was complete yet a missing annualYear marker re-fetched
+        // 2026 at night, ESA already served 2027, and the offline
+        // notice woke the user at 3am for a table already on device.
         if (!_hasCompleteYear(survey, today.year) ||
             (force &&
                 !(today.month == 12 &&
-                    !_hasCompleteYear(survey, today.year + 1))) ||
-            (state['annualYear'] != today.year &&
-                state['nextYearAnnualYear'] != today.year))
+                    !_hasCompleteYear(survey, today.year + 1))))
           today.year,
         if (today.month == 12 && !_hasCompleteYear(survey, today.year + 1))
           today.year + 1,
@@ -728,10 +731,15 @@ class EgyptianHijriSync {
             final noticeAt = DateTime.tryParse(
               state['esaInternetNoticeAt']?.toString() ?? '',
             );
+            // Never wake the user at night for a missing table:
+            // the night run defers the notice (unstamped, so the
+            // next daytime run can still send it).
             final noticeDue =
-                noticeYear != targetYear ||
-                noticeAt == null ||
-                now.difference(noticeAt.toUtc()) >= esaInternetNoticeInterval;
+                !nightUpdate &&
+                (noticeYear != targetYear ||
+                    noticeAt == null ||
+                    now.difference(noticeAt.toUtc()) >=
+                        esaInternetNoticeInterval);
             AppLogger.logEvent(
               'EgyptianHijriSync',
               noticeDue
@@ -742,6 +750,8 @@ class EgyptianHijriSync {
                 'year': targetYear,
                 'reason': noticeDue
                     ? 'offline_annual_table_missing'
+                    : nightUpdate
+                    ? 'deferred_night_no_wake'
                     : 'anti_spam_interval',
               },
             );

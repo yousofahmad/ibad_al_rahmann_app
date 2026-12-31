@@ -962,23 +962,18 @@ object NekhtemOverlay {
                 ayahView.typeface = ayahFont
                 tafsirTitle.text = tafsirBook.ifEmpty { "التفسير المختصر" }
                 tafsirView.text = tafsirText
-                // Yousef 2026-12-30: juz on the LEFT of the parentheses,
-                // and the ayah as "N من <total ayahs in the surah>".
-                // Western digits inside the Arabic label broke the
-                // parentheses under bidi reordering (they rendered
-                // flipped and the numbers jumped out of the brackets),
-                // so every number here is Arabic-Indic (١٧ من ٢٨٦).
-                // The whole label is one explicit RTL embedding
-                // (U+202B..U+202C) with the parenthesised part first
-                // in logical order, which renders the juz segment on
-                // the LEFT and the brackets the right way round —
-                // verified in a real Layoutlib render, isolates alone
-                // still flipped the brackets.
+                // Yousef 2026-12-30/31: juz on the LEFT, ayah as
+                // "N من <total ayahs in the surah>", Arabic-Indic
+                // digits only. The parentheses kept flipping under
+                // bidi on his device, so the label carries NO
+                // brackets at all — nothing left to reorder wrong:
+                // «سورة البقرة - آية ١٧ من ٢٨٦ - جـ ١» read RTL,
+                // juz leftmost.
                 val surahAyahTotal = SURAH_AYAH_COUNTS[ref.surah - 1]
-                referenceView.text = "\u202B(سورة $surahName - آية " +
+                referenceView.text = "سورة $surahName - آية " +
                     "${arabicIndic(ayahNumber)} من " +
-                    "${arabicIndic(surahAyahTotal)}) " +
-                    "جـ ${arabicIndic(juzOf(ref))}\u202C"
+                    "${arabicIndic(surahAyahTotal)} - " +
+                    "جـ ${arabicIndic(juzOf(ref))}"
                 val ayahHeightPx = measureTextHeightPx(
                     ayahText, ayahTextSizeSp, 0.8f, contentWidthPx, dm, ayahFont,
                 )
@@ -1021,12 +1016,11 @@ object NekhtemOverlay {
                 }
                 shareBtn.setOnClickListener {
                     try {
-                        val shareText = ayahText + "\nجـ " +
-                            arabicIndic(juzOf(ref)) +
-                            " (سورة " + surahName + " - آية " +
-                            arabicIndic(ayahNumber) +
+                        val shareText = ayahText + "\nسورة " + surahName +
+                            " - آية " + arabicIndic(ayahNumber) +
                             " من " +
-                            arabicIndic(SURAH_AYAH_COUNTS[ref.surah - 1]) + ")"
+                            arabicIndic(SURAH_AYAH_COUNTS[ref.surah - 1]) +
+                            " - جـ " + arabicIndic(juzOf(ref))
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, shareText)
@@ -1071,7 +1065,14 @@ object NekhtemOverlay {
                 ).apply {
                     gravity = Gravity.CENTER
                     x = 0
-                    y = 0
+                    // Centre the CARD itself, not card+protruding
+                    // circle: the wrap height includes the 42dp the
+                    // 84dp circle sticks up above the card, which
+                    // pushed the card below centre (Yousef
+                    // 2026-12-31). Shift up half the protrusion so
+                    // the card sits dead centre and the circle
+                    // rises above it.
+                    y = -dpToPx(dm, 21)
                 }
                 wm.addView(controlsRoot, ctrlParams)
                 controlsView = controlsRoot

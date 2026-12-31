@@ -14,7 +14,7 @@
         android:id="@+id/nekhtem_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="52dp"
+        android:layout_marginTop="42dp"
         android:background="@drawable/bg_overlay_card"
         android:clipChildren="false"
         android:clipToPadding="false">
@@ -246,8 +246,8 @@
     <!-- دايرة كاملة حوالين اللوجو: نصها فوق الكارت ونصها جواه،
          وزخرفة الأرابيسك مكملة وراها لآخر الطرفين -->
     <FrameLayout
-        android:layout_width="104dp"
-        android:layout_height="104dp"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
         android:layout_gravity="top|center_horizontal"
         android:background="@drawable/nekhtem_medallion"
         android:clipChildren="false"
@@ -255,8 +255,8 @@
 
         <ImageView
             android:id="@+id/nekhtem_logo"
-            android:layout_width="64dp"
-            android:layout_height="36dp"
+            android:layout_width="52dp"
+            android:layout_height="30dp"
             android:layout_gravity="center"
             android:contentDescription="عباد الرحمن"
             android:scaleType="fitCenter"
