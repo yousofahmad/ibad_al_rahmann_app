@@ -76,19 +76,19 @@ void main() {
       expect(layoutSource, isNot(contains('#D4AF37')));
       expect(layoutSource, contains('android:tint="#F0D388"'));
       // Ayah below the reserved controls row, marginTop 10dp, Uthmanic.
-      // Line spacing 1.15: 0.8 crushed the tashkeel, 1.55 was too
-      // airy (Yousef, 2026-12-31) — the middle keeps marks intact.
+      // Line spacing 1.00: Yousef picked it from the rendered
+      // 1.55/1.30/1.15/1.00 comparison (2026-12-31).
       expect(layoutSource, contains('android:layout_marginTop="10dp"'));
-      expect(layoutSource, contains('android:lineSpacingMultiplier="1.15"'));
+      expect(layoutSource, contains('android:lineSpacingMultiplier="1.00"'));
       // Ornament band extends to both far ends, clipped to the
       // card's rounded corners so it never sticks out.
       expect(layoutSource, contains('@drawable/nekhtem_band_clip'));
       expect(layoutSource, contains('android:clipToOutline="true"'));
       expect(layoutSource, contains('android:layout_marginLeft="0dp"'));
       expect(layoutSource, contains('android:layout_marginRight="0dp"'));
-      // Kotlin ayah height measurement uses the same 1.15 spacing
+      // Kotlin ayah height measurement uses the same 1.00 spacing
       // constant, so the scroll area hugs the text.
-      expect(overlaySource, contains('AYAH_LINE_SPACING = 1.15f'));
+      expect(overlaySource, contains('AYAH_LINE_SPACING = 1.00f'));
       expect(overlaySource, contains('ayahTextSizeSp, AYAH_LINE_SPACING'));
       expect(layoutSource, contains('android:layout_marginTop="18dp"'));
       expect(layoutSource, contains('android:textSize="22sp"'));
