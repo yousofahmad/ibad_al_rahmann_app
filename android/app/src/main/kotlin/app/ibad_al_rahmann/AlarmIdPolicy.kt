@@ -77,6 +77,39 @@ internal object AlarmIdPolicy {
         else -> null
     }
 
+    /**
+     * Families that get a same-instant backup exact alarm on the
+     * other delivery path: adhan, pre-adhan and iqama. Samsung
+     * deferred an alarm-clock adhan 112s (2026-12-30) and an
+     * alarm-clock Asr iqama 118s (2027-01-01) while idle, so exact
+     * registration alone is not on-time proof for any of them.
+     */
+    fun hasSameInstantBackup(id: Int): Boolean =
+        id in 100..104 || id == 110 || id in 3000..3004 || id in 5000..5004
+
+    /**
+     * Duplicate decision for the primary/backup pair of one
+     * pre-adhan or iqama instance. Unlike the adhan gate this is
+     * exact-epoch only: the pair shares one scheduled epoch, while
+     * a user timing edit that moves the next iqama by a minute is a
+     * new instance and must still fire. Unknown epoch falls back
+     * to fired-within-window.
+     */
+    fun isDuplicateSameInstant(
+        prevScheduledEpochMs: Long,
+        scheduledEpochMs: Long,
+        prevFiredMs: Long,
+        firedMs: Long,
+        windowMs: Long = ADHAN_DUPLICATE_WINDOW_MS,
+    ): Boolean {
+        if (prevFiredMs <= 0L) return false
+        if (prevScheduledEpochMs > 0L && scheduledEpochMs > 0L) {
+            return prevScheduledEpochMs == scheduledEpochMs &&
+                firedMs - prevFiredMs in 0..windowMs
+        }
+        return firedMs - prevFiredMs in 0..windowMs
+    }
+
     /** Two adhan firings for one prayer this close are one prayer. */
     const val ADHAN_DUPLICATE_WINDOW_MS: Long = 10 * 60 * 1000L
 

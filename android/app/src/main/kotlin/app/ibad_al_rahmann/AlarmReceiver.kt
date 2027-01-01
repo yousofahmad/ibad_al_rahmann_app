@@ -72,6 +72,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 "late" to (scheduledEpochForLog > 0L &&
                     firedAtForLog - scheduledEpochForLog > 5_000L),
                 "armedExact" to armedExactForLog,
+                "deliveryPath" to (intent.getStringExtra(
+                    ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+                ) ?: "unknown_legacy"),
                 "exactAccess" to ExactAlarmScheduler.exactAccessAvailable(context),
             ),
         )
@@ -103,9 +106,22 @@ class AlarmReceiver : BroadcastReceiver() {
                 // 100/110 for the same Fajr (epoch within 10 min)
                 // that already proceeded — or proceeds after
                 // unlock and reads this marker — must not play a
-                // second adhan. Iqama (5000) is not an adhan and
-                // is never gated.
-                if (intent.getIntExtra("alarm_id", 100) != 5000) {
+                // second adhan. Fajr iqama (5000) has the same
+                // primary/backup pair and its own device-protected
+                // marker, gated just below.
+                if (intent.getIntExtra("alarm_id", 100) == 5000) {
+                    val firedAtMs = System.currentTimeMillis()
+                    val (prevEpochMs, prevFiredMs) =
+                        DirectBootFajr.iqamaLastPlayedMarker(context)
+                    if (AlarmIdPolicy.isDuplicateSameInstant(
+                            prevEpochMs, epochMs, prevFiredMs, firedAtMs,
+                        )
+                    ) {
+                        DirectBootFajr.queuePendingLog(context, "outcome=skipped reason=iqama_duplicate_dropped_persisted alarmId=5000 epoch=$epochMs prevEpoch=$prevEpochMs prevFiredMs=$prevFiredMs firedMs=$firedAtMs deliveryPath=${intent.getStringExtra(ExactAlarmScheduler.EXTRA_DELIVERY_PATH) ?: "unknown_legacy"}")
+                        return
+                    }
+                    DirectBootFajr.markIqamaPlayed(context, epochMs, firedAtMs)
+                } else {
                     val firedAtMs = System.currentTimeMillis()
                     val (prevEpochMs, prevFiredMs) =
                         DirectBootFajr.adhanLastPlayedMarker(context)
@@ -718,6 +734,86 @@ class AlarmReceiver : BroadcastReceiver() {
             }
         }
 
+        // ── Persisted pre/iqama duplicate gate (3000-3004, 5000-5004) ──
+        // Primary (alarm-clock) and backup (exact-allow-while-idle)
+        // share one epoch; Samsung deferred the alarm-clock Asr
+        // iqama 118s on 2027-01-01, so whichever path lands first
+        // proceeds and the late twin is dropped here, before any
+        // sound/notification, with the winning path in the log.
+        // Exact-epoch only: a timing edit moving the next iqama is
+        // a new instance. Fajr iqama also checks/refreshes the
+        // device-protected marker a locked DirectBoot firing wrote.
+        if (alarmId in 3000..3004 || alarmId in 5000..5004) {
+            val scheduledEpoch = intent.getLongExtra("scheduled_epoch", 0L)
+                .takeIf { it > 0L } ?: readScheduledEpoch(context, alarmId) ?: 0L
+            val firedAtMs = System.currentTimeMillis()
+            val nativePrefs = context.getSharedPreferences(
+                "AzkarNativePrefs", Context.MODE_PRIVATE,
+            )
+            val prevEpochMs = nativePrefs.getLong(
+                "alarm_${alarmId}_last_played_scheduled_epoch", 0L,
+            )
+            val prevFiredMs = nativePrefs.getLong(
+                "alarm_${alarmId}_last_played_fired_ms", 0L,
+            )
+            val (bootPrevEpochMs, bootPrevFiredMs) =
+                if (alarmId == 5000) {
+                    DirectBootFajr.iqamaLastPlayedMarker(context)
+                } else {
+                    0L to 0L
+                }
+            val isDuplicate =
+                AlarmIdPolicy.isDuplicateSameInstant(
+                    prevEpochMs, scheduledEpoch, prevFiredMs, firedAtMs,
+                ) || AlarmIdPolicy.isDuplicateSameInstant(
+                    bootPrevEpochMs, scheduledEpoch, bootPrevFiredMs, firedAtMs,
+                )
+            val deliveryPath = intent.getStringExtra(
+                ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+            ) ?: "unknown_legacy"
+            if (isDuplicate) {
+                NativeLogger.logEvent(
+                    context,
+                    if (alarmId in 5000..5004) {
+                        "iqama_duplicate_dropped_persisted"
+                    } else {
+                        "pre_adhan_duplicate_dropped_persisted"
+                    },
+                    mapOf(
+                        "alarmId" to alarmId,
+                        "scheduledEpoch" to scheduledEpoch,
+                        "prevScheduledEpoch" to prevEpochMs,
+                        "prevFiredMs" to prevFiredMs,
+                        "bootPrevScheduledEpoch" to bootPrevEpochMs,
+                        "bootPrevFiredMs" to bootPrevFiredMs,
+                        "firedAt" to firedAtMs,
+                        "driftMs" to if (scheduledEpoch > 0L) {
+                            firedAtMs - scheduledEpoch
+                        } else {
+                            -1L
+                        },
+                        "deliveryPath" to deliveryPath,
+                        "reason" to "same_instant_backup_twin",
+                    ),
+                )
+                return
+            }
+            // Commit, not apply: the twin can land seconds later in
+            // a fresh process and must already see this marker.
+            nativePrefs.edit()
+                .putLong(
+                    "alarm_${alarmId}_last_played_scheduled_epoch",
+                    scheduledEpoch,
+                )
+                .putLong("alarm_${alarmId}_last_played_fired_ms", firedAtMs)
+                .commit()
+            if (alarmId == 5000) {
+                DirectBootFajr.markIqamaPlayed(
+                    context, scheduledEpoch, firedAtMs,
+                )
+            }
+        }
+
         // Sound first (2026-12-29 late-adhan audit): the 110 full
         // rebuild and the widget broadcasts used to run on the
         // receiver main thread BEFORE the adhan sound/overlay, so
@@ -840,6 +936,9 @@ class AlarmReceiver : BroadcastReceiver() {
                     "armedExact" to context.getSharedPreferences(
                         "AzkarNativePrefs", Context.MODE_PRIVATE,
                     ).getBoolean("alarm_${alarmId}_exact", false),
+                    "deliveryPath" to (intent.getStringExtra(
+                        ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+                    ) ?: "unknown_legacy"),
                 ),
             )
             context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()

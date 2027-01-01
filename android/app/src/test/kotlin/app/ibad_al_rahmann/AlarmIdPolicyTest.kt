@@ -193,6 +193,37 @@ class AlarmIdPolicyTest {
     }
 
     @Test
+    fun sameInstantBackupFamiliesAndGate() {
+        for (id in listOf(100, 104, 110, 3000, 3004, 5000, 5004)) {
+            assertTrue("$id", AlarmIdPolicy.hasSameInstantBackup(id))
+        }
+        for (id in listOf(105, 111, 3005, 5005, 6000, 99999)) {
+            assertFalse("$id", AlarmIdPolicy.hasSameInstantBackup(id))
+        }
+        val t = 1_700_000_000_000L
+        val min = 60_000L
+        // Backup twin of the same epoch, 118s late: duplicate.
+        assertTrue(
+            AlarmIdPolicy.isDuplicateSameInstant(t, t, t, t + 118_000L),
+        )
+        // A timing edit moving the next iqama one minute is a new
+        // instance, never suppressed by the previous firing.
+        assertFalse(
+            AlarmIdPolicy.isDuplicateSameInstant(t, t + min, t, t + min),
+        )
+        // Next day passes; no previous firing passes.
+        assertFalse(
+            AlarmIdPolicy.isDuplicateSameInstant(
+                t, t + 24 * 60 * min, t, t + 24 * 60 * min,
+            ),
+        )
+        assertFalse(AlarmIdPolicy.isDuplicateSameInstant(0L, t, 0L, t))
+        // Unknown epoch: fired-within-window decides.
+        assertTrue(AlarmIdPolicy.isDuplicateSameInstant(t, 0L, t, t + 2 * min))
+        assertFalse(AlarmIdPolicy.isDuplicateSameInstant(t, 0L, t, t + 11 * min))
+    }
+
+    @Test
     fun idAuditRangesAreDisjoint() {
         // Legacy, stale-migration and current fasting/qiyam never overlap.
         assertTrue(

@@ -204,6 +204,7 @@ class MainActivity: AudioServiceFragmentActivity() {
                                 am.cancel(stale)
                                 stale.cancel()
                             }
+                            ExactAlarmScheduler.cancelSameInstantBackup(context, id)
                             NativeLogger.logEvent(
                                 context, "alarm_cancelled",
                                 mapOf("alarmId" to id, "type" to NotificationLogPolicy.typeFor(id, payload, title), "reason" to "stale_alarm_removed_after_past_drop", "previousEpoch" to previousEpoch, "existed" to (stale != null)),
@@ -226,6 +227,10 @@ class MainActivity: AudioServiceFragmentActivity() {
             // in the intent and in prefs, so AlarmReceiver can tell a
             // real firing from a stale/chained one.
             intent.putExtra("scheduled_epoch", calendar.timeInMillis)
+            intent.putExtra(
+                ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+                ExactAlarmScheduler.DELIVERY_PRIMARY,
+            )
             editor.putLong("alarm_${id}_scheduled_epoch", calendar.timeInMillis)
             val pendingIntent = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
@@ -234,6 +239,39 @@ class MainActivity: AudioServiceFragmentActivity() {
                     context, calendar.timeInMillis, pendingIntent,
                 )
                 editor.putBoolean("alarm_${id}_exact", outcome.exact)
+                // Same-instant backup for adhan/pre/iqama even when
+                // this generic writer arms them: an alarm-clock
+                // iqama was still delivered 118s late (2027-01-01).
+                try {
+                    val backupOutcome = ExactAlarmScheduler
+                        .scheduleSameInstantBackup(
+                            context, id, calendar.timeInMillis, intent,
+                        )
+                    if (backupOutcome != null) {
+                        NativeLogger.logEvent(
+                            context,
+                            when (id) {
+                                in 5000..5004 -> "iqama_backup_alarm_armed"
+                                in 3000..3004 -> "pre_adhan_backup_alarm_armed"
+                                else -> "adhan_backup_alarm_armed"
+                            },
+                            mapOf(
+                                "alarmId" to id,
+                                "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                                "nextEpoch" to calendar.timeInMillis,
+                                "exact" to backupOutcome.exact,
+                                "method" to backupOutcome.method,
+                                "reason" to "oem_deferred_alarm_clock",
+                                "writer" to "main_activity_generic",
+                            ),
+                        )
+                    }
+                } catch (error: Exception) {
+                    NativeLogger.logFailure(
+                        context, "same_instant_backup_alarm_failed", error,
+                        mapOf("alarmId" to id, "nextEpoch" to calendar.timeInMillis),
+                    )
+                }
                 NativeLogger.logEvent(
                     context, "alarm_scheduled",
                     mapOf(
@@ -652,6 +690,7 @@ class MainActivity: AudioServiceFragmentActivity() {
         val existingPendingIntent = PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
         val pendingIntent = existingPendingIntent ?: PendingIntent.getBroadcast(this, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         alarmManager.cancel(pendingIntent)
+        ExactAlarmScheduler.cancelSameInstantBackup(this, id)
         // Mark as inactive so chaining logic won't restart it after it fires
         getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
             .edit().putBoolean("alarm_${id}_active", false).apply()

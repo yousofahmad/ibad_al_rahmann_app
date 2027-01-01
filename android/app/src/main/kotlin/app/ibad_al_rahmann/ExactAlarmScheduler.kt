@@ -3,6 +3,7 @@ package app.ibad_al_rahmann
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 
 /**
@@ -24,6 +25,55 @@ import android.os.Build
  * claiming success. Inexact is the last resort, never silent.
  */
 object ExactAlarmScheduler {
+
+    // Same-instant backup PendingIntent request codes: id + 20000
+    // (adhan 20100-20104/20110, pre-adhan 23000-23004, iqama
+    // 25000-25004). PendingIntent identity also includes the
+    // component, so these never collide with the notification
+    // delete PendingIntents that reuse the same offset.
+    const val BACKUP_REQUEST_CODE_OFFSET = 20000
+    const val EXTRA_DELIVERY_PATH = "delivery_path"
+    const val DELIVERY_PRIMARY = "primary"
+    const val DELIVERY_BACKUP = "backup"
+
+    /**
+     * Arm the redundant same-instant backup for adhan/pre/iqama:
+     * primary is alarm-clock, backup is exact-allow-while-idle at
+     * the SAME epoch under a distinct request code but the same
+     * alarm_id extra. Whichever lands first proceeds; the
+     * persisted duplicate gate in AlarmReceiver drops the second.
+     * Returns null for families without a backup.
+     */
+    fun scheduleSameInstantBackup(
+        context: Context,
+        alarmId: Int,
+        triggerAtMillis: Long,
+        primaryIntent: Intent,
+    ): Outcome? {
+        if (!AlarmIdPolicy.hasSameInstantBackup(alarmId)) return null
+        val backupIntent = Intent(primaryIntent).apply {
+            putExtra(EXTRA_DELIVERY_PATH, DELIVERY_BACKUP)
+        }
+        val backupPi = PendingIntent.getBroadcast(
+            context, alarmId + BACKUP_REQUEST_CODE_OFFSET, backupIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return schedule(context, triggerAtMillis, backupPi, alarmClock = false)
+    }
+
+    /** Cancel the same-instant backup beside its primary. */
+    fun cancelSameInstantBackup(context: Context, alarmId: Int) {
+        if (!AlarmIdPolicy.hasSameInstantBackup(alarmId)) return
+        val alarmManager =
+            context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                ?: return
+        val backupPi = PendingIntent.getBroadcast(
+            context, alarmId + BACKUP_REQUEST_CODE_OFFSET,
+            Intent(context, AlarmReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE,
+        )
+        if (backupPi != null) alarmManager.cancel(backupPi)
+    }
 
     data class Outcome(
         /** True only when an exact form (alarm-clock / exact) landed. */

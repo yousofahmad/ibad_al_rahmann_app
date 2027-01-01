@@ -59,6 +59,13 @@ object DirectBootFajr {
         "adhan_last_played_0_scheduled_epoch"
     private const val KEY_ADHAN_LAST_PLAYED_FIRED_MS =
         "adhan_last_played_0_fired_ms"
+    // Same mirror for the Fajr iqama primary/backup pair: a locked
+    // DirectBoot firing and a regular 5000 firing for the same
+    // epoch must not both play, in either order.
+    private const val KEY_IQAMA_LAST_PLAYED_EPOCH =
+        "iqama_last_played_5000_scheduled_epoch"
+    private const val KEY_IQAMA_LAST_PLAYED_FIRED_MS =
+        "iqama_last_played_5000_fired_ms"
 
     /** (scheduledEpochMs, firedMs) of the last Fajr adhan that
      *  proceeded, from device-protected storage; (0, 0) if none. */
@@ -84,6 +91,31 @@ object DirectBootFajr {
             // primary record once unlocked.
         }
     }
+    /** (scheduledEpochMs, firedMs) of the last Fajr iqama that
+     *  proceeded, from device-protected storage; (0, 0) if none. */
+    fun iqamaLastPlayedMarker(context: Context): Pair<Long, Long> {
+        return try {
+            val prefs = deviceProtectedPrefs(context)
+            prefs.getLong(KEY_IQAMA_LAST_PLAYED_EPOCH, 0L) to
+                prefs.getLong(KEY_IQAMA_LAST_PLAYED_FIRED_MS, 0L)
+        } catch (_: Exception) {
+            0L to 0L
+        }
+    }
+
+    /** Record that a Fajr iqama proceeded (gate passed). */
+    fun markIqamaPlayed(context: Context, scheduledEpochMs: Long, firedMs: Long) {
+        try {
+            deviceProtectedPrefs(context).edit()
+                .putLong(KEY_IQAMA_LAST_PLAYED_EPOCH, scheduledEpochMs)
+                .putLong(KEY_IQAMA_LAST_PLAYED_FIRED_MS, firedMs)
+                .commit()
+        } catch (_: Exception) {
+            // Best effort: the CE marker in AlarmReceiver is the
+            // primary record once unlocked.
+        }
+    }
+
     private const val KEY_PENDING_LOG = "pending_unified_log"
     private const val MAX_PENDING_LOG_CHARS = 12000
 
@@ -269,6 +301,10 @@ object DirectBootFajr {
                 putExtra("custom_sound_name", prefs.getString(customSoundKey, null))
                 putExtra("payload", "prayer")
                 putExtra("scheduled_epoch", epochMs)
+                putExtra(
+                    ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+                    ExactAlarmScheduler.DELIVERY_PRIMARY,
+                )
                 putExtra(EXTRA_DIRECT_BOOT, true)
             }
             val pendingIntent = PendingIntent.getBroadcast(
@@ -277,6 +313,19 @@ object DirectBootFajr {
             )
             val outcome = ExactAlarmScheduler.schedule(context, epochMs, pendingIntent)
             queuePendingLog(context, "outcome=armed kind=$kind alarmId=$alarmId epoch=$epochMs exact=${outcome.exact} method=${outcome.method} reason=${outcome.reason}")
+            // Same-instant backup on the other exact path: alarms
+            // do not survive reboot, so the locked-boot arm needs
+            // its own pair or a deferred alarm-clock Fajr iqama
+            // (118s late, 2027-01-01) repeats after a locked reboot.
+            try {
+                val backupOutcome = ExactAlarmScheduler
+                    .scheduleSameInstantBackup(context, alarmId, epochMs, intent)
+                if (backupOutcome != null) {
+                    queuePendingLog(context, "outcome=backup_armed kind=$kind alarmId=$alarmId epoch=$epochMs exact=${backupOutcome.exact} method=${backupOutcome.method} reason=oem_deferred_alarm_clock")
+                }
+            } catch (e: Exception) {
+                queuePendingLog(context, "outcome=backup_failed kind=$kind alarmId=$alarmId epoch=$epochMs errorType=${e.javaClass.simpleName}")
+            }
             true
         } catch (e: Exception) {
             queuePendingLog(context, "outcome=failure kind=$kind alarmId=$alarmId reason=arm_failed errorType=${e.javaClass.simpleName}")

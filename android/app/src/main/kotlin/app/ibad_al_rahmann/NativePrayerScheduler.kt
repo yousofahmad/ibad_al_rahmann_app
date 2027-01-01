@@ -31,9 +31,8 @@ object NativePrayerScheduler {
     private val IQAMA_IDS   = intArrayOf(5000, 5001, 5002, 5003, 5004)
     // Tomorrow's Fajr uses ID 110 (matches Flutter: 100 + 0 + 10)
 
-    // Adhan backup PendingIntent request codes: id + 20000
-    // (20100-20104, 20110) — collides with nothing above.
-    private const val BACKUP_REQUEST_CODE_OFFSET = 20000
+    // Same-instant backup request codes live in
+    // ExactAlarmScheduler (id + 20000: adhan/pre/iqama).
 
     private val PRAYER_NAMES_AR = arrayOf("الفجر", "الظهر", "العصر", "المغرب", "العشاء")
     private val PRAYER_NAMES_EN = arrayOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -1357,6 +1356,10 @@ object NativePrayerScheduler {
             // Epoch-drift guard (rule 43): AlarmReceiver suppresses an
             // adhan firing >10 min from this epoch.
             putExtra("scheduled_epoch",   epochMs)
+            putExtra(
+                ExactAlarmScheduler.EXTRA_DELIVERY_PATH,
+                ExactAlarmScheduler.DELIVERY_PRIMARY,
+            )
             if (audioPath != null) putExtra("audio_path", audioPath)
         }
 
@@ -1383,39 +1386,51 @@ object NativePrayerScheduler {
             )
         }
 
-        // Redundant backup for the adhan (2026-12-30 log: Isha
-        // alarm_clock exact still delivered 112s late on Samsung
-        // while idle; the silence boundary at the same epoch was
-        // deferred with it). A second exact alarm on the OTHER
-        // delivery path (setExactAndAllowWhileIdle) at the same
-        // epoch, distinct PendingIntent request code but the same
+        // Redundant same-instant backup for adhan/pre/iqama
+        // (2026-12-30: Isha alarm_clock exact delivered 112s late
+        // on Samsung while idle; 2027-01-01: Asr iqama alarm_clock
+        // exact delivered 118s late, scheduled 14:57:00 fired
+        // 14:58:58). A second exact alarm on the OTHER delivery
+        // path (setExactAndAllowWhileIdle) at the same epoch,
+        // distinct PendingIntent request code but the same
         // alarm_id extra: whichever lands first plays, the
         // persisted duplicate gate in AlarmReceiver drops the
-        // second. Adhan only — iqama has no persisted gate.
-        if (id in 100..104 || id == 110) {
-            try {
-                val backupPi = PendingIntent.getBroadcast(
-                    context, id + BACKUP_REQUEST_CODE_OFFSET, intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                )
-                val backupOutcome = ExactAlarmScheduler.schedule(
-                    context, epochMs, backupPi, alarmClock = false,
-                )
+        // second and logs which path won.
+        try {
+            val backupOutcome = ExactAlarmScheduler
+                .scheduleSameInstantBackup(context, id, epochMs, intent)
+            if (backupOutcome != null) {
+                val backupEvent = when (id) {
+                    in 5000..5004 -> "iqama_backup_alarm_armed"
+                    in 3000..3004 -> "pre_adhan_backup_alarm_armed"
+                    else -> "adhan_backup_alarm_armed"
+                }
                 NativeLogger.logEvent(
-                    context, "adhan_backup_alarm_armed",
+                    context, backupEvent,
                     mapOf(
-                        "alarmId" to id, "nextEpoch" to epochMs,
+                        "alarmId" to id,
+                        "type" to NotificationLogPolicy.typeFor(id, payload, title),
+                        "nextEpoch" to epochMs,
                         "exact" to backupOutcome.exact,
                         "method" to backupOutcome.method,
-                        "reason" to "oem_deferred_alarm_clock_2026_12_30",
+                        "reason" to if (id in 5000..5004) {
+                            "oem_deferred_alarm_clock_2027_01_01"
+                        } else {
+                            "oem_deferred_alarm_clock_2026_12_30"
+                        },
                     ),
                 )
-            } catch (e: Exception) {
-                NativeLogger.logFailure(
-                    context, "adhan_backup_alarm_failed", e,
-                    mapOf("alarmId" to id, "nextEpoch" to epochMs),
-                )
             }
+        } catch (e: Exception) {
+            val backupFailedEvent = when (id) {
+                in 5000..5004 -> "iqama_backup_alarm_failed"
+                in 3000..3004 -> "pre_adhan_backup_alarm_failed"
+                else -> "adhan_backup_alarm_failed"
+            }
+            NativeLogger.logFailure(
+                context, backupFailedEvent, e,
+                mapOf("alarmId" to id, "nextEpoch" to epochMs),
+            )
         }
 
         // Cancel any legacy flutter_local_notifications alarms with the same ID
@@ -1479,14 +1494,10 @@ object NativePrayerScheduler {
             )
             alarmManager.cancel(pi)
 
-            // Cancel the redundant adhan backup with its primary.
-            if (id in 100..104 || id == 110) {
-                val backupPi = PendingIntent.getBroadcast(
-                    context, id + BACKUP_REQUEST_CODE_OFFSET, intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
-                )
-                if (backupPi != null) alarmManager.cancel(backupPi)
-            }
+            // Cancel the redundant same-instant backup with its
+            // primary (adhan/pre/iqama), so a disabled or moved
+            // iqama never fires from the backup identity.
+            ExactAlarmScheduler.cancelSameInstantBackup(context, id)
 
             // Also cancel legacy
             val legacyIntent = Intent().setClassName(context, "com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver")
