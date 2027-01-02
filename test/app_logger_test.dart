@@ -108,4 +108,51 @@ void main() {
       );
     });
   });
+
+  group('AppLogger preservation policy', () {
+    test('every non-flood line survives, flood becomes counts', () {
+      final section = AppLogger.preservedSectionForTesting([
+        '[2027-01-02 05:19:00.000] Diagnostics: event=adhan_alarm_fired prayer=Fajr',
+        '[2027-01-02 05:19:01.000] Diagnostics: event=alarm_scheduled alarmId=100',
+        '[2027-01-02 05:20:00.000] Diagnostics: event=alarm_scheduled alarmId=101',
+        '[2027-01-02 05:21:00.000] Diagnostics: event=some_future_event outcome=ok',
+        '[2027-01-02 05:22:00.000] Diagnostics: event=drive_sync_failed reason=network',
+        '[2027-01-02 05:23:00.000] syncFromSharedPrefs: storedFajr=1',
+      ]);
+      expect(section, contains('adhan_alarm_fired'));
+      expect(section, contains('some_future_event'));
+      expect(section, contains('drive_sync_failed'));
+      expect(section, contains('flood_summary event=alarm_scheduled count=2'));
+      expect(
+        section,
+        contains('flood_summary event=syncFromSharedPrefs: count=1'),
+      );
+      expect(section, contains('log_truncation_summary'));
+    });
+
+    test('identical important repeats are counted, not dropped', () {
+      final section = AppLogger.preservedSectionForTesting([
+        '[2027-01-02 05:19:00.000] Diagnostics: event=salati_rescue_at_iqama prayer=Fajr',
+        '[2027-01-02 05:19:30.000] Diagnostics: event=salati_rescue_at_iqama prayer=Fajr',
+      ]);
+      expect(section, contains('[repeated x2 in discarded head]'));
+    });
+
+    test('flood classification matches the real flood', () {
+      expect(
+        AppLogger.isFloodLineForTesting(
+          'event=silence_boundary_cancelled alarmId=12000',
+        ),
+        isTrue,
+      );
+      expect(
+        AppLogger.isFloodLineForTesting('event=adhan_alarm_fired'),
+        isFalse,
+      );
+      expect(
+        AppLogger.isFloodLineForTesting('event=alarm_schedule_failed'),
+        isFalse,
+      );
+    });
+  });
 }

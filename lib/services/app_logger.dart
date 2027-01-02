@@ -16,13 +16,19 @@ import 'package:ibad_al_rahmann/services/background_service.dart';
 ///
 /// • ملف واحد فقط (ibad_app_log.txt): أحداث Flutter والنيتيف والإشعارات
 ///   كلها فيه بالترتيب الزمني — لا سجل إشعارات منفصل (Dec 19 2026).
-/// • يحتفظ بآخر 500 KB فقط (rotation تلقائي)
+/// • يحتفظ بآخر 2 MB + قسم محفوظ حتى 1 MB لكل سطر مهم (rotation تلقائي)
 /// • يمكن مشاركة الملف مباشرة من داخل التطبيق
 /// • استخدام: AppLogger.log('تسمية', 'الرسالة')
 class AppLogger {
-  static const int _maxBytes = 2 * 1024 * 1024;
-  static const int _keepBytes = 1024 * 1024;
-  static const int _maxArchives = 2;
+  // 2027-01-02 (Yousef: the log must keep everything important):
+  // 706 distinct event names exist, so a critical-marker whitelist
+  // can never cover them. Preservation is inverted below: every
+  // non-flood line from the discarded head is kept verbatim, and
+  // flood lines survive as per-event counts, never silently dropped.
+  static const int _maxBytes = 4 * 1024 * 1024;
+  static const int _keepBytes = 2 * 1024 * 1024;
+  static const int _preservedBudgetBytes = 1024 * 1024;
+  static const int _maxArchives = 4;
   static const int _maxLineChars = 2000;
   static const String _fileName = 'ibad_app_log.txt';
 
@@ -39,22 +45,173 @@ class AppLogger {
   static final Map<String, DateTime> _dedupeFirstAt = {};
   static final Map<String, int> _dedupeSuppressed = {};
 
+  // Flood = high-volume rebuild/schedule chatter. Flood lines are
+  // collapsed at write time and summarised by count at truncation;
+  // everything NOT listed here is preserved verbatim. Keep this set
+  // identical to NativeLogger.floodEvents (guard-tested).
   static const Set<String> _floodEvents = {
     'queued',
     'alarm_cancelled',
     'alarms_cancelled',
+    'alarm_cancel_skipped',
     'cancel_all_completed',
+    'alarm_scheduled',
+    'alarm_replaced',
+    'silence_boundary_cancelled',
+    'silence_reconcile_worker_enqueue_skipped',
+    'silence_reconcile_worker_started',
+    'silence_reconcile_worker_finished',
+    'silence_reconcile_skipped',
+    'widget_update_started',
+    'widget_update_finished',
+    'widget_update_skipped',
+    'wird_alarm_queued',
+    'foreground_notification_replaced',
+    'persistent_bar_tick_fired',
     'notification_hijri_fallback',
-    'catalog_refresh_failed',
+    'sync_decision',
     'catalog_refresh_skipped',
-    'audio_source_fallback',
     'notification_rebuild_queued',
     'notification_rebuild_coalesced',
     'notification_rebuild_started',
     'notification_rebuild_finished',
-    'alarm_scheduled',
-    'alarm_replaced',
+    'epoch_patch_source',
+    'unlock_service_ensured',
   };
+
+  // Routine native lines without an event= field, summarised by
+  // prefix at truncation. Keep identical to NativeLogger.
+  static const List<String> _routinePrefixes = [
+    'syncFromSharedPrefs:',
+    'PrayerTexts:',
+    'scheduleWird:',
+    'Native calculation SUCCESS',
+    '--- Starting scheduleToday ---',
+    'Adhan self-check:',
+  ];
+
+  static bool _isFloodLine(String line) {
+    final event = RegExp(r'event=([A-Za-z0-9_]+)').firstMatch(line)?.group(1);
+    if (event != null) return _floodEvents.contains(event);
+    return _routinePrefixes.any(line.contains);
+  }
+
+  @visibleForTesting
+  static bool isFloodLineForTesting(String line) => _isFloodLine(line);
+
+  /// Lines that must never be repeat-suppressed: a recurring failure
+  /// or a prayer firing repeated identically is the evidence itself,
+  /// and a suppressed count held only in memory dies with the process.
+  static bool _isNeverSuppress(String message) {
+    final m = message.toLowerCase();
+    return m.contains('outcome=failure') ||
+        m.contains('_failed') ||
+        m.contains('_error') ||
+        m.contains('exception') ||
+        m.contains('crash') ||
+        m.contains('_fired') ||
+        m.contains('duplicate_dropped') ||
+        m.contains('sound_started') ||
+        m.contains('salati_') ||
+        m.contains('rescue') ||
+        m.contains('watchdog') ||
+        m.contains('month_end_notice') ||
+        m.contains('notification_suppressed') ||
+        m.contains('notification_post_failed');
+  }
+
+  /// Builds the preserved section for a discarded head: every
+  /// non-flood line verbatim (identical repeats counted, first kept),
+  /// flood lines as per-event counts with first/last timestamps.
+  /// Over budget, the newest preserved lines win and the dropped
+  /// older ones are summarised by event — never silently lost.
+  static String _preservedSection(List<String> headLines) {
+    final kept = <String>[];
+    final keptIndex = <String, int>{};
+    final repeatCount = <String, int>{};
+    final floodCounts = <String, int>{};
+    final floodFirst = <String, String>{};
+    final floodLast = <String, String>{};
+    var discarded = 0;
+    String stampOf(String line) =>
+        RegExp(r'^\[([^\]]+)\]').firstMatch(line)?.group(1) ?? '';
+    for (final raw in headLines) {
+      var line = raw.trimRight();
+      if (line.trim().isEmpty) continue;
+      // Strip earlier preservation prefixes so they never nest.
+      while (line.startsWith('[preserved_critical] ')) {
+        line = line.substring('[preserved_critical] '.length);
+      }
+      if (line.startsWith('... [truncated]')) continue;
+      discarded++;
+      if (_isFloodLine(line)) {
+        final key =
+            RegExp(r'event=([A-Za-z0-9_]+)').firstMatch(line)?.group(1) ??
+            _routinePrefixes.firstWhere(line.contains, orElse: () => 'routine');
+        floodCounts[key] = (floodCounts[key] ?? 0) + 1;
+        floodFirst.putIfAbsent(key, () => stampOf(line));
+        floodLast[key] = stampOf(line);
+        continue;
+      }
+      final normalized = line.replaceFirst(RegExp(r'^\[[^\]]+\] ?'), '');
+      final existing = keptIndex[normalized];
+      if (existing != null) {
+        repeatCount[normalized] = (repeatCount[normalized] ?? 1) + 1;
+        continue;
+      }
+      keptIndex[normalized] = kept.length;
+      kept.add(line);
+    }
+    final out = <String>[
+      '[preserved_critical] log_truncation_summary '
+          'discardedHeadLines=$discarded preservedLines=${kept.length} '
+          'floodEventsSummarised=${floodCounts.length}',
+    ];
+    final floodKeys = floodCounts.keys.toList()..sort();
+    for (final key in floodKeys) {
+      out.add(
+        '[preserved_critical] flood_summary event=$key '
+        'count=${floodCounts[key]} first=${floodFirst[key]} '
+        'last=${floodLast[key]}',
+      );
+    }
+    final body = <String>[
+      for (final line in kept)
+        '[preserved_critical] $line'
+            '${(repeatCount[line.replaceFirst(RegExp(r'^\[[^\]]+\] ?'), '')] ?? 1) > 1 ? ' [repeated x${repeatCount[line.replaceFirst(RegExp(r'^\[[^\]]+\] ?'), '')]} in discarded head]' : ''}',
+    ];
+    var bytes = out.fold<int>(0, (a, l) => a + l.length + 1);
+    final chosen = <String>[];
+    var droppedOlder = 0;
+    final droppedByEvent = <String, int>{};
+    for (final line in body.reversed) {
+      if (bytes + line.length + 1 > _preservedBudgetBytes &&
+          chosen.isNotEmpty) {
+        droppedOlder++;
+        final key =
+            RegExp(r'event=([A-Za-z0-9_]+)').firstMatch(line)?.group(1) ??
+            'no_event';
+        droppedByEvent[key] = (droppedByEvent[key] ?? 0) + 1;
+        continue;
+      }
+      bytes += line.length + 1;
+      chosen.add(line);
+    }
+    if (droppedOlder > 0) {
+      final keys = droppedByEvent.keys.toList()..sort();
+      out.add(
+        '[preserved_critical] preserved_over_budget '
+        'droppedOlderLines=$droppedOlder '
+        'byEvent=${keys.map((k) => '$k:${droppedByEvent[k]}').join(',')}',
+      );
+    }
+    out.addAll(chosen.reversed);
+    return '${out.join('\n')}\n';
+  }
+
+  @visibleForTesting
+  static String preservedSectionForTesting(List<String> headLines) =>
+      _preservedSection(headLines);
 
   @visibleForTesting
   static String dedupeKeyForTesting(String tag, String message) =>
@@ -263,7 +420,9 @@ class AppLogger {
         : safeMessage;
     final dedupeKey = _dedupeKey(safeTag, capped);
     final firstAt = _dedupeFirstAt[dedupeKey];
-    if (firstAt != null && now.difference(firstAt) < _repeatWindow) {
+    if (!_isNeverSuppress(capped) &&
+        firstAt != null &&
+        now.difference(firstAt) < _repeatWindow) {
       _dedupeSuppressed[dedupeKey] = (_dedupeSuppressed[dedupeKey] ?? 0) + 1;
       return;
     }
@@ -276,9 +435,16 @@ class AppLogger {
     }
     _dedupeFirstAt[dedupeKey] = now;
     if (_dedupeFirstAt.length > 256) {
+      // Eviction must not silently drop a suppressed-repeat count:
+      // flush its summary into this write first.
       final oldest = _dedupeFirstAt.keys.first;
       _dedupeFirstAt.remove(oldest);
-      _dedupeSuppressed.remove(oldest);
+      final evicted = _dedupeSuppressed.remove(oldest) ?? 0;
+      if (evicted > 0) {
+        line +=
+            '[$ts] [LogDedupe] ${oldest.replaceAll('\u0000', ' ')} '
+            'repeated ${evicted + 1}x in total; repeats suppressed\n';
+      }
     }
     line += '[$ts] [$safeTag] $capped\n';
 
@@ -478,7 +644,13 @@ class AppLogger {
           )
           .cast<File>()
           .toList();
-      archives.sort((a, b) => b.path.compareTo(a.path));
+      // Newest by modification time: name order breaks across
+      // version strings (1.10 sorts before 1.2 lexicographically).
+      final stats = <File, DateTime>{};
+      for (final f in archives) {
+        stats[f] = (await f.stat()).modified;
+      }
+      archives.sort((a, b) => stats[b]!.compareTo(stats[a]!));
       for (final old in archives.skip(_maxArchives)) {
         await old.delete();
       }
@@ -622,31 +794,26 @@ class AppLogger {
         try {
           final length = await raf.length();
           if (length > _maxBytes) {
-            // Preserve critical prayer lines from the discarded
-            // head (2027-01-02 Fajr rotated out by rebuild floods).
+            // Preserve EVERY non-flood line from the discarded head
+            // (2027-01-02: a marker whitelist kept 8 kinds of line
+            // while 706 event names exist, so the Fajr evidence
+            // rotated out). Flood lines survive as counts. The
+            // whole discarded head is scanned in chunks — no cap
+            // that skips its middle.
+            final headLen = length - _keepBytes;
+            final headBuffer = StringBuffer();
+            var remaining = headLen;
             await raf.setPosition(0);
-            final headLen = (length - _keepBytes).clamp(0, 4 * 1024 * 1024);
-            final head = utf8.decode(
-              await raf.read(headLen),
-              allowMalformed: true,
+            while (remaining > 0) {
+              final chunk = remaining > 262144 ? 262144 : remaining;
+              headBuffer.write(
+                utf8.decode(await raf.read(chunk), allowMalformed: true),
+              );
+              remaining -= chunk;
+            }
+            final preserved = _preservedSection(
+              headBuffer.toString().split('\n'),
             );
-            const markers = [
-              'adhan_alarm_fired',
-              'adhan_duplicate_dropped',
-              'adhan_sound_started',
-              'salati_rescue_at_iqama',
-              'Post-Fajr verify',
-              'Pre-Fajr self-check',
-              'PrayerFocus:',
-              'iqama_alarm_fired',
-            ];
-            final critical = head
-                .split('\n')
-                .where((l) => markers.any(l.contains))
-                .toList();
-            final preserved = critical.length <= 200
-                ? critical
-                : critical.sublist(critical.length - 200);
             await raf.setPosition(length - _keepBytes);
             var tail = utf8.decode(
               await raf.read(_keepBytes),
@@ -656,11 +823,7 @@ class AppLogger {
             if (firstNewline >= 0) tail = tail.substring(firstNewline + 1);
             await raf.truncate(0);
             await raf.setPosition(0);
-            await raf.writeString(
-              '... [truncated] ...\n'
-              '${preserved.map((l) => '[preserved_critical] $l').join('\n')}'
-              '${preserved.isEmpty ? '' : '\n'}$tail',
-            );
+            await raf.writeString('... [truncated] ...\n$preserved$tail');
           }
           await raf.setPosition(await raf.length());
           await raf.writeString(content);
@@ -707,11 +870,8 @@ class AppLogger {
     }
   }
 
-  /// تنظيف ذكي — يحذف السطور الروتينية ويحتفظ بالمهمة فقط:
-  /// • أي سطر يحتوي على خطأ / استثناء / warning
-  /// • أي سطر تأخر أكثر من 2 ثانية عن السابق (يدل على تهنيج)
-  /// • أول وآخر سطر في كل جلسة تشغيل
-  /// • السطور المكررة: يحتفظ بنسخة واحدة فقط
+  /// تنظيف ذكي — يحذف تكرار سطور الفيضان فقط (ملخصة بعدّاد)
+  /// ويحتفظ بكل سطر مهم آخر كما هو.
   static Future<Map<String, int>> smartClean() async {
     await flushAndWait();
     final file = _logFile;
@@ -723,97 +883,36 @@ class AppLogger {
     final total = lines.length;
     if (total == 0) return {'total': 0, 'kept': 0, 'removed': 0};
 
-    // الكلمات الدالة على مشكلة — نحتفظ بهذه دائماً
-    const errorKeywords = [
-      'error',
-      'exception',
-      'fail',
-      'crash',
-      'timeout',
-      'null',
-      'fatal',
-      'IOException',
-      'ANR',
-      'خطأ',
-      'فشل',
-      'تعذر',
-    ];
-
-    // السطور الروتينية الصرفة التي نحذفها إذا لم يكن هناك تأخير أو خطأ
-    final routinePatterns = [
-      RegExp(r'\[BgInit\] .*(start|triggered|done)', caseSensitive: false),
-      RegExp(r'\[AppLogger\] initialized'),
-    ];
-
-    DateTime? prevTime;
+    // Same preservation policy as truncation (2027-01-02): every
+    // non-flood line stays — the old error-keyword filter deleted
+    // successful adhan/Salati evidence. Only flood repeats collapse,
+    // into a count summary, never silently.
     final kept = <String>[];
-    final seen = <String>{};
-
-    for (int i = 0; i < lines.length; i++) {
-      final line = lines[i];
+    final floodCounts = <String, int>{};
+    final floodFirst = <String, String>{};
+    final floodLast = <String, String>{};
+    String stampOf(String line) =>
+        RegExp(r'^\[([^\]]+)\]').firstMatch(line)?.group(1) ?? '';
+    for (final line in lines) {
       if (line.trim().isEmpty) continue;
-
-      // يستوعب الطابع الحالي [yyyy-MM-dd HH:mm:ss.SSS] والسجلات القديمة.
-      DateTime? lineTime;
-      final timeMatch = RegExp(
-        r'\[(?:(\d{4})-)?(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})\.(\d{3})\]',
-      ).firstMatch(line);
-      if (timeMatch != null) {
-        try {
-          final now = DateTime.now();
-          lineTime = DateTime(
-            int.parse(timeMatch.group(1) ?? '${now.year}'),
-            int.parse(timeMatch.group(2)!),
-            int.parse(timeMatch.group(3)!),
-            int.parse(timeMatch.group(4)!),
-            int.parse(timeMatch.group(5)!),
-            int.parse(timeMatch.group(6)!),
-            int.parse(timeMatch.group(7)!),
-          );
-        } catch (_) {}
+      if (_isFloodLine(line)) {
+        final key =
+            RegExp(r'event=([A-Za-z0-9_]+)').firstMatch(line)?.group(1) ??
+            _routinePrefixes.firstWhere(line.contains, orElse: () => 'routine');
+        floodCounts[key] = (floodCounts[key] ?? 0) + 1;
+        floodFirst.putIfAbsent(key, () => stampOf(line));
+        floodLast[key] = stampOf(line);
+        continue;
       }
-
-      // 1. هل السطر يحتوي على كلمة مهمة؟
-      final lower = line.toLowerCase();
-      final isImportant = errorKeywords.any(
-        (kw) => lower.contains(kw.toLowerCase()),
+      kept.add(line);
+    }
+    final floodKeys = floodCounts.keys.toList()..sort();
+    for (final key in floodKeys) {
+      kept.add(
+        '[preserved_critical] flood_summary event=$key '
+        'count=${floodCounts[key]} first=${floodFirst[key]} '
+        'last=${floodLast[key]} (smartClean)',
       );
-
-      // 2. هل هناك تأخير كبير منذ السطر السابق؟ (> 2 ثانية = تهنيج محتمل)
-      bool isSlowStep = false;
-      if (lineTime != null && prevTime != null) {
-        final gapMs = lineTime.difference(prevTime).inMilliseconds;
-        if (gapMs > 2000) {
-          isSlowStep = true;
-          kept.add('⚠️  [SLOW ${gapMs}ms gap before this line]');
-        }
-      }
-
-      // 3. أول وآخر سطر = دائماً مهم
-      final isFirstOrLast = (i == 0 || i == lines.length - 1);
-
-      // 4. هل هو روتيني صرف؟
-      final isRoutine =
-          !isImportant &&
-          !isSlowStep &&
-          !isFirstOrLast &&
-          routinePatterns.any((p) => p.hasMatch(line));
-
-      // 5. هل مكرر (نفس المحتوى بدون الطابع الزمني)؟
-      final msgKey = line
-          .replaceAll(
-            RegExp(r'\[(?:(?:\d{4})-)?\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\]'),
-            '',
-          )
-          .trim();
-      final isDuplicate = !isImportant && seen.contains(msgKey);
-
-      if (!isRoutine && !isDuplicate) {
-        kept.add(line);
-        seen.add(msgKey);
-      }
-
-      if (lineTime != null) prevTime = lineTime;
     }
 
     await file.writeAsString('${kept.join('\n')}\n');
@@ -998,6 +1097,8 @@ class AppLogger {
       }
     }
     var nativeLines = 0;
+    var preservedLines = 0;
+    var truncationMarkers = 0;
     var lastNative = 'none';
     try {
       if (file != null && await file.exists()) {
@@ -1008,6 +1109,8 @@ class AppLogger {
         final dartLine = RegExp(r'^\[[^\]]+\] \[[^\]]+\] ');
         final timestampLine = RegExp(r'^\[\d{4}-\d{2}-\d{2} ');
         for (final line in await file.readAsLines()) {
+          if (line.startsWith('[preserved_critical]')) preservedLines++;
+          if (line.startsWith('... [truncated]')) truncationMarkers++;
           if (timestampLine.hasMatch(line) && !dartLine.hasMatch(line)) {
             nativeLines++;
             lastNative = line.length > 180 ? line.substring(0, 180) : line;
@@ -1016,6 +1119,8 @@ class AppLogger {
       }
     } catch (_) {}
     return 'nativeProbe=$probe nativeLinesInSharedLog=$nativeLines '
+        'preservedCriticalLines=$preservedLines '
+        'logTruncations=$truncationMarkers '
         'dartWriteFailures=$_writeFailureCount '
         'lastDartWriteFailure=${_lastWriteFailureType ?? 'none'} '
         'loggerInitFailure=${_initFailureType ?? 'none'} '

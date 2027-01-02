@@ -185,10 +185,51 @@ void main() {
     expect(receiver, contains('adhan_gate_never_proceeded'));
     for (final logger in [nativeLogger, dartLogger]) {
       expect(logger, contains('preserved_critical'));
-      expect(logger, contains('adhan_alarm_fired'));
+      // Inverted preservation (rule 78): adhan lines survive because
+      // they are NOT flood, not because a whitelist names them.
+      expect(logger, contains('flood_summary'));
       expect(logger, contains('alarm_replaced'));
     }
     expect(snapshot, contains('"adhan_last_played_0_scheduled_epoch"'));
     expect(snapshot, contains('"flutter.last_postfajr_check_ms"'));
+  });
+
+  test('log preservation keeps every important line, flood summarised', () {
+    final nativeLogger = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/NativeLogger.kt',
+    );
+    final dartLogger = read('lib/services/app_logger.dart');
+    // 2027-01-02: 706 event names — a critical whitelist cannot
+    // cover them; preservation is inverted in both layers.
+    for (final logger in [nativeLogger, dartLogger]) {
+      expect(logger, contains('preserved_critical'));
+      expect(logger, contains('log_truncation_summary'));
+      expect(logger, contains('flood_summary'));
+      expect(logger, contains('preserved_over_budget'));
+      expect(logger, contains('silence_boundary_cancelled'));
+      expect(logger, isNot(contains('takeLast(200)')));
+      expect(logger, isNot(contains('critical.length - 200')));
+    }
+    // Flood lists identical in Dart and Kotlin.
+    Set<String> floodOf(String src, String marker) {
+      final start = src.indexOf(marker);
+      final dartEnd = src.indexOf('};', start);
+      final kotlinEnd = src.indexOf('\n    )', start);
+      final end = marker.contains('setOf') ? kotlinEnd : dartEnd;
+      return RegExp(
+        r'''['"]([a-z_]+)['"]''',
+      ).allMatches(src.substring(start, end)).map((m) => m.group(1)!).toSet();
+    }
+
+    final dartFlood = floodOf(dartLogger, '_floodEvents = {');
+    final kotlinFlood = floodOf(nativeLogger, 'floodEvents = setOf(');
+    expect(dartFlood, kotlinFlood);
+    expect(dartFlood.length, greaterThan(20));
+    // Failures/firings never repeat-suppressed; smartClean keeps
+    // every non-flood line.
+    expect(dartLogger, contains('_isNeverSuppress'));
+    expect(nativeLogger, contains('isNeverSuppress'));
+    expect(dartLogger, contains('_flushSuppressedRepeatSummary'));
+    expect(nativeLogger, contains('flushSuppressedSummaries'));
   });
 }

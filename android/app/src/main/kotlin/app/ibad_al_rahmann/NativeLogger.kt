@@ -22,9 +22,15 @@ object NativeLogger {
     private const val TAG  = "IbadAlRahman"
     private const val FILE = "ibad_app_log.txt"
     private const val LEGACY_FILE = "native_prayer_log.txt"
-    private const val MAX_SIZE = 2 * 1024 * 1024L
-    private const val KEEP_SIZE = 1024 * 1024L
-    private const val MAX_ARCHIVES = 2
+    // 2027-01-02 (Yousef: the log must keep everything important):
+    // 706 distinct event names exist, so a critical-marker whitelist
+    // can never cover them. Preservation is inverted: every non-flood
+    // line from the discarded head is kept verbatim, flood lines
+    // survive as per-event counts. Mirrors AppLogger exactly.
+    private const val MAX_SIZE = 4 * 1024 * 1024L
+    private const val KEEP_SIZE = 2 * 1024 * 1024L
+    private const val PRESERVED_BUDGET_BYTES = 1024 * 1024
+    private const val MAX_ARCHIVES = 4
     private const val MAX_LINE_CHARS = 2000
     // Repeat collapsing: an identical line re-logged inside the window
     // (Hijri sync decisions reached 1064 copies and rotated the native
@@ -35,24 +41,149 @@ object NativeLogger {
     private val dedupeFirstAtMs = LinkedHashMap<String, Long>()
     private val dedupeSuppressed = LinkedHashMap<String, Int>()
     private const val REPEAT_WINDOW_MS = 10 * 60 * 1000L
-    private val CRITICAL_MARKERS = listOf(
-        "adhan_alarm_fired", "adhan_duplicate_dropped",
-        "adhan_sound_started", "salati_rescue_at_iqama",
-        "Post-Fajr verify", "Pre-Fajr self-check",
-        "PrayerFocus:", "iqama_alarm_fired",
-    )
+    // Flood = high-volume rebuild/schedule chatter, collapsed at
+    // write time and summarised by count at truncation. Everything
+    // NOT listed here is preserved verbatim. Keep identical to
+    // AppLogger._floodEvents (guard-tested).
     private val floodEvents = setOf(
         "queued", "alarm_cancelled", "alarms_cancelled",
-        "cancel_all_completed", "notification_hijri_fallback",
-        "catalog_refresh_failed", "catalog_refresh_skipped",
-        "audio_source_fallback", "notification_rebuild_queued",
-        "notification_rebuild_coalesced", "notification_rebuild_started",
-        "notification_rebuild_finished",
-        // 2027-01-02: rebuild floods (223 alarm_replaced lines in
-        // the retained window) rotated the Fajr firing lines out
-        // before the report. Same alarm+epoch re-arms collapse.
+        "alarm_cancel_skipped", "cancel_all_completed",
         "alarm_scheduled", "alarm_replaced",
+        "silence_boundary_cancelled",
+        "silence_reconcile_worker_enqueue_skipped",
+        "silence_reconcile_worker_started",
+        "silence_reconcile_worker_finished",
+        "silence_reconcile_skipped",
+        "widget_update_started", "widget_update_finished",
+        "widget_update_skipped", "wird_alarm_queued",
+        "foreground_notification_replaced",
+        "persistent_bar_tick_fired", "notification_hijri_fallback",
+        "sync_decision", "catalog_refresh_skipped",
+        "notification_rebuild_queued", "notification_rebuild_coalesced",
+        "notification_rebuild_started", "notification_rebuild_finished",
+        "epoch_patch_source", "unlock_service_ensured",
     )
+
+    // Routine lines without an event= field, summarised by prefix.
+    private val routinePrefixes = listOf(
+        "syncFromSharedPrefs:", "PrayerTexts:", "scheduleWird:",
+        "Native calculation SUCCESS", "--- Starting scheduleToday ---",
+        "Adhan self-check:",
+    )
+
+    private fun isFloodLine(line: String): Boolean {
+        val event = Regex("event=([A-Za-z0-9_]+)")
+            .find(line)?.groupValues?.get(1)
+        if (event != null) return event in floodEvents
+        return routinePrefixes.any { line.contains(it) }
+    }
+
+    /** Never repeat-suppressed: recurring failure / prayer firing. */
+    private fun isNeverSuppress(message: String): Boolean {
+        val m = message.lowercase()
+        return m.contains("outcome=failure") || m.contains("_failed") ||
+            m.contains("_error") || m.contains("exception") ||
+            m.contains("crash") || m.contains("_fired") ||
+            m.contains("duplicate_dropped") ||
+            m.contains("sound_started") || m.contains("salati_") ||
+            m.contains("rescue") || m.contains("watchdog") ||
+            m.contains("month_end_notice") ||
+            m.contains("notification_suppressed") ||
+            m.contains("notification_post_failed")
+    }
+
+    /**
+     * Preserved section for a discarded head: every non-flood line
+     * verbatim (identical repeats counted, first kept), flood lines
+     * as per-event counts. Over budget the newest preserved lines
+     * win and dropped older ones are summarised by event.
+     */
+    private fun preservedSection(headLines: List<String>): String {
+        val kept = mutableListOf<String>()
+        val keptIndex = HashMap<String, Int>()
+        val repeatCount = HashMap<String, Int>()
+        val floodCounts = LinkedHashMap<String, Int>()
+        val floodFirst = HashMap<String, String>()
+        val floodLast = HashMap<String, String>()
+        var discarded = 0
+        fun stampOf(line: String): String =
+            Regex("^\\[([^\\]]+)\\]").find(line)?.groupValues?.get(1) ?: ""
+        for (raw in headLines) {
+            var line = raw.trimEnd()
+            if (line.isBlank()) continue
+            while (line.startsWith("[preserved_critical] ")) {
+                line = line.removePrefix("[preserved_critical] ")
+            }
+            if (line.startsWith("... [truncated]")) continue
+            discarded++
+            if (isFloodLine(line)) {
+                val key = Regex("event=([A-Za-z0-9_]+)")
+                    .find(line)?.groupValues?.get(1)
+                    ?: routinePrefixes.firstOrNull { line.contains(it) }
+                    ?: "routine"
+                floodCounts[key] = (floodCounts[key] ?: 0) + 1
+                if (key !in floodFirst) floodFirst[key] = stampOf(line)
+                floodLast[key] = stampOf(line)
+                continue
+            }
+            val normalized = line.replaceFirst(Regex("^\\[[^\\]]+\\] ?"), "")
+            if (normalized in keptIndex) {
+                repeatCount[normalized] = (repeatCount[normalized] ?: 1) + 1
+                continue
+            }
+            keptIndex[normalized] = kept.size
+            kept.add(line)
+        }
+        val out = mutableListOf(
+            "[preserved_critical] log_truncation_summary " +
+                "discardedHeadLines=$discarded preservedLines=${kept.size} " +
+                "floodEventsSummarised=${floodCounts.size}",
+        )
+        for (key in floodCounts.keys.sorted()) {
+            out.add(
+                "[preserved_critical] flood_summary event=$key " +
+                    "count=${floodCounts[key]} first=${floodFirst[key]} " +
+                    "last=${floodLast[key]}",
+            )
+        }
+        val body = kept.map { line ->
+            val normalized = line.replaceFirst(Regex("^\\[[^\\]]+\\] ?"), "")
+            val repeats = repeatCount[normalized] ?: 1
+            "[preserved_critical] $line" +
+                if (repeats > 1) {
+                    " [repeated x$repeats in discarded head]"
+                } else {
+                    ""
+                }
+        }
+        var bytes = out.sumOf { it.length + 1 }
+        val chosen = mutableListOf<String>()
+        var droppedOlder = 0
+        val droppedByEvent = LinkedHashMap<String, Int>()
+        for (line in body.asReversed()) {
+            if (bytes + line.length + 1 > PRESERVED_BUDGET_BYTES &&
+                chosen.isNotEmpty()
+            ) {
+                droppedOlder++
+                val key = Regex("event=([A-Za-z0-9_]+)")
+                    .find(line)?.groupValues?.get(1) ?: "no_event"
+                droppedByEvent[key] = (droppedByEvent[key] ?: 0) + 1
+                continue
+            }
+            bytes += line.length + 1
+            chosen.add(line)
+        }
+        if (droppedOlder > 0) {
+            val byEvent = droppedByEvent.keys.sorted()
+                .joinToString(",") { "$it:${droppedByEvent[it]}" }
+            out.add(
+                "[preserved_critical] preserved_over_budget " +
+                    "droppedOlderLines=$droppedOlder byEvent=$byEvent",
+            )
+        }
+        out.addAll(chosen.asReversed())
+        return out.joinToString("\n") + "\n"
+    }
 
     private fun dedupeKey(message: String): String {
         val event = Regex("event=([A-Za-z0-9_]+)")
@@ -136,7 +267,9 @@ object NativeLogger {
             val nowMs = System.currentTimeMillis()
             val key = dedupeKey(safeMessage)
             val firstAtMs = dedupeFirstAtMs[key]
-            if (firstAtMs != null && nowMs - firstAtMs < REPEAT_WINDOW_MS) {
+            if (!isNeverSuppress(safeMessage) && firstAtMs != null &&
+                nowMs - firstAtMs < REPEAT_WINDOW_MS
+            ) {
                 dedupeSuppressed[key] = (dedupeSuppressed[key] ?: 0) + 1
                 return
             }
@@ -152,9 +285,18 @@ object NativeLogger {
             }
             dedupeFirstAtMs[key] = nowMs
             if (dedupeFirstAtMs.size > 256) {
+                // Eviction must not silently drop a suppressed count.
                 val oldest = dedupeFirstAtMs.keys.first()
                 dedupeFirstAtMs.remove(oldest)
-                dedupeSuppressed.remove(oldest)
+                val evicted = dedupeSuppressed.remove(oldest) ?: 0
+                if (evicted > 0) {
+                    lines.append(
+                        "[${dateFormat.get()!!.format(Date())}] " +
+                            "LogDedupe: ${oldest.replace("\u0000", " ")} " +
+                            "repeated ${evicted + 1}x in total; " +
+                            "repeats suppressed\n",
+                    )
+                }
             }
             lines.append("[${dateFormat.get()!!.format(Date())}] $safeMessage\n")
 
@@ -169,24 +311,24 @@ object NativeLogger {
                 raf.channel.lock().use {
                     mergeLegacyLogOnce(context, file)
                     if (raf.length() > MAX_SIZE) {
-                        // Preserve critical prayer lines from the
-                        // discarded head (2027-01-02: the Fajr
-                        // adhan/Salati lines were rotated out by
-                        // rebuild floods, leaving the report blind
-                        // at exactly the failing prayer). Only
-                        // added coverage — nothing is removed.
-                        val headLen = (raf.length() - KEEP_SIZE)
-                            .coerceAtMost(4 * 1024 * 1024L).toInt()
+                        // Preserve EVERY non-flood line from the
+                        // discarded head; flood lines survive as
+                        // counts. Whole head scanned in chunks —
+                        // no cap that skips its middle.
+                        val headLen = raf.length() - KEEP_SIZE
+                        val headText = StringBuilder()
+                        var remaining = headLen
                         raf.seek(0)
-                        val headBytes = ByteArray(headLen)
-                        raf.readFully(headBytes)
-                        val critical = String(headBytes, Charsets.UTF_8)
-                            .lineSequence()
-                            .filter { line ->
-                                CRITICAL_MARKERS.any { line.contains(it) }
-                            }
-                            .toList()
-                            .takeLast(200)
+                        while (remaining > 0) {
+                            val chunk = minOf(remaining, 262144L).toInt()
+                            val buf = ByteArray(chunk)
+                            raf.readFully(buf)
+                            headText.append(String(buf, Charsets.UTF_8))
+                            remaining -= chunk
+                        }
+                        val preserved = preservedSection(
+                            headText.toString().split("\n"),
+                        )
                         raf.seek(raf.length() - KEEP_SIZE)
                         val bytes = ByteArray(KEEP_SIZE.toInt())
                         raf.readFully(bytes)
@@ -194,10 +336,6 @@ object NativeLogger {
                         val nl = tail.indexOf('\n')
                         if (nl >= 0) tail = tail.substring(nl + 1)
                         raf.setLength(0)
-                        val preserved = if (critical.isEmpty()) "" else
-                            critical.joinToString("\n") {
-                                "[preserved_critical] $it"
-                            } + "\n"
                         raf.write(
                             ("... [truncated] ...\n" + preserved + tail)
                                 .toByteArray(Charsets.UTF_8),
@@ -265,8 +403,28 @@ object NativeLogger {
 
     @Volatile private var legacyMerged: Boolean = false
 
+    @Synchronized
+    private fun flushSuppressedSummaries(context: Context) {
+        if (dedupeSuppressed.isEmpty()) return
+        val pending = dedupeSuppressed.entries
+            .filter { it.value > 0 }
+            .map { it.key to it.value }
+        dedupeSuppressed.clear()
+        for ((key, count) in pending) {
+            dedupeFirstAtMs.remove(key)
+            log(
+                context,
+                "LogDedupe: ${key.replace("\u0000", " ")} " +
+                    "repeated ${count + 1}x in total; repeats suppressed",
+            )
+        }
+    }
+
     /** Proof for the report header: where native writes, live state. */
     fun diagnostics(context: Context): Map<String, Any?> {
+        // Flush pending suppressed-repeat summaries so a report
+        // never loses counts held only in memory.
+        flushSuppressedSummaries(context)
         val file = getLogFile(context)
         return mapOf(
             "logDirName" to file.parentFile?.name,
@@ -364,7 +522,7 @@ object NativeLogger {
                 f.isFile && (f.name.startsWith("ibad_app_log_") ||
                     f.name.startsWith("native_prayer_log_")) &&
                     f.name.endsWith(".txt") && f.name != FILE
-            }?.sortedByDescending { it.name } ?: return
+            }?.sortedByDescending { it.lastModified() } ?: return
             archives.drop(MAX_ARCHIVES).forEach { it.delete() }
         } catch (e: Exception) {
             recordHealthFailure(context, "prune_archives", e)
