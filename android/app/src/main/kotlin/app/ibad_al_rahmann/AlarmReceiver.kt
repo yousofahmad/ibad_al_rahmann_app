@@ -726,7 +726,10 @@ class AlarmReceiver : BroadcastReceiver() {
                     "adhan_last_played_${adhanPrayerIndex}_fired_ms",
                     firedAtMs,
                 )
-                .apply()
+                // Commit, not apply (2027-01-02 Fajr): the same-instant
+                // backup twin can land in a fresh process and must
+                // already see this claim, exactly like pre/iqama below.
+                .commit()
             if (adhanPrayerIndex == 0) {
                 DirectBootFajr.markAdhanPlayed(
                     context, scheduledEpoch, firedAtMs,
@@ -943,6 +946,73 @@ class AlarmReceiver : BroadcastReceiver() {
             )
             context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE).edit()
                 .putLong("alarm_${alarmId}_last_fired_ms", firedAtMs).apply()
+
+            // Salati rescue at iqama (2027-01-02 Fajr: pre-adhan and
+            // iqama delivered, adhan + Salati missing, and the
+            // post-Fajr verify did not surface it either). Iqama is
+            // the last delivered proof of this prayer: if the adhan
+            // gate never proceeded for an epoch inside the iqama
+            // window and no Salati record is armed for this prayer,
+            // arm/show Salati now (locked: waits for unlock). When
+            // the adhan DID proceed — including a Salati the user
+            // already dismissed or snoozed — the marker is present
+            // and this never re-shows it. No late adhan audio.
+            try {
+                val prayerIndex = alarmId - 5000
+                val adhanId = 100 + prayerIndex
+                val nativePrefs = context.getSharedPreferences(
+                    "AzkarNativePrefs", Context.MODE_PRIVATE,
+                )
+                val adhanEpoch = nativePrefs.getLong(
+                    "adhan_last_played_${prayerIndex}_scheduled_epoch", 0L,
+                )
+                val adhanFiredMs = nativePrefs.getLong(
+                    "adhan_last_played_${prayerIndex}_fired_ms", 0L,
+                )
+                val bootMarker = if (prayerIndex == 0) {
+                    DirectBootFajr.adhanLastPlayedMarker(context)
+                } else {
+                    0L to 0L
+                }
+                val adhanProceeded = listOf(
+                    adhanEpoch to adhanFiredMs, bootMarker,
+                ).any { (epoch, fired) ->
+                    epoch > 0L && fired > 0L &&
+                        epoch <= scheduledEpoch &&
+                        scheduledEpoch - epoch <= 60 * 60 * 1000L
+                }
+                val prayerName = when (prayerIndex) {
+                    0 -> "الفجر"
+                    1 -> if (Calendar.getInstance()
+                            .get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+                    ) "الجمعة" else "الظهر"
+                    2 -> "العصر"
+                    3 -> "المغرب"
+                    else -> "العشاء"
+                }
+                val pending = PrayerFocusOverlay.peekPendingOverlay(context)
+                if (!adhanProceeded && pending?.prayerName != prayerName) {
+                    NativeLogger.logEvent(
+                        context, "salati_rescue_at_iqama",
+                        mapOf(
+                            "alarmId" to alarmId,
+                            "adhanId" to adhanId,
+                            "prayer" to prayerName,
+                            "iqamaEpoch" to scheduledEpoch,
+                            "adhanLastEpoch" to adhanEpoch,
+                            "adhanLastFiredMs" to adhanFiredMs,
+                            "bootAdhanEpoch" to bootMarker.first,
+                            "reason" to "adhan_gate_never_proceeded",
+                        ),
+                    )
+                    PrayerFocusOverlay.show(context, prayerName, adhanId)
+                }
+            } catch (e: Exception) {
+                NativeLogger.logFailure(
+                    context, "salati_rescue_at_iqama_failed", e,
+                    mapOf("alarmId" to alarmId),
+                )
+            }
         }
 
         // ── تذكير ما قبل الأذان (IDs 6000-6004) ──────────────────────────────────

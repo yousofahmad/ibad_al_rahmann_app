@@ -20,8 +20,8 @@ import 'package:ibad_al_rahmann/services/background_service.dart';
 /// • يمكن مشاركة الملف مباشرة من داخل التطبيق
 /// • استخدام: AppLogger.log('تسمية', 'الرسالة')
 class AppLogger {
-  static const int _maxBytes = 500 * 1024; // 500 KB
-  static const int _keepBytes = 250 * 1024;
+  static const int _maxBytes = 2 * 1024 * 1024;
+  static const int _keepBytes = 1024 * 1024;
   static const int _maxArchives = 2;
   static const int _maxLineChars = 2000;
   static const String _fileName = 'ibad_app_log.txt';
@@ -52,6 +52,8 @@ class AppLogger {
     'notification_rebuild_coalesced',
     'notification_rebuild_started',
     'notification_rebuild_finished',
+    'alarm_scheduled',
+    'alarm_replaced',
   };
 
   @visibleForTesting
@@ -59,9 +61,9 @@ class AppLogger {
       _dedupeKey(tag, message);
 
   static String _dedupeKey(String tag, String message) {
-    final event = RegExp(r'event=([A-Za-z0-9_]+)')
-        .firstMatch(message)
-        ?.group(1);
+    final event = RegExp(
+      r'event=([A-Za-z0-9_]+)',
+    ).firstMatch(message)?.group(1);
     if (event == null || !_floodEvents.contains(event)) {
       return '$tag\u0000$message';
     }
@@ -70,6 +72,8 @@ class AppLogger {
     return [
       tag,
       event,
+      field('alarmId'),
+      field('nextEpoch'),
       field('type'),
       field('reason'),
       field('sound'),
@@ -618,6 +622,31 @@ class AppLogger {
         try {
           final length = await raf.length();
           if (length > _maxBytes) {
+            // Preserve critical prayer lines from the discarded
+            // head (2027-01-02 Fajr rotated out by rebuild floods).
+            await raf.setPosition(0);
+            final headLen = (length - _keepBytes).clamp(0, 4 * 1024 * 1024);
+            final head = utf8.decode(
+              await raf.read(headLen),
+              allowMalformed: true,
+            );
+            const markers = [
+              'adhan_alarm_fired',
+              'adhan_duplicate_dropped',
+              'adhan_sound_started',
+              'salati_rescue_at_iqama',
+              'Post-Fajr verify',
+              'Pre-Fajr self-check',
+              'PrayerFocus:',
+              'iqama_alarm_fired',
+            ];
+            final critical = head
+                .split('\n')
+                .where((l) => markers.any(l.contains))
+                .toList();
+            final preserved = critical.length <= 200
+                ? critical
+                : critical.sublist(critical.length - 200);
             await raf.setPosition(length - _keepBytes);
             var tail = utf8.decode(
               await raf.read(_keepBytes),
@@ -627,7 +656,11 @@ class AppLogger {
             if (firstNewline >= 0) tail = tail.substring(firstNewline + 1);
             await raf.truncate(0);
             await raf.setPosition(0);
-            await raf.writeString('... [truncated] ...\n$tail');
+            await raf.writeString(
+              '... [truncated] ...\n'
+              '${preserved.map((l) => '[preserved_critical] $l').join('\n')}'
+              '${preserved.isEmpty ? '' : '\n'}$tail',
+            );
           }
           await raf.setPosition(await raf.length());
           await raf.writeString(content);

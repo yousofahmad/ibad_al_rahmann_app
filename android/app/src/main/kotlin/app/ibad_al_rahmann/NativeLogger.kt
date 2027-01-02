@@ -22,8 +22,8 @@ object NativeLogger {
     private const val TAG  = "IbadAlRahman"
     private const val FILE = "ibad_app_log.txt"
     private const val LEGACY_FILE = "native_prayer_log.txt"
-    private const val MAX_SIZE = 500 * 1024L  // 400 KB
-    private const val KEEP_SIZE = 250 * 1024L
+    private const val MAX_SIZE = 2 * 1024 * 1024L
+    private const val KEEP_SIZE = 1024 * 1024L
     private const val MAX_ARCHIVES = 2
     private const val MAX_LINE_CHARS = 2000
     // Repeat collapsing: an identical line re-logged inside the window
@@ -35,6 +35,12 @@ object NativeLogger {
     private val dedupeFirstAtMs = LinkedHashMap<String, Long>()
     private val dedupeSuppressed = LinkedHashMap<String, Int>()
     private const val REPEAT_WINDOW_MS = 10 * 60 * 1000L
+    private val CRITICAL_MARKERS = listOf(
+        "adhan_alarm_fired", "adhan_duplicate_dropped",
+        "adhan_sound_started", "salati_rescue_at_iqama",
+        "Post-Fajr verify", "Pre-Fajr self-check",
+        "PrayerFocus:", "iqama_alarm_fired",
+    )
     private val floodEvents = setOf(
         "queued", "alarm_cancelled", "alarms_cancelled",
         "cancel_all_completed", "notification_hijri_fallback",
@@ -42,6 +48,10 @@ object NativeLogger {
         "audio_source_fallback", "notification_rebuild_queued",
         "notification_rebuild_coalesced", "notification_rebuild_started",
         "notification_rebuild_finished",
+        // 2027-01-02: rebuild floods (223 alarm_replaced lines in
+        // the retained window) rotated the Fajr firing lines out
+        // before the report. Same alarm+epoch re-arms collapse.
+        "alarm_scheduled", "alarm_replaced",
     )
 
     private fun dedupeKey(message: String): String {
@@ -52,7 +62,8 @@ object NativeLogger {
             Regex("(?:^| )$name=([^ ]+)")
                 .find(message)?.groupValues?.get(1) ?: ""
         return listOf(
-            event, field("type"), field("reason"), field("sound"),
+            event, field("alarmId"), field("nextEpoch"),
+            field("type"), field("reason"), field("sound"),
             field("cache_key"), field("source"), field("force"),
             field("outcome"), field("trigger"),
         ).joinToString("\u0000")
@@ -158,6 +169,24 @@ object NativeLogger {
                 raf.channel.lock().use {
                     mergeLegacyLogOnce(context, file)
                     if (raf.length() > MAX_SIZE) {
+                        // Preserve critical prayer lines from the
+                        // discarded head (2027-01-02: the Fajr
+                        // adhan/Salati lines were rotated out by
+                        // rebuild floods, leaving the report blind
+                        // at exactly the failing prayer). Only
+                        // added coverage — nothing is removed.
+                        val headLen = (raf.length() - KEEP_SIZE)
+                            .coerceAtMost(4 * 1024 * 1024L).toInt()
+                        raf.seek(0)
+                        val headBytes = ByteArray(headLen)
+                        raf.readFully(headBytes)
+                        val critical = String(headBytes, Charsets.UTF_8)
+                            .lineSequence()
+                            .filter { line ->
+                                CRITICAL_MARKERS.any { line.contains(it) }
+                            }
+                            .toList()
+                            .takeLast(200)
                         raf.seek(raf.length() - KEEP_SIZE)
                         val bytes = ByteArray(KEEP_SIZE.toInt())
                         raf.readFully(bytes)
@@ -165,7 +194,14 @@ object NativeLogger {
                         val nl = tail.indexOf('\n')
                         if (nl >= 0) tail = tail.substring(nl + 1)
                         raf.setLength(0)
-                        raf.write("... [truncated] ...\n$tail".toByteArray(Charsets.UTF_8))
+                        val preserved = if (critical.isEmpty()) "" else
+                            critical.joinToString("\n") {
+                                "[preserved_critical] $it"
+                            } + "\n"
+                        raf.write(
+                            ("... [truncated] ...\n" + preserved + tail)
+                                .toByteArray(Charsets.UTF_8),
+                        )
                     }
                     raf.seek(raf.length())
                     raf.write(lines.toString().toByteArray(Charsets.UTF_8))

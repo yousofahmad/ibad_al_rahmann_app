@@ -168,4 +168,27 @@ void main() {
       contains('"silence_state_transition"'),
     );
   });
+
+  test('Fajr adhan/Salati loss is rescued and stays diagnosable', () {
+    final receiver = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/AlarmReceiver.kt',
+    );
+    final nativeLogger = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/NativeLogger.kt',
+    );
+    final dartLogger = read('lib/services/app_logger.dart');
+    final snapshot = read(
+      'android/app/src/main/kotlin/app/ibad_al_rahmann/DiagnosticSnapshot.kt',
+    );
+    // 2027-01-02: pre/iqama delivered, adhan + Salati missing.
+    expect(receiver, contains('"salati_rescue_at_iqama"'));
+    expect(receiver, contains('adhan_gate_never_proceeded'));
+    for (final logger in [nativeLogger, dartLogger]) {
+      expect(logger, contains('preserved_critical'));
+      expect(logger, contains('adhan_alarm_fired'));
+      expect(logger, contains('alarm_replaced'));
+    }
+    expect(snapshot, contains('"adhan_last_played_0_scheduled_epoch"'));
+    expect(snapshot, contains('"flutter.last_postfajr_check_ms"'));
+  });
 }

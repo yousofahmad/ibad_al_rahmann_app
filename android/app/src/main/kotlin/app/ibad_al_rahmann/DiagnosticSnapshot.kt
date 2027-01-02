@@ -178,6 +178,44 @@ object DiagnosticSnapshot {
                 put(key) { silencePrefs.all[key] ?: "none" }
             }
         }
+        // Fajr/adhan proof markers (2027-01-02: header had active
+        // pre/iqama notifications but nothing proving whether the
+        // adhan gate proceeded, verify ran, or Salati was armed).
+        val nativePrefs = try {
+            context.getSharedPreferences("AzkarNativePrefs", Context.MODE_PRIVATE)
+        } catch (_: Exception) {
+            null
+        }
+        if (nativePrefs != null) {
+            for (key in listOf(
+                "adhan_last_played_0_scheduled_epoch",
+                "adhan_last_played_0_fired_ms",
+                "alarm_100_last_fired_ms",
+                "alarm_110_last_fired_ms",
+                "alarm_100_scheduled_epoch",
+                "alarm_5000_last_fired_ms",
+            )) {
+                put(key) { nativePrefs.all[key] ?: "none" }
+            }
+        }
+        val flutterPrefs = try {
+            context.getSharedPreferences(
+                "FlutterSharedPreferences", Context.MODE_PRIVATE,
+            )
+        } catch (_: Exception) {
+            null
+        }
+        if (flutterPrefs != null) {
+            for (key in listOf(
+                "flutter.last_prefajr_check_ms",
+                "flutter.last_postfajr_check_ms",
+                "pending_overlay_armed",
+                "pending_overlay_prayer_name",
+                "pending_overlay_armed_ms",
+            )) {
+                put(key) { flutterPrefs.all[key] ?: "none" }
+            }
+        }
         return values
     }
 
